@@ -280,5 +280,146 @@ window.knowledgeCourseCatalog = [
         "title": "36. Capstone: build a complete ML product"
       }
     ]
+  },
+  {
+    "id": "deep-learning",
+    "title": "Deep Learning",
+    "label": "Deep Learning",
+    "path": "content/courses/deep-learning.json",
+    "source_sha256": "f32f7310795fc102e874cbc6a2a47278995d62fecfaefb767f294487c0d9297c",
+    "chapters": [
+      {
+        "id": "deep-learning-chapter-0-0",
+        "title": "What is deep learning?"
+      },
+      {
+        "id": "deep-learning-chapter-0-1",
+        "title": "From problem to model and back"
+      },
+      {
+        "id": "deep-learning-chapter-0-2",
+        "title": "Tensors, shapes, data types, and batching"
+      },
+      {
+        "id": "deep-learning-chapter-0-3",
+        "title": "Linear algebra and matrix multiplication"
+      },
+      {
+        "id": "deep-learning-chapter-0-4",
+        "title": "Parameters, hyperparameters, and capacity"
+      },
+      {
+        "id": "deep-learning-chapter-1-0",
+        "title": "The forward pass and hidden representations"
+      },
+      {
+        "id": "deep-learning-chapter-1-1",
+        "title": "Activation functions and nonlinear decisions"
+      },
+      {
+        "id": "deep-learning-chapter-1-2",
+        "title": "Loss functions and numerical stability"
+      },
+      {
+        "id": "deep-learning-chapter-1-3",
+        "title": "Derivatives, gradients, and descent"
+      },
+      {
+        "id": "deep-learning-chapter-1-4",
+        "title": "Backpropagation and the chain rule"
+      },
+      {
+        "id": "deep-learning-chapter-1-5",
+        "title": "Initialization and stable signal propagation"
+      },
+      {
+        "id": "deep-learning-chapter-2-0",
+        "title": "Mini-batch stochastic gradient descent"
+      },
+      {
+        "id": "deep-learning-chapter-2-1",
+        "title": "Momentum, Adam, and learning-rate schedules"
+      },
+      {
+        "id": "deep-learning-chapter-2-2",
+        "title": "Train, validation, test, and leakage"
+      },
+      {
+        "id": "deep-learning-chapter-2-3",
+        "title": "A training and evaluation loop"
+      },
+      {
+        "id": "deep-learning-chapter-2-4",
+        "title": "Regularization and generalization"
+      },
+      {
+        "id": "deep-learning-chapter-2-5",
+        "title": "Debugging, reproducibility, and experiment design"
+      },
+      {
+        "id": "deep-learning-chapter-3-0",
+        "title": "Convolutional neural networks"
+      },
+      {
+        "id": "deep-learning-chapter-3-1",
+        "title": "Residual networks and transfer for vision"
+      },
+      {
+        "id": "deep-learning-chapter-3-2",
+        "title": "Recurrent neural networks and sequence state"
+      },
+      {
+        "id": "deep-learning-chapter-3-3",
+        "title": "LSTM and GRU memory gates"
+      },
+      {
+        "id": "deep-learning-chapter-3-4",
+        "title": "Attention, queries, keys, and values"
+      },
+      {
+        "id": "deep-learning-chapter-3-5",
+        "title": "Transformer blocks and language model architecture"
+      },
+      {
+        "id": "deep-learning-chapter-4-0",
+        "title": "Supervised, unsupervised, and self-supervised learning"
+      },
+      {
+        "id": "deep-learning-chapter-4-1",
+        "title": "Autoencoders and variational latent variables"
+      },
+      {
+        "id": "deep-learning-chapter-4-2",
+        "title": "Generative adversarial networks"
+      },
+      {
+        "id": "deep-learning-chapter-4-3",
+        "title": "Diffusion and iterative denoising"
+      },
+      {
+        "id": "deep-learning-chapter-4-4",
+        "title": "Pretraining, transfer, and fine-tuning"
+      },
+      {
+        "id": "deep-learning-chapter-5-0",
+        "title": "Accelerators, memory, and mixed precision"
+      },
+      {
+        "id": "deep-learning-chapter-5-1",
+        "title": "Distributed training and parallelism"
+      },
+      {
+        "id": "deep-learning-chapter-5-2",
+        "title": "Checkpoints, provenance, and safe recovery"
+      },
+      {
+        "id": "deep-learning-chapter-5-3",
+        "title": "Inference optimization and quantization"
+      },
+      {
+        "id": "deep-learning-chapter-5-4",
+        "title": "Serving and observing models in production"
+      }
+    ]
   }
 ];

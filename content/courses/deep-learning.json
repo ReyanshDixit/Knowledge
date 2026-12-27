@@ -1,0 +1,604 @@
+{
+  "title": "Deep Learning",
+  "parts": [
+    {
+      "title": "Foundations: what deep learning learns",
+      "sections": [
+        {
+          "title": "What is deep learning?",
+          "paragraphs": [
+            "Deep learning is a family of machine learning methods that compose multiple learnable transformations. An image classifier can turn pixel values into local edge patterns, then into larger shapes, then into class scores. The layers are not manually assigned meanings: the optimization process adjusts their numerical parameters to make useful predictions.",
+            "Contrast this with a hand-written rule such as rejecting an email whenever it contains a particular word. That rule has predictable behavior but cannot easily account for nuanced wording. A deep network estimates relationships from examples instead, so the examples and the way performance is measured become part of the design.",
+            "Architecture means the arrangement of operations, widths, and connections; weights are the values learned inside that arrangement. A saved architecture without trained weights is not a trained model. A powerful architecture also does not guarantee correctness on an unfamiliar population.",
+            "Exercise: list three problems from your own life and describe the input, desired output, and a rule-based baseline for each. Choose a deep model only if its flexibility is likely to justify the additional data, compute, testing, and maintenance."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning (authors’ textbook)",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "From problem to model and back",
+          "paragraphs": [
+            "Begin with a measurable task. For a system sorting support tickets, the input is a message, the labels might be billing and technical support, and the action is routing. Misrouting a security incident can have a larger cost than confusing two ordinary categories, so define the consequences before defining the model.",
+            "A learning pipeline obtains data, validates its format and provenance, preprocesses inputs, initializes a model, computes predictions and a loss, then changes the parameters. An evaluation pipeline instead freezes the parameters and estimates behavior on examples not used for learning. Deployment converts approved predictions into actions under operational constraints.",
+            "Training is expensive relative to simple prediction because it needs both the forward computation and gradients, optimizer state, and often stored intermediate activations. Inference usually needs only the forward computation. This distinction explains why an ordinary device may serve a small quantized model while training its larger counterpart requires powerful accelerators.",
+            "Exercise: draw a workflow for ticket sorting with a box for data validation, training, held-out evaluation, API serving, manual review, and monitoring. Label which boxes can change model weights and which can only read them. Add an explicit branch for invalid or uncertain inputs."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Tensors, shapes, data types, and batching",
+          "paragraphs": [
+            "A tensor is a multidimensional numerical array. A scalar has rank zero, a vector rank one, and a matrix rank two. A rank-four image batch may use shape (B, C, H, W), where B counts images, C color channels, H height, and W width. Shape conventions are part of each model's interface.",
+            "Tensor operations often act over entire arrays. Broadcasting aligns trailing dimensions, allowing a bias of shape (32,) to be added to activations of shape (8, 32). A singleton dimension can expand logically without copying a full array. A seemingly valid broadcast can still be a modeling bug if it combines the wrong axes.",
+            "Data types affect storage, numerical behavior, and compatibility. Integer IDs often index an embedding table; floating-point weights support gradient computation. Device placement matters too: CPU and accelerator tensors generally need to be on compatible devices before operations combine them.",
+            "Exercise: design the input and output shapes for a batch of 16 grayscale images measuring 28 by 28 pixels and a ten-class classifier. Then explain why reshaping an image into a vector is not equivalent to learning spatial structure. Write shape assertions at each layer before attempting training."
+          ],
+          "sources": [
+            [
+              "PyTorch tensor tutorial",
+              "https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html?highlight=concatenate"
+            ]
+          ]
+        },
+        {
+          "title": "Linear algebra and matrix multiplication",
+          "paragraphs": [
+            "A dense layer combines input features through dot products. With a feature vector x and a weight vector w of equal length, their dot product multiplies corresponding entries and sums the results. A bias shifts the resulting value so the layer is not restricted to pass through the origin.",
+            "For a batch X with shape (B, D), a dense layer can be represented as XW + b with W of shape (D, H), where H is the output width. The output has shape (B, H). Some frameworks store the weight transposed, so inspect the documented convention when comparing formulas to code.",
+            "Each output column combines every input dimension using a different weight vector. This can be useful for structured numerical data, but flattening a large image creates many independent weights. Convolution and attention offer different connectivity patterns and therefore different performance and compute tradeoffs.",
+            "Exercise: multiply a two-row, three-column matrix by a three-row, two-column matrix manually. Add a two-element bias to both result rows. Count the required weights and biases, then repeat with 100 inputs and 32 outputs so you can estimate memory for real layers."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Parameters, hyperparameters, and capacity",
+          "paragraphs": [
+            "A parameter is a learned number such as a weight or bias; a hyperparameter is a choice controlling the architecture or learning procedure, such as layer width, learning rate, or batch size. Adjusting the learning rate changes how parameters move during training, not what the forward pass computes.",
+            "Increasing depth or width increases the range of functions a network may approximate. However, larger models can require more memory, more optimization effort, and more training data. They can also learn accidental relationships, such as relying on a product-photo background rather than the product itself.",
+            "Keep a simple baseline. A logistic regression can perform surprisingly well on structured feature data, while a multilayer network may help with complex interactions. Compare using the same held-out data, not training accuracy alone. A larger model should justify its resource costs through a relevant improvement.",
+            "Exercise: calculate parameters for a dense network with widths 12, 20, and 3, including biases. Record which numbers are hyperparameters. Change the hidden width to 40 and compare parameter counts before deciding whether this experiment is affordable."
+          ],
+          "sources": [
+            [
+              "PyTorch module notes",
+              "https://docs.pytorch.org/docs/stable/notes/modules.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inside a neural network: prediction and gradients",
+      "sections": [
+        {
+          "title": "The forward pass and hidden representations",
+          "paragraphs": [
+            "A forward pass starts with an input tensor and transforms it repeatedly to produce an output. A dense network might compute h = ReLU(XW1 + b1) and z = hW2 + b2. The hidden representation h is not a final prediction; it is an intermediate representation that subsequent layers can exploit.",
+            "Logits are raw prediction scores. For binary classification, one logit can become a probability through sigmoid. For mutually exclusive classes, a vector of logits becomes a probability distribution through softmax. During training, many framework losses accept raw logits to improve numerical stability.",
+            "Shape checks and a small hand-computed example are often more informative than immediately training a large network. A change in data layout may silently reorder features, causing a model with perfectly valid shapes to learn meaningless relationships. Maintain a clear definition of every input and output axis.",
+            "Exercise: choose two input numbers, two hidden neurons, and one output neuron with specific weights and biases. Calculate all intermediate values by hand; change one input and see which neurons become active. Save those expected results as a unit test."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Activation functions and nonlinear decisions",
+          "paragraphs": [
+            "If a network consists solely of linear or affine layers, the sequence can collapse into a single affine transformation. Nonlinear activations allow information to be combined in ways one affine boundary cannot represent. The activation makes repeated layers more expressive rather than just more expensive.",
+            "ReLU returns the larger of zero and its input; its derivative is simple away from zero. Sigmoid maps real numbers to the interval between zero and one, and tanh maps to the interval between minus one and one. Both can saturate for large magnitudes, leading to small gradients. GELU and SiLU are also common in modern architectures.",
+            "An activation is not a universal upgrade. ReLU may leave a neuron inactive across all observed data, whereas a smooth gated activation can preserve a different gradient profile. Output functions should be chosen for the task, not copied from the hidden layers: regression targets often require no bounded final activation.",
+            "Exercise: tabulate ReLU, sigmoid, and tanh for inputs -5, -1, 0, 1, and 5. Compare their slopes near zero and at the extreme values. Consider which activation is appropriate for a binary probability and why a probability output is not automatically calibrated."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Loss functions and numerical stability",
+          "paragraphs": [
+            "A loss reduces the mismatch between a prediction and its target to a number used for learning. Mean squared error averages squared residuals and penalizes large regression errors strongly. Mean absolute error is less dominated by a few extreme errors but has a nondifferentiable point at zero.",
+            "Binary cross-entropy compares a predicted probability against a target in {0,1}. Multiclass cross-entropy for an integer label is the negative logarithm of the predicted probability assigned to that class. Large confident errors receive a large penalty, providing a useful learning signal.",
+            "Computing exp of huge logits and then taking logarithms can overflow or underflow. A stable log-sum-exp computation subtracts the largest score before exponentiating and then restores the offset. Use a documented combined logits loss rather than applying softmax twice or adding arbitrary rounding.",
+            "Exercise: compare the loss for target class A when the assigned probability is 0.9, 0.5, and 0.01. Next construct two classifiers with equal accuracy but different confidence. Explain why accuracy can stay fixed while cross-entropy changes significantly."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Derivatives, gradients, and descent",
+          "paragraphs": [
+            "A derivative measures how much an output changes for a small change to an input. For f(x)=x², the derivative is 2x. At x=3, a small positive change increases f approximately six times as much. A gradient extends this idea to a loss depending on many parameters.",
+            "Gradient descent updates a parameter vector θ by subtracting a multiple of its gradient: θ_new = θ - η∇L, where η is the learning rate. This local direction is useful for sufficiently small steps, but the objective of a neural network is usually nonconvex, so reaching a global optimum is not guaranteed.",
+            "Too large a learning rate can overshoot, oscillate, or produce non-finite values. Too small a learning rate can make progress imperceptible. The slope changes during training, so inspect a curve over many updates instead of assuming the first decrease predicts the final quality.",
+            "Exercise: start from x=4 and minimize x² using learning rates 0.1, 0.8, and 1.1 for ten updates. Print every value of x and the loss. Explain why the first two rates converge with different behavior while the last grows."
+          ],
+          "sources": [
+            [
+              "PyTorch autograd tutorial",
+              "https://docs.pytorch.org/tutorials/beginner/introyt/autogradyt_tutorial.html"
+            ]
+          ]
+        },
+        {
+          "title": "Backpropagation and the chain rule",
+          "paragraphs": [
+            "Backpropagation efficiently computes the gradients of a scalar loss with respect to model parameters by following the dependency graph in reverse order. For a simple composition L=(wx-y)², the derivative with respect to w equals 2(wx-y)x. Each factor is the local derivative of an operation.",
+            "When intermediate values feed multiple downstream paths, their gradient contributions must be added. Reverse-mode automatic differentiation records enough information about the forward operations to propagate those contributions. This is much faster than perturbing millions of weights individually to estimate their gradients.",
+            "An automatic differentiation library computes the derivatives of the operations actually executed. It cannot detect that a target was shuffled incorrectly or a parameter was detached accidentally. Check whether the intended parameters receive gradients, that gradient magnitudes are reasonable, and that the loss uses the intended target.",
+            "Exercise: run the finite-difference lab at the end of this guide. Modify the error target and weights; compare the analytical gradient against the numerical approximation. Try an excessively tiny epsilon to observe the effects of floating-point subtraction."
+          ],
+          "sources": [
+            [
+              "PyTorch autograd mechanics tutorial",
+              "https://docs.pytorch.org/tutorials/beginner/introyt/autogradyt_tutorial.html"
+            ]
+          ]
+        },
+        {
+          "title": "Initialization and stable signal propagation",
+          "paragraphs": [
+            "Setting all weights to zero can cause neurons with similar roles to receive identical gradients and learn identical functions. Random initial weights help break this symmetry. Biases can often start at zero without causing the same problem when the weights differ.",
+            "The initial weight scale influences activation and gradient magnitudes. Xavier or Glorot initialization uses fan-in and fan-out to control variation through layers. He or Kaiming initialization adjusts the scale for rectifier-like activations. Inspect the assumptions of the method instead of applying one initializer blindly.",
+            "In deep models, repeated multiplication can produce very small or very large gradients. Residual pathways, suitable normalization, and careful initialization can reduce this difficulty. Gradient clipping can limit updates but does not fix a fundamentally broken loss or a bad input distribution.",
+            "Exercise: sample weights with standard deviations 0.01, 0.1, and 1.0 and propagate a fixed vector through several random dense layers. Measure activation magnitudes after each layer. Compare the resulting growth or decay and explain why a scale appropriate for a shallow network may fail in a deeper one."
+          ],
+          "sources": [
+            [
+              "PyTorch initialization API",
+              "https://docs.pytorch.org/docs/stable/nn.init.html?highlight=sqrt"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Training design and evaluation",
+      "sections": [
+        {
+          "title": "Mini-batch stochastic gradient descent",
+          "paragraphs": [
+            "Computing the loss over every example before updating is full-batch gradient descent. Stochastic gradient descent can use one example or a mini-batch, trading an exact dataset gradient for a cheaper noisy estimate. Vectorized mini-batches allow hardware to perform many numerical operations efficiently.",
+            "An epoch is a pass over the training dataset; an optimizer step is a parameter update. With gradient accumulation, several mini-batches can contribute to one update. For instance, 1024 examples divided into batches of 16 yield 64 mini-batches; accumulating four such batches yields 16 updates, assuming no samples are dropped.",
+            "Shuffling training examples usually reduces dependencies between neighboring batches. But time-dependent evaluation should respect chronological order, and grouped examples may require special sampling. Batch size affects both memory and the distribution of gradient noise, so increasing it is not automatically better.",
+            "Exercise: calculate optimizer updates for 205 examples, batch size 10, and accumulation of four, keeping the final partial batch and final partial accumulation. Write a loop that tracks actual examples and optimizer updates; check that your learning-rate scheduler advances at the intended boundary."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Momentum, Adam, and learning-rate schedules",
+          "paragraphs": [
+            "Momentum accumulates a running direction from gradients so updates have inertia and can make steady progress across repeated slopes. Adam additionally tracks a moving average of squared gradients and adapts update scales per parameter. Adaptive optimizers often make initial training easier but have their own tuning tradeoffs.",
+            "AdamW decouples weight decay from the adaptive gradient transformation. The learning-rate schedule can gradually warm up the rate, hold it steady, or decay it as training evolves. The best combination depends on the architecture, batch size, data, and budget; copied values are not evidence of suitability.",
+            "Schedulers can be defined on epochs or optimizer updates. Calling a step-based scheduler once per micro-batch when gradient accumulation is enabled changes the effective schedule. Record the actual learning rate and update count in your training logs to eliminate ambiguities.",
+            "Exercise: implement a one-dimensional momentum update for x² and compare it with plain gradient descent using the same initial x. Plot both trajectories or print the sequence. Observe oscillations and decide whether changing momentum or learning rate helps before adjusting other parameters."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Train, validation, test, and leakage",
+          "paragraphs": [
+            "Training examples update weights. Validation examples inform model selection, hyperparameters, and early stopping. The test partition should be reserved for the final unbiased comparison of selected candidates. Using test scores repeatedly to tune a model compromises their purpose even if weights never directly see test labels.",
+            "Duplicates and related records can leak information across partitions. For medical observations from the same patient, split by patient rather than row; for forecasting, split by time and do not allow future statistics to enter training. Deduplicate or group before deciding where data belongs.",
+            "Fit learned preprocessing statistics on the training split only. For example, if numerical standardization uses the mean of validation data, the model has indirectly seen information from that validation distribution. Reuse the fitted preprocessing transformation when evaluating or serving.",
+            "Exercise: create a small table with patient ID, visit number, age, and target. Design a patient-level split and a time-level split, explaining which is appropriate for each deployment question. Record the split manifest and ensure no patient ID overlaps when patient-level independence is intended."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "A training and evaluation loop",
+          "paragraphs": [
+            "A training loop fetches a mini-batch, clears prior gradients, runs the forward pass, computes the loss, backpropagates, and updates parameters. Frameworks generally accumulate gradients unless explicitly cleared, so accidental accumulation changes the intended updates. Gradient accumulation should be a deliberate design.",
+            "An evaluation loop switches layers such as dropout and batch normalization to evaluation behavior and disables gradient recording where appropriate. Disabling gradient recording and switching evaluation mode accomplish different things. The model must not update optimizer state or fit preprocessing while evaluating.",
+            "Aggregate metrics with meaningful denominators. Averaging the mean loss of each batch equally biases the result if the last batch is smaller. For token tasks, normalize by the intended count of unmasked prediction tokens. Accuracy, precision, recall, calibration, and latency answer different questions.",
+            "Exercise: inspect the XOR lab. Add a validation loop that does not modify weights and record total examples. Change the final batch size in an imagined dataset and calculate both the correct sample-weighted average and the incorrect mean of batch means. Explain the discrepancy."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Regularization and generalization",
+          "paragraphs": [
+            "Overfitting occurs when a model learns patterns that help training examples but fail on new examples. A falling training loss paired with rising validation loss can signal this behavior. Underfitting, by contrast, may show poor results on both splits because capacity, features, optimization, or training effort are insufficient.",
+            "Regularization can introduce a penalty on weight magnitude, randomly deactivate units through dropout during training, or restrict training duration through early stopping. Data augmentation changes examples in ways that should preserve labels. For vision, slight shifts may be useful; flipping a label that depends on left and right is not.",
+            "Early stopping should use a declared validation metric and patience rule. Save the best eligible checkpoint rather than assuming the final epoch is best. Evaluate subgroup performance and failure examples because aggregate metrics may hide weakness on rare classes.",
+            "Exercise: train a toy model on many noisy measurements of a simple curve using two different capacities. Compare training and validation errors while varying model size or early stopping. Choose the better candidate using validation performance, not its ability to reproduce every noisy observation."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Debugging, reproducibility, and experiment design",
+          "paragraphs": [
+            "Start with a small fixed sample and try to overfit it on purpose. If the model cannot learn a dozen clean examples, inspect labels, feature scales, output dimensions, loss wiring, and whether gradients reach trainable parameters before expanding compute. This often isolates implementation problems quickly.",
+            "Record the code revision, data version and split hashes, model configuration, dependency versions, seed, hardware, and run commands. Random seeds improve repeatability but are not absolute guarantees across hardware, libraries, or nondeterministic kernels. Document observed variance across multiple independently seeded runs.",
+            "Monitor loss, optimizer learning rate, gradient norms, update counts, and memory. Stop and investigate NaN or infinity rather than hiding them. To compare changes, vary one factor at a time or use a recorded experiment plan, and retain runs that fail as useful diagnostic evidence.",
+            "Exercise: define a small experiment comparing two learning rates with the same train and validation split and model seed. Record an identical compute budget and specify which metric determines the winner before training. Then repeat with additional seeds and report both typical performance and variability."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architectures: match the network to the data",
+      "sections": [
+        {
+          "title": "Convolutional neural networks",
+          "paragraphs": [
+            "A convolutional layer moves a small learned filter across spatial positions and computes local combinations of input features. Reusing filter weights across positions makes convolution parameter-efficient for patterns that may appear throughout an image. Framework implementations often use cross-correlation while calling the operation convolution.",
+            "Stride controls how far the filter moves, padding controls how borders are handled, and dilation changes spacing between filter elements. For a 5 by 5 input, 3 by 3 kernel, no padding, and unit stride and dilation, the result is 3 by 3. Pooling can also reduce spatial resolution.",
+            "Stacks of convolutions build progressively larger receptive fields; an early layer may respond to an edge while later combinations can represent larger structures. Downsampling improves efficiency but discards spatial detail, a serious consideration for tiny defect detection or pixel-level segmentation.",
+            "Exercise: run the convolution lab. Count weights for an RGB layer with eight filters of shape 3 by 3 and eight biases, then compare it with a dense layer on a 32 by 32 image. Modify stride and padding in your own implementation and verify output shapes."
+          ],
+          "sources": [
+            [
+              "PyTorch Conv2d reference",
+              "https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d"
+            ]
+          ]
+        },
+        {
+          "title": "Residual networks and transfer for vision",
+          "paragraphs": [
+            "A residual block adds a transformed representation F(x) to its input x, assuming their shapes match. The block can preserve input information and learn a correction. When spatial resolution or channel count changes, a projection or another compatible operation can align the residual branch.",
+            "Skip connections provide short computational paths for gradients, helping optimize deep networks. Normalization can improve the stability of activations, but some normalization methods depend on batch statistics and need careful handling with very small batches and during evaluation.",
+            "For a small industrial inspection dataset, reuse a pretrained vision backbone and train a replacement classification head as a baseline. Unfreezing additional layers may help if the target images differ substantially from the pretrained domain, but it also increases compute and can overfit limited labels.",
+            "Exercise: sketch the input and output shapes of a residual block that changes from 64 to 128 channels and reduces height and width by half. Explain why addition without projection fails. Design a comparison between a frozen backbone, partial fine-tuning, and a randomly initialized model."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning (computer vision foundations)",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Recurrent neural networks and sequence state",
+          "paragraphs": [
+            "A recurrent neural network processes an ordered sequence by repeatedly applying a learned transformation to the current input and previous hidden state. In symbols, h_t=f(W_x x_t + W_h h_(t-1) + b). The shared weights allow the same processing rule to apply at each time step.",
+            "An RNN can output a prediction at every step, as in sequence labeling, or produce one output after processing the sequence, as in classifying a sensor trace. Hidden state summarizes prior observations but has limited capacity and may lose information over long sequences.",
+            "Training through time unrolls the recurrent computation graph and propagates gradients backward through its repeated operations. Each additional time step adds a dependency, so gradients can vanish or explode, and long sequences can consume substantial memory.",
+            "Exercise: manually compute a scalar recurrence h_t = 0.5 h_(t-1) + x_t for inputs [1,0,0,0]. Then compare with recurrence coefficient 1.2. Explain decay and growth, and relate the observed behavior to gradients through a sequence."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning (sequence models)",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "LSTM and GRU memory gates",
+          "paragraphs": [
+            "Long short-term memory networks introduce a cell state and gates that control writing, forgetting, and exposing information. A forget gate scales the previous cell contents, and an input gate regulates new information. The additive update can preserve useful signals longer than repeated plain recurrent transformations.",
+            "A gated recurrent unit merges some of these mechanisms into update and reset gates. Both architectures learn the gate values from data rather than following user-written rules. Their extra parameters improve flexibility but do not guarantee that a long-term dependency will be learned.",
+            "For resource-constrained streaming applications, gated recurrence can be attractive because it maintains a compact state between time steps without storing every preceding token. Transformer approaches can give richer context access but may use more memory for long histories. Compare on task quality, state size, and latency.",
+            "Exercise: imagine tracking a machine temperature and an alarm state. Assign a forget gate of nearly one when the alarm is active, and near zero after a reset signal. Compute hypothetical cell updates to understand how learned gating could represent a stateful event."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning (gated recurrent networks)",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Attention, queries, keys, and values",
+          "paragraphs": [
+            "Attention lets a representation combine information from other positions rather than relying on a single fixed recurrent summary. Each position produces a query, key, and value vector through learned projections. A query is compared with keys to decide how much information to collect from each corresponding value.",
+            "Scaled dot-product attention computes QKᵀ divided by the square root of the key dimension, applies a softmax across accessible keys, and multiplies the weights by V. The scale helps control the magnitude of scores. Masks restrict which positions contribute, such as blocking access to future tokens.",
+            "Multi-head attention computes separate learned projections so different heads can represent different relationships. Their outputs are combined and projected again. Dense attention over sequence length T forms T by T scores; optimized kernels can reduce memory overhead, but sequence length remains an important cost driver.",
+            "Exercise: run the attention lab. Change the final value vector and verify that earlier causal outputs remain unchanged. Next remove the future mask and observe the resulting change. Explain why decoder training would leak target information without the correct mask."
+          ],
+          "sources": [
+            [
+              "Original Transformer paper",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        },
+        {
+          "title": "Transformer blocks and language model architecture",
+          "paragraphs": [
+            "A Transformer block combines attention with a position-wise feed-forward network, residual paths, and normalization. Token IDs are mapped to dense vectors. Position information is added or represented in the attention mechanism because attention alone does not establish the intended token order.",
+            "An encoder can attend across its input to produce context-aware representations. A decoder-only causal language model predicts each following token using accessible preceding tokens; an encoder-decoder model additionally uses cross-attention to the encoded source. These variants suit different tasks and training objectives.",
+            "Generating text repeatedly chooses a token and appends it to the context. Reusing stored key and value representations can avoid recalculating all earlier projections, but the cache grows with sequence length. Sampling temperature and filtering alter generation behavior without changing trained parameters.",
+            "Exercise: take the token sequence [start, red, fox, end]. Write the next-token input/target pairs and draw the causal visibility matrix. Identify which tokens a decoder can inspect at each position. Explain how a translation encoder-decoder differs from a classifier using encoder outputs."
+          ],
+          "sources": [
+            [
+              "Original Transformer paper",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Representation learning and generative systems",
+      "sections": [
+        {
+          "title": "Supervised, unsupervised, and self-supervised learning",
+          "paragraphs": [
+            "Supervised learning uses explicitly provided target labels, such as a product category. Unsupervised learning seeks structure without those labels, such as clusters or lower-dimensional representations. Self-supervised learning creates prediction targets from the data itself, for example hiding part of a sequence and predicting what was hidden.",
+            "Language model pretraining is commonly self-supervised: the next token is available directly from each training sequence. This does not require a human to annotate every token, but selecting, cleaning, licensing, and filtering the underlying corpus remain important engineering tasks.",
+            "An embedding maps an entity to a numerical vector. Contrastive learning can train embeddings to place related examples closer and unrelated ones farther apart under a chosen similarity measure. The sampling of positive and negative pairs defines what kind of similarity is learned and can introduce unwanted biases.",
+            "Exercise: design three separate datasets for customer-support text: supervised routing labels, unlabeled conversations for clustering, and self-supervised token prediction. Describe how to exclude private details, split related messages together, and evaluate whether each approach solves the real business problem."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Autoencoders and variational latent variables",
+          "paragraphs": [
+            "An autoencoder contains an encoder that maps inputs to a representation and a decoder that tries to reconstruct the input from that representation. A bottleneck or regularization discourages the trivial approach of memorizing every input value. Reconstruction loss measures the discrepancy between the input and output.",
+            "A variational autoencoder instead learns a distribution over latent variables for each input. A typical objective combines reconstruction quality with a term encouraging that learned distribution to remain near a prior. Sampling a latent vector and decoding it can generate new examples from the learned approximate model.",
+            "Latent dimensions can enable controlled exploration between examples, but individual dimensions are not guaranteed to correspond to interpretable human concepts. A system using reconstruction error for anomaly detection may reconstruct unseen anomalies too well, so its threshold must be tested on genuine held-out failures.",
+            "Exercise: draw a 784→32→784 autoencoder for grayscale images and compare its parameter count with a direct linear identity mapping. Describe the difference between a deterministic encoded vector and a mean-and-variance latent distribution, then identify what you would measure on normal and abnormal inputs."
+          ],
+          "sources": [
+            [
+              "Dive into Deep Learning (generative learning background)",
+              "https://en-v2.d2l.ai/chapter_preface/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Generative adversarial networks",
+          "paragraphs": [
+            "A generative adversarial network trains two models. The generator transforms random input into candidate samples, and the discriminator learns to distinguish generated from real samples. Their competing objectives encourage the generator to create examples that resemble the training distribution.",
+            "Because both sides are learning, the objective changes from each model's perspective as the other model updates. If one becomes too strong or the updates are poorly balanced, training may become unstable. Mode collapse describes a generator producing too little diversity, even when individual samples look convincing.",
+            "A trained GAN may produce samples in a single generator pass, which can be useful when low generation latency matters. However, judging realism from a few selected outputs ignores diversity, memorization, and subgroup performance. Compare generated samples with training data and evaluate suitability against the intended downstream use.",
+            "Exercise: sketch the generator-to-discriminator data flow for a toy system generating two-dimensional points. Label the losses on real and generated points and the parameters updated in each step. Design a check for mode collapse if the original data has three separated clusters."
+          ],
+          "sources": [
+            [
+              "Original GAN paper",
+              "https://arxiv.org/abs/1406.2661"
+            ]
+          ]
+        },
+        {
+          "title": "Diffusion and iterative denoising",
+          "paragraphs": [
+            "A diffusion model learns to reverse a corruption process. In a typical image setting, noise is progressively added to data during a forward process. The learned denoising model receives a noisy sample and a time or noise-level indicator and is trained to predict noise or an equivalent reconstruction target.",
+            "Generation begins from random noise and applies a sequence of learned denoising updates. Some systems perform this process in a learned latent space and decode the final representation into pixels. Text or another conditioning input can guide outputs, but the exact conditioning mechanism and sampler vary.",
+            "The number of denoising steps creates an important latency and quality tradeoff. A faster sampler may use fewer network evaluations, although its output quality must be measured on the target task. Generated images may still contain artifacts, biased features, or elements resembling training examples.",
+            "Exercise: add random Gaussian noise to a small numerical grid at three intensities and inspect the corrupted values. Draw the reverse inference sequence from random noise to a sample and mark where the trained model acts. Distinguish this illustrative corruption experiment from a trained diffusion model."
+          ],
+          "sources": [
+            [
+              "Original DDPM paper",
+              "https://arxiv.org/abs/2006.11239"
+            ]
+          ]
+        },
+        {
+          "title": "Pretraining, transfer, and fine-tuning",
+          "paragraphs": [
+            "Pretraining learns broadly useful representations from a larger dataset or related tasks. Transfer learning reuses a pretrained model, while fine-tuning updates some or all of its parameters for a target purpose. A frozen model with a new classification head can serve as a cheaper baseline against full retraining.",
+            "Parameter-efficient methods such as low-rank adaptation introduce relatively small trainable matrices into selected transformations while retaining the base weights. Quantized-base training can reduce memory requirements, but training and serving still need compatible software, exact base revisions, tokenizer assets, and correctly paired adapters.",
+            "Fine-tuning can change output format, domain behavior, and learned associations, but it is not a reliable substitute for up-to-date retrieval or verified mathematical tools. Training on unreviewed answers can reinforce errors. Evaluate a fine-tuned model against its base on the same independent queries, including inputs outside the target domain.",
+            "Exercise: design a fine-tuning experiment for a bilingual technical assistant. Compare base, system-prompt-only, retrieval-enabled, and adapter-based variants with the same held-out evaluation. Specify answer accuracy, appropriate uncertainty, injection resistance, and language quality as separate metrics."
+          ],
+          "sources": [
+            [
+              "PyTorch module notes (parameter handling)",
+              "https://docs.pytorch.org/docs/stable/notes/modules.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production: resource efficiency, serving, and maintenance",
+      "sections": [
+        {
+          "title": "Accelerators, memory, and mixed precision",
+          "paragraphs": [
+            "GPUs execute large collections of numerical instructions in parallel and often accelerate matrix-heavy networks. Training memory includes model parameters, gradients, optimizer state, intermediate activations, and temporary workspaces. A model's parameter file size alone is not a sufficient estimate of training memory.",
+            "Mixed precision uses lower-precision representations where appropriate while retaining sufficient numerical stability for sensitive computations. Automatic mixed precision can select the precision of eligible operations. Float16 training may require gradient scaling to avoid underflow; bfloat16 has a different exponent range and may behave differently.",
+            "Gradient checkpointing saves fewer activations and recomputes some during backward computation, trading time for memory. Gradient accumulation reduces mini-batch activation requirements but may not reduce parameter and optimizer state. Profile before choosing a strategy; memory exhaustion can come from fragmentation or temporary allocations as well as model size.",
+            "Exercise: estimate raw storage for one million parameters at 32 and 16 bits. Add equally sized gradients and two 32-bit optimizer moment tensors to the estimate. Compare this lower bound with real accelerator allocation, noting excluded activations, allocator overhead, and implementation-specific precision."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Distributed training and parallelism",
+          "paragraphs": [
+            "Data parallelism sends different mini-batches to replicas of a model, then combines their gradients so replicas update consistently. Communication must happen in a coordinated way, and the effective batch size grows with the number of participating workers and accumulation settings.",
+            "Model or tensor parallelism divides model computations across devices; pipeline parallelism assigns sequential stages to devices. These approaches help fit models that cannot reside on one device, but communication, synchronization, imbalance, and overlapping computation become important for efficiency.",
+            "A multi-GPU host is not automatically twice as fast as a single device. Data loading, network bandwidth, interconnect, batch size, and collective operations determine scaling. Measure samples or tokens per second, accelerator utilization, memory, and convergence under consistent configurations.",
+            "Exercise: draw four data-parallel workers with micro-batch size eight and two accumulation rounds. Calculate the effective global batch size, assuming each worker sees unique examples. Compare with a model-parallel arrangement and explain why the model-parallel calculation cannot simply multiply batch size by the number of devices."
+          ],
+          "sources": [
+            [
+              "PyTorch distributed data-parallel training tutorial",
+              "https://docs.pytorch.org/tutorials/intermediate/ddp_series_minGPT.html"
+            ]
+          ]
+        },
+        {
+          "title": "Checkpoints, provenance, and safe recovery",
+          "paragraphs": [
+            "A deployment checkpoint stores weights and the information needed to reconstruct the model. A resumable training checkpoint may additionally require optimizer state, scheduler state, progress counters, random-number states, and dataset position. Saving weights alone allows inference but may not allow an exact training continuation.",
+            "Checkpoint publishing should be atomic so a process interruption does not expose a half-written artifact as complete. Keep a manifest with cryptographic hashes and the expected model configuration. Record the exact environment and base revision, especially where weights are stored separately from a base model.",
+            "Do not load unknown serialized objects as though they were safe data. Some serialization formats can execute arbitrary code when loaded. Use restricted weight formats or safer documented loading paths for untrusted sources, verify integrity from a trusted manifest, and enforce access controls on private checkpoints.",
+            "Exercise: write a release manifest containing paths, SHA-256 values, code revision, configuration version, and evaluation report reference for a hypothetical model. Describe what should happen if a file hash differs or the model configuration cannot be reconstructed; make the default action fail closed."
+          ],
+          "sources": [
+            [
+              "PyTorch saving and loading guide",
+              "https://docs.pytorch.org/tutorials/beginner/saving_loading_models"
+            ]
+          ]
+        },
+        {
+          "title": "Inference optimization and quantization",
+          "paragraphs": [
+            "Inference cost depends on model size, sequence length or input resolution, hardware, precision, batching, and software kernels. For interactive language models, distinguish time to first token from output tokens per second; for image classification, measure complete request latency and throughput under representative traffic.",
+            "Quantization reduces representation precision, often significantly reducing weight storage and memory bandwidth requirements. Not every operation needs the same precision, and some methods require calibration data or quantization-aware training. The chosen numeric format and implementation determine actual speed and accuracy.",
+            "Evaluate every exported or quantized model independently using the same meaningful examples. A conversion that completes without errors or matches its expected file hash proves integrity, not quality. Inspect changes in prediction confidence, technical answers, multilingual behavior, and safety-related cases before approving deployment.",
+            "Exercise: benchmark an ordinary Python numeric loop using small and large inputs, recording duration and memory assumptions. Then design a fair comparison for two model exports under equal hardware, batch sizes, input lengths, and warmup conditions. Include tail latency and output parity, not just average latency."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "Serving and observing models in production",
+          "paragraphs": [
+            "A production system is more than model weights. It typically validates incoming requests, normalizes inputs, calls a model through a controlled interface, formats responses, and records operational signals. For uncertain or malformed inputs, a model may abstain or route to human review instead of returning an unreliable prediction.",
+            "An inference service should enforce request-size limits, authentication when needed, timeouts, concurrency limits, queue backpressure, and resource accounting. Batching can increase throughput at the cost of waiting latency. Separate secrets, application logs, and model-visible content to avoid exposing credentials or other private data.",
+            "Monitor both service health and model quality. Availability, latency, and errors describe infrastructure; drift, label quality, subgroup behavior, and user corrections describe predictive performance. Privacy-aware telemetry should capture only what is necessary. Rollouts should retain a verified previous version and support rollback.",
+            "Exercise: draw a serving architecture with client, gateway, inference worker, artifact store, metrics, and human escalation. Simulate a malformed request, overloaded worker, low-confidence prediction, and bad new model release. For each, specify the expected response and what monitoring or rollback signal would reveal the failure."
+          ],
+          "sources": [
+            [
+              "PyTorch learning guide",
+              "https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "gradient-check",
+      "title": "Check a gradient through a neuron",
+      "intro": "Run this file with Python 3. No packages or network access are required. It compares an exact chain-rule derivative to an independent finite-difference approximation.",
+      "code": "import math\n\nx, y, w, b = 2.0, 0.75, 0.4, -0.1\n\ndef loss(w, b):\n    h = math.tanh(w*x + b)\n    return (h-y)**2\n\nh = math.tanh(w*x+b)\ncommon = 2*(h-y)*(1-h*h)\nanalytic_w, analytic_b = common*x, common\neps = 1e-5\nnumeric_w = (loss(w+eps,b)-loss(w-eps,b))/(2*eps)\nnumeric_b = (loss(w,b+eps)-loss(w,b-eps))/(2*eps)\nassert abs(analytic_w-numeric_w) < 1e-7\nassert abs(analytic_b-numeric_b) < 1e-7\nbefore = loss(w,b)\nafter = loss(w-0.1*analytic_w,b-0.1*analytic_b)\nassert after < before\nprint(\"Analytic/numeric w:\", analytic_w, numeric_w)\nprint(\"Analytic/numeric b:\", analytic_b, numeric_b)\nprint(\"Loss before/after:\", before, after)\n",
+      "explain": [
+        "The activation is tanh and its local derivative is 1-h². Multiplying by the loss derivative and input gives dL/dw; replacing the input by one gives dL/db.",
+        "The numerical approximation samples the loss at equal distances on each side of a parameter. It is deliberately independent of the analytic derivative, making it a useful small-network debugging technique.",
+        "Change the target and observe how the sign of the derivative shifts. Repeat with a much smaller epsilon, explaining why finite-precision arithmetic eventually limits the check."
+      ]
+    },
+    {
+      "id": "xor-network",
+      "title": "Train a two-layer neural network from scratch",
+      "intro": "Build a nonlinear classifier for XOR without using a machine-learning framework. The four distinct input combinations have labels 0, 1, 1, and 0; a single affine classifier cannot separate them.",
+      "code": "import math\nimport random\n\nrng = random.Random(42)\ndata = [([0.,0.],0.),([0.,1.],1.),([1.,0.],1.),([1.,1.],0.)]\nW = [[rng.uniform(-1,1) for _ in range(2)] for _ in range(4)]\nb = [0.0]*4\nv = [rng.uniform(-1,1) for _ in range(4)]\nc = 0.0\n\ndef sigmoid(z):\n    if z >= 0:\n        return 1/(1+math.exp(-z))\n    e = math.exp(z)\n    return e/(1+e)\n\ndef forward(x):\n    h = [math.tanh(sum(a*p for a,p in zip(row,x))+bias)\n         for row,bias in zip(W,b)]\n    z = sum(a*p for a,p in zip(v,h))+c\n    return h,z,sigmoid(z)\n\ndef loss():\n    values = []\n    for x,y in data:\n        _,z,_ = forward(x)\n        values.append(max(z,0)-z*y+math.log1p(math.exp(-abs(z))))\n    return sum(values)/len(values)\n\nstart = loss()\nlr = 0.5\nfor step in range(2000):\n    dW = [[0.0]*2 for _ in W]\n    db, dv, dc = [0.0]*4, [0.0]*4, 0.0\n    for x,y in data:\n        h,z,p = forward(x)\n        dz = p-y\n        dc += dz\n        for i in range(4):\n            dv[i] += dz*h[i]\n            dh = dz*v[i]*(1-h[i]*h[i])\n            db[i] += dh\n            for j in range(2):\n                dW[i][j] += dh*x[j]\n    scale = lr/len(data)\n    for i in range(4):\n        v[i] -= scale*dv[i]\n        b[i] -= scale*db[i]\n        for j in range(2):\n            W[i][j] -= scale*dW[i][j]\n    c -= scale*dc\nend = loss()\nassert end < start*0.2\nfor x,y in data:\n    _,_,p = forward(x)\n    assert int(p >= 0.5) == int(y)\n    print(x,\"target\",y,\"prediction\",round(p,5))\nprint(\"Loss before/after:\",start,end)\n",
+      "explain": [
+        "The first layer contains four tanh neurons, whose outputs feed one sigmoid prediction. The nonlinear transformation allows the network to represent the XOR decision boundary.",
+        "Binary cross-entropy is computed from the logit using a stable expression. Its derivative with respect to that logit simplifies to p-y, then the chain rule supplies the gradients of the earlier weights.",
+        "All four examples contribute to each update; the gradients are averaged, so the learning rate is not unintentionally multiplied by the number of examples. The assertions validate learning on these four examples only, not generalization to a separate dataset.",
+        "Try a different seed, remove the hidden activation, or change the layer width. Compare training losses and discuss why fitting XOR is a tiny sanity check rather than proof of real-world reliability."
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "Implement a two-dimensional edge filter",
+      "intro": "This lab uses a small grid and an edge-sensitive kernel. As in common neural-network convolution operators, it applies cross-correlation without reversing the kernel.",
+      "code": "image = [\n    [0,0,9,9],\n    [0,0,9,9],\n    [0,0,9,9],\n    [0,0,9,9],\n]\nkernel = [\n    [-1,0,1],\n    [-1,0,1],\n    [-1,0,1],\n]\n\ndef correlate(image,kernel,stride=1,padding=0):\n    h,w = len(image),len(image[0])\n    kh,kw = len(kernel),len(kernel[0])\n    padded = [[0]*(w+2*padding) for _ in range(h+2*padding)]\n    for r in range(h):\n        for c in range(w):\n            padded[r+padding][c+padding] = image[r][c]\n    return [\n        [sum(kernel[i][j]*padded[r+i][c+j]\n             for i in range(kh) for j in range(kw))\n         for c in range(0,w+2*padding-kw+1,stride)]\n        for r in range(0,h+2*padding-kh+1,stride)\n    ]\n\nedges = correlate(image,kernel)\nassert edges == [[27,27],[27,27]]\nsame = correlate(image,kernel,padding=1)\nassert len(same) == len(same[0]) == 4\nprint(\"Valid output:\",edges)\nprint(\"Padded output:\",same)\n",
+      "explain": [
+        "Every output position is a dot product of the same nine kernel values with the corresponding grid region. This weight reuse is a defining property of convolution layers.",
+        "The chosen filter detects a transition from dark pixels to bright pixels. In a CNN, filters are generally learned during training rather than manually selected.",
+        "Change stride to two or invert the image brightness. Calculate the expected output dimensions before running the program, then explain how filter responses change at padded borders."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implement masked dot-product attention",
+      "intro": "Write a small attention mechanism using three two-dimensional query, key, and value representations. The test checks normalization and verifies that a future value cannot influence earlier causal outputs.",
+      "code": "import math\n\nQ = [[1.,0.],[0.,1.],[1.,1.]]\nK = [[1.,0.],[0.,1.],[1.,1.]]\nV = [[10.,0.],[0.,20.],[30.,30.]]\n\ndef attention(Q,K,V,causal=True):\n    weights,outputs = [],[]\n    scale = math.sqrt(len(K[0]))\n    for i,q in enumerate(Q):\n        scores = [sum(a*b for a,b in zip(q,k))/scale\n                  if not causal or j <= i else -math.inf\n                  for j,k in enumerate(K)]\n        maximum = max(scores)\n        unnormalized = [math.exp(s-maximum) for s in scores]\n        total = sum(unnormalized)\n        row = [x/total for x in unnormalized]\n        out = [sum(weight*value[d] for weight,value in zip(row,V))\n               for d in range(len(V[0]))]\n        weights.append(row)\n        outputs.append(out)\n    return weights,outputs\n\nweights,outputs = attention(Q,K,V)\nassert all(abs(sum(row)-1)<1e-12 for row in weights)\nassert weights[0] == [1.,0.,0.]\nassert weights[1][2] == 0.\n_,changed = attention(Q,K,V[:2]+[[999.,-999.]])\nassert changed[:2] == outputs[:2]\n_,unmasked = attention(Q,K,V,causal=False)\nassert unmasked[0] != outputs[0]\nprint(\"Attention weights:\",weights)\nprint(\"Causal outputs:\",outputs)\n",
+      "explain": [
+        "The dot product measures compatibility of queries with keys. Scaling by the square root of the key width and subtracting the maximum before exponentiation improve the numerical behavior of the score computation.",
+        "A future position receives a negative infinity score; its exponential is zero, so the corresponding value contributes nothing. This implements causal attention for aligned query and key positions.",
+        "Each row is a probability distribution used to mix the value vectors. The explicit invariance test proves that changing a future value alone does not affect earlier outputs in this toy computation.",
+        "This is a single head with fixed projections rather than a trained Transformer. Extend it with learned projections or different masks only after checking shape and masking behavior."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "3Blue1Brown — But what is a neural network?",
+      "https://www.youtube.com/watch?v=aircAruvnKk"
+    ],
+    [
+      "3Blue1Brown — Gradient descent, how neural networks learn",
+      "https://www.youtube.com/watch?v=IHZwWFHWa-w"
+    ],
+    [
+      "3Blue1Brown — Backpropagation, intuitively",
+      "https://www.youtube.com/watch?v=Ilg3gGewQ5U"
+    ],
+    [
+      "Andrej Karpathy — The spelled-out intro to neural networks and backpropagation: building micrograd",
+      "https://www.youtube.com/watch?v=VMj-3S1tku0"
+    ],
+    [
+      "MIT 6.S191 — Introduction to Deep Learning (2024)",
+      "https://www.youtube.com/watch?v=ErnWZxJovaM"
+    ],
+    [
+      "Alexander Amini — MIT Deep Learning lectures",
+      "https://www.youtube.com/channel/UCtslD4DGH6PKyG_1gFAX7sg"
+    ]
+  ]
+}

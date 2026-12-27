@@ -80,3 +80,5 @@ The following English-original courses complement the existing Harness, Fine-tun
 - AI Foundations: 30 chapters and four labs.
 
 - Machine Learning: 36 chapters and four labs.
+
+- Deep Learning: 33 chapters and four labs.
