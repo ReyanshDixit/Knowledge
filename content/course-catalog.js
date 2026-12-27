@@ -582,5 +582,138 @@ window.knowledgeCourseCatalog = [
         "title": "Capstone: an evidence-based technical chat application"
       }
     ]
+  },
+  {
+    "id": "data-engineering",
+    "title": "Data Engineering for AI",
+    "label": "Data Engineering",
+    "path": "content/courses/data-engineering.json",
+    "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+    "chapters": [
+      {
+        "id": "data-engineering-chapter-0-0",
+        "title": "What a data engineer does for AI"
+      },
+      {
+        "id": "data-engineering-chapter-0-1",
+        "title": "Python basics and data structures"
+      },
+      {
+        "id": "data-engineering-chapter-0-2",
+        "title": "CSV, JSON and JSON Lines"
+      },
+      {
+        "id": "data-engineering-chapter-0-3",
+        "title": "Relational databases and SQL"
+      },
+      {
+        "id": "data-engineering-chapter-0-4",
+        "title": "Joins, time and aggregation"
+      },
+      {
+        "id": "data-engineering-chapter-0-5",
+        "title": "Storage: databases, warehouses, lakes and Parquet"
+      },
+      {
+        "id": "data-engineering-chapter-1-0",
+        "title": "Collecting data and defining source contracts"
+      },
+      {
+        "id": "data-engineering-chapter-1-1",
+        "title": "Batch and streaming ingestion"
+      },
+      {
+        "id": "data-engineering-chapter-1-2",
+        "title": "APIs, pagination and idempotence"
+      },
+      {
+        "id": "data-engineering-chapter-1-3",
+        "title": "ETL, ELT and pipeline architecture"
+      },
+      {
+        "id": "data-engineering-chapter-1-4",
+        "title": "Schemas, contracts and evolution"
+      },
+      {
+        "id": "data-engineering-chapter-1-5",
+        "title": "Quality checks, quarantine and release gates"
+      },
+      {
+        "id": "data-engineering-chapter-1-6",
+        "title": "Orchestration, retries and backfills"
+      },
+      {
+        "id": "data-engineering-chapter-1-7",
+        "title": "Scaling, partitioning and processing cost"
+      },
+      {
+        "id": "data-engineering-chapter-2-0",
+        "title": "Learning formats and dataset modalities"
+      },
+      {
+        "id": "data-engineering-chapter-2-1",
+        "title": "Licensing, consent, privacy and source records"
+      },
+      {
+        "id": "data-engineering-chapter-2-2",
+        "title": "Sampling and representativeness"
+      },
+      {
+        "id": "data-engineering-chapter-2-3",
+        "title": "Annotation workflow and label quality"
+      },
+      {
+        "id": "data-engineering-chapter-2-4",
+        "title": "Cleaning, missing values and invalid records"
+      },
+      {
+        "id": "data-engineering-chapter-2-5",
+        "title": "Deduplication, near duplicates and sensitive content"
+      },
+      {
+        "id": "data-engineering-chapter-2-6",
+        "title": "Model preprocessing without leakage"
+      },
+      {
+        "id": "data-engineering-chapter-2-7",
+        "title": "Tokenization, context length and packing"
+      },
+      {
+        "id": "data-engineering-chapter-3-0",
+        "title": "Training, validation and held-out test sets"
+      },
+      {
+        "id": "data-engineering-chapter-3-1",
+        "title": "Leakage: target, time, groups and preprocessing"
+      },
+      {
+        "id": "data-engineering-chapter-3-2",
+        "title": "Provenance, lineage and checksums"
+      },
+      {
+        "id": "data-engineering-chapter-3-3",
+        "title": "Dataset cards, versions and artifact publication"
+      },
+      {
+        "id": "data-engineering-chapter-3-4",
+        "title": "Feature stores and point-in-time correctness"
+      },
+      {
+        "id": "data-engineering-chapter-3-5",
+        "title": "Retrieval datasets, embeddings and indexing"
+      },
+      {
+        "id": "data-engineering-chapter-4-0",
+        "title": "Production monitoring: quality, drift and freshness"
+      },
+      {
+        "id": "data-engineering-chapter-4-1",
+        "title": "Reliability, security and retention"
+      },
+      {
+        "id": "data-engineering-chapter-4-2",
+        "title": "Capstone: a reproducible AI dataset pipeline"
+      }
+    ]
   }
 ];

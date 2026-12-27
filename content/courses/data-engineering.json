@@ -1,0 +1,695 @@
+{
+  "title": "Data Engineering for AI",
+  "parts": [
+    {
+      "title": "Foundations: working with data",
+      "sections": [
+        {
+          "title": "What a data engineer does for AI",
+          "paragraphs": [
+            "A model can only learn patterns that its training examples represent. Data engineering builds the systems that collect, organize, validate and deliver those examples. Data science asks what patterns exist; machine learning engineering builds and deploys models; data engineering makes the inputs dependable. In small teams one person may perform all three jobs.",
+            "Consider a customer-support classifier. Its source is a stream of tickets, its target is the assigned category, and its output helps route new messages. The engineer creates a pipeline from source records through an immutable raw layer, validation, cleaned tables, labeled datasets and a versioned training snapshot. An inference service should receive the same inputs in the same form.",
+            "The data layer is not just preprocessing code inside a notebook. It includes contracts with producers, authorization, schedules, recoverable writes, quality checks, logs, and evidence that a published snapshot is reproducible. A clever neural network cannot correct a dataset where the target came from a broken labeling process.",
+            "Begin with a tiny local project: load 20 synthetic tickets, validate IDs and categories, measure rejected rows and write a clean JSONL file. Draw your flow before adding cloud services. Success means a second identical run produces equivalent records, not merely that the first script exits without error."
+          ],
+          "sources": [
+            [
+              "Google Cloud: ETL",
+              "https://cloud.google.com/learn/what-is-etl"
+            ],
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ]
+          ]
+        },
+        {
+          "title": "Python basics and data structures",
+          "paragraphs": [
+            "A variable is a name bound to an object. Numbers, strings, booleans and None represent basic values; a list contains ordered elements, a tuple represents an ordered immutable collection, a dictionary maps keys to values, and a set stores unique hashable elements. A ticket can be a dictionary and a dataset a list of ticket dictionaries.",
+            "Loops process records, conditions decide whether records satisfy a rule, and functions package operations that can be tested independently. For a ticket normalizer, accept a record, validate its fields, then return a new record rather than mutating the calling code’s object unexpectedly. Exceptions should distinguish invalid data from failed infrastructure.",
+            "For large files, avoid storing all rows unless required. Iterators and generators yield one record at a time, allowing validation or aggregation to run with memory proportional to the active batch rather than the entire dataset. A set used for deduplication still grows with unique keys, so at very large scale external sorting or a persistent keyed store may be needed.",
+            "Practice by counting labels with a dictionary, filtering empty texts with a condition, and keeping a set of seen record IDs. Write a unit test for an empty record and a repeated ID. Choose descriptive names and separate reading, transforming, and writing so errors can be diagnosed at the relevant boundary."
+          ],
+          "sources": [
+            [
+              "Python: data structures",
+              "https://docs.python.org/3/tutorial/datastructures.html"
+            ],
+            [
+              "Python JSON documentation",
+              "https://docs.python.org/3/library/json.html"
+            ]
+          ]
+        },
+        {
+          "title": "CSV, JSON and JSON Lines",
+          "paragraphs": [
+            "CSV stores rectangular data using delimited fields and escaping rules. Use the csv module rather than splitting each line on a comma: a quoted name can legitimately contain commas or line breaks. CSV does not reliably encode a rich type system, so a schema or validation step must interpret values as numbers, dates or strings.",
+            "JSON represents nested objects, arrays and primitive values. JSON Lines (JSONL) conventionally puts one independent JSON value on each line; it is useful for streaming chat records because each line can be parsed and validated independently. An entire JSON array is also valid JSON but is not a line-oriented dataset.",
+            "A conversation example may have messages, a locale, a source identifier and consent metadata. Declare UTF-8 explicitly and preserve Unicode; changing normalization can alter user-visible text. If processing nested messages as CSV, flatten them consciously instead of losing their hierarchy.",
+            "Before publishing a file, parse it from beginning to end, reject duplicate IDs, document the required fields and count records. Record a checksum of the exact bytes. A line count is not proof of valid records, and a checksum is not proof that the content is correct or legally reusable."
+          ],
+          "sources": [
+            [
+              "Python CSV documentation",
+              "https://docs.python.org/3/library/csv.html"
+            ],
+            [
+              "Python JSON documentation",
+              "https://docs.python.org/3/library/json.html"
+            ]
+          ]
+        },
+        {
+          "title": "Relational databases and SQL",
+          "paragraphs": [
+            "A relational database stores structured rows with fields, constraints and relationships. A primary key identifies a row; a foreign key references another table. For example, a ticket references a customer ID, and a separate labels table records the ticket ID and annotation result. This avoids repeatedly copying customer attributes into each ticket.",
+            "SQL describes which rows and columns should be returned rather than manually prescribing iteration. SELECT chooses fields, WHERE filters rows and ORDER BY defines explicit output ordering. GROUP BY collects rows into groups for aggregate functions such as COUNT or AVG. Null means unknown or missing and requires careful handling; COUNT(column) excludes nulls while COUNT(*) counts rows.",
+            "Use parameterized queries for values, not concatenated untrusted strings, and define uniqueness checks where appropriate. Transactions group changes so a sequence of writes can succeed or fail as a unit. For a training pipeline, a selection query should be versioned alongside the input snapshot and its date bounds.",
+            "Start with SQLite locally. Create a tickets table, a labels table and a query returning each approved labeled example. Inspect the total and per-class counts, then purposefully add a duplicate label to learn why a database constraint matters. A query that executes successfully can still return scientifically invalid training examples."
+          ],
+          "sources": [
+            [
+              "SQLite SELECT reference",
+              "https://www.sqlite.org/lang_select.html"
+            ]
+          ]
+        },
+        {
+          "title": "Joins, time and aggregation",
+          "paragraphs": [
+            "An inner join retains rows that have matching keys; a left join retains left-side rows even if a match is missing. If either side has repeated keys, a join can multiply rows. Know the relationship cardinality before merging. Comparing the count of unique ticket IDs before and after joining is a basic safeguard.",
+            "Window functions calculate values over related rows without necessarily collapsing them into a single row per group. They are useful for ranking events or computing rolling activity features. Event timestamps should be explicit about timezone and distinguish when an event happened from when the producer delivered it.",
+            "For a fraud prediction example, the number of purchases a customer made before a transaction is a valid feature if it was knowable at prediction time. Counting purchases after that transaction leaks future information. Always define the observation time and constrain both event time and availability time when delayed events are possible.",
+            "Test one entity with historical and future events, a second entity with no history, and equal timestamps. A correct feature table preserves all prediction rows, respects the cutoff, and defines what an empty history means. Use explicit sorting and deterministic tie-breaking when reporting or materializing rows."
+          ],
+          "sources": [
+            [
+              "SQLite SELECT reference",
+              "https://www.sqlite.org/lang_select.html"
+            ],
+            [
+              "Feast: point-in-time joins",
+              "https://github.com/feast-dev/feast/blob/master/docs/getting-started/concepts/point-in-time-joins.md"
+            ]
+          ]
+        },
+        {
+          "title": "Storage: databases, warehouses, lakes and Parquet",
+          "paragraphs": [
+            "A database serving product transactions optimizes routine reads and writes. A data warehouse is designed for analytical queries over historical records. A data lake often stores files in object storage, supporting diverse formats and processing engines. These are architectural roles, not mutually exclusive products.",
+            "Row-oriented formats are straightforward for record-by-record ingestion. Columnar formats such as Parquet organize values by columns and can allow engines to read only relevant fields or skip groups of rows using metadata, reducing I/O for suitable queries. Compression effectiveness depends on encoding and actual data distribution.",
+            "Partitioning a large dataset by date can reduce unnecessary reads when jobs filter by date. Excessive partitioning creates many tiny files and metadata overhead. An immutable raw layer preserves what arrived; a curated layer exposes validated records, and a release layer holds the training snapshot.",
+            "Choose the simplest storage that satisfies throughput, durability, privacy and recovery requirements. A local prototype can use SQLite and JSONL. At larger scale add partitioned object storage, catalog metadata and an analytical query engine only when their operational overhead is justified."
+          ],
+          "sources": [
+            [
+              "Google Cloud: data warehouses",
+              "https://cloud.google.com/learn/what-is-a-data-warehouse"
+            ],
+            [
+              "Apache Parquet file format",
+              "https://parquet.apache.org/docs/file-format/"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Reliable ingestion and transformation",
+      "sections": [
+        {
+          "title": "Collecting data and defining source contracts",
+          "paragraphs": [
+            "Identify the job the data must support before deciding which fields to collect. A source contract describes who owns the data, record shape, identifiers, timestamp semantics, accepted values, delivery cadence, expected volume and how changes are announced. This reduces ambiguous downstream assumptions.",
+            "For a synthetic support assistant, sources could include consented product documentation, example support conversations and independently reviewed labels. Keep each source identifiable rather than mixing everything into an anonymous text file. Source IDs let you investigate a defective batch or remove content when access rights change.",
+            "A collector should limit its scope to approved sources and avoid unnecessary personally identifying attributes. Missing authorization or unclear reuse terms is a blocker, not an invitation to scrape more aggressively. Collection must also honor API limits and operational terms.",
+            "Create a source register: source ID, owner, purpose, access method, license, expected fields, version, retention policy and contact. Validate a small sample against the contract, then build an automated connector. Review these details when producers change schemas or collection conditions."
+          ],
+          "sources": [
+            [
+              "JSON Schema object reference",
+              "https://json-schema.org/understanding-json-schema/reference/object"
+            ],
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ]
+          ]
+        },
+        {
+          "title": "Batch and streaming ingestion",
+          "paragraphs": [
+            "Batch ingestion processes finite groups such as daily exports. Streaming ingestion consumes an ongoing sequence of events with lower delay. A batch pipeline may be simpler for daily retraining; streaming may be useful when an online feature service needs current event counts. Neither choice guarantees real time or correctness.",
+            "A streaming architecture commonly places a durable event log between producers and consumers. Consumers keep progress information such as offsets. Failures, retries and replay can result in duplicated processing depending on delivery guarantees and application behavior. Durable event IDs and idempotent writes help contain duplication.",
+            "Event time is the timestamp associated with the recorded activity, while processing time is when the pipeline handled it. A late-arriving event may update a historical aggregate. Decide whether to wait, recompute affected windows or quarantine extremely late events according to the application’s business requirements.",
+            "For a first project, consume a directory of daily JSONL batches and persist completed batch IDs. Simulate retrying yesterday’s batch. Then simulate a late record and demonstrate whether the resulting features are amended or frozen. Add streaming infrastructure only after understanding these semantics."
+          ],
+          "sources": [
+            [
+              "Apache Kafka introduction",
+              "https://kafka.apache.org/documentation/"
+            ],
+            [
+              "Google Cloud: ETL",
+              "https://cloud.google.com/learn/what-is-etl"
+            ]
+          ]
+        },
+        {
+          "title": "APIs, pagination and idempotence",
+          "paragraphs": [
+            "An API ingestion client turns a provider’s records into a local dataset. It must interpret pagination correctly: use the documented page token, cursor or range rather than guessing how many items will exist. Capture source version and requested time range so a failed fetch can be repeated.",
+            "Set a bounded connection and read timeout, apply rate limits, and retry only errors that make retries appropriate. Temporary service failures may be retried with backoff; invalid credentials or schema violations generally require correction rather than endless retries. Do not log API tokens or full sensitive responses.",
+            "Idempotence means rerunning a logically identical ingestion operation does not create extra effects. Use stable event IDs, an upsert policy where permitted, or immutable partition names paired with completion manifests. Write an output atomically and advance the watermark only when the expected records have been accepted or accounted for.",
+            "Test interrupted downloads, repeated pages, empty pages and unexpected responses. Save checkpoint information without storing credentials in it. A resilient connector reports a reason for incomplete work, preserves prior valid snapshots and never silently marks a partial dataset as complete."
+          ],
+          "sources": [
+            [
+              "Apache Airflow best practices",
+              "https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html"
+            ],
+            [
+              "JSON Schema object reference",
+              "https://json-schema.org/understanding-json-schema/reference/object"
+            ]
+          ]
+        },
+        {
+          "title": "ETL, ELT and pipeline architecture",
+          "paragraphs": [
+            "Extract, transform, load (ETL) changes incoming data before it enters the target system. Extract, load, transform (ELT) first places data into the target storage or compute environment and transforms it there. Both can be correct; cost, sensitivity and available compute determine the appropriate architecture.",
+            "A common design is source → ingestion → restricted raw storage → validation and quarantine → curated tables → versioned model dataset. A curated database supports analysts while model artifacts retain their own release manifests. Keep intermediate raw data inaccessible to consumers without a valid need.",
+            "ETL can avoid loading unnecessary sensitive fields into widely accessed storage, while ELT can make transformations repeatable against historical inputs and exploit warehouse compute. Neither approach removes the obligation to enforce access controls and retention. Raw storage should not become an unlimited archive of private data.",
+            "Make each boundary testable: confirm source counts, schema validity, accepted plus rejected accounting, target counts and artifact integrity. Design for reprocessing one partition without rebuilding every partition. Document which transformations are destructive and how the original input remains recoverable where retention permits."
+          ],
+          "sources": [
+            [
+              "Google Cloud: ETL",
+              "https://cloud.google.com/learn/what-is-etl"
+            ],
+            [
+              "Google Cloud: ELT",
+              "https://cloud.google.com/discover/what-is-elt"
+            ],
+            [
+              "Google Cloud: data warehouses",
+              "https://cloud.google.com/learn/what-is-a-data-warehouse"
+            ]
+          ]
+        },
+        {
+          "title": "Schemas, contracts and evolution",
+          "paragraphs": [
+            "A schema describes both field names and the structure and types allowed in a record. JSON Schema can require properties, restrict values and specify nested objects. A contract may also include semantics impossible to capture with basic types, such as a timestamp representing an event rather than its upload time.",
+            "Suppose ticket records currently contain id, text and category. Adding an optional locale may be compatible for consumers that tolerate unknown fields; renaming category to label or changing its type can break existing transformations. Compatibility depends on the reader and writer contract, not only on the new schema.",
+            "Validate schema versions on entry and use explicit migrations where old records need transformation. Never guess that a missing target should become an arbitrary label. Unknown fields can be ignored or rejected according to the contract, but a schema should not silently erase critical provenance or consent metadata.",
+            "Create fixtures for valid records, wrong types, missing required values, unexpected categories and nested arrays. Run these fixtures in CI and on small live batches. A schema check captures syntax and structural expectations; semantic and statistical checks are still needed."
+          ],
+          "sources": [
+            [
+              "JSON Schema object reference",
+              "https://json-schema.org/understanding-json-schema/reference/object"
+            ],
+            [
+              "TensorFlow Data Validation guide",
+              "https://tensorflow.github.io/tfx/guide/tfdv/"
+            ]
+          ]
+        },
+        {
+          "title": "Quality checks, quarantine and release gates",
+          "paragraphs": [
+            "Data quality includes completeness, validity, uniqueness, consistency, freshness and accuracy. A valid-looking timestamp could still be wrong. Check both record-level constraints and dataset-level properties such as label distribution, duplicate rates, row counts and the arrival schedule.",
+            "Quarantine records that cannot be accepted safely into a restricted location with a minimal reason code and source record reference. Preserve enough evidence for correction while avoiding sensitive duplication. Separate expected rejection from infrastructure failure; a failed write should not be counted as a bad example.",
+            "Define measurable, reviewed quality gates before training. For instance, every approved classification record must have a known label, every published ID must be unique, and accepted plus rejected records must account for every successfully parsed input row. Numerical tolerance should come from real requirements, not an arbitrary impressive-looking threshold.",
+            "Create an explicit quality report containing checks, outcomes, counts and input version. Fail a release when a blocking invariant is violated and retain the previous known-good dataset. For recoverable warnings, assign ownership and investigate patterns rather than making exceptions permanent."
+          ],
+          "sources": [
+            [
+              "TensorFlow Data Validation guide",
+              "https://tensorflow.github.io/tfx/guide/tfdv/"
+            ],
+            [
+              "JSON Schema object reference",
+              "https://json-schema.org/understanding-json-schema/reference/object"
+            ]
+          ]
+        },
+        {
+          "title": "Orchestration, retries and backfills",
+          "paragraphs": [
+            "An orchestrator schedules jobs, tracks dependencies and records execution states. A DAG is a directed acyclic graph whose edges indicate dependencies. In a model dataset job, source ingestion must complete before validation, and a successful validation is required before publishing the training artifact.",
+            "A task should process the declared interval, not implicitly use the current day whenever a retry starts. For a daily job, use the partition date supplied by the scheduler. Write task outputs to stable locations or staged temporary paths, then commit them after validation.",
+            "Backfilling recreates historical intervals, for example after fixing a parser or adding a column. Limit concurrency to protect source systems. Pin code, schema and source snapshot when an exact historical reproduction is needed; running today’s code against mutable sources is not guaranteed to recreate the previous result.",
+            "Instrument task duration, retry count, rejected records and published artifact IDs. Test failure immediately before publication and rerun the same interval. A well-designed workflow can repair one failed task without corrupting already completed partitions or publishing downstream artifacts from stale input."
+          ],
+          "sources": [
+            [
+              "Apache Airflow best practices",
+              "https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html"
+            ]
+          ]
+        },
+        {
+          "title": "Scaling, partitioning and processing cost",
+          "paragraphs": [
+            "Memory and I/O often dominate data pipeline runtime. Estimate dataset size, row width, compression and whether operations need a global shuffle. A streaming map transform can process bounded batches, whereas an exact global distinct operation may require memory proportional to unique records unless external storage is used.",
+            "Partition by meaningful keys such as ingestion date or stable entity ranges. Parallel workers can process independent partitions, but unequal key frequency causes skew where one worker performs most work. Measure partition size and workload before increasing the worker count.",
+            "Use column projection and partition pruning where appropriate, combine tiny files, and avoid rereading unchanged data. Distinguish compute failure from validation failure and record any dropped or retried partition. Distributed systems amplify bad assumptions rather than repairing them automatically.",
+            "Benchmark using reproducible input fixtures and report actual runtime, peak memory and output equivalence. A prototype should remain simple; scale when measurements show a bottleneck. Add distributed tooling only when the data volume or latency requirements justify the added complexity."
+          ],
+          "sources": [
+            [
+              "Apache Parquet file format",
+              "https://parquet.apache.org/docs/file-format/"
+            ],
+            [
+              "Apache Kafka introduction",
+              "https://kafka.apache.org/documentation/"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Building responsible training datasets",
+      "sections": [
+        {
+          "title": "Learning formats and dataset modalities",
+          "paragraphs": [
+            "Machine learning datasets differ by modality and task. Tabular examples contain structured features, text datasets contain documents or conversations, image datasets contain pixels and labels, and audio datasets contain waveforms or related representations. The processing pipeline must preserve the semantics of each modality.",
+            "Supervised data pairs inputs with target labels or responses. Unsupervised learning looks for patterns without explicit task labels. Self-supervised language modeling generates targets from the input itself, such as predicting a following token. Preference data may pair responses with a human or approved system preference. These formats need different quality rules.",
+            "A conversational fine-tuning example should preserve message order and the role of each message. A labeled classification row needs a documented class vocabulary. For images, transformations should retain meaningful labels: horizontally flipping a photograph may be acceptable for some tasks but unsafe when orientation determines its meaning.",
+            "Decide the target task, input schema, acceptable sources, language and desired behavior before collecting large quantities. Build ten manually verified examples of each planned format. Never convert unlabeled data into supervised examples by inventing ground truth without explicitly recording the label generation method and limitations."
+          ],
+          "sources": [
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ],
+            [
+              "Hugging Face: loading datasets",
+              "https://huggingface.co/docs/datasets/loading"
+            ]
+          ]
+        },
+        {
+          "title": "Licensing, consent, privacy and source records",
+          "paragraphs": [
+            "Data being visible on the internet is not the same as being licensed for every form of reuse. Check the actual source terms, license text, ownership and any conditions relevant to intended use. Document unresolved cases and obtain appropriate review rather than relying on a file name or a third-party claim.",
+            "Creative Commons licenses have different requirements. Attribution, restrictions on commercial use or derivatives, and share-alike terms vary among licenses. A dataset may contain components under separate terms and a license attached to the collection may not necessarily grant rights to every component.",
+            "Privacy is separate from copyright permission. Collect only the necessary fields, obtain required consent or authorization, and establish access, deletion and retention controls. Removing an obvious name is not guaranteed to anonymize a record because combinations of details may still identify a person.",
+            "Maintain a source register with the exact source URL or approved internal identifier, captured license version, collection date, applicable restrictions and responsible owner. Reject records with unverified provenance. For public example projects, favor synthetic fixtures and explicitly permitted sources; never publish production conversations or credentials."
+          ],
+          "sources": [
+            [
+              "Creative Commons licensing FAQ",
+              "https://wiki.creativecommons.org/FAQ"
+            ],
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ]
+          ]
+        },
+        {
+          "title": "Sampling and representativeness",
+          "paragraphs": [
+            "A dataset is a sample of a wider population or intended use case. A biased sampling process can produce misleadingly good average scores while excluding important languages, user groups or difficult inputs. More rows do not automatically make the sample more representative.",
+            "For a multilingual assistant, classify examples by language, task, complexity, source and relevant domain. Inspect cross-tabulations rather than only global counts. Ensure that rare scenarios such as ambiguous queries, technical code-switching and ambiguous terminology are deliberately considered without fabricating real user distributions.",
+            "Random sampling is useful when all records have a comparable chance of being included. Stratified sampling preserves or intentionally adjusts subgroup coverage, while group-based sampling respects correlated examples from the same source or entity. Keep realistic evaluation prevalence distinct from deliberately balanced training examples.",
+            "Write the target coverage and sampling strategy before sampling. Report actual counts after every filter, including rejected examples, and document gaps. If a population is missing, collect approved representative examples or state the limitation rather than assuming performance transfers to that group."
+          ],
+          "sources": [
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ],
+            [
+              "TensorFlow Data Validation guide",
+              "https://tensorflow.github.io/tfx/guide/tfdv/"
+            ]
+          ]
+        },
+        {
+          "title": "Annotation workflow and label quality",
+          "paragraphs": [
+            "Annotation assigns labels or creates target responses that represent the intended task. Before scaling, write guidelines that define categories, positive and negative examples, borderline cases and how to abstain when a label cannot be determined. Ambiguous label definitions make even diligent annotators disagree.",
+            "For support tickets, billing trouble and account access may overlap. The guidelines can specify the primary request as the label and route uncertain cases to review. For assistant conversations, review factual accuracy, appropriateness, language, formatting and whether a provided answer accidentally includes private information.",
+            "Use independent annotation or review for a meaningful sample, collect disagreement reasons and adjudicate ambiguous examples. Agreement is evidence about consistency, not proof of correctness. An automated judge or synthetic generator must be recorded, audited and compared with trusted reviewers before relying on its labels.",
+            "Version the annotation rules, reviewer role, decision date and confidence where appropriate. Preserve a clearly separated gold evaluation set not used to write training labels. A final quality review should sample each important subgroup and inspect both easy and challenging cases."
+          ],
+          "sources": [
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ],
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ]
+          ]
+        },
+        {
+          "title": "Cleaning, missing values and invalid records",
+          "paragraphs": [
+            "Cleaning fixes defined issues such as type errors, broken encodings, malformed fields and inconsistent canonical category names. Avoid changing the intended meaning of an example while making it easier to parse. Preserve raw references so each destructive transformation can be investigated.",
+            "Missing fields can mean unknown, not applicable, omitted, or failed collection. These meanings differ. Dropping every record with a missing optional field can bias a sample, while imputation can introduce assumptions. A missing required target often makes a supervised example unusable until corrected.",
+            "For numeric features, policies may include a training-derived median, a missingness indicator or a model that handles missing values. For text, blank content and unparseable role sequences can be rejected. Never impute label correctness from unrelated fields without an explicit reviewed labeling procedure.",
+            "Write transformation-specific tests covering boundary values, Unicode, whitespace-only strings and impossible ranges. Report exactly how many records were accepted, repaired or removed and why. Compare subgroup counts before and after cleaning so a parser change does not silently eliminate entire languages."
+          ],
+          "sources": [
+            [
+              "TensorFlow Data Validation guide",
+              "https://tensorflow.github.io/tfx/guide/tfdv/"
+            ],
+            [
+              "scikit-learn: common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ]
+          ]
+        },
+        {
+          "title": "Deduplication, near duplicates and sensitive content",
+          "paragraphs": [
+            "An exact duplicate can be found by stable IDs or a hash of a carefully defined canonical representation. Both approaches depend on what counts as equivalent: a duplicate text with different labels may be a conflict rather than merely a redundant record. Preserve the conflict for review instead of resolving it at random.",
+            "Near duplicates are substantially similar but not byte-identical. Character n-gram similarity, token overlap or embedding similarity can produce candidate pairs for review; thresholds need empirical calibration. Overaggressive deduplication can remove genuinely distinct meanings, especially in short or multilingual texts.",
+            "Keep clusters of related examples in the same training or evaluation split when similarity risks leaking answers. Remove secrets and prohibited personal data at the earliest suitable stage. Pattern detection helps catch common forms but cannot prove that all private data was removed; combine automated checks with review and restricted access.",
+            "Produce a duplicate report showing cluster sizes, chosen survivors, conflicting labels and the canonicalization version without exposing sensitive raw samples. Test intentional duplicates and similar but distinct examples. Record why each policy exists and measure how it affects minority classes and dataset size."
+          ],
+          "sources": [
+            [
+              "Python: data structures",
+              "https://docs.python.org/3/tutorial/datastructures.html"
+            ],
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ]
+          ]
+        },
+        {
+          "title": "Model preprocessing without leakage",
+          "paragraphs": [
+            "Preprocessing transforms data into numerical or structured representations suitable for a model. Examples include handling missing values, standardizing columns, encoding categories, resizing images and converting text to token IDs. Fit any learned transformation on training data only, then apply it unchanged to validation, test and inference data.",
+            "Standardization subtracts a training-derived mean and divides by a scale such as standard deviation. If all training values are the same, define a safe constant-feature policy. Calculating these statistics using the test partition leaks information from evaluation even though target labels are not directly involved.",
+            "One-hot encoding converts categorical values into indicator features; unfamiliar inference categories require an explicit policy. For models with an existing tokenizer, follow the pinned tokenizer vocabulary and template. A preprocessing pipeline must store fitted state and code version so serving can reproduce the training transformation.",
+            "Use a simple training/test fixture with a deliberately extreme value that appears only in test. Confirm the fitted training parameters do not change when that value is changed. Add prediction-time schema validation and handle unknown categories explicitly rather than silently generating incompatible features."
+          ],
+          "sources": [
+            [
+              "scikit-learn: common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "Hugging Face tokenizer quicktour",
+              "https://huggingface.co/docs/tokenizers/python/latest/quicktour.html"
+            ]
+          ]
+        },
+        {
+          "title": "Tokenization, context length and packing",
+          "paragraphs": [
+            "A tokenizer maps text into integer token IDs using a vocabulary and segmentation method. It may split familiar words, unfamiliar words, punctuation and multilingual text differently. Token count is not equivalent to character count or word count; measure using the exact tokenizer chosen for the pretrained model.",
+            "For chat fine-tuning, serialization includes role markers, separators and special tokens from the required chat template. Decide where loss should be applied according to the training implementation. Padding creates equal-length arrays for batching; attention masks distinguish useful positions from padding where supported.",
+            "A context limit constrains the number of tokens a model can process. Truncating a dialogue can remove the answer, essential history or role boundaries. Log length distributions and truncation decisions, and avoid letting one language or example type suffer disproportionate truncation. Packing short examples can reduce wasted padding but must preserve boundaries according to the model and trainer implementation.",
+            "Pin tokenizer and base revisions, inspect representative serialized examples, and test maximum-length batches. Verify that supervised target tokens survive formatting and that padding or separators are handled correctly. Do not assume a word-count estimate is a reliable substitute for the model’s tokenizer."
+          ],
+          "sources": [
+            [
+              "Hugging Face tokenizer quicktour",
+              "https://huggingface.co/docs/tokenizers/python/latest/quicktour.html"
+            ],
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evaluation, traceability and feature architecture",
+      "sections": [
+        {
+          "title": "Training, validation and held-out test sets",
+          "paragraphs": [
+            "The training set is used to update model parameters. Validation supports choices such as hyperparameters or checkpoint selection. The held-out test set estimates quality after those choices are made. Repeatedly tuning against the test set effectively turns it into another validation set.",
+            "Split a classification dataset while considering class coverage and shared entities. For time-dependent predictions, reserve later periods for evaluation. For chat data, group related conversations, source documents, paraphrases and repeated questions to avoid closely related examples appearing in different splits.",
+            "Choose split sizes based on available examples and the precision needed for metrics, not a universal percentage. Small categories may require deliberate coverage or a clear limitation report. Preserve the split manifest, random seed, grouping rule and source version to make the evaluation reproducible.",
+            "Before training, assert that train, validation and test IDs are disjoint; also verify entity groups and duplicate clusters are disjoint. Freeze the held-out partition and its metric definitions. Publish only the authorized artifact; do not distribute private test examples unnecessarily."
+          ],
+          "sources": [
+            [
+              "scikit-learn: common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "scikit-learn: time series splitting",
+              "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html"
+            ]
+          ]
+        },
+        {
+          "title": "Leakage: target, time, groups and preprocessing",
+          "paragraphs": [
+            "Leakage occurs when training or evaluation benefits from information that is unavailable under the intended prediction conditions. Target leakage can occur when a feature is created after the outcome is known, such as a refund completion timestamp in a pre-refund decision model.",
+            "Temporal leakage occurs when a feature uses a future event or a split includes later observations in training while evaluating earlier events. Group leakage arises when duplicated documents or repeated observations of the same entity allow the model to memorize examples it sees during evaluation.",
+            "Preprocessing can leak even when row IDs are disjoint: calculating vocabularies, imputation or scaling statistics over the entire dataset uses validation or test information. The prevention strategy is to define the prediction cutoff, split before fitting and test each fitted transformation.",
+            "Write an adversarial leakage audit: list each feature, its timestamp, availability, derivation and relationship to the target. Test a future-event fixture and a duplicated group. Investigate suspiciously high performance rather than treating it as proof that a model is superior."
+          ],
+          "sources": [
+            [
+              "scikit-learn: common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "scikit-learn: time series splitting",
+              "https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html"
+            ],
+            [
+              "Feast: point-in-time joins",
+              "https://github.com/feast-dev/feast/blob/master/docs/getting-started/concepts/point-in-time-joins.md"
+            ]
+          ]
+        },
+        {
+          "title": "Provenance, lineage and checksums",
+          "paragraphs": [
+            "Provenance records where a particular artifact or record originated. Lineage tracks relationships among input datasets, processing jobs and outputs. Together they answer what data contributed to a release, which code transformed it and what may be affected if a source is corrected or removed.",
+            "A reproducible snapshot should identify source versions, selection rules, schema version, transform code revision, split assignment and exact output hashes. SHA-256 is useful for verifying byte-level integrity. A matching hash verifies a particular byte sequence against a trusted reference; it does not establish license compliance or guarantee semantic correctness.",
+            "OpenLineage represents lineage using events and metadata associated with jobs, runs and datasets. A small project can start with a local JSON manifest and extend its tracking as pipelines multiply. Avoid putting confidential records or credentials into lineage metadata.",
+            "Run the same transformation against the same immutable inputs with a pinned code revision and deterministic ordering. Compare hashes and counts. When outputs differ, inspect input versions, nondeterministic processing and formatting changes. Store the published manifest separately from untrusted source inputs where possible."
+          ],
+          "sources": [
+            [
+              "OpenLineage schemas",
+              "https://openlineage.io/docs/1.48.0/spec/schemas/"
+            ],
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ]
+          ]
+        },
+        {
+          "title": "Dataset cards, versions and artifact publication",
+          "paragraphs": [
+            "A dataset card explains intended tasks, sources, licenses, languages, preparation methods and limitations. It helps consumers decide whether a dataset is appropriate, but the card must reflect real evidence. Unknown properties should be labeled unknown instead of filled with invented statistics.",
+            "Use versioned releases: changing labels, removing duplicate clusters or altering the split changes the dataset even when file names stay constant. An artifact manifest should list actual file paths, byte sizes and checksums. Training logs should record the dataset release identifier, not simply a mutable directory path.",
+            "For an assistant dataset, include example structure, how synthetic responses were produced, review criteria, tokenization assumptions, privacy checks and known gaps. Document whether validation and test were independently curated and whether any source could overlap with another split.",
+            "Publish only after rights, data quality and lineage checks pass. Preserve earlier versions as permitted by policy and support corrections or deletions when required. Add a small reproducibility script that verifies checksums, schema and counts before training begins."
+          ],
+          "sources": [
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ],
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ]
+          ]
+        },
+        {
+          "title": "Feature stores and point-in-time correctness",
+          "paragraphs": [
+            "A feature is an input representation used by a model, such as the count of customer interactions during the previous seven days. A feature store helps organize reusable feature definitions, historical retrieval and online access. It does not automatically solve poor feature design or data leakage.",
+            "An offline store provides historical features for training and evaluation. An online store can provide current features with bounded latency for inference. Ideally, both use consistent feature definitions and documented freshness requirements. The same feature name with different calculation rules creates training-serving skew.",
+            "Point-in-time joins retrieve the most recent valid feature values as of each observation timestamp. If records arrive late, event time alone may still reveal unavailable information, so availability time matters. Define behavior for missing or expired feature values rather than defaulting silently.",
+            "Build a local simulation with a table of user events and prediction timestamps. Run the join with a strict cutoff and validate it against known historical counts. Measure freshness and missing features in production. Introduce a specialized feature platform only when reuse, history and serving latency justify it."
+          ],
+          "sources": [
+            [
+              "Feast: point-in-time joins",
+              "https://github.com/feast-dev/feast/blob/master/docs/getting-started/concepts/point-in-time-joins.md"
+            ],
+            [
+              "SQLite SELECT reference",
+              "https://www.sqlite.org/lang_select.html"
+            ]
+          ]
+        },
+        {
+          "title": "Retrieval datasets, embeddings and indexing",
+          "paragraphs": [
+            "Retrieval systems select relevant external information for an AI model rather than requiring every fact to be stored in its parameters. A retrieval pipeline loads approved documents, parses content, splits it into meaningful chunks, creates searchable representations and indexes them with provenance metadata.",
+            "Embeddings are vectors that represent aspects of input content. Similarity search can rank related chunks, but high similarity is not proof of factual correctness. An index may contain outdated or adversarial content; retrieved text should remain evidence rather than executable instructions.",
+            "Each chunk should have a stable document ID, source location, version, visibility information and timestamps. Updates and deletions must reach the index and any caches. If the embedding model changes, index compatibility should be checked or the vectors rebuilt deliberately.",
+            "Evaluate retrieval separately from generation: prepare approved queries with relevant document references, measure whether appropriate evidence is returned and inspect incorrect or missing results. Then measure whether the assistant uses that evidence accurately. Keep sensitive document visibility enforced before returning content, not after generating an answer."
+          ],
+          "sources": [
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ],
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Operating data systems in production",
+      "sections": [
+        {
+          "title": "Production monitoring: quality, drift and freshness",
+          "paragraphs": [
+            "Data monitoring checks whether live inputs still match the pipeline’s expected structure and useful distributions. Schema failures, missing values, stale timestamps and volume changes can indicate upstream incidents. Monitor both ingestion and each curated output, since a healthy source does not guarantee successful transformation.",
+            "Data drift describes changes in input distributions, while changes in how inputs relate to outcomes are often called concept drift. Comparing training and live input distributions can identify potential trouble, but input drift alone does not prove that model accuracy has degraded. Delayed or unavailable labels complicate performance monitoring.",
+            "Choose observable signals by feature and subgroup: missingness, category frequencies, input length histograms, time lag and rejected record counts. Establish alert thresholds from known operating conditions and evaluate false positives. Track model outcome metrics when validated labels become available.",
+            "An alert requires an owner, affected artifact version, evidence, and a recovery path. Unexpected drift should trigger investigation, not automatic retraining against possibly corrupted inputs. Record incidents and verify that corrective action restores data quality before promoting another model."
+          ],
+          "sources": [
+            [
+              "TensorFlow Data Validation guide",
+              "https://tensorflow.github.io/tfx/guide/tfdv/"
+            ]
+          ]
+        },
+        {
+          "title": "Reliability, security and retention",
+          "paragraphs": [
+            "A production data system must withstand transient outages, interrupted writes and conflicting work. Use bounded retries, atomic publication, durable task state and versioned snapshots. A rollback should restore the previous verified artifact, not merely replace a file with an untested export.",
+            "Limit access by task and purpose. Ingestion secrets belong in a managed mechanism or approved runtime configuration rather than a dataset. Never include tokens, raw private rows or sensitive query parameters in logs, exception messages or public quality reports. Validate untrusted content before passing it to downstream systems.",
+            "Retention rules should cover raw, curated, cached and derived datasets. A documented deletion process must find affected artifacts and handle copies or models according to applicable policy and technical limitations. Backups and checkpoints also require controls; retaining everything indefinitely increases exposure.",
+            "Perform a failure drill: simulate a partial write, a revoked credential and an invalid schema. Confirm that the job fails visibly, previous outputs remain intact, and sensitive contents are not written to diagnostics. Document recovery objectives and measure real recovery times rather than promising impossible guarantees."
+          ],
+          "sources": [
+            [
+              "Apache Airflow best practices",
+              "https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html"
+            ],
+            [
+              "Hugging Face: dataset cards",
+              "https://huggingface.co/docs/hub/en/datasets-cards"
+            ]
+          ]
+        },
+        {
+          "title": "Capstone: a reproducible AI dataset pipeline",
+          "paragraphs": [
+            "Build a synthetic customer-support dataset from two small approved source files. Keep an immutable raw layer, apply a versioned schema, clean text and labels, quarantine invalid rows and deduplicate related examples. Define a classification task and grouping policy before choosing train, validation and test partitions.",
+            "Implement a sequence of independent commands for ingestion, validation, transformation, splitting and publication. Each command accepts explicit input and output paths, records counts and fails when invariants are violated. The release step writes an artifact manifest with SHA-256 file hashes and a dataset card describing source rights and limitations.",
+            "Add tests for missing labels, duplicates, future timestamps, Unicode, invalid JSON and temporary write failure. Build a simple monitor comparing new synthetic records with the training distribution. Test that modifying an artifact makes checksum verification fail. Keep observed metrics and illustrative targets clearly distinct.",
+            "Your final portfolio deliverable is a runnable repository with architecture notes, schema, source register, fixtures, tests, release manifest and an example quality report. Finish with a checklist: authorized sources, validated records, disjoint splits, train-only fitting, deterministic snapshot, recoverable pipeline, privacy controls and documented model integration."
+          ],
+          "sources": [
+            [
+              "Hugging Face Datasets documentation",
+              "https://huggingface.co/docs/datasets/index"
+            ],
+            [
+              "OpenLineage schemas",
+              "https://openlineage.io/docs/1.48.0/spec/schemas/"
+            ],
+            [
+              "TensorFlow Data Validation guide",
+              "https://tensorflow.github.io/tfx/guide/tfdv/"
+            ],
+            [
+              "scikit-learn: common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Ingest a CSV file, validate it and quarantine invalid rows",
+      "intro": "Build the raw-to-curated boundary with an entirely synthetic CSV fixture. The program reads quoted fields correctly, validates IDs and categories, and checks accounting before publishing JSONL.",
+      "code": "import csv\nimport io\nimport json\n\nraw = \"\"\"id,text,category\n1,\"Where is my order, please?\",shipping\n2,,billing\n1,Duplicate ID,shipping\n3,My card was charged,billing\n4,Unknown request,other\n\"\"\"\naccepted, rejected, seen = [], [], set()\nrows = list(csv.DictReader(io.StringIO(raw)))\nfor row in rows:\n    record_id = row[\"id\"].strip()\n    text = row[\"text\"].strip()\n    category = row[\"category\"].strip()\n    reason = None\n    if not record_id.isdigit():\n        reason = \"invalid_id\"\n    elif record_id in seen:\n        reason = \"duplicate_id\"\n    elif not text:\n        reason = \"empty_text\"\n    elif category not in {\"shipping\", \"billing\"}:\n        reason = \"unknown_category\"\n    if reason:\n        rejected.append({\"id\": record_id, \"reason\": reason})\n        continue\n    accepted.append({\"id\": record_id, \"text\": text, \"category\": category})\n    seen.add(record_id)\nassert len(rows) == len(accepted) + len(rejected)\nassert len(accepted) == 2 and len(rejected) == 3\nassert {r[\"reason\"] for r in rejected} == {\"empty_text\", \"duplicate_id\", \"unknown_category\"}\nfor record in accepted:\n    print(json.dumps(record, ensure_ascii=False, sort_keys=True))\nprint(json.dumps({\"accepted\": len(accepted), \"rejected\": len(rejected)}))\n",
+      "explain": [
+        "The CSV reader understands the comma inside the quoted first message. The validation policy accepts the first valid row for an ID. In a real pipeline, choose and document how conflicts are adjudicated.",
+        "Rejected entries contain synthetic IDs and reason codes instead of copying entire records. Every input record is accounted for. Two accepted examples and three rejected examples are expected for this fixture.",
+        "This example prints the curated JSONL and a separate report-like line. In production, write records and reports to distinct files, stage outputs atomically and guard access to restricted rejection evidence."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Build historical features without using future information",
+      "intro": "Use an in-memory SQLite database and synthetic integer timestamps to retrieve features available before a prediction. The event time and availability time cutoffs both matter.",
+      "code": "import sqlite3\n\nwith sqlite3.connect(\":memory:\") as db:\n    db.execute(\"CREATE TABLE events (event_id INTEGER PRIMARY KEY, user_id TEXT, event_time INTEGER, available_time INTEGER)\")\n    db.execute(\"CREATE TABLE predictions (id INTEGER PRIMARY KEY, user_id TEXT, cutoff INTEGER)\")\n    db.executemany(\"INSERT INTO events VALUES (?, ?, ?, ?)\", [(1,\"a\",1,1),(2,\"a\",3,8),(3,\"a\",7,7),(4,\"b\",1,2)])\n    db.executemany(\"INSERT INTO predictions VALUES (?, ?, ?)\", [(1,\"a\",5),(2,\"a\",10),(3,\"b\",1),(4,\"c\",4)])\n    result = db.execute(\"\"\"SELECT p.id, COUNT(e.event_id) AS historical_count\n        FROM predictions AS p LEFT JOIN events AS e\n        ON p.user_id = e.user_id AND e.event_time < p.cutoff\n        AND e.available_time < p.cutoff\n        WHERE p.id >= ? GROUP BY p.id ORDER BY p.id\"\"\", (1,)).fetchall()\n    assert result == [(1,1),(2,3),(3,0),(4,0)], result\n    print(result)\n",
+      "explain": [
+        "The prediction cutoff is exclusive. Even though event 2 occurred at time 3, it was not available by cutoff 5 and must not be counted. Event 3 occurs in the future relative to cutoff 5.",
+        "The left join retains predictions for entities with no prior history. COUNT(event_id) returns zero for unmatched rows instead of counting the placeholder row.",
+        "Use real UTC timestamps and a documented availability timestamp in production. The example uses small integers to make boundary cases easy to verify."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normalize, deduplicate and split related examples before fitting",
+      "intro": "A fully reproducible local example prevents group leakage and calculates statistics from training rows alone.",
+      "code": "import hashlib\nimport math\nimport unicodedata\n\nrows = [\n    {\"group\": \"case-a\", \"text\": \" Refund \", \"score\": 1},\n    {\"group\": \"case-a\", \"text\": \"refund\", \"score\": 1},\n    {\"group\": \"case-b\", \"text\": \"Shipping update\", \"score\": 3},\n    {\"group\": \"case-c\", \"text\": \"Reset account\", \"score\": 9},\n    {\"group\": \"case-d\", \"text\": \"Billing issue\", \"score\": 11},\n    {\"group\": \"case-e\", \"text\": \"Subscription\", \"score\": 13},\n]\nunique, seen = [], set()\nfor row in rows:\n    normalized = unicodedata.normalize(\"NFC\", row[\"text\"]).strip().casefold()\n    key = (row[\"group\"], normalized, row[\"score\"])\n    if key not in seen:\n        unique.append(dict(row, text=normalized))\n        seen.add(key)\ngroups = sorted({r[\"group\"] for r in unique}, key=lambda x: hashlib.sha256((\"42:\" + x).encode()).hexdigest())\nassignment = {g: \"train\" if i < 3 else \"validation\" if i == 3 else \"test\" for i,g in enumerate(groups)}\nsplit = {name: [r for r in unique if assignment[r[\"group\"]] == name] for name in (\"train\", \"validation\", \"test\")}\nassert len(unique) == 5\nassert [len(split[k]) for k in split] == [3,1,1]\nfor a,b in [(\"train\",\"validation\"),(\"train\",\"test\"),(\"validation\",\"test\")]:\n    assert {r[\"group\"] for r in split[a]}.isdisjoint({r[\"group\"] for r in split[b]})\ntrain_values = [r[\"score\"] for r in split[\"train\"]]\nmean = sum(train_values)/len(train_values)\nscale = math.sqrt(sum((x-mean)**2 for x in train_values)/len(train_values)) or 1.0\nbefore = (mean, scale)\nsplit[\"test\"][0][\"score\"] = 99999\ntransformed_test = (split[\"test\"][0][\"score\"]-mean)/scale\nassert before == (mean,scale) and math.isfinite(transformed_test)\nprint({k:len(v) for k,v in split.items()}, \"train mean\", mean)\n",
+      "explain": [
+        "The fixture intentionally treats case folding and trimming as equivalent only within a related group and equal score. This policy would not be universally safe for natural-language tasks.",
+        "A deterministic hash-based group ordering assigns three groups to training and one each to validation and test. It does not guarantee class balance; larger projects should audit class coverage too.",
+        "Training statistics are computed without accessing validation or test values. The extreme test-only value cannot affect the saved mean or scale. In production, persist these fitted parameters with the dataset and model versions."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Verify an immutable dataset snapshot and detect distribution shifts",
+      "intro": "Publish a small synthetic dataset locally, record its SHA-256 digest, then detect both file tampering and a categorical distribution change.",
+      "code": "import hashlib\nimport json\nfrom collections import Counter\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\n\ndef digest(path):\n    return hashlib.sha256(path.read_bytes()).hexdigest()\n\ndef proportions(rows):\n    counts = Counter(row[\"label\"] for row in rows)\n    return {k:v/len(rows) for k,v in counts.items()}\n\ntraining = [{\"id\":1,\"label\":\"a\"},{\"id\":2,\"label\":\"a\"},{\"id\":3,\"label\":\"b\"},{\"id\":4,\"label\":\"b\"}]\nlive = [{\"label\":\"a\"},{\"label\":\"a\"},{\"label\":\"a\"},{\"label\":\"a\"}]\nwith TemporaryDirectory() as directory:\n    root = Path(directory)\n    artifact = root / \"train.jsonl\"\n    artifact.write_text(\"\".join(json.dumps(r,sort_keys=True)+\"\\n\" for r in training), encoding=\"utf-8\")\n    manifest = {\"version\":\"example-v1\",\"files\":[{\"path\":artifact.name,\"sha256\":digest(artifact),\"bytes\":artifact.stat().st_size}],\"rows\":len(training)}\n    manifest_file = root / \"manifest.json\"\n    manifest_file.write_text(json.dumps(manifest,sort_keys=True),encoding=\"utf-8\")\n    loaded = json.loads(manifest_file.read_text(encoding=\"utf-8\"))\n    def verify():\n        return all(digest(root / f[\"path\"]) == f[\"sha256\"] and (root / f[\"path\"]).stat().st_size == f[\"bytes\"] for f in loaded[\"files\"])\n    assert verify()\n    artifact.write_text(\"tampered\\n\",encoding=\"utf-8\")\n    assert not verify()\np, q = proportions(training), proportions(live)\nvariation = 0.5*sum(abs(p.get(k,0)-q.get(k,0)) for k in (p.keys() | q.keys()))\nassert variation == 0.5\nprint(\"Tampering detected; total variation distance:\", variation)\n",
+      "explain": [
+        "The manifest identifies a frozen byte sequence, its file size and row count. The verifier detects a modified artifact. The manifest itself must come from a trusted source; otherwise both file and manifest could be changed.",
+        "Total variation distance between these two discrete label distributions is 0.5. This is a calculated property of synthetic fixtures, not a measured production result.",
+        "An alert threshold for distribution change must be calibrated to realistic operating conditions and reviewed. The observed difference alone cannot prove a model-quality decline."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "DataTalksClub: Data Engineering Zoomcamp 2025 launch",
+      "https://www.youtube.com/watch?v=X8cEEwi8DTM"
+    ],
+    [
+      "freeCodeCamp: Python course for beginners",
+      "https://www.youtube.com/watch?v=rfscVS0vtbw"
+    ],
+    [
+      "freeCodeCamp: SQL tutorial for beginners",
+      "https://www.youtube.com/watch?v=HXV3zeQKqGY"
+    ],
+    [
+      "Hugging Face: Tokenizers Overview",
+      "https://www.youtube.com/watch?v=VFp38yj8h3A"
+    ],
+    [
+      "Hugging Face: Building a new tokenizer",
+      "https://www.youtube.com/watch?v=MR8tZm5ViWU"
+    ],
+    [
+      "Google Cloud: How to build a data pipeline",
+      "https://www.youtube.com/watch?v=yVUXvabnMRU"
+    ]
+  ]
+}

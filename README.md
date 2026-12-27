@@ -84,3 +84,5 @@ The following English-original courses complement the existing Harness, Fine-tun
 - Deep Learning: 33 chapters and four labs.
 
 - LLM Architecture: 38 chapters and four labs.
+
+- Data Engineering for AI: 31 chapters and four labs.
