@@ -1,8 +1,8 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from pathlib import Path
-import os
 from functools import partial
+import os
 from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]
@@ -16,93 +16,115 @@ try:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
         base=f'http://127.0.0.1:{server.server_port}'
         for width,height in [(393,852),(1440,900),(768,1024)]:
-            page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce',color_scheme='dark',device_scale_factor=3 if width==393 else 1)
+            context=browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce',color_scheme='dark',device_scale_factor=3 if width==393 else 1)
+            page=context.new_page()
             errs=[];bad=[]
             page.on('pageerror',lambda e:errs.append(str(e)))
             page.on('response',lambda r:bad.append((r.status,r.url)) if r.status>=400 else None)
             page.goto(base+'/')
             assert page.locator('.docs-shell').is_hidden()
-            for topic,expected,images in [('harness',45,4),('ai-agents',54,5),('fine-tuning',None,5)]:
-                page.locator(f'#{topic}-button').click()
-                panel=page.locator(f'#{topic}-lesson')
-                assert panel.is_visible()
-                assert page.locator('article.lesson:visible').count()==1
-                assert panel.locator('.lesson-figure').count()==images
-                if expected is not None:
-                    assert panel.locator(f'h2[id^="{topic}-chapter-"]').count()==expected
-                    assert panel.locator('.video-link svg').count()==8
-                else:
-                    assert panel.locator('[data-lesson-block]').count()==1307
-                    assert panel.locator('[data-lesson-block]:is(h1,h2,h3,h4,h5,h6)').count()==181
-                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                assert panel.locator('p').first.evaluate('e => getComputedStyle(e).fontSize')=='16px'
-                assert panel.locator('p').first.evaluate('e => getComputedStyle(e).lineHeight')=='25.6px'
-                assert panel.locator('h2').first.evaluate('e => getComputedStyle(e).fontSize')=='20px'
-                assert panel.locator('h1').first.evaluate('e => getComputedStyle(e).textAlign')=='center'
-                assert panel.locator('h2').first.evaluate('e => getComputedStyle(e).textAlign')=='center'
-                assert page.evaluate('getComputedStyle(document.body).backgroundColor')=='rgb(255, 255, 255)'
-                assert 'light' in page.evaluate('getComputedStyle(document.documentElement).colorScheme')
-                if topic=='fine-tuning':
-                    heading=panel.locator('[data-lesson-block="236"]')
-                    assert 'Step 1' in heading.text_content()
-                    assert heading.locator('.heading-counter').count()==1
-                    assert heading.locator('.heading-counter').evaluate('e=>getComputedStyle(e).clipPath')=='inset(50%)'
-                figure=panel.locator('.lesson-figure').first
-                figure.scroll_into_view_if_needed()
-                image=figure.locator('img')
-                page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
-                assert image.get_attribute('src').endswith('.png')
-                toggle=figure.locator('.figure-toggle')
-                if toggle.count():
-                    toggle.click()
-                    assert image.get_attribute('src').endswith('.gif')
-                    page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
-                    toggle.click()
-                    assert image.get_attribute('src').endswith('.png')
-                if width==393 and topic=="harness":
-                    page.screenshot(path=str(root/'reader-visual-mobile.png'))
-                if width==1440 and topic=="harness":
-                    page.screenshot(path=str(root/'reader-visual-desktop.png'))
-                if width==393 and topic=="fine-tuning":
-                    page.evaluate('window.scrollTo(0,0)')
-                    page.screenshot(path=str(root/'reader-iphone16.png'))
-                if width==1440 and topic=="fine-tuning":
-                    page.evaluate('window.scrollTo(0,0)')
-                    page.screenshot(path=str(root/'reader-desktop.png'))
-                if width>820:
-                    assert page.locator('#section-nav').is_visible()
-                    assert page.locator('#section-links a').count()>1
-                    page.locator('#section-links a').nth(1).click()
-                    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                else:
-                    assert page.locator('#mobile-contents').is_visible()
-                    assert page.locator('#mobile-contents').evaluate('e=>getComputedStyle(e).borderTopWidth')=='0px'
-                    assert page.locator('#mobile-contents summary').evaluate('e=>getComputedStyle(e).fontSize')=='12px'
-                    page.locator('#mobile-contents summary').click()
-                    assert page.locator('#mobile-links a').count()>1
-                    page.locator('#mobile-links a').nth(1).click()
-                    assert page.locator('#mobile-contents').get_attribute('open') is None
-            page.locator('#search-button').click()
-            page.locator('#search-input').fill('MCP')
-            page.locator('#results a').filter(has_text='LLM Harness').first.click()
+            page.locator('#ai-agents-button').click()
+            assert page.locator('#ai-agents-lesson').is_visible()
+            page.locator('#ai-agents-lesson h2[id^="ai-agents-chapter-"]').first.wait_for()
+            assert page.locator('#ai-agents-lesson h2[id^="ai-agents-chapter-"]').count()==54
+            assert page.get_by_text('On this page',exact=True).count()==0
+            if width<=820:
+                assert page.locator('#topic-guide').is_visible()
+                assert page.locator('#topic-guide').inner_text().startswith('Find lesson topics here.')
+                if width==393:page.screenshot(path=str(root/'guide-iphone.png'))
+                page.locator('#guide-open').click()
+                assert page.locator('#topic-guide').is_hidden()
+            else:
+                assert page.locator('#topic-guide').is_hidden()
+                page.locator('#menu-button').click()
+            assert page.locator('#mobile-menu').is_visible()
+            assert page.locator('#menu-topics').get_attribute('aria-selected')=='true'
+            assert page.locator('#topic-menu-list a').filter(has_text='Agent loop').count()>=1
+            if width==393:page.screenshot(path=str(root/'topics-iphone.png'))
+            page.locator('#topic-menu-list a').get_by_text('Agent loop',exact=True).click()
+            assert page.locator('#mobile-menu').is_hidden()
+            assert page.url.endswith('#ai-agents-chapter-0-7')
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.locator('#menu-button').click()
+            page.locator('#menu-courses').click()
+            assert page.locator('#menu-courses').get_attribute('aria-selected')=='true'
+            assert page.locator('#topic-menu-list a').count()==3
+            if width==393:page.screenshot(path=str(root/'courses-iphone.png'))
+            page.locator('#topic-menu-list a').filter(has_text='Harness').click()
             assert page.locator('#harness-lesson').is_visible()
+            assert page.locator('#topic-guide').is_hidden()
+            page.locator('#harness-lesson h2[id^="harness-chapter-"]').first.wait_for()
+            assert page.locator('#harness-lesson h2[id^="harness-chapter-"]').count()==45
+            assert page.locator('#harness-lesson .lesson-figure').count()==4
+            page.locator('#menu-button').click()
+            assert page.locator('#menu-topics').get_attribute('aria-selected')=='true'
+            assert page.get_by_role('link',name='Request flow',exact=True).count()>=1
+            page.locator('#close-menu').click()
             page.locator('#fine-tuning-button').click()
+            page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='en'&&document.querySelectorAll('#fine-tuning-lesson [data-lesson-block]').length===1307")
+            panel=page.locator('#fine-tuning-lesson')
+            assert panel.locator('[data-lesson-block="1"]').inner_text().startswith('Reyansh, imagine')
+            assert panel.locator('[data-lesson-block]:is(h1,h2,h3,h4,h5,h6)').count()==181
+            assert panel.locator('[data-lesson-block="236"] .heading-counter').count()==1
+            assert panel.locator('h1').first.evaluate('e=>getComputedStyle(e).textAlign')=='center'
+            assert panel.locator('p').first.evaluate('e=>getComputedStyle(e).fontSize')=='16px'
+            if width==393:page.screenshot(path=str(root/'english-iphone.png'))
             page.locator('#language-button').click()
+            page.wait_for_function("document.querySelector('#language-status').textContent.includes('complete saved translations')")
+            assert page.locator('#language-list button').count()==195
+            assert page.locator('#language-dialog').evaluate('e=>getComputedStyle(e).borderRadius')=='80px'
+            assert page.locator('#language-search').evaluate('e=>getComputedStyle(e).borderRadius')=='80px'
+            if width==393:page.screenshot(path=str(root/'language-iphone.png'))
             page.locator('#language-search').fill('German')
             page.locator('#language-list button').first.click()
             page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='de'")
-            assert page.locator('#fine-tuning-lesson [data-lesson-block]').count()==1307
-            assert page.locator('#fine-tuning-lesson .lesson-figure').count()==5
+            assert page.locator('#language-dialog').is_hidden()
+            assert panel.locator('[data-lesson-block]').count()==1307
+            assert page.evaluate('performance.getEntriesByType("navigation").length')==1
             page.locator('#language-button').click()
+            page.wait_for_function("document.querySelector('#language-status').textContent.includes('complete saved translations')")
+            page.locator('#language-search').fill('Swedish')
+            page.locator('#language-list button').first.click()
+            assert 'still being prepared' in page.locator('#language-status').inner_text()
+            assert panel.get_attribute('lang')=='de'
             page.locator('#language-search').fill('Arabic')
             page.locator('#language-list button').first.click()
             page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='ar'")
-            assert page.locator('#fine-tuning-lesson').get_attribute('dir')=='rtl'
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            assert page.locator('#language-dialog').is_hidden()
+            assert panel.get_attribute('dir')=='rtl'
+            assert panel.locator('[data-lesson-block]').count()==1307
+            page.locator('#language-button').click()
+            page.wait_for_function("document.querySelector('#language-status').textContent.includes('complete saved translations')")
+            page.locator('#language-search').fill('English')
+            page.locator('#language-list button').first.click()
+            page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='en'")
+            assert page.locator('#language-dialog').is_hidden()
+            figure=panel.locator('.lesson-figure').first
+            figure.scroll_into_view_if_needed()
+            image=figure.locator('img')
+            page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
+            toggle=figure.locator('.figure-toggle');toggle.click()
+            assert image.get_attribute('src').endswith('.gif')
+            page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
+            toggle.click()
+            assert image.get_attribute('src').endswith('.png')
+            if width>820:
+                assert page.locator('#section-nav').is_visible()
+                assert page.locator('#section-links a').filter(has_text='Training landscape').count()==1
+                assert page.locator('#current-nav').is_visible()
+            else:
+                assert page.locator('#section-nav').is_hidden()
+                assert page.locator('#current-nav').is_hidden()
+            assert page.evaluate('getComputedStyle(document.body).backgroundColor')=='rgb(255, 255, 255)'
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.reload()
+            page.locator('#ai-agents-button').click()
+            assert page.locator('#topic-guide').is_hidden()
+            assert page.get_by_text('On this page',exact=True).count()==0
             assert not errs,errs
             assert not bad,bad
-            print(width,'px: typography, 14 diagram placements, GIF toggles, navigation, search, 1307 original/translated blocks, RTL, no overflow or errors',flush=True)
-            page.close()
+            print(width,'px: guide once, topics and course tabs, English labels/default, 195 languages, 80px picker, pending behavior, in-page swaps, RTL, figures, forced light, no overflow or errors',flush=True)
+            context.close()
         browser.close()
 finally:
     server.shutdown()
