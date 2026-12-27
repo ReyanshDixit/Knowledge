@@ -715,5 +715,134 @@ window.knowledgeCourseCatalog = [
         "title": "Capstone: a reproducible AI dataset pipeline"
       }
     ]
+  },
+  {
+    "id": "rag-systems",
+    "title": "RAG & Retrieval Systems",
+    "label": "RAG & Retrieval",
+    "path": "content/courses/rag-systems.json",
+    "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+    "chapters": [
+      {
+        "id": "rag-systems-chapter-0-0",
+        "title": "What retrieval-augmented generation actually does"
+      },
+      {
+        "id": "rag-systems-chapter-0-1",
+        "title": "Search, knowledge, memory and fine-tuning"
+      },
+      {
+        "id": "rag-systems-chapter-0-2",
+        "title": "Information retrieval and the relevance problem"
+      },
+      {
+        "id": "rag-systems-chapter-0-3",
+        "title": "The complete request architecture"
+      },
+      {
+        "id": "rag-systems-chapter-0-4",
+        "title": "Documents, passages and source identity"
+      },
+      {
+        "id": "rag-systems-chapter-1-0",
+        "title": "Source acquisition and provenance"
+      },
+      {
+        "id": "rag-systems-chapter-1-1",
+        "title": "Parsing, normalization and layouts"
+      },
+      {
+        "id": "rag-systems-chapter-1-2",
+        "title": "Chunking and overlap"
+      },
+      {
+        "id": "rag-systems-chapter-1-3",
+        "title": "Hierarchical and contextual chunks"
+      },
+      {
+        "id": "rag-systems-chapter-1-4",
+        "title": "Updates, deletion and indexing lifecycle"
+      },
+      {
+        "id": "rag-systems-chapter-2-0",
+        "title": "From text to embedding vectors"
+      },
+      {
+        "id": "rag-systems-chapter-2-1",
+        "title": "Cosine, dot product and Euclidean distance"
+      },
+      {
+        "id": "rag-systems-chapter-2-2",
+        "title": "Exact nearest neighbors and baseline cost"
+      },
+      {
+        "id": "rag-systems-chapter-2-3",
+        "title": "Approximate nearest neighbors: graph and inverted indices"
+      },
+      {
+        "id": "rag-systems-chapter-2-4",
+        "title": "Vector databases, filters and physical layout"
+      },
+      {
+        "id": "rag-systems-chapter-3-0",
+        "title": "Inverted indices and lexical retrieval"
+      },
+      {
+        "id": "rag-systems-chapter-3-1",
+        "title": "BM25 ranking and length normalization"
+      },
+      {
+        "id": "rag-systems-chapter-3-2",
+        "title": "Hybrid search and reciprocal rank fusion"
+      },
+      {
+        "id": "rag-systems-chapter-3-3",
+        "title": "Bi-encoders, cross-encoders and reranking"
+      },
+      {
+        "id": "rag-systems-chapter-3-4",
+        "title": "Query rewriting, decomposition and planning"
+      },
+      {
+        "id": "rag-systems-chapter-4-0",
+        "title": "Context assembly and evidence ordering"
+      },
+      {
+        "id": "rag-systems-chapter-4-1",
+        "title": "Citations, claim support and abstention"
+      },
+      {
+        "id": "rag-systems-chapter-4-2",
+        "title": "Retrieval metrics and regression datasets"
+      },
+      {
+        "id": "rag-systems-chapter-4-3",
+        "title": "Generation evaluation and end-to-end acceptance"
+      },
+      {
+        "id": "rag-systems-chapter-4-4",
+        "title": "Access control, prompt injection and data leakage"
+      },
+      {
+        "id": "rag-systems-chapter-5-0",
+        "title": "Deployment, concurrency and capacity"
+      },
+      {
+        "id": "rag-systems-chapter-5-1",
+        "title": "Observability, latency and cost"
+      },
+      {
+        "id": "rag-systems-chapter-5-2",
+        "title": "Multilingual retrieval and domain transfer"
+      },
+      {
+        "id": "rag-systems-chapter-5-3",
+        "title": "Model upgrades and reproducible versioning"
+      },
+      {
+        "id": "rag-systems-chapter-5-4",
+        "title": "A practical RAG capstone"
+      }
+    ]
   }
 ];
