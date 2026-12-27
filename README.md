@@ -1,6 +1,6 @@
 # Knowledge
 
-A responsive learning reader with a minimal topic dock, Google Sans Flex typography, and the original Fine-tuning lesson. The canonical lesson remains in `content/fine-tuning.md`.
+A responsive learning reader with a minimal topic dock, Google Sans Flex body typography, DM Sans headings, and structured lesson lists, and the original Fine-tuning lesson. The canonical lesson remains in `content/fine-tuning.md`.
 
 ## Live preview
 
@@ -14,7 +14,7 @@ Open `http://127.0.0.1:8080/`. The dependency-free launcher checks GitHub main e
 
 The language picker lists 194 language codes. It loads a complete, versioned translation from `content/translations/<language>.json` only when that language has been prepared. It makes no translation API calls at reading time and requires no API key. The original Hinglish lesson is always available.
 
-Five complete machine-translated packs are currently available: Arabic, English, French, Hindi, and Simplified Chinese. Each preserves all 1,307 indexed blocks, 181 headings, original code examples, and citation markers. Missing or duplicated index markers were individually checked against their source paragraphs, and identified untranslated prose was corrected. The literal language and tokenization examples are retained where necessary. Hindi uses the English pack as a translation pivot. Structural checks passed; full human semantic review remains outstanding. The remaining 189 language codes are pending.
+Six complete machine-translated packs are currently available: Arabic, English, French, Hindi, Simplified Chinese, and Spanish. Each preserves all 1,307 indexed blocks, 181 headings, original code examples, and citation markers. Missing or duplicated index markers were individually checked against their source paragraphs, and identified untranslated prose was corrected. The literal language and tokenization examples are retained where necessary. Hindi uses the English pack as a translation pivot. Structural checks passed; full human semantic review remains outstanding. The remaining 188 language codes are pending.
 
 ## Generate further static packs
 
@@ -40,6 +40,6 @@ If a translator removes any index markers, manually verify those exact source po
 
 ## Verification
 
-Original content remains unchanged. Tested the French pack and original restoration at 393 CSS pixels in Chromium. Verified all 1,307 source blocks, the 181 headings, no horizontal overflow, no runtime translation POST requests, and the 28px borderless search field.
+Original content remains unchanged. The shared renderer preserves the exact text and order of all 1,307 blocks and 181 headings across every saved translation, while grouping selected paragraphs into 32 semantic lists. Tested the French pack and original restoration at 393 CSS pixels in Chromium. Verified all 1,307 source blocks, the 181 headings, no horizontal overflow, no runtime translation POST requests, and the 28px borderless search field.
 
 This is an independent project, not affiliated with Apple.
