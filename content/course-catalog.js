@@ -421,5 +421,166 @@ window.knowledgeCourseCatalog = [
         "title": "Serving and observing models in production"
       }
     ]
+  },
+  {
+    "id": "llm-architecture",
+    "title": "Large Language Models: Architecture, Training and Inference",
+    "label": "LLM Architecture",
+    "path": "content/courses/llm-architecture.json",
+    "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+    "chapters": [
+      {
+        "id": "llm-architecture-chapter-0-0",
+        "title": "What is a large language model?"
+      },
+      {
+        "id": "llm-architecture-chapter-0-1",
+        "title": "Unicode, bytes, tokens and vocabulary"
+      },
+      {
+        "id": "llm-architecture-chapter-0-2",
+        "title": "Subword tokenizers: BPE and SentencePiece"
+      },
+      {
+        "id": "llm-architecture-chapter-0-3",
+        "title": "Special tokens and chat templates"
+      },
+      {
+        "id": "llm-architecture-chapter-0-4",
+        "title": "Embeddings and hidden representations"
+      },
+      {
+        "id": "llm-architecture-chapter-0-5",
+        "title": "Logits, probabilities and loss"
+      },
+      {
+        "id": "llm-architecture-chapter-1-0",
+        "title": "The full computational architecture"
+      },
+      {
+        "id": "llm-architecture-chapter-1-1",
+        "title": "Queries, keys and values"
+      },
+      {
+        "id": "llm-architecture-chapter-1-2",
+        "title": "Attention masks and information flow"
+      },
+      {
+        "id": "llm-architecture-chapter-1-3",
+        "title": "Multi-head, multi-query and grouped-query attention"
+      },
+      {
+        "id": "llm-architecture-chapter-1-4",
+        "title": "Position encoding and rotary embeddings"
+      },
+      {
+        "id": "llm-architecture-chapter-1-5",
+        "title": "Feed-forward networks, normalization and residuals"
+      },
+      {
+        "id": "llm-architecture-chapter-1-6",
+        "title": "Encoder-only models: contextual understanding"
+      },
+      {
+        "id": "llm-architecture-chapter-1-7",
+        "title": "Encoder-decoder models: sequence-to-sequence generation"
+      },
+      {
+        "id": "llm-architecture-chapter-1-8",
+        "title": "Decoder-only models: autoregressive generation"
+      },
+      {
+        "id": "llm-architecture-chapter-2-0",
+        "title": "Supervised, self-supervised and unsupervised learning"
+      },
+      {
+        "id": "llm-architecture-chapter-2-1",
+        "title": "Next-token prediction and teacher forcing"
+      },
+      {
+        "id": "llm-architecture-chapter-2-2",
+        "title": "Pretraining data, scaling and provenance"
+      },
+      {
+        "id": "llm-architecture-chapter-2-3",
+        "title": "Optimization, gradient updates and checkpoints"
+      },
+      {
+        "id": "llm-architecture-chapter-2-4",
+        "title": "Instruction tuning and response masking"
+      },
+      {
+        "id": "llm-architecture-chapter-2-5",
+        "title": "Preference training, reward models and reinforcement learning"
+      },
+      {
+        "id": "llm-architecture-chapter-2-6",
+        "title": "When to fine-tune, prompt or retrieve"
+      },
+      {
+        "id": "llm-architecture-chapter-2-7",
+        "title": "LoRA: low-rank adaptation of a checkpoint"
+      },
+      {
+        "id": "llm-architecture-chapter-2-8",
+        "title": "QLoRA: adapting a quantized base model"
+      },
+      {
+        "id": "llm-architecture-chapter-3-0",
+        "title": "The inference request lifecycle"
+      },
+      {
+        "id": "llm-architecture-chapter-3-1",
+        "title": "Decoding strategies: greedy, sampling and stop conditions"
+      },
+      {
+        "id": "llm-architecture-chapter-3-2",
+        "title": "KV caching: avoiding repeated past projections"
+      },
+      {
+        "id": "llm-architecture-chapter-3-3",
+        "title": "Prefix caching and repeated context"
+      },
+      {
+        "id": "llm-architecture-chapter-3-4",
+        "title": "Context windows, attention cost and evidence placement"
+      },
+      {
+        "id": "llm-architecture-chapter-3-5",
+        "title": "Quantization and deployment artifacts"
+      },
+      {
+        "id": "llm-architecture-chapter-3-6",
+        "title": "Batching, throughput, scheduling and speculative decoding"
+      },
+      {
+        "id": "llm-architecture-chapter-4-0",
+        "title": "Evaluation: perplexity, task quality and baselines"
+      },
+      {
+        "id": "llm-architecture-chapter-4-1",
+        "title": "Hallucination, uncertainty and grounded retrieval"
+      },
+      {
+        "id": "llm-architecture-chapter-4-2",
+        "title": "Prompt injection and application security"
+      },
+      {
+        "id": "llm-architecture-chapter-4-3",
+        "title": "Dense models, mixture-of-experts and architectural tradeoffs"
+      },
+      {
+        "id": "llm-architecture-chapter-4-4",
+        "title": "Multimodal models and structured interfaces"
+      },
+      {
+        "id": "llm-architecture-chapter-4-5",
+        "title": "Reproducible model deployment and release gates"
+      },
+      {
+        "id": "llm-architecture-chapter-4-6",
+        "title": "Capstone: an evidence-based technical chat application"
+      }
+    ]
   }
 ];

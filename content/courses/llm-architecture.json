@@ -1,0 +1,816 @@
+{
+  "title": "Large Language Models: Architecture, Training and Inference",
+  "parts": [
+    {
+      "title": "Foundations: how text becomes computation",
+      "sections": [
+        {
+          "title": "What is a large language model?",
+          "paragraphs": [
+            "A language model estimates probabilities over sequences of symbols. Given the beginning of a sentence, an autoregressive language model predicts a probability distribution for the next token. A large language model (LLM) has many learned numerical parameters and has generally been trained on extensive data. There is no single parameter count at which a model becomes an LLM.",
+            "Imagine an autocomplete that has learned patterns across technical manuals, dialogues, code and prose. The learned capability is much broader than completing a single sentence because the same prediction mechanism can continue a question with an answer, continue code with a function, or continue a translation example in another language. These behaviors still emerge through numerical sequence modeling; the network does not consult a built-in database of authenticated facts.",
+            "Separate the checkpoint from the application. The checkpoint includes weights, typically accompanied by a tokenizer and configuration. An inference runtime loads those artifacts and performs numeric operations. A chat application adds instructions, conversation history, a user interface, and possibly retrieval or tools. Removing a tool from the application does not erase patterns learned in the checkpoint.",
+            "For an AI engineer, the useful first experiment is to feed identical text to a base model and an instruction-tuned derivative under controlled decoding settings. Observe whether the base continues the wording while the tuned system answers the question. The distinction matters when deciding whether a product problem needs training, input changes, or a software fix."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        },
+        {
+          "title": "Unicode, bytes, tokens and vocabulary",
+          "paragraphs": [
+            "Software stores text in encodings such as UTF-8, in which one visible character can occupy several bytes. Models instead work with integer token identifiers. A tokenizer converts input text to a sequence of identifiers and maps generated identifiers back to text. A token is neither guaranteed to be a word nor a character.",
+            "For example, a tokenizer might represent 'engineering' as one token or several pieces, while an identifier like customer_account_id may break differently. Languages using different writing systems can have different token counts for semantically comparable sentences. The actual count depends on the vocabulary, normalization rules and tokenization algorithm, not merely the language.",
+            "The vocabulary is a fixed collection of allowed token representations for a checkpoint. An identifier refers to a particular learned vector row. Changing the tokenizer while leaving the checkpoint unchanged can silently map a word to the embedding for a different piece. Adding vocabulary rows requires appropriate model changes and training, not a cosmetic rename.",
+            "Use the exact deployed tokenizer to calculate budgets for every locale. Inspect the identifiers for an accented name, a Hindi sentence, a JSON object and an English sentence, then decode them again. Some tokenizers normalize text intentionally, so test the documented behavior rather than assuming arbitrary Unicode round trips without changes."
+          ],
+          "sources": [
+            [
+              "SentencePiece",
+              "https://arxiv.org/abs/1808.06226"
+            ],
+            [
+              "Transformers glossary",
+              "https://huggingface.co/docs/transformers/v4.19.4/en/glossary"
+            ]
+          ]
+        },
+        {
+          "title": "Subword tokenizers: BPE and SentencePiece",
+          "paragraphs": [
+            "Byte pair encoding (BPE) begins from small symbols and learns which adjacent pairs occur frequently. It repeatedly merges selected pairs into larger symbols. A tokenizer learned on text containing 'learn' and 'learning' may represent those strings using shared pieces. The vocabulary can cover common patterns efficiently without requiring a separate token for every possible word.",
+            "SentencePiece provides subword tokenization directly on raw text and supports approaches such as BPE and unigram modeling. Unlike assuming that whitespace already separates words, this allows its training pipeline to learn representations across different scripts. Its unigram method starts with candidates and prunes pieces according to a probabilistic objective rather than repeatedly ranking pairs.",
+            "Many production tokenizers use byte-level representations or byte fallback, but those mechanisms are not universal. A byte-based base alphabet allows arbitrary UTF-8 byte sequences to be represented even when the complete string was unseen. The tokenizer must preserve the implementation's exact merge ranks, normalization, special-token rules and text decoding.",
+            "Train the toy tokenizer in Lab 1 and compare merge sequences when the corpus changes. A tokenizer trained predominantly on code may efficiently compress recurring syntax but use many pieces for another domain. Evaluate across languages, domains and rare characters before treating a vocabulary as a suitable foundation for multilingual training."
+          ],
+          "sources": [
+            [
+              "SentencePiece",
+              "https://arxiv.org/abs/1808.06226"
+            ]
+          ]
+        },
+        {
+          "title": "Special tokens and chat templates",
+          "paragraphs": [
+            "Special tokens provide structural signals for certain models. Common examples include beginning-of-sequence, end-of-sequence and padding markers. A chat model can also have markers for different conversational roles. These signals are model-specific: there is no universal text pattern that represents a system message in every language model.",
+            "A chat template formats structured messages into one token sequence. The model sees tokens encoding boundaries and role labels, not the application objects themselves. A template may place a generation marker after the user message to indicate where the assistant should begin. Supplying the wrong template can substantially change behavior even if the model weights are correct.",
+            "During supervised instruction tuning, the training template should match the expected inference template. Padding must be masked correctly, and the training loss may target only the assistant response rather than every token in the conversation. Do not assume the end-of-sequence token and the chat-turn terminator are equivalent for a particular checkpoint.",
+            "In production, record the rendered input for a synthetic fixture and compare token identifiers against a known-good version. Include role transitions, multiple turns, empty inputs and multilingual text. Treat user content as data; a user typing the visible spelling of a role marker does not grant system-level authority. Validate this at the application boundary."
+          ],
+          "sources": [
+            [
+              "Transformers glossary",
+              "https://huggingface.co/docs/transformers/v4.19.4/en/glossary"
+            ],
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ]
+          ]
+        },
+        {
+          "title": "Embeddings and hidden representations",
+          "paragraphs": [
+            "An embedding layer maps token IDs to learned dense vectors. If a model contains a vocabulary of V tokens and uses a representation size d, the input embedding table ordinarily contains V × d numbers. Selecting row i retrieves the vector for token i. Those values are learned parameters rather than hand-written definitions.",
+            "The starting vector is not the final meaning of a token in a sentence. Transformer layers modify hidden representations using neighboring tokens and learned transformations. The word 'bank' can appear in both financial and river-related contexts; contextual layers can therefore produce different vectors even when the input token identifier is the same.",
+            "An embedding model built for semantic retrieval is also not automatically equivalent to a generative decoder. Retrieval systems frequently use representations trained or adapted for comparing documents or sentences; a decoder is trained to produce suitable next-token scores. Both use vectors, but their intended objectives and evaluation metrics differ.",
+            "For implementation, keep the shape visible. A batch of B sequences, each with T token IDs, becomes a tensor of shape B × T × d. Each Transformer block usually preserves the residual width d. Track which axes represent requests, positions, heads and dimensions so that transposes and masks are intentional rather than accidental."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "BERT",
+              "https://arxiv.org/abs/1810.04805"
+            ]
+          ]
+        },
+        {
+          "title": "Logits, probabilities and loss",
+          "paragraphs": [
+            "The last layer of a language model typically projects hidden vectors into vocabulary-sized logits. A logit is an unconstrained score rather than a probability. Applying softmax converts a group of scores z into positive probabilities p_i = exp(z_i) / sum_j exp(z_j). Subtracting the maximum logit first makes the calculation numerically stable without changing its result.",
+            "For a target token y, the negative log-likelihood is −ln(p_y). If a model assigns probability 0.5 to the correct token, the loss is about 0.693 nats; if it assigns 0.1, the loss is about 2.303. Training encourages the correct target to receive higher relative probability, not merely a larger raw number.",
+            "Cross-entropy over a sequence typically averages the loss for active target positions. Padding and deliberately ignored labels should not contribute to that average. Perplexity is exp(mean negative log-likelihood) under a specified evaluation convention. A loss value is not a percentage of questions answered correctly.",
+            "These quantities connect training and generation. Training evaluates probabilities assigned to known target tokens, whereas generation selects or samples from the model's scores for unknown future tokens. A model can achieve a lower average loss while still answering an important safety or math question incorrectly; use task evaluations in addition to language-model loss."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "Generation utilities",
+              "https://huggingface.co/docs/transformers/main/en/internal/generation_utils"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inside the Transformer",
+      "sections": [
+        {
+          "title": "The full computational architecture",
+          "paragraphs": [
+            "A Transformer processes vectors through repeated blocks. For a decoder-only model, token embeddings enter the stack, attention mixes information from allowed positions, and feed-forward networks transform individual token states. Residual connections preserve a pathway for previous representations, while normalization keeps activation scales manageable. The final representation is projected into vocabulary scores.",
+            "The residual stream is a useful mental model: each block reads a vector at each position and adds learned updates. Attention can route information between positions, while the feed-forward component changes features within each position. This is a conceptual way to reason about the operations; it should not be mistaken for completely interpretable symbolic memory.",
+            "A model with L layers is evaluated through those layers in order. During training, all positions in a teacher-forced sequence may be computed in parallel within an attention operation, subject to masks. During autoregressive generation, producing the next unknown token depends on earlier generated tokens, introducing a sequential dependency across decoding steps.",
+            "Read an architecture configuration before loading a model: number of layers, hidden size, attention heads, key-value heads, intermediate size, vocabulary and maximum supported context. Those numbers determine many tensor shapes and influence memory requirements. They do not independently tell you whether a model is well trained or appropriate for a task."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ]
+          ]
+        },
+        {
+          "title": "Queries, keys and values",
+          "paragraphs": [
+            "For self-attention, each position's hidden vector x is transformed using learned projections into a query q, a key k and a value v. The query expresses what computation will compare at the current position; a key is the representation used for comparison with queries; the value is the information that gets mixed. These are learned vector operations, not database keys carrying guaranteed meanings.",
+            "The attention calculation for one query compares it to each allowed key through a dot product, divides by sqrt(d_k), applies the attention mask, and normalizes with softmax. The output is the weighted sum of values. The scaling helps prevent large dot products from making softmax excessively concentrated as the head dimension grows.",
+            "Suppose scaled scores for two allowed positions are 2 and 0. Their softmax weights are approximately 0.881 and 0.119. If their value vectors are [1, 0] and [0, 1], the resulting vector is approximately [0.881, 0.119]. The score does not directly copy the token; it determines how projected value information contributes.",
+            "With a sequence of T positions, one conventional attention head forms a T × T score matrix in training. Learn these dimensions using Lab 2. Looking at weights can diagnose mask mistakes, but high attention weights are not proof that a source fact caused an answer; other layers and paths also contribute."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        },
+        {
+          "title": "Attention masks and information flow",
+          "paragraphs": [
+            "A causal mask constrains position i to attend only to positions at or before i. When a language model predicts the next token during training, the known future target tokens must not be visible to the position that predicts them. Without this restriction, the model could exploit information unavailable during generation.",
+            "A padding mask distinguishes actual input positions from padding inserted to create a rectangular batch. Padding exists for batching convenience, not as meaningful conversation. Attention masks and loss masks solve different problems: the former control information flow within the network, while the latter decide which output positions contribute to the objective.",
+            "Encoder-only models commonly use bidirectional attention over the input, while decoder-only language models use causal attention. Encoder-decoder systems can also apply cross-attention to encoder outputs. The mask depends on which tokens are allowed to influence the current computation; it is not a generic indicator of which tokens are important.",
+            "Write a regression test that changes a later token or value and verifies that an earlier causal result does not change. Lab 2 performs this test explicitly. Also test variable-length batch inputs and document the library's mask convention; some APIs mark allowed positions as true, while others use a boolean mask to mark positions that must be excluded."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "Transformers glossary",
+              "https://huggingface.co/docs/transformers/v4.19.4/en/glossary"
+            ]
+          ]
+        },
+        {
+          "title": "Multi-head, multi-query and grouped-query attention",
+          "paragraphs": [
+            "Attention heads have separate learned transformations that can process information in different subspaces. In standard multi-head attention, multiple query, key and value projections produce head outputs, which are combined by a learned output projection. Generative models may use dozens of heads, but their exact counts depend on the architecture.",
+            "Consider a hidden width of 4096 and 32 equal-sized heads: the usual head dimension is 128. A single head works with a narrower representation, while the combined heads can contribute different patterns of information routing. One should not assign a fixed linguistic role to a head without appropriate interpretability evidence.",
+            "Multi-query attention shares a single set of key and value heads across query heads. Grouped-query attention uses a number of key/value heads between one and the query-head count. Sharing reduces key-value cache size, potentially improving inference efficiency. The trained configuration determines how queries are grouped; arbitrary replacement after training can harm results.",
+            "For a local inference engine, use the configured key/value head count rather than the query-head count when calculating cache storage. A model with 32 query heads and eight key/value heads can have a much smaller KV cache than a similarly shaped multi-head model. Test quality and measured latency before comparing architecture choices."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "Grouped-Query Attention",
+              "https://arxiv.org/abs/2305.13245"
+            ]
+          ]
+        },
+        {
+          "title": "Position encoding and rotary embeddings",
+          "paragraphs": [
+            "Pure self-attention without position information is insensitive to an ordering permutation in a corresponding mathematical sense. Words with the same content arranged in another order can have completely different meanings. Transformer architectures therefore incorporate position information so that their computations can distinguish sequence arrangements.",
+            "The original Transformer used sinusoidal position encodings added to token representations. Other variants learn absolute position embeddings or add relative position biases. These methods differ in how the model represents absolute positions and relationships between positions, and in the behavior they can support outside the training range.",
+            "Rotary position embeddings (RoPE) rotate pairs of coordinates in query and key representations by angles depending on position. A useful property is that dot products can express relative positional information through the rotations. The chosen frequency schedule and any context-extension modifications are part of the architecture.",
+            "Do not force a checkpoint to support a context length simply by editing a maximum-length field. A runtime may allocate memory for the request yet the model can still lose accuracy outside familiar position ranges. Evaluate retrieval and reasoning at different sequence lengths and placements of relevant evidence before advertising long-context support."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "RoFormer",
+              "https://arxiv.org/abs/2104.09864"
+            ]
+          ]
+        },
+        {
+          "title": "Feed-forward networks, normalization and residuals",
+          "paragraphs": [
+            "After attention, a Transformer usually applies a feed-forward network independently at each position. It expands the representation to an intermediate dimension, uses a nonlinear activation or gate, and projects back to the model width. Many modern implementations use gated networks; the exact activation and projection names are configuration-dependent.",
+            "Residual connections add a transformed vector to the input vector so that layers can learn incremental changes. Normalization controls the scale of hidden states. Layer normalization uses statistics of features in a vector; RMS normalization uses their root-mean-square magnitude without the same centering operation. An architecture's pre-normalization or post-normalization ordering matters.",
+            "If hidden width is 4096 and a simple two-matrix feed-forward network expands to 11008, ignoring biases, it has 4096 × 11008 × 2 matrix parameters. A gated variant can have a third projection and a different parameter count. Parameter estimates should account for the actual architecture.",
+            "Engineers regularly encounter shape mismatches when exporting checkpoints or applying adapters. Inspect the projection dimensions before assigning target modules, verify that residual widths match, and compare a deterministic reference output before and after conversion. A file that loads successfully is not proof that every operation has been converted correctly."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        },
+        {
+          "title": "Encoder-only models: contextual understanding",
+          "paragraphs": [
+            "An encoder-only Transformer uses layers that can attend across the input, usually in both directions. BERT is a foundational example of an encoder-based language representation architecture. During its pretraining, selected vocabulary tokens are masked or modified and the model learns to recover targets from the surrounding context.",
+            "Because the encoder can read information from later and earlier positions, it can build contextual representations suitable for classification, scoring and token-level tasks. For instance, an entity classifier can recognize a word as part of a product name by examining both sides of the phrase. A task-specific prediction head may map the representations to labels.",
+            "Bidirectional masked-language modeling and autoregressive next-token prediction are different training objectives. A standard encoder trained to recover hidden input tokens is not automatically an open-ended chatbot. Its representation quality is useful for other tasks, including reranking when trained to compare a query and candidate passage.",
+            "If your product must classify incoming support messages or detect duplicate records, compare a specialized encoder to an LLM-powered classifier. The smaller task-specific system may be faster and easier to evaluate. It can coexist with a generative model that drafts a response after classification, rather than requiring a large decoder for every operation."
+          ],
+          "sources": [
+            [
+              "BERT",
+              "https://arxiv.org/abs/1810.04805"
+            ]
+          ]
+        },
+        {
+          "title": "Encoder-decoder models: sequence-to-sequence generation",
+          "paragraphs": [
+            "An encoder-decoder Transformer first encodes a source sequence. The decoder generates a target sequence autoregressively, applying self-attention under a causal mask and cross-attention to encoder representations. In translation, the encoder represents the source sentence, and the decoder produces the translation one token at a time.",
+            "Cross-attention forms decoder queries and uses keys and values derived from encoder outputs. Unlike decoder-only self-attention, these query positions come from a different sequence than the source positions. This separation can be helpful when an application consumes a known input and produces a structured or textual output.",
+            "T5 explores a consistent text-to-text approach where tasks such as classification, summarization and translation have textual outputs. The first model architecture's encoder-decoder structure is also a reminder that 'Transformer' does not mean 'GPT'; the family includes different ways to organize attention and training.",
+            "A production translator can compare encoder-decoder and decoder-only approaches on held-out translation pairs, language coverage, terminology consistency and serving latency. Architecture alone does not guarantee the best results. Benchmark candidate checkpoints on your actual task and preserve the expected prompt or input formatting."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "T5",
+              "https://arxiv.org/abs/1910.10683"
+            ]
+          ]
+        },
+        {
+          "title": "Decoder-only models: autoregressive generation",
+          "paragraphs": [
+            "Decoder-only language models accept a prefix and calculate distributions for continuation tokens using causal self-attention. They are particularly useful when the desired task can be represented as text continuation, including dialogue, code generation and structured output. GPT-family models are well-known examples of this broad architectural class.",
+            "During training, a sequence of known tokens supplies inputs and shifted target labels. At inference the application feeds the prompt, obtains logits for the next position, selects a token, and repeats with the newly extended sequence. Specialized caching can avoid recomputing many intermediate projections for earlier tokens.",
+            "A prompt containing examples may influence output without changing model weights. This is called in-context learning. Demonstrations such as a few example input-output pairs can help shape the continuation, but the model can still misunderstand the requested pattern, especially if the examples conflict with one another or with learned behavior.",
+            "To decide whether a decoder is an appropriate choice, specify the target response contract first. If a chatbot must return validated JSON and support multi-turn replies, test both instruction adherence and syntax in generated output. The runtime should parse and validate the results instead of assuming the model always follows the format."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Learning and adapting language models",
+      "sections": [
+        {
+          "title": "Supervised, self-supervised and unsupervised learning",
+          "paragraphs": [
+            "Supervised learning uses observed input-target pairs, such as an email and its spam label. Self-supervised learning constructs prediction targets from the data itself. For language modeling, the next observed token provides a target without a human manually writing a class label for each position. Masked-token prediction is another self-supervised objective.",
+            "Unsupervised learning is a broader term for discovering structure in data without externally provided target labels, such as grouping similar documents. Self-supervised learning is closely related but employs constructed predictive supervision. It is useful to distinguish the specific training objective rather than calling all large-scale text training unsupervised without explanation.",
+            "Fine-tuning describes a stage of adapting a previously trained model. It does not identify a single learning paradigm. Supervised fine-tuning (SFT) uses desired responses, continued pretraining can use unlabeled domain text through a self-supervised objective, and preference methods can adapt a model using comparisons or rewards. These are not interchangeable descriptions.",
+            "When a business asks to fine-tune on a collection of raw manuals, ask what improvement is needed. Updating knowledge by retrieval, learning specialized terminology through continued pretraining, and learning to answer in a defined format through SFT are different proposals. Choose a learning objective and hold-out evaluation based on the actual requirement."
+          ],
+          "sources": [
+            [
+              "BERT",
+              "https://arxiv.org/abs/1810.04805"
+            ],
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ],
+            [
+              "T5",
+              "https://arxiv.org/abs/1910.10683"
+            ]
+          ]
+        },
+        {
+          "title": "Next-token prediction and teacher forcing",
+          "paragraphs": [
+            "Autoregressive likelihood decomposes the probability of a sequence into conditional probabilities for each successive token. Given a sequence [A, B, C, D], a training example can supply inputs [A, B, C] and labels [B, C, D]. The objective rewards predicting each observed next token given the preceding context.",
+            "Teacher forcing uses the known preceding tokens during training instead of feeding predictions from the model back into the next input. A causal attention mask makes it possible to compute predictions at many input positions in one forward pass. This does not eliminate the sequential dependency of generating a new unknown answer at inference.",
+            "Suppose the true sentence is 'the red apple'. The model learns to assign probability to the next token 'red' after 'the', then to 'apple' after 'the red', subject to its tokenization. If it chooses a different token at inference, subsequent context changes. This mismatch explains why a good loss does not automatically guarantee robust long-form generation.",
+            "Lab 3 implements a tiny self-supervised bigram model. It uses adjacent tokens rather than a neural Transformer, so its context capacity is deliberately limited, yet the conditional probability and evaluation logic demonstrate the core principle. It also separates training examples from an evaluation sentence and tests probability normalization."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ]
+          ]
+        },
+        {
+          "title": "Pretraining data, scaling and provenance",
+          "paragraphs": [
+            "Pretraining typically exposes a model to many token sequences representing text, code and other supported modalities. Its broad capabilities depend on both the objective and the distribution of source material. A larger dataset is not automatically better if it introduces duplicated, erroneous, private or low-quality records.",
+            "Start with a source inventory recording origin, permission or license, acquisition time, processing and intended use. Deduplicate exact and near-duplicate content at appropriate levels, including across splits. Keep sensitive and disallowed material out of datasets. Store versioned manifests and cryptographic hashes of the data actually used in an experiment.",
+            "Compute-optimal scaling research examines how the number of training tokens and model parameters should relate under a resource budget. The relationship depends on assumptions and measured settings. Do not interpret an empirical paper's scaling estimates as universal requirements for an arbitrary model, corpus or accelerator.",
+            "A practical team can begin with a small representative experiment that validates ingestion, tokenization, loss computation and evaluation. Then it can estimate cost for a larger run based on measured throughput. Record useful tokens rather than relying only on raw file sizes, and avoid contaminating the holdout when expanding a corpus."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "Training Compute-Optimal Large Language Models",
+              "https://arxiv.org/abs/2203.15556"
+            ]
+          ]
+        },
+        {
+          "title": "Optimization, gradient updates and checkpoints",
+          "paragraphs": [
+            "A training step performs a forward pass, calculates loss, and uses automatic differentiation to compute gradients of trainable parameters. An optimizer combines gradients with its update rule to adjust those parameters. A learning-rate schedule changes the magnitude of updates through training; it is a configuration to record, not a decoration.",
+            "Batch size represents how much data contributes to an update, but definitions vary with distributed devices and gradient accumulation. Accumulating gradients over N micro-batches can simulate a larger effective batch when they are scaled consistently. Padding, multiple sequences per batch and variable-length examples mean token count may be a more useful measure than example count alone.",
+            "Training memory includes not just model weights, but activations, gradients, optimizer state and temporary working buffers. Mixed precision and gradient checkpointing can reduce some costs; checkpointing activations trades extra computation for memory. Fine-tuning only a subset of parameters changes optimizer memory substantially but does not make activation costs disappear.",
+            "Save recoverable checkpoints for long jobs if supported by the framework. Resuming exactly may require model or adapter weights, optimizer and scheduler states, random-number generator states, and data-iterator progress. Loading final weights without optimizer state is not equivalent to faithfully resuming that optimizer step. Record exit status and verify output checksums."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ]
+          ]
+        },
+        {
+          "title": "Instruction tuning and response masking",
+          "paragraphs": [
+            "An instruction-tuned model learns from task instructions and corresponding responses. Supervised fine-tuning might present examples of summarization, technical explanations or conversations, with desired assistant text as targets. The goal is to make useful completions likely under the chat format, not to turn the model into an unrestricted fact database.",
+            "For a multi-turn dialogue, the trainer serializes the messages using the model's expected chat template. Depending on the objective, labels for user, system and padding positions can be ignored, leaving the assistant response tokens active in the loss. Other training strategies supervise more positions intentionally; the choice should be explicit.",
+            "Dataset diversity matters beyond example count. Include straightforward instructions, ambiguity, grounded uncertainty, multilingual interactions and realistic formatting. Verify that answers are correct, concise and consistent with the intended behavior. Synthetic examples are useful only when their origins and limitations are documented and their answers are reviewed.",
+            "Evaluate the same user interactions before and after tuning. Check exact tokenization, role delimiters, end-of-turn behavior and factual accuracy. A lower training loss could indicate memorization of repetitive examples; use held-out paraphrases, mixed questions and multi-turn conversations to determine whether the new behavior generalizes."
+          ],
+          "sources": [
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ],
+            [
+              "T5",
+              "https://arxiv.org/abs/1910.10683"
+            ]
+          ]
+        },
+        {
+          "title": "Preference training, reward models and reinforcement learning",
+          "paragraphs": [
+            "Supervised examples state a target response, but sometimes multiple answers are possible and a reviewer can express a preference more reliably than writing a canonical answer. Preference datasets contain alternatives and judgments, such as a concise accurate explanation preferred over a verbose erroneous one. Quality and consistency of those judgments matter.",
+            "An RLHF pipeline can learn a reward model from preference comparisons and then optimize a language-model policy using reinforcement learning with a constraint or penalty that limits drift from a reference model. InstructGPT illustrates this family of approaches using demonstrations, preference judgments and a policy optimization stage.",
+            "Direct Preference Optimization uses pairs of preferred and dispreferred responses with a reference policy to formulate a direct optimization objective. It does not need the separate reward-model training and online RL procedure of the cited RLHF approach. It still relies on suitable preference data and assumptions built into its objective.",
+            "Treat reward and preference scores as imperfect proxies for quality. A model can optimize for signals that fail to capture truthfulness or robustness. Evaluate the resulting checkpoint on independent criteria including factual accuracy, instruction following, safety behavior and appropriate uncertainty. Never relabel preference optimization as a guarantee of human alignment."
+          ],
+          "sources": [
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ],
+            [
+              "Direct Preference Optimization",
+              "https://arxiv.org/abs/2305.18290"
+            ]
+          ]
+        },
+        {
+          "title": "When to fine-tune, prompt or retrieve",
+          "paragraphs": [
+            "Prompt engineering changes the input; fine-tuning changes learned parameters; retrieval supplies relevant external information to the input. In-context demonstrations can quickly shape formatting or behavior. Retrieval-augmented generation can provide evidence from searchable, updated documents. Fine-tuning is often useful for stable response conventions and domain-specific behavior.",
+            "Consider a helpdesk bot responding to questions about product prices. Prices can change quickly; putting them into supervised examples does not ensure the model gives the newest value. Instead, use retrieval or a trusted pricing API, then evaluate whether the assistant uses the evidence and cites the relevant source. Train only where persistent behavior needs improvement.",
+            "By contrast, a model that repeatedly fails to produce the application's required structured response may benefit from better examples and fine-tuning, alongside schema-constrained decoding or server-side validation. An end-to-end application may combine all three methods: a system instruction, a task-trained model, and retrieval for current knowledge.",
+            "Build a small fixed benchmark and compare interventions one at a time. The least costly method that meets accuracy, latency, security and maintenance requirements should win. When training is justified, define the dataset, expected changes, baseline measurements and rollback criteria before spending accelerator resources."
+          ],
+          "sources": [
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ],
+            [
+              "Retrieval-Augmented Generation",
+              "https://arxiv.org/abs/2005.11401"
+            ]
+          ]
+        },
+        {
+          "title": "LoRA: low-rank adaptation of a checkpoint",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) freezes selected pretrained weights and introduces trainable low-rank factors. For a dense weight matrix W of shape d_out × d_in, two smaller matrices A with shape r × d_in and B with shape d_out × r represent a low-rank update BA. The effective transformation is W plus a scaled update.",
+            "The common scaling factor is alpha/r, although variants can differ. When r is much smaller than both original dimensions, the trainable parameter count r(d_in + d_out) is far smaller than d_in × d_out. Different configurations can target attention projections, feed-forward projections or other supported modules.",
+            "One advantage is the ability to store task-specific adapters separately from a shared base. An adapter still depends on the exact compatible architecture, base revision and tokenizer. Combining it with a different base or a mismatched module shape may fail or alter behavior. Merging adapters into weights is an export option, not a prerequisite for every runtime.",
+            "Lab 4 computes an explicit LoRA update and shows equivalence between applying the adapter beside the base and applying a merged matrix. For real models, verify the numerical tolerance, preserve metadata, and measure output quality after export. Small trainable parameter count does not itself establish better task performance."
+          ],
+          "sources": [
+            [
+              "LoRA",
+              "https://arxiv.org/abs/2106.09685"
+            ]
+          ]
+        },
+        {
+          "title": "QLoRA: adapting a quantized base model",
+          "paragraphs": [
+            "QLoRA reduces adaptation memory by representing the frozen base model in a lower-precision format while training LoRA weights. The original approach explores four-bit National Float (NF4), double quantization and paged optimizers. Forward computations can dequantize values into the chosen compute precision; the four-bit base is not updated as a full-precision trainable matrix.",
+            "Four-bit storage can make an otherwise impractical checkpoint fit on accessible accelerators, but the available memory must still cover activations, adapter gradients, optimizer data and runtime overhead. Sequence length, batch size, attention implementation and trainable targets matter. Verify supported hardware and compatible kernels rather than assuming all devices implement the same quantization path.",
+            "Training an adapter on a quantized base differs from creating a four-bit inference artifact. Some deployment pipelines merge a trained adapter into an alternate precision base and quantize the resulting model afterward. Conversion can change generated outputs, so evaluation needs to cover that exact artifact rather than only the training checkpoint.",
+            "Record the base revision, quantization and compute dtypes, LoRA configuration, data manifest, training settings and adapter checksum. Evaluate before and after tuning and after any deployment conversion. When hardware is unavailable, report the run as blocked instead of inventing losses or claiming an adapter has been trained."
+          ],
+          "sources": [
+            [
+              "QLoRA",
+              "https://arxiv.org/abs/2305.14314"
+            ],
+            [
+              "LoRA",
+              "https://arxiv.org/abs/2106.09685"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inference, context and serving",
+      "sections": [
+        {
+          "title": "The inference request lifecycle",
+          "paragraphs": [
+            "Serving begins with a request that identifies the model and input messages. The application validates the request, renders the chat template, tokenizes the prompt and checks context capacity. The inference engine loads or accesses the checkpoint, prepares tensors and executes the forward computation to obtain next-token scores.",
+            "The initial processing of an input sequence is commonly called prefill. It computes representations of prompt positions and can populate the attention key-value cache. After prefill, autoregressive decode steps generate additional tokens. These stages have different compute and memory characteristics, especially when the prompt is long.",
+            "Streaming sends partial generated text to a client as decoding progresses. Metrics should distinguish time to first token, time between generated tokens and total request latency. Include queuing, tokenization, prefill and transport when measuring end-to-end experience; model tokens per second alone does not describe the user's waiting time.",
+            "A production chat should let clients cancel a generation, release associated resources, and distinguish truncation from normal completion. Log aggregate latency, input and output counts, errors and model revisions. Avoid storing sensitive prompts indiscriminately; observability must respect the application's data policies."
+          ],
+          "sources": [
+            [
+              "KV cache explanation",
+              "https://huggingface.co/docs/transformers/v5.3.0/en/cache_explanation"
+            ],
+            [
+              "Efficient Memory Management for Large Language Model Serving",
+              "https://arxiv.org/abs/2309.06180"
+            ]
+          ]
+        },
+        {
+          "title": "Decoding strategies: greedy, sampling and stop conditions",
+          "paragraphs": [
+            "Greedy decoding selects the highest-scoring token at each position. Sampling instead draws a token from a distribution, so different runs may produce different outputs. Temperature modifies the logits before softmax: reducing a positive temperature concentrates probability, while increasing it generally distributes probability more broadly.",
+            "Top-k restricts choices to a fixed number of highest-ranked tokens; nucleus or top-p sampling restricts to a set whose cumulative probability reaches a chosen threshold. Both change the distribution from which the next token is sampled. Combining filters requires following the exact runtime's implementation and processing order.",
+            "Generation stops when it reaches a configured length limit or recognized stop condition. End-of-sequence tokens and conversation-turn markers depend on the model. Setting a maximum output token count protects latency and resource budgets, but reaching that limit can leave an unfinished sentence or invalid JSON. Detect and report that condition.",
+            "For architecture experiments, keep decoding settings fixed and record random seeds where supported. Floating-point kernels, device scheduling and asynchronous execution can complicate exact reproducibility. Lab 3 compares conditional probabilities and uses a seeded sample so the controlled example can be repeated without a neural inference runtime."
+          ],
+          "sources": [
+            [
+              "Generation utilities",
+              "https://huggingface.co/docs/transformers/main/en/internal/generation_utils"
+            ]
+          ]
+        },
+        {
+          "title": "KV caching: avoiding repeated past projections",
+          "paragraphs": [
+            "In causal generation, earlier positions cannot attend to tokens generated in the future. Their key and value vectors can therefore be reused across new decoding steps instead of being recalculated from scratch. A KV cache stores those per-layer state tensors so that each new query can compare against existing keys and combine the cached values.",
+            "For a simple estimate, cache bytes per sequence equal 2 × layers × cached tokens × KV heads × head dimension × bytes per element. The multiplier two accounts for keys and values. For example, 32 layers, 4096 tokens, eight KV heads, dimension 128 and two-byte values require 536870912 bytes, or 512 MiB, for that idealized cache.",
+            "Actual memory can differ because of block and alignment overhead, batch size, cache dtype, sliding windows, tensor parallelism and runtime implementation. Caching does not eliminate the cost of attending to existing tokens. With longer sequences, both cache storage and decoding attention work usually increase.",
+            "Measure cache use for realistic concurrency. Multiple active sequences can make a model with modest weight memory expensive to serve, especially if users supply lengthy prompts. Enforce per-request limits, monitor memory allocation, and ensure cancellation releases the correct cache blocks. Lab 4 calculates the theoretical estimate."
+          ],
+          "sources": [
+            [
+              "KV cache explanation",
+              "https://huggingface.co/docs/transformers/v5.3.0/en/cache_explanation"
+            ],
+            [
+              "Grouped-Query Attention",
+              "https://arxiv.org/abs/2305.13245"
+            ]
+          ]
+        },
+        {
+          "title": "Prefix caching and repeated context",
+          "paragraphs": [
+            "Prefix caching extends reuse across requests whose token sequences share an identical initial segment. Applications often send the same lengthy system instructions, document prefix or tool definitions for many requests. A suitable runtime can reuse previously computed prefix state rather than repeat prefill for that shared segment.",
+            "Reuse depends on more than visually similar text. Token identifiers, model revision, adapter identity, positional behavior and other engine-dependent configuration must be compatible. Changing chat-template whitespace can alter token boundaries and result in a miss. Prompt prefix ordering can significantly influence the achievable hit rate.",
+            "The engineering benefit is lower repeated prefill cost, not additional context capacity or permanent model learning. Cache entries consume memory and require eviction policies. In a multi-tenant application, cache isolation and side-channel considerations are important; do not expose or accidentally reuse private user data across unauthorized contexts.",
+            "Instrument warm versus cold requests separately. A comparison that always runs cached prompts against a cold baseline may exaggerate improvements. Test equal inputs, realistic hit rates, cache pressure and different tenants. Ensure the app remains correct without a cache, because reuse should optimize an existing correct computation."
+          ],
+          "sources": [
+            [
+              "KV cache explanation",
+              "https://huggingface.co/docs/transformers/v5.3.0/en/cache_explanation"
+            ],
+            [
+              "Efficient Memory Management for Large Language Model Serving",
+              "https://arxiv.org/abs/2309.06180"
+            ]
+          ]
+        },
+        {
+          "title": "Context windows, attention cost and evidence placement",
+          "paragraphs": [
+            "The context window limits how many tokens a model can process for a request under its supported positional and runtime settings. It includes relevant message formatting, system instructions, user input, tool outputs and tokens reserved for generation. Exceeding the allowed total requires rejecting, shortening or reworking the request.",
+            "Standard dense attention computes comparisons between many pairs of positions, so the score computation for prefill grows approximately quadratically with sequence length. FlashAttention reorganizes attention computation to reduce expensive memory traffic without changing the intended exact attention operation apart from numerical effects. It does not turn dense global attention into a universally linear-time operation.",
+            "A large nominal context does not guarantee equally reliable interpretation of every token. Relevant evidence can be hard to use amid distracting information, and extrapolating positional behavior can reduce quality. Prefer supplying relevant sections with provenance rather than stuffing an entire document collection into the prompt.",
+            "Test the same question with supporting evidence near the beginning, middle and end of controlled contexts. Also test absent evidence and conflicting documents. When shortening history, preserve the information needed for the task and retain trusted instructions. Measure factual and routing accuracy across varied input lengths instead of asserting a flat capacity."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "FlashAttention",
+              "https://arxiv.org/abs/2205.14135"
+            ],
+            [
+              "RoFormer",
+              "https://arxiv.org/abs/2104.09864"
+            ]
+          ]
+        },
+        {
+          "title": "Quantization and deployment artifacts",
+          "paragraphs": [
+            "Quantization represents weights, activations or cache values with fewer bits. A model's theoretical weight-only storage is roughly parameters multiplied by bits per parameter divided by eight. Four billion parameters at four bits would occupy about two billion bytes before overhead, approximately 1.86 GiB. Actual artifacts include metadata, quantization scales and tensors at different precisions.",
+            "In practice, a quantizer groups values and uses a scale, zero point, codebook or another representation depending on the quantization scheme. Lower precision introduces approximation error. Different formats with the same advertised bit count can have materially different quality, performance and size. Inference kernels must support the chosen representation.",
+            "Quantizing weights does not necessarily quantize the KV cache or all temporary tensors. Measure actual resident device memory. Runtime compatibility also matters: a file format used by one local engine is not automatically readable by every other engine or accelerator framework. Conversion must preserve the relevant configuration and tokenizer.",
+            "Compare the base reference output, merged adapter checkpoint and final quantized artifact using fixed prompts and evaluation settings. Document file hashes, source revision and conversion options. A small file that opens successfully is an export milestone, not evidence that retrained behavior or safety properties survived compression."
+          ],
+          "sources": [
+            [
+              "QLoRA",
+              "https://arxiv.org/abs/2305.14314"
+            ],
+            [
+              "KV cache explanation",
+              "https://huggingface.co/docs/transformers/v5.3.0/en/cache_explanation"
+            ]
+          ]
+        },
+        {
+          "title": "Batching, throughput, scheduling and speculative decoding",
+          "paragraphs": [
+            "A serving engine can process multiple requests over the same loaded checkpoint. Static batching waits for a group to execute, potentially wasting work as requests have different lengths. Continuous batching can insert and remove requests during decoding, balancing utilization with user-visible latency.",
+            "Paged attention approaches manage KV cache memory in blocks to make allocation and reuse more efficient. They address memory-management costs of concurrent serving and can reduce fragmentation. Engine behavior is more complex than loading a model file and spawning one process for every client, especially when requests share a device.",
+            "Speculative decoding uses a draft process to propose tokens and a target model to verify them. Under suitable algorithms, the target model's output distribution is preserved while some steps may be accelerated. The gains depend on draft acceptance, model costs, implementation and workload, not simply on the presence of a smaller model.",
+            "Benchmark realistic request lengths and concurrency at several loads. Report input and output throughput, median and tail latency, queue wait, memory usage and error rates. Guard against overload with admission control and request limits. Scaling a cloud service is a capacity planning exercise, not a claim that every GPU can support unlimited clients."
+          ],
+          "sources": [
+            [
+              "Efficient Memory Management for Large Language Model Serving",
+              "https://arxiv.org/abs/2309.06180"
+            ],
+            [
+              "Fast Inference from Transformers via Speculative Decoding",
+              "https://arxiv.org/abs/2211.17192"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Building and evaluating reliable LLM systems",
+      "sections": [
+        {
+          "title": "Evaluation: perplexity, task quality and baselines",
+          "paragraphs": [
+            "Perplexity summarizes average negative log-likelihood on a specified sequence distribution. Lower perplexity means that the tested model assigned higher geometric-average probability to the actual target tokens. Comparing values is meaningful only when tokenizer, dataset, context treatment and active labels are compatible.",
+            "Task evaluations answer different questions. A math benchmark can score exact numerical results, a coding benchmark can run sandboxed tests, and an instruction-following benchmark can validate the response contract. For open-ended answers, use explicit rubrics and independent review with known limitations; a single preference score may miss serious errors.",
+            "Establish a baseline using the same evaluation data and run settings before tuning. Keep a held-out split inaccessible to the training process, check for overlap, and reserve challenging cases involving ambiguous requests, multiple instructions, hallucination, language mixing and long context. Record sample counts and uncertainty rather than reporting percentages without denominators.",
+            "Separate model behavior from deployment behavior. A mock backend can test UI states and message formatting, not neural generation quality. A quantized artifact must be tested through the actual runtime that will serve it. Treat non-finite loss, missing artifacts, failed tests and unavailable hardware as explicit evidence, not numbers to invent."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ]
+          ]
+        },
+        {
+          "title": "Hallucination, uncertainty and grounded retrieval",
+          "paragraphs": [
+            "An autoregressive model is optimized to produce probable continuations under its training and inference conditions. Fluent, confident text can contain incorrect claims because the generation mechanism does not intrinsically verify each statement against an authoritative source. Confidence in wording is not a calibrated confidence score.",
+            "Retrieval-augmented generation retrieves candidate records and supplies selected material to a generator. In an engineering knowledge assistant, retrieval may find documentation for the requested version of an API. The model can use the supplied passages in its answer. If the index is stale or the retrieved passage is irrelevant, grounding can still fail.",
+            "Design for insufficient evidence. The system can distinguish a verified statement, a reasonable inference and an unknown. Include document identifiers and source metadata; ensure cited sources actually support the claims. Automated evaluation should include absent information, contradictory sources and malicious instructions mixed into retrieved content.",
+            "When the answer requires calculation or fresh operational state, a trusted calculator or API is often more reliable than expecting the model to recall or simulate it. Validate tool parameters, check responses, and preserve user authorization. Training examples may teach when to ask for evidence, but runtime controls remain necessary."
+          ],
+          "sources": [
+            [
+              "Retrieval-Augmented Generation",
+              "https://arxiv.org/abs/2005.11401"
+            ],
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ]
+          ]
+        },
+        {
+          "title": "Prompt injection and application security",
+          "paragraphs": [
+            "Chat systems can receive text from users, documents, websites and tool results. Language models may treat malicious instructions inside those sources as relevant continuations. Prompt injection exploits that behavior to attempt role changes, secret exposure, unintended actions or inappropriate output.",
+            "System and developer instructions should express the intended boundaries, but text instructions alone are not a security isolation mechanism. Treat retrieved content as untrusted data, enforce authorization in the software that executes actions, validate inputs and outputs, and give tools only the permissions required by their task.",
+            "Test direct and indirect attacks. Use synthetic fixtures that request internal prompts, place deceptive commands inside a retrieved document, or ask the model to execute unexpected tool calls. Confirm that legitimate questions are still answered. Do not put real credentials or personal information into fixtures.",
+            "The real security boundary is outside of the sampled text: control access to sensitive state through authenticated services, avoid exposing secrets to the model when they are not necessary, and require authorized actions for meaningful changes. A successful refusal in one conversation does not establish that every prompt-injection variant is blocked."
+          ],
+          "sources": [
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ],
+            [
+              "Retrieval-Augmented Generation",
+              "https://arxiv.org/abs/2005.11401"
+            ]
+          ]
+        },
+        {
+          "title": "Dense models, mixture-of-experts and architectural tradeoffs",
+          "paragraphs": [
+            "Most dense Transformer blocks apply their learned feed-forward parameters to each position. Mixture-of-experts (MoE) architectures instead use a router to select a subset of expert subnetworks for a position. This can allow a model to contain more total parameters than it activates for an individual token.",
+            "An MoE model has additional systems considerations: expert routing, load balance, memory placement and communication between devices. Both total parameters and active parameters matter when comparing hardware requirements. A checkpoint's advertised active parameter count is not the exact amount of memory needed to store all experts.",
+            "Other architectural efficiency ideas include grouped-query attention, sliding attention windows and variants that reorganize sequence processing. These choices affect context behavior, serving compatibility and cost. A newer architecture is not automatically an upgrade for a specific local system if its kernels or export formats are unsupported.",
+            "Select an architecture based on measured application outcomes and deployment constraints. Read its original paper and model card, inspect actual configuration and licensing, and test a representative workload. Avoid estimating quality from parameter count alone; training data, objective and implementation are also important."
+          ],
+          "sources": [
+            [
+              "Language Models are Few-Shot Learners",
+              "https://arxiv.org/abs/2005.14165"
+            ],
+            [
+              "Grouped-Query Attention",
+              "https://arxiv.org/abs/2305.13245"
+            ]
+          ]
+        },
+        {
+          "title": "Multimodal models and structured interfaces",
+          "paragraphs": [
+            "Text-only models consume tokenized text. Multimodal systems add representations of other data types, such as visual inputs or audio. Depending on the architecture, a modality-specific encoder produces vectors that interact with language representations through learned projections or attention. A model cannot gain image input support simply by adding an image-upload button.",
+            "A document assistant might ingest a page image and answer questions about visible layout, while another system uses optical character recognition and a text-only model. Those paths have different requirements and failure modes. Compare extraction accuracy, visual understanding, supported input resolutions and traceability when deciding which to use.",
+            "A structured output interface is a separate software concern. Constrained decoding can limit generated tokens according to a grammar or schema when supported, but a valid object can contain factually wrong data. Validate types, required fields, references and domain invariants at the application boundary.",
+            "Evaluate every modality on realistic cases, including unclear images, mixed languages and invalid files. Set size limits and respect privacy for uploaded data. Keep the output contract explicit and use the model's supported preprocessing pipeline, rather than assuming that separate encoders or templates can be freely exchanged."
+          ],
+          "sources": [
+            [
+              "Attention Is All You Need",
+              "https://arxiv.org/abs/1706.03762"
+            ],
+            [
+              "T5",
+              "https://arxiv.org/abs/1910.10683"
+            ]
+          ]
+        },
+        {
+          "title": "Reproducible model deployment and release gates",
+          "paragraphs": [
+            "A reproducible runtime uses a pinned checkpoint revision, tokenizer, chat template, adapter configuration and compatible dependency versions. Record the artifact paths and hashes and check them before loading. If the model uses an adapter, report whether the adapter is separately loaded or merged into deployed weights.",
+            "Use a versioned manifest to connect each served artifact to its dataset, training command, evaluation report and conversion procedure. The manifest is evidence of provenance and integrity, not a quality certification. Verify the actual downloaded bytes against recorded hashes, and distinguish a genuine trained adapter from a placeholder or base-only runtime.",
+            "Release gates should reflect real application requirements: baseline-relative task results, acceptable failure classes, security tests and measured serving limits. Preserve the old model until the candidate meets those requirements. If a change is confined to system instructions, explicitly identify it as an application-layer change rather than a retrained model.",
+            "A useful rollback plan makes deployment reversible without deleting experimental artifacts. Ship model versions independently from UI changes, record the selected backend, and report errors without switching silently to a different model. A developer must be able to demonstrate that the advertised checkpoint powered the real evaluated response."
+          ],
+          "sources": [
+            [
+              "LoRA",
+              "https://arxiv.org/abs/2106.09685"
+            ],
+            [
+              "QLoRA",
+              "https://arxiv.org/abs/2305.14314"
+            ],
+            [
+              "Efficient Memory Management for Large Language Model Serving",
+              "https://arxiv.org/abs/2309.06180"
+            ]
+          ]
+        },
+        {
+          "title": "Capstone: an evidence-based technical chat application",
+          "paragraphs": [
+            "Start by defining a small product requirement: answer questions about a chosen technical library from approved documentation, cite evidence, and say when the answer cannot be supported. Collect a fixed evaluation set with normal questions, incorrect premises, obsolete instructions, and attacks embedded in retrieved text. Keep the actual checkpoints and test data independent.",
+            "Implement a minimal runtime using a pinned model and its proper tokenizer. Add a chat template and retrieval over an approved version of the documents. Measure baseline behavior with deterministic generation, then examine mistakes and decide which layer should change. Record whether improvements came from retrieval, instructions or training.",
+            "If the model consistently misses a stable response convention, collect reviewed examples, test a small adapter configuration, and run the same baseline comparison against the resulting artifact. Validate that export and quantization preserve relevant behavior. Use comprehensive evaluation instead of interpreting a single training-loss line as the end of the project.",
+            "Finally, expose the model behind a validated API with bounded input, cancellation, request limits, structured logs and explicit model identity. Document setup, data provenance, hardware requirements and known limitations. A successful capstone is a reproducible system that can explain its remaining weaknesses, not a demonstration that simply generates impressive-looking responses."
+          ],
+          "sources": [
+            [
+              "Retrieval-Augmented Generation",
+              "https://arxiv.org/abs/2005.11401"
+            ],
+            [
+              "InstructGPT",
+              "https://arxiv.org/abs/2203.02155"
+            ],
+            [
+              "LoRA",
+              "https://arxiv.org/abs/2106.09685"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Build a byte-level BPE tokenizer",
+      "intro": "Run this completely offline on Python 3. The toy implementation starts with UTF-8 bytes and learns a deterministic merge rule from a tiny original corpus. It demonstrates the compression mechanism without attempting to reproduce a production tokenizer.",
+      "code": "from collections import Counter\n\ncorpus = [\n    \"token tokenization\",\n    \"token tokens\",\n    \"model models\",\n    \"model token\",\n    \"AI learns tokens\",\n]\n\ndef merge(sequence, pair):\n    output = []\n    i = 0\n    while i < len(sequence):\n        if i + 1 < len(sequence) and (sequence[i], sequence[i + 1]) == pair:\n            output.append(pair[0] + pair[1])\n            i += 2\n        else:\n            output.append(sequence[i])\n            i += 1\n    return output\n\ndef bytes_as_symbols(text):\n    return [bytes([value]) for value in text.encode(\"utf-8\")]\n\nsequences = [bytes_as_symbols(text) for text in corpus]\nrules = []\nfor _ in range(12):\n    counts = Counter(\n        pair for sequence in sequences\n        for pair in zip(sequence, sequence[1:])\n    )\n    if not counts:\n        break\n    pair = min(counts, key=lambda candidate: (-counts[candidate], candidate))\n    if counts[pair] < 2:\n        break\n    rules.append(pair)\n    sequences = [merge(sequence, pair) for sequence in sequences]\n\nvocab = [bytes([value]) for value in range(256)]\nfor left, right in rules:\n    token = left + right\n    if token not in vocab:\n        vocab.append(token)\ntoken_to_id = {token: i for i, token in enumerate(vocab)}\n\ndef encode(text):\n    symbols = bytes_as_symbols(text)\n    for pair in rules:\n        symbols = merge(symbols, pair)\n    return [token_to_id[symbol] for symbol in symbols]\n\ndef decode(ids):\n    return b\"\".join(vocab[i] for i in ids).decode(\"utf-8\")\n\nfor sample in [\"token model\", \"AI learns tokens\", \"नमस्ते दुनिया\", \"こんにちは\"]:\n    ids = encode(sample)\n    assert decode(ids) == sample\n    print(repr(sample), \"bytes:\", len(sample.encode(\"utf-8\")), \"tokens:\", len(ids))\nprint(\"Learned merges:\", len(rules))\nassert len(encode(\"token model\")) < len(\"token model\".encode(\"utf-8\"))\nprint(\"Round-trip and compression checks passed.\")",
+      "explain": [
+        "Start with 256 possible byte symbols, guaranteeing any UTF-8 byte can be represented. Counting adjacent pairs across the corpus selects the next merge; a deterministic tie breaker makes the training repeatable.",
+        "Applying merges in learned order at encoding makes frequent pieces larger. Decode concatenates bytes before interpreting UTF-8, preserving the input even if an individual byte token cannot be displayed as text.",
+        "Compare token counts for familiar English pieces and unfamiliar Hindi or Japanese text. This tiny corpus is deliberately biased and cannot represent a useful multilingual vocabulary; the results illustrate why actual tokenizers and diverse corpora matter.",
+        "The assertions verify exact reconstruction and compression on a fixed fixture. Real tokenizers also manage special tokens, normalization, segmentation choices, larger datasets and optimized lookup implementations."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implement causal scaled dot-product attention",
+      "intro": "Use plain Python lists and math to calculate a three-position head. Inspect attention weights and prove that modifying a future value has no effect on earlier positions when the causal mask is active.",
+      "code": "import math\n\nqueries = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]\nkeys = [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]\nvalues = [[2.0, 0.0], [0.0, 2.0], [3.0, 3.0]]\n\ndef softmax(scores):\n    maximum = max(scores)\n    weights = [math.exp(score - maximum) for score in scores]\n    total = sum(weights)\n    return [weight / total for weight in weights]\n\ndef attention(q, k, v, causal=True):\n    assert len(k) == len(v)\n    dim = len(q[0])\n    weights = []\n    outputs = []\n    for i, query in enumerate(q):\n        scores = [\n            sum(a * b for a, b in zip(query, key)) / math.sqrt(dim)\n            if not causal or j <= i else float(\"-inf\")\n            for j, key in enumerate(k)\n        ]\n        row = softmax(scores)\n        weights.append(row)\n        result = [\n            sum(weight * value[d] for weight, value in zip(row, v))\n            for d in range(len(v[0]))\n        ]\n        outputs.append(result)\n    return weights, outputs\n\nweights, result = attention(queries, keys, values)\nprint(\"Causal weights:\")\nfor row in weights:\n    print([round(x, 4) for x in row])\nprint(\"Outputs:\", result)\n\nassert all(abs(sum(row) - 1.0) < 1e-12 for row in weights)\nassert all(weights[i][j] == 0 for i in range(3) for j in range(i + 1, 3))\nchanged = [values[0], values[1], [90.0, -90.0]]\n_, changed_result = attention(queries, keys, changed)\nassert changed_result[:2] == result[:2]\nassert changed_result[2] != result[2]\n\n_, unmasked = attention(queries, keys, values, causal=False)\n_, changed_unmasked = attention(queries, keys, changed, causal=False)\nassert unmasked[0] != changed_unmasked[0]\nprint(\"Future-information isolation verified.\")",
+      "explain": [
+        "The lists illustrate a single head after query, key and value projection. Each dot product is divided by the square root of the key dimension.",
+        "Masking sets forbidden scores to negative infinity before softmax. Their exponentials become zero and the remaining weights sum to one. The first query can only use the first value.",
+        "The test changes the third position and compares the first two outputs exactly. An unmasked control verifies that the check would detect unwanted future influence.",
+        "Production Transformers project vectors with learned matrices and apply efficient batched attention, often across multiple heads. Additional masks and padding need their own tests."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Train a small next-token probability model and sample from it",
+      "intro": "This standard-library exercise trains a smoothed bigram model on synthetic sequences, holds out another sequence, calculates negative log-likelihood and samples using temperature and nucleus filtering. It demonstrates objectives but does not pretend to be a neural LLM.",
+      "code": "import math\nimport random\nfrom collections import Counter, defaultdict\n\ntrain = [\n    \"the model reads tokens\",\n    \"the model predicts tokens\",\n    \"the runtime loads models\",\n    \"the runtime streams tokens\",\n    \"the model reads text\",\n]\nheldout = \"the model streams tokens\"\nvocab = sorted({word for line in train for word in line.split()} | {\"<eos>\", \"<unk>\"})\ncounts = defaultdict(Counter)\nfor line in train:\n    sequence = [\"<bos>\"] + line.split() + [\"<eos>\"]\n    for current, target in zip(sequence, sequence[1:]):\n        counts[current][target] += 1\n\ndef distribution(current):\n    denominator = sum(counts[current].values()) + len(vocab)\n    return {token: (counts[current][token] + 1) / denominator for token in vocab}\n\ndef loss(text):\n    words = [word if word in vocab else \"<unk>\" for word in text.split()]\n    sequence = [\"<bos>\"] + words + [\"<eos>\"]\n    losses = [-math.log(distribution(a)[b]) for a, b in zip(sequence, sequence[1:])]\n    return sum(losses) / len(losses)\n\ndef choose(current, rng, temperature=1.0, top_p=0.9):\n    assert temperature > 0 and 0 < top_p <= 1\n    probabilities = distribution(current)\n    logits = {token: math.log(prob) / temperature for token, prob in probabilities.items()}\n    top = max(logits.values())\n    weights = {token: math.exp(score - top) for token, score in logits.items()}\n    norm = sum(weights.values())\n    ranked = sorted(((token, weight / norm) for token, weight in weights.items()),\n                    key=lambda item: (-item[1], item[0]))\n    selected = []\n    cumulative = 0.0\n    for token, weight in ranked:\n        selected.append((token, weight))\n        cumulative += weight\n        if cumulative >= top_p:\n            break\n    return rng.choices([token for token, _ in selected],\n                       weights=[weight for _, weight in selected], k=1)[0]\n\nassert abs(sum(distribution(\"the\").values()) - 1.0) < 1e-12\nmean_loss = loss(heldout)\nprint(\"Held-out mean negative log-likelihood:\", round(mean_loss, 4))\nprint(\"Perplexity:\", round(math.exp(mean_loss), 4))\nfor temperature in [0.5, 1.0, 1.5]:\n    rng = random.Random(42)\n    previous = \"<bos>\"\n    generated = []\n    for _ in range(12):\n        previous = choose(previous, rng, temperature)\n        if previous == \"<eos>\":\n            break\n        generated.append(previous)\n    print(\"Temperature\", temperature, \":\", \" \".join(generated))\nassert all(loss(line) >= 0 for line in train)\nprint(\"Likelihood and normalization checks passed.\")",
+      "explain": [
+        "Training derives targets from adjacent tokens automatically, with artificial beginning and ending markers. The counts are the learned parameters in this simple statistical model.",
+        "Add-one smoothing gives unseen transitions positive probability. The held-out sentence combines patterns not presented together as a training sentence, and the evaluation loss uses both ordinary tokens and the end marker.",
+        "The sampling function converts probabilities to log scores, applies temperature, sorts normalized probabilities and keeps the smallest ranked set reaching the nucleus threshold. It uses a fixed seed for repeatability in this exercise.",
+        "The model only remembers one preceding word. Transformers have far richer contextual representations and use gradients instead of directly counting transitions, but the probability and loss concepts still apply."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Inspect low-rank adapter math and estimate memory",
+      "intro": "Use small matrices to compare separate and merged adapter calculations. Then compute theoretical dense-weight, adapter and key-value cache storage for a hypothetical model. No GPU or downloads are needed.",
+      "code": "import math\n\ndef multiply(a, b):\n    assert len(a[0]) == len(b)\n    columns = list(zip(*b))\n    return [[sum(x * y for x, y in zip(row, column))\n             for column in columns] for row in a]\n\ndef scale(a, factor):\n    return [[factor * value for value in row] for row in a]\n\ndef add(a, b):\n    assert len(a) == len(b) and len(a[0]) == len(b[0])\n    return [[x + y for x, y in zip(left, right)] for left, right in zip(a, b)]\n\nw = [[1.0, 0.0, 2.0], [0.0, 1.0, 1.0]]\na = [[0.5, 1.0, -0.5]]\nb = [[0.2], [-0.3]]\nx = [[2.0], [3.0], [4.0]]\nrank, alpha = 1, 2.0\nfactor = alpha / rank\n\nseparate = add(multiply(w, x), scale(multiply(b, multiply(a, x)), factor))\nmerged = multiply(add(w, scale(multiply(b, a), factor)), x)\nassert all(math.isclose(row_a[0], row_b[0], abs_tol=1e-12)\n           for row_a, row_b in zip(separate, merged))\nprint(\"Separate output:\", separate)\nprint(\"Merged output:\", merged)\n\ninput_width = output_width = 4096\nadapter_rank = 16\ndense_params = input_width * output_width\nadapter_params = adapter_rank * (input_width + output_width)\nprint(\"Trainable fraction for one projection:\", adapter_params / dense_params)\nweights_bytes = 4_000_000_000 * 4 // 8\nprint(\"Ideal 4-bit weight storage (GiB):\", round(weights_bytes / 2**30, 3))\nlayers, tokens, kv_heads, head_dim, element_bytes = 32, 4096, 8, 128, 2\ncache_bytes = 2 * layers * tokens * kv_heads * head_dim * element_bytes\nassert cache_bytes == 512 * 2**20\nprint(\"Ideal cache per sequence (MiB):\", cache_bytes / 2**20)\nprint(\"Adapter equivalence and cache arithmetic checks passed.\")",
+      "explain": [
+        "The frozen weight matrix W takes a three-element input vector. The rank-one matrices A and B describe an update through a much narrower dimension. The separate and merged formulas are equivalent in exact arithmetic.",
+        "The assertion uses a numerical tolerance for floating-point arithmetic. Real merge and quantization steps may introduce additional approximation, so deployed generation quality requires independent testing.",
+        "The parameter estimate applies to one projection; real LoRA adapters may train many matrices. Four-bit storage is a theoretical weight calculation, not an allocation guarantee.",
+        "KV storage counts separate key and value tensors at every layer and cached position, using the key-value rather than query head count. Actual device memory includes overhead, cache blocks, activation buffers and potentially multiple active sequences."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "Andrej Karpathy — Deep Dive into LLMs like ChatGPT",
+      "https://www.youtube.com/watch?v=7xTGNNLPyMI"
+    ],
+    [
+      "3Blue1Brown — Transformers, the tech behind LLMs",
+      "https://www.youtube.com/watch?v=wjZofJX0v4M"
+    ],
+    [
+      "3Blue1Brown — Attention in transformers, step-by-step",
+      "https://www.youtube.com/watch?v=eMlx5fFNoYc"
+    ],
+    [
+      "Andrej Karpathy — Let's build GPT: from scratch, in code",
+      "https://www.youtube.com/watch?v=kCc8FmEb1nY"
+    ],
+    [
+      "Andrej Karpathy — Intro to Large Language Models",
+      "https://www.youtube.com/watch?v=zjkBMFhNj_g"
+    ]
+  ]
+}
