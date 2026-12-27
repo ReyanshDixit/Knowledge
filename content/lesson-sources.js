@@ -150,7 +150,8 @@ window.knowledgeLessonSources = {
         "人工智能",
         "الذكاء الاصطناعي",
         "人工知能",
-        "искусственным интеллектом"
+        "искусственным интеллектом",
+        "Inteligência Artificial"
       ]
     ],
     "29": [
@@ -177,7 +178,8 @@ window.knowledgeLessonSources = {
         "神经网络",
         "الشبكة العصبية",
         "ニューラルネットワーク",
-        "нейронной сетью"
+        "нейронной сетью",
+        "Rede Neural"
       ]
     ],
     "35": [
@@ -190,7 +192,8 @@ window.knowledgeLessonSources = {
         "深度学习",
         "التعلم العميق",
         "ディープラーニング",
-        "глубоким обучением"
+        "глубоким обучением",
+        "Aprendizagem Profunda"
       ]
     ],
     "40": [
@@ -207,7 +210,8 @@ window.knowledgeLessonSources = {
         "نماذج اللغة الكبيرة",
         "LLM",
         "大規模言語モデル",
-        "большими языковыми моделями"
+        "большими языковыми моделями",
+        "grandes modelos de linguagem"
       ]
     ],
     "52": [
@@ -244,7 +248,8 @@ window.knowledgeLessonSources = {
         "嵌入",
         "التضمين",
         "埋め込み",
-        "эмбеддингом"
+        "эмбеддингом",
+        "embedding"
       ]
     ],
     "70": [
@@ -256,7 +261,8 @@ window.knowledgeLessonSources = {
         "注意力",
         "الانتباه",
         "アテンション",
-        "механизмом внимания"
+        "механизмом внимания",
+        "Atenção"
       ]
     ],
     "71": [
@@ -269,7 +275,8 @@ window.knowledgeLessonSources = {
         "自我注意力",
         "الانتباه الذاتي",
         "自己アテンション",
-        "самовниманием"
+        "самовниманием",
+        "Auto-Atenção"
       ]
     ],
     "72": [
@@ -282,7 +289,8 @@ window.knowledgeLessonSources = {
         "Transformer 架构",
         "بنية المحولات",
         "Transformer アーキテクチャ",
-        "Архитектура трансформеров"
+        "Архитектура трансформеров",
+        "arquitetura Transformer"
       ]
     ],
     "100": [
@@ -295,7 +303,8 @@ window.knowledgeLessonSources = {
         "推理",
         "الاستدلال",
         "インフェレンス",
-        "инференсом"
+        "инференсом",
+        "inferência"
       ]
     ],
     "104": [
@@ -308,7 +317,8 @@ window.knowledgeLessonSources = {
         "上下文窗口",
         "نافذة السياق",
         "コンテキストウィンドウ",
-        "контекстное окно"
+        "контекстное окно",
+        "janela de contexto"
       ]
     ],
     "116": [
@@ -320,7 +330,8 @@ window.knowledgeLessonSources = {
         "सेल्फ-सुपरवाइज्ड लर्निंग",
         "自监督学习",
         "التعلم الذاتي الإشراف",
-        "自己教師あり学習"
+        "自己教師あり学習",
+        "aprendizado autossupervisionado"
       ]
     ],
     "126": [
@@ -332,7 +343,8 @@ window.knowledgeLessonSources = {
         "इंस्ट्रक्शन ट्यूनिंग",
         "指令调优",
         "ضبط التعليمات",
-        "インストラクションチューニング"
+        "インストラクションチューニング",
+        "ajuste de instruções"
       ]
     ],
     "136": [
@@ -367,7 +379,8 @@ window.knowledgeLessonSources = {
       [
         "Reinforcement Learning from Human Feedback",
         "RLHF",
-        "人間のフィードバックによる強化学習"
+        "人間のフィードバックによる強化学習",
+        "aprendizado por reforço com feedback humano"
       ]
     ],
     "176": [
@@ -375,7 +388,8 @@ window.knowledgeLessonSources = {
       [
         "Direct Preference Optimization",
         "DPO",
-        "直接選好最適化"
+        "直接選好最適化",
+        "otimização direta de preferências"
       ]
     ],
     "184": [
@@ -400,7 +414,8 @@ window.knowledgeLessonSources = {
         "रिट्रीवल-ऑगमेंटेड जेनरेशन",
         "检索增强生成",
         "التوليد المعزز بالاسترجاع",
-        "RAG"
+        "RAG",
+        "geração aumentada por recuperação"
       ]
     ],
     "210": [
@@ -417,7 +432,8 @@ window.knowledgeLessonSources = {
         "函数调用",
         "استدعاء الأدوات",
         "ツール呼び出し",
-        "вызовом инструментов"
+        "вызовом инструментов",
+        "chamada de ferramentas"
       ]
     ],
     "211": [
@@ -426,7 +442,8 @@ window.knowledgeLessonSources = {
         "Application Programming Interface",
         "API",
         "アプリケーションプログラミングインターフェイス",
-        "интерфейс прикладного программирования"
+        "интерфейс прикладного программирования",
+        "Interface de Programação de Aplicações"
       ]
     ],
     "283": [
@@ -440,7 +457,8 @@ window.knowledgeLessonSources = {
         "数据集",
         "مجموعة بيانات",
         "データセット",
-        "набором данных"
+        "набором данных",
+        "conjunto de dados"
       ]
     ],
     "424": [
@@ -453,7 +471,8 @@ window.knowledgeLessonSources = {
         "聊天模板",
         "قالب الدردشة",
         "チャットテンプレート",
-        "шаблоном чата"
+        "шаблоном чата",
+        "Template de Chat"
       ]
     ],
     "504": [
@@ -466,7 +485,8 @@ window.knowledgeLessonSources = {
         "反向传播",
         "الانتشار العكسي",
         "バックプロパゲーション",
-        "обратным распространением"
+        "обратным распространением",
+        "retropropagação"
       ]
     ],
     "535": [
@@ -481,7 +501,8 @@ window.knowledgeLessonSources = {
         "LoRA",
         "Low-Rank Adaptation",
         "低ランク適応",
-        "низкоранговая адаптация"
+        "низкоранговая адаптация",
+        "adaptação de baixo posto"
       ]
     ],
     "566": [
@@ -490,7 +511,8 @@ window.knowledgeLessonSources = {
         "QLoRA",
         "Quantized Low-Rank Adaptation",
         "量子化低ランク適応",
-        "квантованная низкоранговая адаптация"
+        "квантованная низкоранговая адаптация",
+        "adaptação de baixo posto quantizada"
       ]
     ],
     "769": [
@@ -503,7 +525,8 @@ window.knowledgeLessonSources = {
         "幻觉",
         "الهلوسة",
         "ハルシネーション",
-        "Галлюцинация"
+        "Галлюцинация",
+        "alucinação"
       ]
     ],
     "774": [
@@ -516,7 +539,8 @@ window.knowledgeLessonSources = {
         "接地",
         "التأريض",
         "グラウンディング",
-        "привязкой к данным"
+        "привязкой к данным",
+        "grounding"
       ]
     ],
     "814": [
@@ -529,7 +553,8 @@ window.knowledgeLessonSources = {
         "提示注入",
         "حقن التوجيه",
         "プロンプトインジェクション",
-        "инъекцией промпта"
+        "инъекцией промпта",
+        "injeção de prompt"
       ]
     ],
     "875": [
@@ -542,7 +567,8 @@ window.knowledgeLessonSources = {
         "速率限制",
         "تحديد المعدل",
         "レート制限",
-        "ограничением скорости"
+        "ограничением скорости",
+        "Limitação de Taxa"
       ]
     ]
   }
