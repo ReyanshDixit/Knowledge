@@ -88,3 +88,5 @@ The following English-original courses complement the existing Harness, Fine-tun
 - Data Engineering for AI: 31 chapters and four labs.
 
 - RAG & Retrieval Systems: 30 chapters and four labs.
+
+- AI Systems, Deployment and MLOps: 34 chapters and four labs.

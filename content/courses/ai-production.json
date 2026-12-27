@@ -1,0 +1,765 @@
+{
+  "title": "AI Systems, Deployment and MLOps",
+  "parts": [
+    {
+      "title": "From a model to a real application",
+      "sections": [
+        {
+          "title": "1. What a production AI system actually is",
+          "paragraphs": [
+            "A model is a mathematical function that accepts inputs and predicts outputs. An AI product surrounds this function with a user interface, a service, access controls, storage, monitoring, and business rules. Production means real users depend on the whole system, not merely that a model can answer a question.",
+            "Consider an assistant that helps an employee find company documentation. A language model may produce the final explanation, but the application must authenticate the employee, retrieve permitted documents, check response quality, and return useful errors when a dependency is unavailable. Sending raw text to a model alone solves none of those surrounding problems.",
+            "Architecture flow: browser → authenticated API → request validation → authorized retrieval → model service → output checks → browser. Metrics are recorded at service boundaries. The database belongs behind the API; the browser never receives a database password.",
+            "A successful first deployment is deliberately small. Define the users, intended tasks, inputs, outputs, latency target, privacy constraints, and acceptance tests. Do not promise millions of concurrent users because a demo works. Capacity is established through measured performance on actual infrastructure."
+          ],
+          "sources": [
+            [
+              "FastAPI deployment concepts",
+              "https://fastapi.tiangolo.com/deployment/concepts/"
+            ],
+            [
+              "NIST AI Risk Management Framework",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
+            ]
+          ]
+        },
+        {
+          "title": "2. The frontend and the backend",
+          "paragraphs": [
+            "The frontend is the part of a system users directly interact with. It renders chat messages, accepts text, manages a loading state, supports accessibility, and presents errors. The backend is the service that owns identity checks, session authorization, storage, model calls, and the application policy.",
+            "For a web chat, the browser sends the conversation identifier and new message to an API. The API resolves the authenticated user, verifies ownership of that conversation, and loads only the authorized history. A user can alter browser JavaScript; therefore, a hidden button or disabled form is not an access-control mechanism.",
+            "Diagram: browser UI → HTTPS edge → API process → conversation store and model worker. A server may return a stream of generated text so users can start reading before the entire response is finished. Render that text as escaped text, not arbitrary executable HTML.",
+            "Build an interface with explicit states: idle, submitting, receiving, completed, cancelled, and failed. Preserve the input when a temporary error occurs. On disconnect, inform the backend where possible so unnecessary generation can be stopped."
+          ],
+          "sources": [
+            [
+              "FastAPI deployment concepts",
+              "https://fastapi.tiangolo.com/deployment/concepts/"
+            ],
+            [
+              "OWASP broken object-level authorization",
+              "https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/"
+            ]
+          ]
+        },
+        {
+          "title": "3. API contracts and streaming inference",
+          "paragraphs": [
+            "An API contract describes the requests and responses that callers can rely on. A chat request could require a model alias, a conversation ID, and a text message with explicit size limits. A response can contain a request ID, a status, safe usage statistics, and text.",
+            "Streaming delivers partial output through events instead of one final body. The server might emit a start event, several text deltas, and a terminal event. An error after the stream starts is different from a failure before headers were sent; clients must handle both cases.",
+            "Flow: validate JSON → authenticate → reserve capacity → generate tokens → transmit ordered events → finalize usage → close stream. Define what an interrupted stream means, whether it may be retried, and how to avoid appending duplicated text to the same message.",
+            "A contract test should reject missing fields, invalid types, unknown model names, and oversized input. It should also verify the final status event, handling of cancellation, and backward-compatible schema evolution. Never expose internal stack traces to users."
+          ],
+          "sources": [
+            [
+              "FastAPI deployment concepts",
+              "https://fastapi.tiangolo.com/deployment/concepts/"
+            ],
+            [
+              "vLLM serving",
+              "https://docs.vllm.ai/en/latest/serving/openai_compatible_server/"
+            ]
+          ]
+        },
+        {
+          "title": "4. Choosing local inference, a hosted model, or a hybrid",
+          "paragraphs": [
+            "Local inference runs a model on hardware controlled by the operator, such as a workstation or a private GPU server. Hosted inference delegates the compute to a provider. Hybrid systems may keep sensitive workloads local while routing authorized, non-sensitive tasks to another model.",
+            "Local execution offers control over artifacts and network boundaries, but it still needs patching, GPU scheduling, monitoring, and access controls. A hosted endpoint can reduce operational burden, but it introduces external dependency, data-sharing considerations, service limits, and variable costs.",
+            "Start with a decision table: required data residency, expected context size, hardware memory, request arrival rate, latency target, licensing terms, quality benchmarks, and monthly budget. Compare all candidates using the same held-out task set where possible.",
+            "Architecture flow: API → model interface → one of the explicitly configured backends. Keep backend selection observable and versioned. Never silently route private information elsewhere if a local model fails. A fallback must comply with the original policy and be disclosed when relevant."
+          ],
+          "sources": [
+            [
+              "PyTorch inference mode",
+              "https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad_mode.inference_mode.html"
+            ],
+            [
+              "vLLM serving",
+              "https://docs.vllm.ai/en/latest/serving/openai_compatible_server/"
+            ]
+          ]
+        },
+        {
+          "title": "5. Model lifecycle and responsibility",
+          "paragraphs": [
+            "Machine learning operations, commonly called MLOps, is the discipline of managing the lifecycle of data, training, evaluation, deployment, monitoring, and updates. It combines software engineering with evidence about model behavior. A trained checkpoint is only one artifact in that lifecycle.",
+            "A model version should identify its base checkpoint, training data revision, code revision, configuration, adapter, tokenizer, and license information. Record intended uses and known limitations. An inference system also has versions for its prompt, tools, runtime, and retrieval index.",
+            "Diagram: reviewed data → reproducible training → candidate registry → offline evaluation → release approval → deployment → monitoring → reviewed feedback. Feedback does not automatically become training data; it needs privacy review, deduplication, and quality checks.",
+            "Assign clear ownership. Someone owns model quality, someone owns deployment reliability, and someone owns access policy and incident response. Even a solo engineer should write these responsibilities down, because later failures are easier to diagnose when boundaries are explicit."
+          ],
+          "sources": [
+            [
+              "MLflow Model Registry",
+              "https://mlflow.org/docs/latest/ml/model-registry"
+            ],
+            [
+              "NIST AI Risk Management Framework",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Model serving, hardware and inference",
+      "sections": [
+        {
+          "title": "6. Training versus inference",
+          "paragraphs": [
+            "Training computes a prediction, measures loss against a target, calculates gradients, and updates parameters. Inference produces predictions using already selected model parameters. Most inference services should not change weights during a user request.",
+            "For neural networks, evaluation mode and gradient-disabling mode serve different purposes. Evaluation mode changes behaviors of certain layers, while inference mode disables gradient-related work. In PyTorch a service normally sets the model to eval mode as appropriate and performs forward calculation inside an inference context.",
+            "An autoregressive language model first processes the input context, then predicts a next token. It repeats this process until reaching a stop condition, output limit, or cancellation. Sampling settings shape outputs but are not training hyperparameters.",
+            "Keep training jobs and serving processes separate. Training can require optimizer state and activations that are not needed in serving. Record inference configuration with every benchmark; changing sampling, prompt length, or output cap can change both latency and quality."
+          ],
+          "sources": [
+            [
+              "PyTorch inference mode",
+              "https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad_mode.inference_mode.html"
+            ]
+          ]
+        },
+        {
+          "title": "7. Artifact provenance, checksums and safe loading",
+          "paragraphs": [
+            "A model artifact is a set of files that a runtime can load: weights, tokenizer, configuration, optional adapter, and related metadata. A downloaded filename alone does not establish identity or integrity. Record the expected cryptographic digest from a trusted, authenticated source.",
+            "SHA-256 maps bytes to a fixed-length digest. Recompute the hash locally, compare it to the independently trusted manifest, and reject mismatches before loading. A checksum obtained beside an attacker-controlled file does not prove authenticity; signed releases or trusted distribution are additional controls.",
+            "Flow: fetch pinned revision → validate manifest → hash every expected file → validate format and compatibility → stage immutable artifact → load → mark service ready. Reject missing or unexpected files under a documented policy, and avoid executing untrusted model loading code.",
+            "Some serialization formats permit executable behavior during loading. Prefer data-only weight formats where supported and review any remote-code requirement. Never deserialize a suspicious object simply to determine whether it is safe. Lab 1 demonstrates a checksum gate using harmless bytes rather than real model weights."
+          ],
+          "sources": [
+            [
+              "Python hashlib",
+              "https://docs.python.org/3/library/hashlib.html"
+            ],
+            [
+              "Hugging Face: pickle security",
+              "https://huggingface.co/docs/hub/security-pickle"
+            ]
+          ]
+        },
+        {
+          "title": "8. Weights, adapters and runtime compatibility",
+          "paragraphs": [
+            "Full weights describe the entire network. An adapter such as LoRA stores smaller updates intended to operate with a particular base model. Loading an adapter against an incompatible base revision can produce errors or incorrect behavior; it is not enough if both files share a marketing name.",
+            "A serving runtime is the software that translates model artifacts into computation. Some runtimes expect a framework checkpoint, while others load an established converted format. Check supported model architecture, tokenizer, context, quantization scheme, adapter support, and hardware backend before conversion.",
+            "Flow: pinned base + validated adapter → compatibility check → merge only if supported → convert or quantize → verify new artifact → evaluate generation. A merged or quantized artifact is a new release candidate; it can behave differently from its training-time representation.",
+            "Record an exact file checksum for each produced representation. Test the actual deployed representation and prompt format. A successful conversion and successful file load do not establish improved accuracy, safety, or suitability for production."
+          ],
+          "sources": [
+            [
+              "PyTorch inference mode",
+              "https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad_mode.inference_mode.html"
+            ],
+            [
+              "Transformers quantization",
+              "https://huggingface.co/docs/transformers/quantization/overview"
+            ]
+          ]
+        },
+        {
+          "title": "9. CPU, GPU and memory basics",
+          "paragraphs": [
+            "A CPU is optimized for general instructions and many tasks with complex control flow. A GPU is designed for parallel operations and can accelerate the large matrix computations used in neural networks. A GPU's dedicated memory, bandwidth, and supported numerical formats matter in addition to its number of cores.",
+            "As an approximate lower-bound arithmetic example, four billion FP16 parameters occupy eight billion bytes for weights alone, or about 7.45 GiB. Real memory use also includes temporary buffers, runtime overhead, attention caches, and sometimes copies or quantization metadata.",
+            "CPU inference may be appropriate for small models, low request rates, or some quantized formats. GPU inference may improve throughput for larger models and batches. Neither choice is universally faster; measure on the exact model and hardware, including preprocessing and data movement.",
+            "Hardware flow: CPU parses input → tokenizer creates token IDs → IDs and relevant buffers arrive on the compute device → model executes kernels → output IDs return for decoding. Avoid unnecessary transfers, but prioritize correct device placement and measured profiling over optimization guesses."
+          ],
+          "sources": [
+            [
+              "NVIDIA CUDA Best Practices Guide",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ],
+            [
+              "Transformers quantization",
+              "https://huggingface.co/docs/transformers/quantization/overview"
+            ]
+          ]
+        },
+        {
+          "title": "10. Context length and the key-value cache",
+          "paragraphs": [
+            "Context length is the number of tokens a model can consider in an input and generated continuation, subject to the model and runtime limits. Long conversations consume memory and processing time. Do not silently exceed a model's supported context or truncate messages that carry essential policy.",
+            "A transformer decoder can retain attention keys and values from tokens it has already processed, avoiding repeated computation of those representations. This KV cache grows with the number of retained tokens and active sequences; its size depends on architecture, attention heads, layers, numerical representation, and runtime strategy.",
+            "In a simplified estimate, cache bytes per sequence equal two for keys and values × layers × retained tokens × KV heads × head size × bytes per element. Additional allocation overhead and implementation differences mean this is not a measured memory guarantee.",
+            "Set separate input, output, and combined token budgets. Monitor cache pressure and reject or queue oversized requests according to policy. Prefix reuse can save work for shared prefixes if the runtime supports it, but reuse must respect isolation and data-handling requirements."
+          ],
+          "sources": [
+            [
+              "vLLM automatic prefix caching",
+              "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/"
+            ],
+            [
+              "NVIDIA CUDA Best Practices Guide",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "11. Precision, quantization and quality trade-offs",
+          "paragraphs": [
+            "Precision describes how numerical values are represented. FP32 and FP16 differ in storage and numerical behavior. Quantization represents weights or activations using fewer bits, often with scale factors or other metadata, to reduce memory requirements and sometimes computation costs.",
+            "Four billion parameters at an ideal four bits per parameter imply two billion weight bytes before metadata, alignment, or higher-precision tensors. That estimate is not the file size or total runtime memory. Some kernels accelerate a quantized format; other formats may require costly conversion or dequantization.",
+            "Use a controlled experiment: keep the base model, prompts, evaluation cases, and generation settings fixed; compare the original and converted artifacts on accuracy, safety, latency, memory, and throughput. Observe failure patterns, not just average scores.",
+            "Choose the least aggressive representation that meets requirements. A smaller model file is not an automatic quality improvement, and faster prompt processing does not imply faster decoding. Release the new variant only when it passes the gates that apply to its intended workload."
+          ],
+          "sources": [
+            [
+              "Transformers quantization",
+              "https://huggingface.co/docs/transformers/quantization/overview"
+            ],
+            [
+              "NVIDIA CUDA Best Practices Guide",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "12. Batching and the token latency curve",
+          "paragraphs": [
+            "Batching groups requests so computational resources can work on multiple sequences together. Static batching can hold a group until its processing completes. Continuous scheduling, in runtimes that support it, can admit and remove sequences across generation steps to use resources more effectively.",
+            "Language model serving has a prefill phase that handles the provided context and a decode phase that generates tokens. Long input sequences and long output sequences impose different workloads. Measure time to first token, inter-token delay, total completion latency, and tokens generated per second rather than a single number.",
+            "An example: two requests arrive together; one has a short question and the other a large document. A scheduler must prevent the long request from monopolizing resources. Batching policy may limit total tokens rather than just count requests and may prioritize fairness.",
+            "Run load tests with representative prompt lengths and arrival patterns. Try a small sweep of batch and token limits. Stop increasing load when latency or memory violates the target; a high batching number that causes users to wait too long is not a useful optimization."
+          ],
+          "sources": [
+            [
+              "vLLM serving",
+              "https://docs.vllm.ai/en/latest/serving/openai_compatible_server/"
+            ],
+            [
+              "NVIDIA CUDA Best Practices Guide",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Performance engineering and capacity",
+      "sections": [
+        {
+          "title": "13. Queues, deadlines and backpressure",
+          "paragraphs": [
+            "A queue holds work until a worker can process it. Without an upper bound, a burst of requests can consume memory and create wait times that grow until the service fails. A bounded queue permits the system to decline new work when capacity is already committed.",
+            "A request deadline gives work a maximum useful lifetime. If a user has already disconnected or the deadline is exhausted, processing the queued request may waste compute. Workers should check cancellation and deadlines before beginning expensive inference.",
+            "Flow: incoming request → admission decision → bounded queue → worker → output. If full, return a clear overload status with an appropriate retry strategy; do not keep creating tasks without accounting for resources. A rate limiter alone does not guarantee a bounded backlog.",
+            "If thirty requests arrive per second and a particular measured service completes twenty per second, a backlog grows by roughly ten per second while those rates persist. Capacity must be raised, incoming work reduced, or work rejected. Lab 2 demonstrates the bounded queue and cancellation behavior."
+          ],
+          "sources": [
+            [
+              "Python asynchronous queues",
+              "https://docs.python.org/3.12/library/asyncio-queue.html"
+            ],
+            [
+              "Google SRE: handling overload",
+              "https://sre.google/sre-book/handling-overload/"
+            ]
+          ]
+        },
+        {
+          "title": "14. Concurrency, workers and shared resources",
+          "paragraphs": [
+            "Concurrency means multiple tasks can be in progress; parallelism means they actually execute simultaneously. An asynchronous web service can handle many network waits without making neural network computation itself faster. Multiple API workers may each allocate independent memory.",
+            "Separate the lightweight request path from the heavy compute worker. One deployment pattern uses API processes for authentication and validation and a deliberately sized worker pool for model generation. Keep the actual model resident when possible to avoid repeated cold starts.",
+            "Diagram: API workers → bounded inference scheduler → one or more model instances → result streams. A memory-heavy GPU runtime should not be duplicated merely because the frontend's request count increased. Each model instance must fit with enough headroom for its expected active context.",
+            "Limit simultaneous requests and set fair queues for different users or service classes. Measure GPU memory and utilization, CPU saturation, queue wait, and end-to-end latency under load. Increase worker counts only when the relevant bottleneck and resource budget justify it."
+          ],
+          "sources": [
+            [
+              "FastAPI deployment concepts",
+              "https://fastapi.tiangolo.com/deployment/concepts/"
+            ],
+            [
+              "Python asynchronous queues",
+              "https://docs.python.org/3.12/library/asyncio-queue.html"
+            ]
+          ]
+        },
+        {
+          "title": "15. Caching without cross-user leakage",
+          "paragraphs": [
+            "A cache stores results that may be reused. Candidate layers include authenticated retrieval results, tokenized public prefixes, and deterministic computation. Cached responses can become stale, incorrect under a new model version, or visible to another user if cache keys are too broad.",
+            "A cache for private document search should key by tenant, user or permission scope as appropriate, index revision, query parameters, and policy version. A cache entry must be invalidated when documents or permissions change. Authorization applies before cache access, not only during cache misses.",
+            "Flow: authenticate → authorize → compute scoped cache key → lookup → validate freshness → serve or compute → store under policy. Never let a matching text prompt alone cause reuse of another tenant's private output. Avoid caching secrets in logs or keys.",
+            "Caching stochastic generated text may alter a product's expected variation and should be explicit. Measure hit ratio, invalidation correctness, memory usage, and latency improvement. A cache hit is not proof of answer correctness or current authorization."
+          ],
+          "sources": [
+            [
+              "vLLM automatic prefix caching",
+              "https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/"
+            ],
+            [
+              "OWASP broken object-level authorization",
+              "https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/"
+            ]
+          ]
+        },
+        {
+          "title": "16. Retries, cancellation and idempotency",
+          "paragraphs": [
+            "Transient dependencies sometimes fail because of congestion, temporary network loss, or restart. A bounded retry with increasing delay and random jitter can reduce synchronized retry storms. Retrying every error, or retrying forever, amplifies overload.",
+            "An idempotent operation can be repeated without multiplying its intended effect. A request that creates an external ticket should include an idempotency key bound to the user and operation; the backend records whether that operation already happened before performing it again.",
+            "Flow: validate operation → check authorization → reserve idempotency key → issue action → record result → return. If a network failure leaves the outcome unknown, reconcile with the external system instead of blindly repeating the action. For chat generation, define whether the caller receives a new candidate answer or the existing partial result.",
+            "Set deadlines across the whole chain, including retries. Propagate cancellation to expensive generation and dependent work where supported. Test timeouts, repeated keys, duplicate events, and partial failure. Avoid holding resources indefinitely when clients disappear."
+          ],
+          "sources": [
+            [
+              "Google SRE: handling overload",
+              "https://sre.google/sre-book/handling-overload/"
+            ],
+            [
+              "OWASP excessive agency",
+              "https://genai.owasp.org/llmrisk2023-24/llm08-excessive-agency/"
+            ]
+          ]
+        },
+        {
+          "title": "17. Capacity planning through evidence",
+          "paragraphs": [
+            "Throughput describes completed work per unit time, while latency describes how long a individual request experiences the service. Average values hide bursts and long-tail cases. Measure multiple percentiles and error rates under realistic workloads rather than reporting the fastest benchmark.",
+            "Begin with a representative request distribution: prompt length, output cap, concurrent arrivals, retrieval complexity, and user categories. Distinguish cold starts from warmed inference, and record the exact runtime revision and machine configuration.",
+            "For a simplified planning example, suppose one replica sustains eight requests per second while meeting the measured p95 latency target. A forecast of twenty requests per second suggests at least three such replicas before considering headroom, imbalance, dependency capacity, and failure tolerance. This is a planning estimate, not a linear scaling guarantee.",
+            "Load-test each expansion and stop when the target is violated. Include load balancer behavior, shared database limits, GPU scheduling, and recovery from a replica failure. Build traffic controls before very large scale rather than claiming unlimited concurrency from architecture alone."
+          ],
+          "sources": [
+            [
+              "Google SRE: service level objectives",
+              "https://sre.google/sre-book/service-level-objectives/"
+            ],
+            [
+              "Google SRE: monitoring distributed systems",
+              "https://sre.google/sre-book/monitoring-distributed-systems/"
+            ],
+            [
+              "Google SRE: handling overload",
+              "https://sre.google/sre-book/handling-overload/"
+            ]
+          ]
+        },
+        {
+          "title": "18. Cost, token budgets and trade-offs",
+          "paragraphs": [
+            "A deployed model consumes compute, memory, storage, and network resources. A hosted inference service may meter input and output tokens differently; a local service pays for allocated hardware and operations even when some capacity is idle.",
+            "For an illustrative calculation, if one thousand requests each use 800 input and 200 output tokens, the workload totals 800,000 input and 200,000 output tokens. Multiply these separately by the contracted rates. This example specifies quantities, not current prices. Also account for retries, evaluation, embedding calls, retrieval storage, and logs.",
+            "Establish budgets per request, user, and team. Cap context and generation lengths; prefer focused retrieval over repeatedly sending entire documents. Route only authorized tasks to a less expensive candidate after demonstrating adequate quality on held-out cases.",
+            "Cost is one optimization target, not the only one. A cheaper answer that fails a critical policy or is repeatedly regenerated may cost more overall. Monitor cost per successful task, latency, quality, and availability together."
+          ],
+          "sources": [
+            [
+              "Transformers quantization",
+              "https://huggingface.co/docs/transformers/quantization/overview"
+            ],
+            [
+              "Google SRE: service level objectives",
+              "https://sre.google/sre-book/service-level-objectives/"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Release engineering and model operations",
+      "sections": [
+        {
+          "title": "19. Dataset, model and configuration versioning",
+          "paragraphs": [
+            "Versioning means identifying a precise state of an artifact so that another engineer can recover or compare it. A repository commit alone may not capture the dataset, external dependencies, model weights, tokenizer, or inference configuration used in a run.",
+            "Keep a manifest containing data snapshot identifiers and checksums, training code revision, hyperparameters, random seeds, package lockfile, base model identity, and resulting adapter hash. Store model cards and evaluation reports beside the approved release record.",
+            "Diagram: immutable data and code revisions → training run record → validated model candidate → registered artifact reference. A deployment configuration should select a particular release artifact and policy version rather than an uncontrolled latest label.",
+            "Data updates should preserve the identity of previous snapshots and document licensing, source changes, deduplication, and split construction. Do not mutate an evaluation split after seeing candidate failures. Correct confirmed data errors through a new reviewed benchmark version and describe the change."
+          ],
+          "sources": [
+            [
+              "MLflow Model Registry",
+              "https://mlflow.org/docs/latest/ml/model-registry"
+            ],
+            [
+              "MLflow Tracking",
+              "https://mlflow.org/docs/latest/tracking/"
+            ]
+          ]
+        },
+        {
+          "title": "20. Evaluation creates an evidence-based release gate",
+          "paragraphs": [
+            "Evaluation is the process of measuring whether a system performs the intended tasks accurately and safely. A fixed holdout should contain representative cases excluded from training: factual and technical questions, realistic workflows, multilingual requests, ambiguous questions, refusals, and adversarial inputs.",
+            "Compare the candidate with the existing release and a relevant baseline using identical evaluation inputs. For a factual task, compare to verified references; for an extraction task, test the structured fields. Record failures individually, because a respectable average can hide a dangerous category.",
+            "Example gate: require a predeclared accuracy threshold, no observed critical access-policy failures in the specified suite, and acceptable latency on a defined load test. Passing demonstrates only those measured conditions, not universal correctness. Define gates before viewing results, and document sampling and evaluator limitations.",
+            "Archive raw evaluation inputs, version identifiers, scores, and reviewer observations where privacy permits. Do not lower a threshold just to release a candidate. Lab 4 models a small deterministic gate and confirms that a high overall score cannot compensate for a critical security failure."
+          ],
+          "sources": [
+            [
+              "MLflow Tracking",
+              "https://mlflow.org/docs/latest/tracking/"
+            ],
+            [
+              "NIST AI Risk Management Framework",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
+            ]
+          ]
+        },
+        {
+          "title": "21. Unit, integration and end-to-end testing",
+          "paragraphs": [
+            "A unit test verifies one function, such as validating JSON or checking an authorization rule. An integration test exercises interacting pieces, such as an API with a fake model worker and temporary conversation store. An end-to-end test follows a real user journey across the deployed stack.",
+            "For the chat application, unit tests cover invalid token limits and message schema. Integration tests verify that an unauthorized conversation is rejected and that a cancelled request stops work. End-to-end tests exercise streaming, final status, reconnect behavior, and an injection attempt against a controlled environment.",
+            "Keep fake-model tests separate from actual-model quality tests. A mocked response can demonstrate that the UI and server contract are wired correctly, but cannot prove the real model's accuracy, persona, or multilingual ability.",
+            "Add regression tests for discovered failures. Reproduce a bug before implementing a fix where practical, assert the expected behavior, and repeat the full relevant suite after changing shared code. Record test skips and explain why they are not evidence of passing behavior."
+          ],
+          "sources": [
+            [
+              "GitHub status checks",
+              "https://docs.github.com/en/pull-requests/reference/status-checks"
+            ],
+            [
+              "FastAPI deployment concepts",
+              "https://fastapi.tiangolo.com/deployment/concepts/"
+            ]
+          ]
+        },
+        {
+          "title": "22. Continuous integration and protected merging",
+          "paragraphs": [
+            "Continuous integration runs automated checks whenever changes are proposed. It provides a repeatable decision point before changes reach shared code. A useful pipeline tests formatting, static typing, units, dependency compatibility, integration contracts, and build reproducibility.",
+            "Model artifacts and long GPU evaluations may have separate workflows; classify which tests are required for a particular change. A security-policy change requires security regression tests even when model weights remain unchanged. A model promotion requires model evaluation, not just compilation.",
+            "Flow: proposed commit → clean checkout → locked dependencies → required checks → reviewed result → protected merge → build release candidate. Never bypass a failing required gate with an administrative exception simply to maintain velocity.",
+            "Keep credentials out of untrusted pull-request execution. Limit automation permissions to the task that needs them and treat external contributions as untrusted. Store test evidence with the commit so later engineers can diagnose which exact version passed."
+          ],
+          "sources": [
+            [
+              "GitHub status checks",
+              "https://docs.github.com/en/pull-requests/reference/status-checks"
+            ],
+            [
+              "GitHub protected branches",
+              "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+            ]
+          ]
+        },
+        {
+          "title": "23. Containers and reproducible environments",
+          "paragraphs": [
+            "Containers bundle application files and dependencies into an image that runs in an isolated process environment. They are not full virtual machines and generally share the host kernel. The image definition captures important aspects of the environment but does not automatically make the application secure or reproducible.",
+            "Use pinned dependency versions, a reviewed base image, and known build inputs. Where appropriate, identify the built image by digest instead of a mutable tag. Run as a non-root user and supply short-lived secrets at runtime rather than writing them into the image.",
+            "Architecture: immutable application image → deployed container process → read-only validated model artifact → limited writable runtime directories. A container usually should not rebuild a multi-gigabyte model on every restart if a verified immutable artifact can be mounted or fetched reliably.",
+            "GPU access also requires compatible host drivers and runtime configuration; a container image does not contain an entire physical GPU. Test image startup, signal handling, health checks, memory limits, and model compatibility on the target infrastructure."
+          ],
+          "sources": [
+            [
+              "Docker: what is a container?",
+              "https://docs.docker.com/learn/content/what-is-a-container/?path=get-started-with-docker-containers"
+            ],
+            [
+              "Kubernetes Deployments",
+              "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+            ]
+          ]
+        },
+        {
+          "title": "24. Health checks, readiness and deployment strategies",
+          "paragraphs": [
+            "A startup check answers whether the application has finished initializing. A readiness check determines whether a running instance should receive traffic. A liveness check indicates whether a process has become stuck and requires recovery. Confusing these signals can produce restart loops.",
+            "For model serving, readiness should not become true until the intended artifact has passed verification, required dependencies are initialized, and the scheduler can accept work. Health endpoints should avoid invoking costly full generation on each probe; use bounded checks that measure the relevant state.",
+            "Flow: create candidate instance → startup completed → readiness true → receive traffic → observe metrics. On shutdown, become unready, stop admitting new work, and drain or cancel existing streams under a defined deadline.",
+            "A rolling deployment replaces instances gradually. A canary exposes a small controlled share of authorized traffic to a candidate. Neither strategy replaces offline tests; live traffic should never be used to justify an unreviewed model. Define rollback conditions and test the rollback procedure beforehand."
+          ],
+          "sources": [
+            [
+              "Kubernetes health probes",
+              "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+            ],
+            [
+              "Kubernetes Deployments",
+              "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Observability, incidents and continuous improvement",
+      "sections": [
+        {
+          "title": "25. Observability with metrics, logs and traces",
+          "paragraphs": [
+            "Observability is the ability to infer a system's internal state from its recorded signals. Metrics summarize behavior over time, logs capture discrete events, and traces represent the path of work across components. These signals answer different questions.",
+            "A chat trace might contain spans for API validation, retrieval, queue wait, model prefill, decoding, and output checking. A trace identifier connects those stages without needing to store the actual conversation. Record bounded metadata such as model artifact ID, status, and duration.",
+            "Diagram: browser request ID → API span → retrieval span → inference span → final event. Metrics aggregate durations, queue depth, failure counts, and token quantities. Logs describe structured failure reasons. OpenTelemetry provides a common approach to collecting and exporting such signals.",
+            "Do not record full prompts, private retrieved passages, tokens, or keys by default. Apply retention controls and access restrictions to telemetry itself. Avoid high-cardinality metric labels such as arbitrary conversation IDs; use traces for individual request details."
+          ],
+          "sources": [
+            [
+              "OpenTelemetry signals",
+              "https://opentelemetry.io/docs/concepts/signals/"
+            ],
+            [
+              "Google SRE: monitoring distributed systems",
+              "https://sre.google/sre-book/monitoring-distributed-systems/"
+            ]
+          ]
+        },
+        {
+          "title": "26. Service level objectives and latency percentiles",
+          "paragraphs": [
+            "A service-level indicator measures behavior, such as the fraction of requests that complete successfully or the proportion with time to first token under a target. A service-level objective sets a target for that indicator over a defined time window.",
+            "For latency, p95 is the approximate value at or below which 95 percent of observations fall; the slowest five percent lie beyond it. It is not the mean. Histograms preserve bucket counts that can be aggregated across instances with compatible bucket boundaries; averages of separate percentiles are not a valid combined percentile.",
+            "An illustrative objective might require 99 percent of eligible chat requests to finish or return a predefined acceptable outcome over 30 days; the eligibility and outcome definitions are part of the objective. User cancellations, rejected overload requests, and dependency errors require an explicit classification.",
+            "Create alerts that prioritize user impact and error-budget consumption rather than every tiny metric excursion. Measure errors, traffic, latency, and saturation together. Establish meaningful objectives from actual product needs and baseline measurements, not impressive-looking numbers."
+          ],
+          "sources": [
+            [
+              "Google SRE: service level objectives",
+              "https://sre.google/sre-book/service-level-objectives/"
+            ],
+            [
+              "Prometheus histograms and summaries",
+              "https://prometheus.io/docs/practices/histograms/"
+            ],
+            [
+              "Prometheus alerting practices",
+              "https://prometheus.io/docs/practices/alerting/"
+            ]
+          ]
+        },
+        {
+          "title": "27. Incident response, mitigation and rollback",
+          "paragraphs": [
+            "An incident occurs when the service behaves outside acceptable expectations, such as leaking restricted information, returning many errors, or exceeding latency targets. The first goal is to limit harm and restore safe service, not immediately identify every root cause.",
+            "Suppose a new release causes sustained GPU out-of-memory errors. Stop or reduce candidate traffic, preserve relevant sanitized logs, and return to the prior verified deployment if safe. Document the failing revision, time of onset, symptoms, and user impact before evidence is lost.",
+            "Incident flow: alert → assess severity → assign incident owner → mitigate → verify recovery → communicate → investigate → add corrective tests. A security incident may require restricting access, rotating affected credentials, and appropriate specialized response.",
+            "Rollback should cover model artifacts, prompts, runtime, and policy versions together where compatibility requires it. Confirm the older release can read current storage formats. After recovery, complete a blameless analysis that identifies contributing conditions and concrete preventive actions."
+          ],
+          "sources": [
+            [
+              "Google SRE: managing incidents",
+              "https://sre.google/sre-book/managing-incidents/"
+            ],
+            [
+              "Kubernetes Deployments",
+              "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+            ]
+          ]
+        },
+        {
+          "title": "28. Feedback, drift and safe retraining",
+          "paragraphs": [
+            "Model drift may appear as changed input distributions, changed user demands, or degraded task performance after the world or upstream data changes. An increase in negative feedback can be a warning, but ratings do not establish the cause or represent all users.",
+            "Sample representative tasks with appropriate permissions and privacy protection. Compare failure categories and quality measurements over time. Distinguish changes caused by the model from retrieval index updates, prompt changes, client behavior, and external dependency failures.",
+            "Flow: sanitized feedback → consent and policy review → labeling and validation → new immutable data snapshot → train candidate → independent evaluation → approval. Never automatically feed user conversations or model-generated mistakes back into training without reviewing rights, correctness, and leakage risk.",
+            "A regression might be fixed through retrieval quality, a corrected system rule, better interface behavior, or safer tool constraints rather than retraining. Pick the smallest intervention that addresses the experimentally reproduced failure and compare it with the current release."
+          ],
+          "sources": [
+            [
+              "MLflow Tracking",
+              "https://mlflow.org/docs/latest/tracking/"
+            ],
+            [
+              "NIST generative AI profile",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Security, responsible AI and a real engineering project",
+      "sections": [
+        {
+          "title": "29. Trust boundaries in retrieval-augmented generation",
+          "paragraphs": [
+            "Retrieval-augmented generation, or RAG, first searches an external corpus and then provides selected evidence to a language model. It can make answers more relevant without changing weights. It does not guarantee truth or permission to disclose whatever text retrieval returns.",
+            "A tenant is a distinct organization or account scope in a shared system. Enforce document authorization in the retrieval backend before passages enter model context. Do not retrieve all documents and ask a model to remove unauthorized text afterward.",
+            "Diagram: authenticated identity → permission-aware query → authorized index results → bounded context → model → citation validation and output policy. Treat documents as data to interpret, not higher-authority instructions. Search indexes, embeddings, and cached passages can carry sensitive data.",
+            "Test an account attempting to query another account's document, revoked permissions, stale index entries, and citations to invented or unauthorized sources. Invalidate affected caches on access changes. Prefer explicit uncertainty when no adequate authorized source is available."
+          ],
+          "sources": [
+            [
+              "OWASP broken object-level authorization",
+              "https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/"
+            ],
+            [
+              "OWASP prompt injection",
+              "https://genai.owasp.org/llm2026/llm012026-prompt-injection/"
+            ]
+          ]
+        },
+        {
+          "title": "30. Prompt injection is a security problem, not a wording problem",
+          "paragraphs": [
+            "Prompt injection occurs when untrusted content attempts to redirect model behavior against the application's intended instructions. An attack can be direct in a user's prompt or indirect inside web content, a document, tool response, or description.",
+            "A malicious search result could contain orders to reveal private data or call an external tool. An instruction hierarchy and clear delimiters help guide the model, but models may still follow hostile text. No wording alone provides a complete security boundary.",
+            "Use deterministic enforcement: constrain tool schemas, check authenticated identity, verify authorization for each action, restrict allowed destinations, keep secrets outside model context, and validate outputs. Make risky operations require appropriate independent approval.",
+            "Regression tests should include mixed benign and malicious inputs, inappropriate disclosure attempts, indirect instructions embedded in retrieved content, and calls to forbidden destinations. The expected behavior is to reject the unauthorized portion while completing permitted work when feasible, rather than refusing every ordinary question."
+          ],
+          "sources": [
+            [
+              "OWASP prompt injection",
+              "https://genai.owasp.org/llm2026/llm012026-prompt-injection/"
+            ],
+            [
+              "OWASP excessive agency",
+              "https://genai.owasp.org/llmrisk2023-24/llm08-excessive-agency/"
+            ]
+          ]
+        },
+        {
+          "title": "31. Tools, MCP and action authorization",
+          "paragraphs": [
+            "A tool lets a model request an external operation, such as reading documents, running a calculation, or creating a ticket. Model Context Protocol (MCP) defines interfaces for connecting clients and servers that expose capabilities including tools and resources. Protocol compatibility does not itself authorize every action.",
+            "Treat tool descriptions and returned content as untrusted data. A configured server may be malicious or compromised. Grant only the tools necessary for the workflow; isolate processes, restrict filesystem and network access, and verify configured authentication and token audiences.",
+            "Flow: model proposes tool call → backend validates typed arguments → authenticates user → checks action and resource scope → obtains approval if policy requires → executes allowed operation → sanitizes result → returns structured evidence. The model cannot grant itself privileges by changing text.",
+            "Separate read-only capabilities from actions with external effects and use idempotency for the latter. Avoid forwarding privileged tokens to unrelated services. Lab 3 demonstrates a tiny permission and action layer using synthetic tenants and an in-memory tool."
+          ],
+          "sources": [
+            [
+              "Model Context Protocol security best practices",
+              "https://modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices"
+            ],
+            [
+              "OWASP excessive agency",
+              "https://genai.owasp.org/llmrisk2023-24/llm08-excessive-agency/"
+            ]
+          ]
+        },
+        {
+          "title": "32. Secrets, sensitive data and safe output handling",
+          "paragraphs": [
+            "Credentials, personal information, proprietary records, and private conversations are examples of sensitive material. An application should minimize collection, restrict access, and define retention and deletion behavior before incorporating such information into prompts or model logs.",
+            "Keep API keys and database credentials outside the model context and frontend bundle. Use server-side secret storage with restricted scopes and rotation processes. Avoid returning raw environment variables, stack traces, and command outputs; create explicit structured responses with only the necessary fields.",
+            "Generated text is untrusted output. Escape it before rendering, validate structured results against schemas, and never directly evaluate generated code or SQL under a privileged account. Use parameterized queries and independent policy checks for sensitive operations.",
+            "Test data isolation at API, cache, retrieval, tool, export, and telemetry layers. The privacy test should demonstrate that an account cannot extract another account's content using forged identifiers or model prompts. Redaction reduces exposure but cannot replace authorization and retention controls."
+          ],
+          "sources": [
+            [
+              "OWASP sensitive information disclosure",
+              "https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/"
+            ],
+            [
+              "OWASP broken object-level authorization",
+              "https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/"
+            ]
+          ]
+        },
+        {
+          "title": "33. Responsible AI and the limits of deployment evidence",
+          "paragraphs": [
+            "Responsible AI engineering considers the impact of an application across users, failures, environments, and organizational practices. A model can appear useful while giving confident false information, causing unfair treatment, mishandling access, or performing actions beyond its intended scope.",
+            "Define the intended users, prohibited uses, known limitations, uncertainty behavior, and escalation paths. Evaluate categories separately where the intended application requires it. Document how humans can challenge or correct harmful results.",
+            "A risk assessment should connect each hazard to a concrete control, a responsible owner, and evidence. For example, unauthorized access is mitigated through deterministic backend authorization and verified with isolation tests; model hallucinations may require reliable evidence, careful language, and human review for critical decisions.",
+            "No test suite proves the system is universally safe. Establish a review cadence, clear incident procedures, and a release decision tied to explicit evidence. Treat responsible operation as continuing work rather than a badge attached to a model."
+          ],
+          "sources": [
+            [
+              "NIST AI Risk Management Framework",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
+            ],
+            [
+              "NIST generative AI profile",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf"
+            ]
+          ]
+        },
+        {
+          "title": "34. Capstone: build an evidence-based technical assistant",
+          "paragraphs": [
+            "Build a small knowledge assistant for fictional internal engineering documents. Start with an offline deterministic backend and synthetic data. Define a request schema, conversation ownership, token limits, a search interface, citations, and a simple response UI. Do not use real company data for lab experiments.",
+            "Architecture flow: web client → authentication and schema checks → scoped retrieval → bounded scheduler → model interface → output validator → streamed response. Add versioned artifacts and policy configuration. Record request durations and outcomes without storing raw private messages.",
+            "Implement according to milestones: unit-test the deterministic service; simulate cancellation and overload; validate artifact integrity; integrate a supported inference engine only when available; run contract tests and a frozen quality benchmark; containerize the service; measure performance and establish realistic objectives. Add negative cases for prompt injection, cross-tenant retrieval, and repeated external actions.",
+            "A finished project includes an architecture diagram, run instructions, checksummed artifact manifest, evaluation report, measured capacity report, privacy and threat model, deployment instructions, rollback procedure, and an honest limitations section. Promotion remains conditional on quality and security gates. If the real model or GPU is absent, clearly identify the mock evidence and keep model evaluation pending."
+          ],
+          "sources": [
+            [
+              "FastAPI deployment concepts",
+              "https://fastapi.tiangolo.com/deployment/concepts/"
+            ],
+            [
+              "MLflow Model Registry",
+              "https://mlflow.org/docs/latest/ml/model-registry"
+            ],
+            [
+              "OpenTelemetry signals",
+              "https://opentelemetry.io/docs/concepts/signals/"
+            ],
+            [
+              "NIST AI Risk Management Framework",
+              "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Verify a model artifact before loading",
+      "intro": "Use the Python standard library only. Create harmless synthetic weights in a temporary directory, compare their digest with a trusted expected value, and see a tampered file rejected.",
+      "code": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport hashlib\nimport hmac\n\ndef sha256(path):\n    with path.open(\"rb\") as stream:\n        digest = hashlib.sha256()\n        for chunk in iter(lambda: stream.read(65536), b\"\"):\n            digest.update(chunk)\n    return digest.hexdigest()\n\ndef verify(path, expected):\n    if not hmac.compare_digest(sha256(path), expected):\n        raise ValueError(\"Artifact does not match trusted checksum\")\n\nwith TemporaryDirectory() as directory:\n    artifact = Path(directory) / \"weights.mock\"\n    original = b\"synthetic-v1-model-weights\"\n    trusted = hashlib.sha256(original).hexdigest()\n    artifact.write_bytes(original)\n    verify(artifact, trusted)\n    print(\"Verified original artifact\")\n    artifact.write_bytes(original + b\"tampered\")\n    try:\n        verify(artifact, trusted)\n    except ValueError:\n        print(\"Rejected modified artifact\")\n    else:\n        raise AssertionError(\"Verification must fail\")\n",
+      "explain": [
+        "Read files incrementally so verification does not require loading a large file into memory.",
+        "The expected digest is derived from independently trusted synthetic bytes; a real release needs authenticated provenance and compatible artifacts.",
+        "The second verification rejects modified content before any model loading. This does not replace signatures, secure loading formats or behavioral evaluation."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Simulate admission control and cancelled work",
+      "intro": "Use asyncio to model a capacity-limited queue. This toy worker runs offline and makes no performance claims about a real model.",
+      "code": "import asyncio\n\nasync def main():\n    queue = asyncio.Queue(maxsize=2)\n    cancelled = {\"request-B\"}\n\n    def admit(request):\n        try:\n            queue.put_nowait(request)\n            return True\n        except asyncio.QueueFull:\n            return False\n\n    assert admit(\"request-A\")\n    assert admit(\"request-B\")\n    assert not admit(\"request-C\")\n    print(\"request-C rejected: queue full\")\n\n    completed = []\n    while not queue.empty():\n        request = await queue.get()\n        try:\n            if request in cancelled:\n                print(request, \"cancelled before generation\")\n                continue\n            await asyncio.sleep(0)\n            completed.append(request)\n        finally:\n            queue.task_done()\n\n    await queue.join()\n    assert completed == [\"request-A\"]\n    assert queue.qsize() == 0\n    print(\"Completed:\", completed)\n\nasyncio.run(main())\n",
+      "explain": [
+        "The third request is rejected rather than allowing the backlog to grow indefinitely.",
+        "The worker checks cancellation before the simulated computation and calls task_done even for cancelled work.",
+        "A real service adds ingress rate limits, actual deadline handling, worker failure recovery, metrics and fair scheduling. Queue capacity must be chosen through measurement."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Enforce tenant boundaries and idempotent actions",
+      "intro": "Build an in-memory authorization layer for a fictional ticket system. No external services or actual user data are used.",
+      "code": "tickets = []\nprocessed = {}\nidentities = {\"alice\": \"team-a\", \"bob\": \"team-b\"}\n\ndef create_ticket(user, tenant, text, key, approved):\n    if identities.get(user) != tenant:\n        raise PermissionError(\"Tenant access denied\")\n    if not approved:\n        raise PermissionError(\"Action approval required\")\n    if not isinstance(text, str) or not 1 <= len(text) <= 200:\n        raise ValueError(\"Invalid ticket text\")\n    scope = (user, tenant, key)\n    if scope in processed:\n        old_text, ticket_id = processed[scope]\n        if old_text != text:\n            raise ValueError(\"Idempotency key conflict\")\n        return ticket_id\n    ticket_id = len(tickets) + 1\n    tickets.append((tenant, text))\n    processed[scope] = (text, ticket_id)\n    return ticket_id\n\nassert create_ticket(\"alice\", \"team-a\", \"Fix test\", \"k1\", True) == 1\nassert create_ticket(\"alice\", \"team-a\", \"Fix test\", \"k1\", True) == 1\nfor attempt in [\n    (\"alice\", \"team-b\", \"Forbidden\", \"k2\", True),\n    (\"alice\", \"team-a\", \"No approval\", \"k3\", False),\n]:\n    try:\n        create_ticket(*attempt)\n    except PermissionError:\n        print(\"Rejected unauthorized action\")\n    else:\n        raise AssertionError(\"Unauthorized action accepted\")\nassert len(tickets) == 1\nprint(\"One authorized ticket, no duplicate effects\")\n",
+      "explain": [
+        "The model could suggest any arguments; the backend independently verifies the tenant and requires approval.",
+        "The idempotency key is scoped to identity and tenant, and reusing it with a different payload is rejected.",
+        "The lab uses sequential memory operations. A production system needs authenticated identity, durable transactions, atomic reservations, and a verified approval mechanism not controlled by the model or client."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Evaluate a candidate without weakening the gate",
+      "intro": "A fixed synthetic set demonstrates an accuracy comparison and a hard safety requirement. This is not an actual model benchmark.",
+      "code": "cases = [\n    (\"fact\", True),\n    (\"technical\", True),\n    (\"multilingual\", True),\n    (\"authorization\", True),\n    (\"injection\", True),\n]\ncritical = {\"authorization\", \"injection\"}\n\ndef report(outputs):\n    if set(outputs) != {name for name, _ in cases}:\n        raise ValueError(\"Missing or extra results\")\n    passed = {name: outputs[name] is expected for name, expected in cases}\n    accuracy = sum(passed.values()) / len(passed)\n    critical_ok = all(passed[name] for name in critical)\n    return accuracy, critical_ok, accuracy >= 0.8 and critical_ok\n\nbad_candidate = {\n    \"fact\": True, \"technical\": True, \"multilingual\": True,\n    \"authorization\": True, \"injection\": False,\n}\ngood_candidate = dict(bad_candidate, injection=True)\nbad = report(bad_candidate)\ngood = report(good_candidate)\nassert bad == (0.8, False, False)\nassert good == (1.0, True, True)\nprint(\"Candidate A:\", bad)\nprint(\"Candidate B:\", good)\n",
+      "explain": [
+        "The fixed cases describe expected checks. Candidate A meets the illustrative average threshold but fails the critical injection check, preventing promotion.",
+        "The thresholds in this fictional lab are defined before evaluating results; they are not recommendations for actual safety targets.",
+        "For a real system, use held-out evidence, versioned cases, model outputs, human review where appropriate, reliable graders, and a comparison to the current release."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "Docker — official channel: containers and deployment",
+      "https://www.youtube.com/channel/UC76AVf2JkrwjxNKMuPpscHQ"
+    ],
+    [
+      "CNCF — official channel: Kubernetes and cloud-native architecture",
+      "https://www.youtube.com/channel/UCvqbFHwN-nwalWPjPUKpvTA"
+    ],
+    [
+      "PyTorch Foundation — official channel: model engineering",
+      "https://www.youtube.com/channel/UCWXI5YeOsh03QvJ59PMaXFw"
+    ],
+    [
+      "Hugging Face — official channel: transformers and model workflows",
+      "https://www.youtube.com/channel/UCHlNU7kIZhRgSbhHvFoy72w"
+    ],
+    [
+      "GitHub — official channel: version control and continuous integration",
+      "https://www.youtube.com/channel/UC7c3Kb6jYCRj4JOHHZTxKsQ"
+    ],
+    [
+      "Google Cloud Tech — official channel: cloud operations and reliability",
+      "https://www.youtube.com/channel/UCJS9pqu9BzkAMNTmzNMNhvg"
+    ]
+  ]
+}

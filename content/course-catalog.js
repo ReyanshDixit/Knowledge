@@ -844,5 +844,150 @@ window.knowledgeCourseCatalog = [
         "title": "A practical RAG capstone"
       }
     ]
+  },
+  {
+    "id": "ai-production",
+    "title": "AI Systems, Deployment and MLOps",
+    "label": "AI Systems & MLOps",
+    "path": "content/courses/ai-production.json",
+    "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+    "chapters": [
+      {
+        "id": "ai-production-chapter-0-0",
+        "title": "1. What a production AI system actually is"
+      },
+      {
+        "id": "ai-production-chapter-0-1",
+        "title": "2. The frontend and the backend"
+      },
+      {
+        "id": "ai-production-chapter-0-2",
+        "title": "3. API contracts and streaming inference"
+      },
+      {
+        "id": "ai-production-chapter-0-3",
+        "title": "4. Choosing local inference, a hosted model, or a hybrid"
+      },
+      {
+        "id": "ai-production-chapter-0-4",
+        "title": "5. Model lifecycle and responsibility"
+      },
+      {
+        "id": "ai-production-chapter-1-0",
+        "title": "6. Training versus inference"
+      },
+      {
+        "id": "ai-production-chapter-1-1",
+        "title": "7. Artifact provenance, checksums and safe loading"
+      },
+      {
+        "id": "ai-production-chapter-1-2",
+        "title": "8. Weights, adapters and runtime compatibility"
+      },
+      {
+        "id": "ai-production-chapter-1-3",
+        "title": "9. CPU, GPU and memory basics"
+      },
+      {
+        "id": "ai-production-chapter-1-4",
+        "title": "10. Context length and the key-value cache"
+      },
+      {
+        "id": "ai-production-chapter-1-5",
+        "title": "11. Precision, quantization and quality trade-offs"
+      },
+      {
+        "id": "ai-production-chapter-1-6",
+        "title": "12. Batching and the token latency curve"
+      },
+      {
+        "id": "ai-production-chapter-2-0",
+        "title": "13. Queues, deadlines and backpressure"
+      },
+      {
+        "id": "ai-production-chapter-2-1",
+        "title": "14. Concurrency, workers and shared resources"
+      },
+      {
+        "id": "ai-production-chapter-2-2",
+        "title": "15. Caching without cross-user leakage"
+      },
+      {
+        "id": "ai-production-chapter-2-3",
+        "title": "16. Retries, cancellation and idempotency"
+      },
+      {
+        "id": "ai-production-chapter-2-4",
+        "title": "17. Capacity planning through evidence"
+      },
+      {
+        "id": "ai-production-chapter-2-5",
+        "title": "18. Cost, token budgets and trade-offs"
+      },
+      {
+        "id": "ai-production-chapter-3-0",
+        "title": "19. Dataset, model and configuration versioning"
+      },
+      {
+        "id": "ai-production-chapter-3-1",
+        "title": "20. Evaluation creates an evidence-based release gate"
+      },
+      {
+        "id": "ai-production-chapter-3-2",
+        "title": "21. Unit, integration and end-to-end testing"
+      },
+      {
+        "id": "ai-production-chapter-3-3",
+        "title": "22. Continuous integration and protected merging"
+      },
+      {
+        "id": "ai-production-chapter-3-4",
+        "title": "23. Containers and reproducible environments"
+      },
+      {
+        "id": "ai-production-chapter-3-5",
+        "title": "24. Health checks, readiness and deployment strategies"
+      },
+      {
+        "id": "ai-production-chapter-4-0",
+        "title": "25. Observability with metrics, logs and traces"
+      },
+      {
+        "id": "ai-production-chapter-4-1",
+        "title": "26. Service level objectives and latency percentiles"
+      },
+      {
+        "id": "ai-production-chapter-4-2",
+        "title": "27. Incident response, mitigation and rollback"
+      },
+      {
+        "id": "ai-production-chapter-4-3",
+        "title": "28. Feedback, drift and safe retraining"
+      },
+      {
+        "id": "ai-production-chapter-5-0",
+        "title": "29. Trust boundaries in retrieval-augmented generation"
+      },
+      {
+        "id": "ai-production-chapter-5-1",
+        "title": "30. Prompt injection is a security problem, not a wording problem"
+      },
+      {
+        "id": "ai-production-chapter-5-2",
+        "title": "31. Tools, MCP and action authorization"
+      },
+      {
+        "id": "ai-production-chapter-5-3",
+        "title": "32. Secrets, sensitive data and safe output handling"
+      },
+      {
+        "id": "ai-production-chapter-5-4",
+        "title": "33. Responsible AI and the limits of deployment evidence"
+      },
+      {
+        "id": "ai-production-chapter-5-5",
+        "title": "34. Capstone: build an evidence-based technical assistant"
+      }
+    ]
   }
 ];
