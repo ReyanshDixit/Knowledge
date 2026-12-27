@@ -48,6 +48,7 @@ try:
             page.locator('#menu-button').click()
             page.locator('#menu-courses').click()
             assert page.locator('#menu-courses').get_attribute('aria-selected')=='true'
+            assert page.locator('#topic-menu-list a[aria-current="location"]').evaluate('e=>getComputedStyle(e).textDecorationLine')=='none'
             assert page.locator('#topic-menu-list a').count()==3
             if width==393:page.screenshot(path=str(root/'courses-iphone.png'))
             page.locator('#topic-menu-list a').filter(has_text='Harness').click()
@@ -70,10 +71,10 @@ try:
             assert panel.locator('p').first.evaluate('e=>getComputedStyle(e).fontSize')=='16px'
             if width==393:page.screenshot(path=str(root/'english-iphone.png'))
             page.locator('#language-button').click()
-            page.wait_for_function("document.querySelector('#language-status').textContent.includes('complete saved translations')")
+            page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
             assert page.locator('#language-list button').count()==195
-            assert page.locator('#language-dialog').evaluate('e=>getComputedStyle(e).borderRadius')=='80px'
-            assert page.locator('#language-search').evaluate('e=>getComputedStyle(e).borderRadius')=='80px'
+            assert page.locator('#language-dialog').evaluate('e=>getComputedStyle(e).borderRadius')=='8px'
+            assert page.locator('#language-search').evaluate('e=>getComputedStyle(e).borderRadius')=='8px'
             if width==393:page.screenshot(path=str(root/'language-iphone.png'))
             page.locator('#language-search').fill('German')
             page.locator('#language-list button').first.click()
@@ -82,10 +83,12 @@ try:
             assert panel.locator('[data-lesson-block]').count()==1307
             assert page.evaluate('performance.getEntriesByType("navigation").length')==1
             page.locator('#language-button').click()
-            page.wait_for_function("document.querySelector('#language-status').textContent.includes('complete saved translations')")
+            page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
             page.locator('#language-search').fill('Swedish')
-            page.locator('#language-list button').first.click()
-            assert 'still being prepared' in page.locator('#language-status').inner_text()
+            assert page.locator('#language-list button').first.get_attribute('aria-disabled')=='true'
+            assert 'Pending' not in page.locator('#language-list').inner_text()
+            page.locator('#language-list button').first.dispatch_event('click')
+            assert 'not available yet' in page.locator('#language-status').inner_text()
             assert panel.get_attribute('lang')=='de'
             page.locator('#language-search').fill('Arabic')
             page.locator('#language-list button').first.click()
@@ -94,7 +97,7 @@ try:
             assert panel.get_attribute('dir')=='rtl'
             assert panel.locator('[data-lesson-block]').count()==1307
             page.locator('#language-button').click()
-            page.wait_for_function("document.querySelector('#language-status').textContent.includes('complete saved translations')")
+            page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
             page.locator('#language-search').fill('English')
             page.locator('#language-list button').first.click()
             page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='en'")
@@ -123,7 +126,7 @@ try:
             assert page.get_by_text('On this page',exact=True).count()==0
             assert not errs,errs
             assert not bad,bad
-            print(width,'px: guide once, topics and course tabs, English labels/default, 195 languages, 80px picker, pending behavior, in-page swaps, RTL, figures, forced light, no overflow or errors',flush=True)
+            print(width,'px: guide once, topics and course tabs, English labels/default, 195 languages, 8px picker, muted unavailable options, in-page swaps, RTL, figures, forced light, no overflow or errors',flush=True)
             context.close()
         browser.close()
 finally:
