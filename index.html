@@ -132,6 +132,16 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}
 .inline-citations bdi{unicode-bidi:isolate}
 .lesson pre{background:#f4f4f4;border-radius:12px;margin:20px 0}
 @media(max-width:750px){.lesson{padding:16px 22px 60px;line-height:1.66}.lesson h1{font-size:29px;margin:46px 0 18px}.lesson h2{font-size:23px;margin:32px 0 13px}.lesson h3{font-size:19px;margin-top:24px}.lesson-list{padding-inline-start:1.3em}}
+.lesson .course-contents{margin:0 0 34px;line-height:1.6;color:#161616}
+.lesson .course-contents summary{cursor:pointer;font-weight:500;font-size:15px;padding:10px 0}
+.lesson .course-contents ol{padding-inline-start:1.4em;margin:9px 0 15px}
+.lesson .course-contents li{margin:0 0 7px}
+.lesson .course-contents a{color:#0f62fe;text-decoration:underline;text-underline-offset:.16em}
+.lesson .course-source{color:#525252;font-size:14px;margin-top:-5px}
+.lesson .video-link{display:inline-flex;align-items:center;gap:9px;color:#0f62fe;text-decoration:underline;text-underline-offset:.16em;line-height:1.5}
+.lesson .video-icon{flex:0 0 21px;width:21px;height:15px;display:inline-block}
+.lesson [id]{scroll-margin-top:72px}
+.lesson .lab-list li{margin-bottom:9px}
 </style>
 </head>
 <body>
@@ -147,23 +157,30 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}
 <nav class="mobile-nav" id="mobile-menu" aria-label="Topic navigation" hidden><a href="#harness">Harness</a><a href="#fine-tuning">Fine-tuning</a><a href="#ai-agents">AI Agents</a></nav>
 </header>
 <main aria-label="Knowledge topics"><div class="topics">
-<h2 id="harness" tabindex="-1">Harness</h2>
+<h2 id="harness" tabindex="-1"><button class="topic-button" id="harness-button" aria-expanded="false" aria-controls="harness-lesson">Harness</button></h2>
 <h2 id="fine-tuning" tabindex="-1"><button class="topic-button" id="fine-tuning-button" aria-expanded="false" aria-controls="fine-tuning-lesson">Fine-tuning</button></h2>
-<h2 id="ai-agents" tabindex="-1">AI Agents</h2>
+<h2 id="ai-agents" tabindex="-1"><button class="topic-button" id="ai-agents-button" aria-expanded="false" aria-controls="ai-agents-lesson">AI Agents</button></h2>
 </div>
+<article class="lesson" id="harness-lesson" aria-labelledby="harness" lang="hi-Latn" dir="ltr" hidden></article>
 <article class="lesson" id="fine-tuning-lesson" aria-labelledby="fine-tuning" lang="hi-Latn" dir="ltr" hidden></article>
+<article class="lesson" id="ai-agents-lesson" aria-labelledby="ai-agents" lang="hi-Latn" dir="ltr" hidden></article>
 </main>
 <dialog id="search-dialog" aria-label="Search topics"><div class="dialog-head"><input class="search-input" id="search-input" type="search" aria-label="Search topics" placeholder="Search"><button class="icon-button" id="close-search" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ul class="results" id="results" aria-live="polite"></ul></dialog>
 <dialog id="language-dialog" aria-labelledby="language-heading"><div class="language-head"><h2 id="language-heading">Language</h2><button class="icon-button" id="close-language" aria-label="Close languages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><input class="search-input" id="language-search" type="search" aria-label="Search languages" placeholder="Search languages" autocomplete="off"><p id="language-status" class="language-status" role="status" aria-live="polite"></p><ul id="language-list" class="language-list"></ul></dialog>
 <script src="content/languages.js"></script>
 <script src="content/fine-tuning.js"></script>
 <script src="content/lesson-sources.js"></script>
+<script src="content/harness.js"></script>
+<script src="content/ai-agents.js"></script>
 <script>
 const menu=document.querySelector("#menu-button"),mobile=document.querySelector("#mobile-menu");
 const search=document.querySelector("#search-dialog"),input=document.querySelector("#search-input"),results=document.querySelector("#results");
 const topics=[...document.querySelectorAll(".topics h2")];
 const lesson=document.querySelector("#fine-tuning-lesson"),fineButton=document.querySelector("#fine-tuning-button");
 let inkObserver=null;
+let activeTopic="fine-tuning";
+const extraCourses={"harness":window.knowledgeHarness,"ai-agents":window.knowledgeAgents};
+const courseObservers=new Map();
 const lessonLists=[[122,125],[218,221],[224,229],[249,252],[257,260],[284,288],[295,300],[513,518,"ol"],[651,655],[690,692],[708,710],[845,847],[866,870],[888,891],[959,962],[1006,1011,"ol"],[1021,1025],[1030,1032,"ol"],[1048,1053,"ol"],[1069,1080,"ol"],[1105,1146,"ul","glossary"],[1192,1201],[1203,1211],[1216,1219],[1222,1225],[1228,1231],[1234,1240],[1243,1246],[1251,1254],[1257,1262],[1267,1277],[1281,1299]];
 function lessonTextNodes(block){
  const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);const text=[];
@@ -222,7 +239,73 @@ function presentLesson(nodes){
  }
  return fragment;
 }
+function closeTopic(id){
+ const panel=document.querySelector("#"+id+"-lesson"),button=document.querySelector("#"+id+"-button");
+ panel.hidden=true;button.setAttribute("aria-expanded","false");
+ const observer=courseObservers.get(id);if(observer){observer.disconnect();courseObservers.delete(id)}
+ if(id==="fine-tuning"&&inkObserver){inkObserver.disconnect();inkObserver=null}
+}
+function openTopic(id){
+ activeTopic=id;
+ for(const other of ["harness","fine-tuning","ai-agents"])if(other!==id)closeTopic(other);
+}
+function courseElement(tag,text){
+ const element=document.createElement(tag);
+ if(text!==undefined)element.textContent=text;
+ return element;
+}
+function courseLink(title,url,kind="source-link"){
+ const parsed=new URL(url);
+ if(parsed.protocol!=="https:")return courseElement("span",title);
+ return makeLessonLink(parsed.href,title,kind);
+}
+function youtubeIcon(){
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("viewBox","0 0 28 20");svg.setAttribute("class","video-icon");svg.setAttribute("aria-hidden","true");
+ const rect=document.createElementNS(ns,"rect");rect.setAttribute("width","28");rect.setAttribute("height","20");rect.setAttribute("rx","5");rect.setAttribute("fill","#ff0033");
+ const play=document.createElementNS(ns,"path");play.setAttribute("d","M11 5.5 L19 10 L11 14.5 Z");play.setAttribute("fill","#fff");svg.append(rect,play);return svg;
+}
+function renderCourse(id,course){
+ const fragment=document.createDocumentFragment();
+ fragment.append(courseElement("h1",course.title));
+ const contents=courseElement("details");contents.className="course-contents";contents.append(courseElement("summary","Contents"));
+ const toc=courseElement("ol");contents.append(toc);fragment.append(contents);
+ for(let partIndex=0;partIndex<course.parts.length;partIndex++){
+  const part=course.parts[partIndex];fragment.append(courseElement("h1",part.title));
+  for(let sectionIndex=0;sectionIndex<part.sections.length;sectionIndex++){
+   const section=part.sections[sectionIndex],key=id+"-chapter-"+partIndex+"-"+sectionIndex;
+   const heading=courseElement("h2",section.title);heading.id=key;heading.tabIndex=-1;fragment.append(heading);
+   const item=courseElement("li"),link=courseElement("a",section.title.replace(/^\d+\.\s*/,""));link.href="#"+key;item.append(link);toc.append(item);
+   for(const paragraph of section.paragraphs)fragment.append(courseElement("p",paragraph));
+   if(section.sources?.length){const p=courseElement("p");p.className="course-source";p.append(document.createTextNode("Read: "));section.sources.forEach(([label,url],i)=>{if(i)p.append(document.createTextNode(" · "));p.append(courseLink(label,url))});fragment.append(p)}
+  }
+ }
+ fragment.append(courseElement("h1","Hands-on labs"));
+ for(const lab of course.labs){
+  const h=courseElement("h2",lab.title);h.id=id+"-"+lab.id;h.tabIndex=-1;fragment.append(h,courseElement("p",lab.intro));
+  const pre=courseElement("pre"),code=courseElement("code",lab.code);pre.append(code);fragment.append(pre);
+  const list=courseElement("ul");list.className="lesson-list lab-list";for(const explanation of lab.explain)list.append(courseElement("li",explanation));fragment.append(list);
+ }
+ fragment.append(courseElement("h1","Recommended YouTube learning"));
+ for(const [title,url] of course.videos){
+  const p=courseElement("p"),a=courseLink(title,url,"video-link");a.prepend(youtubeIcon());p.append(a);fragment.append(p);
+ }
+ [...fragment.children].forEach((node,index)=>node.dataset.lessonBlock=String(index));
+ return fragment;
+}
+function revealCourse(id){
+ const course=extraCourses[id];if(!course)return;
+ openTopic(id);
+ const panel=document.querySelector("#"+id+"-lesson"),button=document.querySelector("#"+id+"-button");
+ if(!panel.childElementCount)panel.replaceChildren(renderCourse(id,course));
+ panel.hidden=false;button.setAttribute("aria-expanded","true");
+ if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window&&!courseObservers.has(id)){
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("ink");observer.unobserve(entry.target)}}),{threshold:0.08});
+  courseObservers.set(id,observer);panel.querySelectorAll("[data-lesson-block]:not(.ink)").forEach(node=>observer.observe(node));
+ }
+}
 function revealLesson(){
+ openTopic("fine-tuning");
  if(!lesson.childElementCount){lesson.replaceChildren(presentLesson(originalBlocks()))}
  lesson.hidden=false;fineButton.setAttribute("aria-expanded","true");
  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window&&!inkObserver){
@@ -230,12 +313,21 @@ function revealLesson(){
   lesson.querySelectorAll("[data-lesson-block]").forEach(node=>inkObserver.observe(node));
  }
 }
-fineButton.addEventListener("click",()=>{if(!lesson.hidden){lesson.hidden=true;fineButton.setAttribute("aria-expanded","false")}else{revealLesson()}});
-function selectTopic(id){if(id==="fine-tuning")revealLesson()}
+fineButton.addEventListener("click",()=>{if(!lesson.hidden)closeTopic("fine-tuning");else revealLesson()});
+for(const id of Object.keys(extraCourses))document.querySelector("#"+id+"-button").addEventListener("click",()=>{if(!document.querySelector("#"+id+"-lesson").hidden)closeTopic(id);else revealCourse(id)});
+function selectTopic(id){if(id==="fine-tuning")revealLesson();else if(extraCourses[id])revealCourse(id)}
 function closeMenu(){mobile.hidden=true;menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu")}
 menu.addEventListener("click",()=>{if(!mobile.hidden){closeMenu();return}mobile.hidden=false;menu.setAttribute("aria-expanded","true");menu.setAttribute("aria-label","Close menu")});
 mobile.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{closeMenu();selectTopic(a.hash.slice(1))}));
-function renderResults(){const query=input.value.trim().toLowerCase();results.replaceChildren(...topics.filter(topic=>topic.textContent.toLowerCase().includes(query)).map(topic=>{const li=document.createElement("li"),a=document.createElement("a");a.href="#"+topic.id;a.textContent=topic.textContent;a.addEventListener("click",()=>{search.close();selectTopic(topic.id);topic.focus()});li.append(a);return li}))}
+function renderResults(){
+ const query=input.value.trim().toLocaleLowerCase();
+ const entries=topics.filter(topic=>topic.textContent.toLocaleLowerCase().includes(query)).map(topic=>({id:topic.id,target:topic.id,title:topic.textContent}));
+ if(query)for(const [id,course] of Object.entries(extraCourses))for(let pi=0;pi<course.parts.length;pi++)for(let si=0;si<course.parts[pi].sections.length;si++){
+  const section=course.parts[pi].sections[si];
+  if(section.title.toLocaleLowerCase().includes(query))entries.push({id,target:id+"-chapter-"+pi+"-"+si,title:course.title+" · "+section.title});
+ }
+ results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href="#"+entry.target;a.textContent=entry.title;a.addEventListener("click",()=>{search.close();selectTopic(entry.id);document.querySelector("#"+entry.target)?.focus()});li.append(a);return li}));
+}
 document.querySelector("#search-button").addEventListener("click",()=>{closeMenu();input.value="";renderResults();search.showModal();input.focus()});
 document.querySelector("#close-search").addEventListener("click",()=>search.close());
 input.addEventListener("input",renderResults);
@@ -249,15 +341,17 @@ languages.sort((a,b)=>{const ap=preferred.indexOf(a.code),bp=preferred.indexOf(b
 let activeLanguage="original",translationBusy=false;
 const rtlLanguages=new Set(["ar","fa","ur","he","iw","ps","sd","ug","yi","ckb","dv","pa-Arab","ms-Arab"]);
 function showLanguageStatus(message){langStatus.textContent=message}
-function renderLanguages(){const q=langInput.value.trim().toLocaleLowerCase();langList.replaceChildren(...languages.filter(l=>[l.name,l.native,l.code].join(" ").toLocaleLowerCase().includes(q)).map(l=>{const li=document.createElement("li"),button=document.createElement("button"),label=document.createElement("span"),name=document.createElement("span"),secondary=document.createElement("small");label.className="language-label";name.textContent=l.native;name.dir="auto";secondary.textContent=l.name;label.append(name);if(l.native!==l.name)label.append(secondary);button.append(label);button.setAttribute("aria-pressed",String(l.code===activeLanguage));button.disabled=translationBusy;button.addEventListener("click",()=>chooseLanguage(l));li.append(button);return li}))}
+function renderLanguages(){const q=langInput.value.trim().toLocaleLowerCase();langList.replaceChildren(...languages.filter(l=>[l.name,l.native,l.code].join(" ").toLocaleLowerCase().includes(q)).map(l=>{const li=document.createElement("li"),button=document.createElement("button"),label=document.createElement("span"),name=document.createElement("span"),secondary=document.createElement("small");label.className="language-label";name.textContent=l.native;name.dir="auto";secondary.textContent=l.name;label.append(name);if(l.native!==l.name)label.append(secondary);button.append(label);button.setAttribute("aria-pressed",String(l.code===(activeTopic==="fine-tuning"?activeLanguage:"original")));button.disabled=translationBusy;button.addEventListener("click",()=>chooseLanguage(l));li.append(button);return li}))}
 function originalBlocks(){const t=document.createElement("template");t.innerHTML=window.knowledgeFineTuningMarkup;return [...t.content.children]}
 function cleanedBlock(node){if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.textContent);if(node.nodeType!==Node.ELEMENT_NODE)throw new Error("Unexpected translation markup");const tag=node.tagName.toLowerCase();if(!["p","h1","h2","h3","h4","h5","h6","strong","em","code","pre","br","span","b","i"].includes(tag))throw new Error("Unexpected translation markup");const out=document.createElement(tag);for(const child of node.childNodes)out.append(cleanedBlock(child));return out}
 function renderTranslation(blocks){const originals=originalBlocks();if(!Array.isArray(blocks)||blocks.length!==originals.length)throw new Error("Incomplete translation");return blocks.map((markup,i)=>{const orig=originals[i];if(orig.tagName==="PRE")return orig.cloneNode(true);if(typeof markup!=="string")throw new Error("Missing translation block");const t=document.createElement("template");t.innerHTML=markup;const candidate=t.content.firstElementChild;if(t.content.children.length!==1||!candidate||candidate.tagName!==orig.tagName||!candidate.textContent.trim())throw new Error("Invalid or incomplete translation markup");const safe=cleanedBlock(candidate),originalCodes=[...orig.querySelectorAll("code")],translatedCodes=[...safe.querySelectorAll("code")];if(originalCodes.length!==translatedCodes.length)throw new Error("Translation could not preserve code examples");originalCodes.forEach((node,j)=>translatedCodes[j].textContent=node.textContent);return safe})}
 function replaceLesson(nodes,code){if(inkObserver){inkObserver.disconnect();inkObserver=null}lesson.replaceChildren(presentLesson(nodes));lesson.lang=code==="original"?"hi-Latn":code;lesson.dir=rtlLanguages.has(code)?"rtl":"ltr";activeLanguage=code;revealLesson();renderLanguages()}
-async function chooseLanguage(lang){if(translationBusy)return;if(lang.code==="original"){replaceLesson(originalBlocks(),"original");langDialog.close();showLanguageStatus("");return}if(lang.code===activeLanguage){langDialog.close();return}translationBusy=true;renderLanguages();showLanguageStatus("Opening complete saved translation…");try{const response=await fetch("content/translations/"+encodeURIComponent(lang.code)+".json",{cache:"no-store"});if(!response.ok)throw new Error("This complete translation has not been prepared yet. Original lesson remains available.");const pack=await response.json();if(pack.target!==lang.code||pack.source_sha256!=="a40ce7f5103dd9a8a1aa77ed7ca7de4d96af259edaecbd5f00bfde7ecc47398b")throw new Error("This saved translation is out of date.");replaceLesson(renderTranslation(pack.blocks),lang.code);langDialog.close();showLanguageStatus("")}catch(error){showLanguageStatus(error.message||"Translation unavailable. Original lesson preserved.")}finally{translationBusy=false;renderLanguages()}}
-document.querySelector("#language-button").addEventListener("click",async()=>{closeMenu();langInput.value="";renderLanguages();showLanguageStatus("");langDialog.showModal();langInput.focus();try{const response=await fetch("content/translations/manifest.json",{cache:"no-store"});const data=await response.json();if(!translationBusy)showLanguageStatus(data.ready.length+" of "+window.knowledgeLanguages.length+" full translations prepared. Saved translations require no live API.")}catch{if(!translationBusy)showLanguageStatus("No complete translated packs have been prepared yet.")}});
+async function chooseLanguage(lang){if(translationBusy)return;if(activeTopic!=="fine-tuning"){if(lang.code==="original"){langDialog.close();return}showLanguageStatus("Harness and AI Agents are available in original Hinglish. Saved translations currently cover Fine-tuning only.");return}if(lang.code==="original"){replaceLesson(originalBlocks(),"original");langDialog.close();showLanguageStatus("");return}if(lang.code===activeLanguage){langDialog.close();return}translationBusy=true;renderLanguages();showLanguageStatus("Opening complete saved translation…");try{const response=await fetch("content/translations/"+encodeURIComponent(lang.code)+".json",{cache:"no-store"});if(!response.ok)throw new Error("This complete translation has not been prepared yet. Original lesson remains available.");const pack=await response.json();if(pack.target!==lang.code||pack.source_sha256!=="a40ce7f5103dd9a8a1aa77ed7ca7de4d96af259edaecbd5f00bfde7ecc47398b")throw new Error("This saved translation is out of date.");replaceLesson(renderTranslation(pack.blocks),lang.code);langDialog.close();showLanguageStatus("")}catch(error){showLanguageStatus(error.message||"Translation unavailable. Original lesson preserved.")}finally{translationBusy=false;renderLanguages()}}
+document.querySelector("#language-button").addEventListener("click",async()=>{closeMenu();langInput.value="";renderLanguages();showLanguageStatus("");langDialog.showModal();langInput.focus();if(activeTopic!=="fine-tuning"){showLanguageStatus("This lesson is available in original Hinglish. Saved translations currently cover Fine-tuning only.");return}try{const response=await fetch("content/translations/manifest.json",{cache:"no-store"});const data=await response.json();if(!translationBusy)showLanguageStatus(data.ready.length+" of "+window.knowledgeLanguages.length+" full translations prepared. Saved translations require no live API.")}catch{if(!translationBusy)showLanguageStatus("No complete translated packs have been prepared yet.")}});
 document.querySelector("#close-language").addEventListener("click",()=>langDialog.close());
 langInput.addEventListener("input",renderLanguages);
+function openHash(){let id;try{id=decodeURIComponent(location.hash.slice(1))}catch{return}if(["harness","fine-tuning","ai-agents"].includes(id))selectTopic(id);else for(const topic of Object.keys(extraCourses))if(id.startsWith(topic+"-chapter-")||extraCourses[topic].labs.some(lab=>id===topic+"-"+lab.id)){selectTopic(topic);const heading=document.getElementById(id);if(heading)heading.scrollIntoView?.();break}}
+if(location.hash)openHash();window.addEventListener("hashchange",openHash);
 </script>
 </body>
 </html>
