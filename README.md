@@ -1,6 +1,6 @@
 # Knowledge
 
-A responsive learning reader with a minimal topic dock, Google Sans Flex body typography, DM Sans headings, and structured lessons on LLM harnesses, fine-tuning, and AI agents. The original Fine-tuning lesson remains unchanged in `content/fine-tuning.md`.
+A responsive technical documentation reader with a minimal topic dock, licensed DM Sans typography, chapter navigation, and structured lessons on LLM harnesses, fine-tuning, and AI agents. The original Fine-tuning lesson remains unchanged in `content/fine-tuning.md`.
 
 ## Live preview
 
@@ -54,10 +54,20 @@ If a translator removes any index markers, manually verify those exact source po
 
 ## Editorial presentation
 
-The editorial reader uses DM Sans headings, dark body text, semantic lists, and inline links to independently verified technical references. `content/lesson-sources.js` maps the original citation identifiers to relevant supporting sources; the original provider URLs were not available in the exported transcript. Citation identifiers remain preserved in the canonical lesson and saved translation packs. Rendering replaces those raw identifiers with readable links while retaining the original lesson text and order.
+The documentation layout takes inspiration from the [OpenAI Developers guides](https://developers.openai.com/api/docs/guides/agents): 16 px body text with 25.6 px line-height, 30 px page headings, 20 px section headings, 14 px navigation, and a restrained three-column desktop layout. It uses the existing licensed DM Sans (rather than bundling OpenAI Sans); on phones the chapter navigation becomes a collapsible contents panel. The reader preserves semantic lists and inline links to independently verified technical references. Fourteen original educational diagrams illustrate the tokenization, training, adapter, harness, retrieval, tool, agent, and production workflows. Nine have opt-in animated GIFs with a static default and accessible descriptions; diagrams are illustrative, not screenshots of live services or benchmarks. All visual assets are local and the lesson source and translation packs are unchanged. `content/lesson-sources.js` maps the original citation identifiers to relevant supporting sources; the original provider URLs were not available in the exported transcript. Citation identifiers remain preserved in the canonical lesson and saved translation packs. Rendering replaces those raw identifiers with readable links while retaining the original lesson text and order.
 
 ## Verification
 
 Original content remains unchanged. The shared renderer preserves the exact text and order of all 1,307 blocks and 181 headings across every saved translation, while grouping selected paragraphs into 32 semantic lists. Tested the French pack and original restoration at 393 CSS pixels in Chromium. Verified all 1,307 source blocks, the 181 headings, no horizontal overflow, no runtime translation POST requests, and the 28px borderless search field.
 
-This is an independent project, not affiliated with Apple.
+The documentation UI regression test exercises 393, 768, and 1440 CSS-pixel viewports, all three courses, figure loading and GIF controls, chapter links, search, German and Arabic switching, RTL, and horizontal overflow. It uses an installed Chromium browser (override its path with `CHROMIUM_PATH`).
+
+```bash
+python scripts/verify_courses.py
+python scripts/translation_packs.py verify
+python scripts/verify_docs_ui.py
+```
+
+The illustrative images are reproducible with `python scripts/build_visuals.py` (Pillow and DejaVu Sans installed).
+
+This is an independent educational project, not affiliated with Apple or OpenAI.
