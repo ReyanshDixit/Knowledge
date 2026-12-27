@@ -38,6 +38,10 @@ python scripts/translation_packs.py import-docx fr translated.docx
 
 If a translator removes any index markers, manually verify those exact source positions before using `--allow-missing-markers`. The pack manifest reports only complete validated packs.
 
+## Editorial presentation
+
+The editorial reader uses DM Sans headings, dark body text, semantic lists, and inline links to independently verified technical references. `content/lesson-sources.js` maps the original citation identifiers to relevant supporting sources; the original provider URLs were not available in the exported transcript. Citation identifiers remain preserved in the canonical lesson and saved translation packs. Rendering replaces those raw identifiers with readable links while retaining the original lesson text and order.
+
 ## Verification
 
 Original content remains unchanged. The shared renderer preserves the exact text and order of all 1,307 blocks and 181 headings across every saved translation, while grouping selected paragraphs into 32 semantic lists. Tested the French pack and original restoration at 393 CSS pixels in Chromium. Verified all 1,307 source blocks, the 181 headings, no horizontal overflow, no runtime translation POST requests, and the 28px borderless search field.
