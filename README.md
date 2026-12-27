@@ -14,7 +14,7 @@ Open `http://127.0.0.1:8080/`. The dependency-free launcher checks GitHub main e
 
 The language picker lists 194 language codes. It loads a complete, versioned translation from `content/translations/<language>.json` only when that language has been prepared. It makes no translation API calls at reading time and requires no API key. The original Hinglish lesson is always available.
 
-French is the first complete machine-translated pack: 1,307 indexed blocks, 181 headings, original code examples and citation markers preserved. Six missing index markers were individually checked against their source paragraphs, and five untranslated prose examples corrected. The literal tokenization example remains unchanged. Structural checks passed; full human semantic review remains outstanding.
+Five complete machine-translated packs are currently available: Arabic, English, French, Hindi, and Simplified Chinese. Each preserves all 1,307 indexed blocks, 181 headings, original code examples, and citation markers. Missing or duplicated index markers were individually checked against their source paragraphs, and identified untranslated prose was corrected. The literal language and tokenization examples are retained where necessary. Hindi uses the English pack as a translation pivot. Structural checks passed; full human semantic review remains outstanding. The remaining 189 language codes are pending.
 
 ## Generate further static packs
 
