@@ -78,3 +78,5 @@ This is an independent educational project, not affiliated with Apple or OpenAI.
 The following English-original courses complement the existing Harness, Fine-tuning and AI Agents lessons. Each includes detailed chapters, architecture explanations, offline Python labs, primary-source links and recommended YouTube learning. Original English is available immediately; additional languages are shown only when a complete reviewed translation exists.
 
 - AI Foundations: 30 chapters and four labs.
+
+- Machine Learning: 36 chapters and four labs.

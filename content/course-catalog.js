@@ -127,5 +127,158 @@ window.knowledgeCourseCatalog = [
         "title": "30. Reliable systems, safety, deployment, and the learning roadmap"
       }
     ]
+  },
+  {
+    "id": "machine-learning",
+    "title": "Machine Learning",
+    "label": "Machine Learning",
+    "path": "content/courses/machine-learning.json",
+    "source_sha256": "8ce3b319a4ab93c44cf8608d9d78c1b26852a0c35b225ae52f5b62a1aa5356fe",
+    "chapters": [
+      {
+        "id": "machine-learning-chapter-0-0",
+        "title": "1. What machine learning actually does"
+      },
+      {
+        "id": "machine-learning-chapter-0-1",
+        "title": "2. Features, labels, models and parameters"
+      },
+      {
+        "id": "machine-learning-chapter-0-2",
+        "title": "3. Supervised learning"
+      },
+      {
+        "id": "machine-learning-chapter-0-3",
+        "title": "4. Unsupervised learning"
+      },
+      {
+        "id": "machine-learning-chapter-0-4",
+        "title": "5. Semi-supervised and self-supervised learning"
+      },
+      {
+        "id": "machine-learning-chapter-0-5",
+        "title": "6. Reinforcement learning and feedback"
+      },
+      {
+        "id": "machine-learning-chapter-1-0",
+        "title": "7. Vectors, matrices and representation"
+      },
+      {
+        "id": "machine-learning-chapter-1-1",
+        "title": "8. Probability and distributions"
+      },
+      {
+        "id": "machine-learning-chapter-1-2",
+        "title": "9. Statistics, samples and uncertainty"
+      },
+      {
+        "id": "machine-learning-chapter-1-3",
+        "title": "10. Loss functions and gradients"
+      },
+      {
+        "id": "machine-learning-chapter-1-4",
+        "title": "11. Data collection, annotation and provenance"
+      },
+      {
+        "id": "machine-learning-chapter-1-5",
+        "title": "12. Cleaning, encoding and scaling"
+      },
+      {
+        "id": "machine-learning-chapter-2-0",
+        "title": "13. Linear regression"
+      },
+      {
+        "id": "machine-learning-chapter-2-1",
+        "title": "14. Logistic regression and classification"
+      },
+      {
+        "id": "machine-learning-chapter-2-2",
+        "title": "15. Nearest neighbors and distance"
+      },
+      {
+        "id": "machine-learning-chapter-2-3",
+        "title": "16. Naive Bayes"
+      },
+      {
+        "id": "machine-learning-chapter-2-4",
+        "title": "17. Decision trees"
+      },
+      {
+        "id": "machine-learning-chapter-2-5",
+        "title": "18. Random forests and bagging"
+      },
+      {
+        "id": "machine-learning-chapter-2-6",
+        "title": "19. Gradient boosting"
+      },
+      {
+        "id": "machine-learning-chapter-2-7",
+        "title": "20. Support vector machines and kernels"
+      },
+      {
+        "id": "machine-learning-chapter-3-0",
+        "title": "21. K-means clustering"
+      },
+      {
+        "id": "machine-learning-chapter-3-1",
+        "title": "22. Density-based clustering and anomalies"
+      },
+      {
+        "id": "machine-learning-chapter-3-2",
+        "title": "23. Principal component analysis"
+      },
+      {
+        "id": "machine-learning-chapter-3-3",
+        "title": "24. Neural networks as learned representations"
+      },
+      {
+        "id": "machine-learning-chapter-3-4",
+        "title": "25. Transfer learning and fine-tuning"
+      },
+      {
+        "id": "machine-learning-chapter-4-0",
+        "title": "26. Train, validation and test splits"
+      },
+      {
+        "id": "machine-learning-chapter-4-1",
+        "title": "27. Classification metrics and confusion matrices"
+      },
+      {
+        "id": "machine-learning-chapter-4-2",
+        "title": "28. Regression and forecasting metrics"
+      },
+      {
+        "id": "machine-learning-chapter-4-3",
+        "title": "29. Generalization, bias and variance"
+      },
+      {
+        "id": "machine-learning-chapter-4-4",
+        "title": "30. Regularization and hyperparameter search"
+      },
+      {
+        "id": "machine-learning-chapter-4-5",
+        "title": "31. Imbalance, calibration and abstention"
+      },
+      {
+        "id": "machine-learning-chapter-5-0",
+        "title": "32. Baselines, experiments and reproducibility"
+      },
+      {
+        "id": "machine-learning-chapter-5-1",
+        "title": "33. Training and serving architecture"
+      },
+      {
+        "id": "machine-learning-chapter-5-2",
+        "title": "34. Distribution shift, drift and monitoring"
+      },
+      {
+        "id": "machine-learning-chapter-5-3",
+        "title": "35. Privacy, fairness, reliability and release gates"
+      },
+      {
+        "id": "machine-learning-chapter-5-4",
+        "title": "36. Capstone: build a complete ML product"
+      }
+    ]
   }
 ];
