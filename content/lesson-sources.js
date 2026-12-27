@@ -135,7 +135,8 @@ window.knowledgeLessonSources = {
         "फाइन-ट्यूनिंग",
         "फ़ाइन-ट्यूनिंग",
         "微调",
-        "الضبط الدقيق"
+        "الضبط الدقيق",
+        "微調整"
       ]
     ],
     "22": [
@@ -146,7 +147,8 @@ window.knowledgeLessonSources = {
         "intelligence artificielle",
         "आर्टिफिशियल इंटेलिजेंस",
         "人工智能",
-        "الذكاء الاصطناعي"
+        "الذكاء الاصطناعي",
+        "人工知能"
       ]
     ],
     "29": [
@@ -157,7 +159,8 @@ window.knowledgeLessonSources = {
         "apprentissage automatique",
         "मशीन लर्निंग",
         "机器学习",
-        "التعلم الآلي"
+        "التعلم الآلي",
+        "機械学習"
       ]
     ],
     "34": [
@@ -169,7 +172,8 @@ window.knowledgeLessonSources = {
         "réseau de neurones",
         "न्यूरल नेटवर्क",
         "神经网络",
-        "الشبكة العصبية"
+        "الشبكة العصبية",
+        "ニューラルネットワーク"
       ]
     ],
     "35": [
@@ -180,7 +184,8 @@ window.knowledgeLessonSources = {
         "apprentissage profond",
         "डीप लर्निंग",
         "深度学习",
-        "التعلم العميق"
+        "التعلم العميق",
+        "ディープラーニング"
       ]
     ],
     "40": [
@@ -195,7 +200,8 @@ window.knowledgeLessonSources = {
         "लार्ज लैंग्वेज मॉडल्स",
         "大型语言模型",
         "نماذج اللغة الكبيرة",
-        "LLM"
+        "LLM",
+        "大規模言語モデル"
       ]
     ],
     "52": [
@@ -206,7 +212,8 @@ window.knowledgeLessonSources = {
         "jetons",
         "टोकन",
         "代币",
-        "الرموز"
+        "الرموز",
+        "トークン"
       ]
     ],
     "54": [
@@ -228,7 +235,8 @@ window.knowledgeLessonSources = {
         "plongement",
         "एम्बेडिंग",
         "嵌入",
-        "التضمين"
+        "التضمين",
+        "埋め込み"
       ]
     ],
     "70": [
@@ -238,7 +246,8 @@ window.knowledgeLessonSources = {
         "atención",
         "अटेंशन",
         "注意力",
-        "الانتباه"
+        "الانتباه",
+        "アテンション"
       ]
     ],
     "71": [
@@ -249,7 +258,8 @@ window.knowledgeLessonSources = {
         "auto-attention",
         "सेल्फ-अटेंशन",
         "自我注意力",
-        "الانتباه الذاتي"
+        "الانتباه الذاتي",
+        "自己アテンション"
       ]
     ],
     "72": [
@@ -260,7 +270,8 @@ window.knowledgeLessonSources = {
         "transformateur",
         "ट्रांसफॉर्मर आर्किटेक्चर",
         "Transformer 架构",
-        "بنية المحولات"
+        "بنية المحولات",
+        "Transformer アーキテクチャ"
       ]
     ],
     "100": [
@@ -271,7 +282,8 @@ window.knowledgeLessonSources = {
         "inférence",
         "इनफेरेंस",
         "推理",
-        "الاستدلال"
+        "الاستدلال",
+        "インフェレンス"
       ]
     ],
     "104": [
@@ -282,7 +294,8 @@ window.knowledgeLessonSources = {
         "fenêtre de contexte",
         "कॉन्टेक्स्ट विंडो",
         "上下文窗口",
-        "نافذة السياق"
+        "نافذة السياق",
+        "コンテキストウィンドウ"
       ]
     ],
     "116": [
@@ -293,7 +306,8 @@ window.knowledgeLessonSources = {
         "apprentissage auto-supervisé",
         "सेल्फ-सुपरवाइज्ड लर्निंग",
         "自监督学习",
-        "التعلم الذاتي الإشراف"
+        "التعلم الذاتي الإشراف",
+        "自己教師あり学習"
       ]
     ],
     "126": [
@@ -304,7 +318,8 @@ window.knowledgeLessonSources = {
         "réglage des instructions",
         "इंस्ट्रक्शन ट्यूनिंग",
         "指令调优",
-        "ضبط التعليمات"
+        "ضبط التعليمات",
+        "インストラクションチューニング"
       ]
     ],
     "136": [
@@ -329,21 +344,24 @@ window.knowledgeLessonSources = {
         "réglage fin",
         "फाइन-ट्यूनिंग",
         "微调",
-        "الضبط الدقيق"
+        "الضبط الدقيق",
+        "Fine-tuning"
       ]
     ],
     "164": [
       "https://openai.com/index/instruction-following/",
       [
         "Reinforcement Learning from Human Feedback",
-        "RLHF"
+        "RLHF",
+        "人間のフィードバックによる強化学習"
       ]
     ],
     "176": [
       "https://arxiv.org/abs/2305.18290",
       [
         "Direct Preference Optimization",
-        "DPO"
+        "DPO",
+        "直接選好最適化"
       ]
     ],
     "184": [
@@ -382,14 +400,16 @@ window.knowledgeLessonSources = {
         "फंक्शन कॉलिंग",
         "工具调用",
         "函数调用",
-        "استدعاء الأدوات"
+        "استدعاء الأدوات",
+        "ツール呼び出し"
       ]
     ],
     "211": [
       "https://www.ibm.com/think/topics/api",
       [
         "Application Programming Interface",
-        "API"
+        "API",
+        "アプリケーションプログラミングインターフェイス"
       ]
     ],
     "283": [
@@ -401,7 +421,8 @@ window.knowledgeLessonSources = {
         "ensemble de données",
         "डेटासेट",
         "数据集",
-        "مجموعة بيانات"
+        "مجموعة بيانات",
+        "データセット"
       ]
     ],
     "424": [
@@ -412,7 +433,8 @@ window.knowledgeLessonSources = {
         "modèle de chat",
         "चैट टेम्पलेट",
         "聊天模板",
-        "قالب الدردشة"
+        "قالب الدردشة",
+        "チャットテンプレート"
       ]
     ],
     "504": [
@@ -423,7 +445,8 @@ window.knowledgeLessonSources = {
         "rétropropagation",
         "बैकप्रोपेगेशन",
         "反向传播",
-        "الانتشار العكسي"
+        "الانتشار العكسي",
+        "バックプロパゲーション"
       ]
     ],
     "535": [
@@ -436,14 +459,16 @@ window.knowledgeLessonSources = {
       "https://arxiv.org/abs/2106.09685",
       [
         "LoRA",
-        "Low-Rank Adaptation"
+        "Low-Rank Adaptation",
+        "低ランク適応"
       ]
     ],
     "566": [
       "https://arxiv.org/abs/2305.14314",
       [
         "QLoRA",
-        "Quantized Low-Rank Adaptation"
+        "Quantized Low-Rank Adaptation",
+        "量子化低ランク適応"
       ]
     ],
     "769": [
@@ -454,7 +479,8 @@ window.knowledgeLessonSources = {
         "hallucination",
         "वहम",
         "幻觉",
-        "الهلوسة"
+        "الهلوسة",
+        "ハルシネーション"
       ]
     ],
     "774": [
@@ -465,7 +491,8 @@ window.knowledgeLessonSources = {
         "ancrage",
         "ग्राउंडिंग",
         "接地",
-        "التأريض"
+        "التأريض",
+        "グラウンディング"
       ]
     ],
     "814": [
@@ -476,7 +503,8 @@ window.knowledgeLessonSources = {
         "injection de prompt",
         "प्रॉम्प्ट इंजेक्शन",
         "提示注入",
-        "حقن التوجيه"
+        "حقن التوجيه",
+        "プロンプトインジェクション"
       ]
     ],
     "875": [
@@ -487,7 +515,8 @@ window.knowledgeLessonSources = {
         "limitation de débit",
         "रेट लिमिटिंग",
         "速率限制",
-        "تحديد المعدل"
+        "تحديد المعدل",
+        "レート制限"
       ]
     ]
   }
