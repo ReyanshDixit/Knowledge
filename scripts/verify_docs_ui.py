@@ -16,7 +16,7 @@ try:
         browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
         base=f'http://127.0.0.1:{server.server_port}'
         for width,height in [(393,852),(1440,900),(768,1024)]:
-            page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce',device_scale_factor=3 if width==393 else 1)
+            page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce',color_scheme='dark',device_scale_factor=3 if width==393 else 1)
             errs=[];bad=[]
             page.on('pageerror',lambda e:errs.append(str(e)))
             page.on('response',lambda r:bad.append((r.status,r.url)) if r.status>=400 else None)
@@ -38,6 +38,15 @@ try:
                 assert panel.locator('p').first.evaluate('e => getComputedStyle(e).fontSize')=='16px'
                 assert panel.locator('p').first.evaluate('e => getComputedStyle(e).lineHeight')=='25.6px'
                 assert panel.locator('h2').first.evaluate('e => getComputedStyle(e).fontSize')=='20px'
+                assert panel.locator('h1').first.evaluate('e => getComputedStyle(e).textAlign')=='center'
+                assert panel.locator('h2').first.evaluate('e => getComputedStyle(e).textAlign')=='center'
+                assert page.evaluate('getComputedStyle(document.body).backgroundColor')=='rgb(255, 255, 255)'
+                assert 'light' in page.evaluate('getComputedStyle(document.documentElement).colorScheme')
+                if topic=='fine-tuning':
+                    heading=panel.locator('[data-lesson-block="236"]')
+                    assert 'Step 1' in heading.text_content()
+                    assert heading.locator('.heading-counter').count()==1
+                    assert heading.locator('.heading-counter').evaluate('e=>getComputedStyle(e).clipPath')=='inset(50%)'
                 figure=panel.locator('.lesson-figure').first
                 figure.scroll_into_view_if_needed()
                 image=figure.locator('img')
@@ -67,6 +76,8 @@ try:
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 else:
                     assert page.locator('#mobile-contents').is_visible()
+                    assert page.locator('#mobile-contents').evaluate('e=>getComputedStyle(e).borderTopWidth')=='0px'
+                    assert page.locator('#mobile-contents summary').evaluate('e=>getComputedStyle(e).fontSize')=='12px'
                     page.locator('#mobile-contents summary').click()
                     assert page.locator('#mobile-links a').count()>1
                     page.locator('#mobile-links a').nth(1).click()
