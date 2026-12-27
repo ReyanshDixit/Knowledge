@@ -7,6 +7,10 @@ ROOT=Path(__file__).resolve().parents[1]
 COURSES={"harness":"window.knowledgeHarness = ","ai-agents":"window.knowledgeAgents = "}
 
 def source(root,course):
+    if course not in COURSES:
+        if not course.replace("-","").isalnum():raise ValueError("Invalid course ID")
+        raw=(root/"content/courses"/f"{course}.json").read_bytes()
+        return hashlib.sha256(raw).hexdigest(),json.loads(raw)
     raw=(root/"content"/f"{course}.js").read_bytes()
     text=raw.decode("utf-8").rstrip()
     prefix=COURSES[course]
@@ -49,12 +53,12 @@ def main():
         verify(ROOT,course,target,json.loads(Path(path).read_text()))
         return
     manifest=json.loads((ROOT/"content/course-translations/manifest.json").read_text())
-    for course in COURSES:
+    for course in manifest["courses"]:
         digest,_=source(ROOT,course)
         entry=manifest["courses"][course]
         if entry["source_sha256"]!=digest:raise ValueError(f"Stale manifest for {course}")
         for target in entry["ready"]:
             pack=json.loads((ROOT/"content/course-translations"/course/f"{target}.json").read_text())
             verify(ROOT,course,target,pack)
-        if not entry["ready"]:print(f"{course}: no reviewed translated packs published yet; original Hinglish available.")
+        if not entry["ready"]:print(f"{course}: no reviewed translated packs published yet; original course available.")
 if __name__=="__main__":main()

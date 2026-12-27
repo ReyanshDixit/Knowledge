@@ -174,6 +174,7 @@ body.guide-active #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181818}
 @media(max-width:420px){#language-dialog{padding:18px 18px 22px;border-radius:8px}.guide-card{right:14px;top:65px}}
 @media(min-width:821px){.guide-shade,.guide-card{display:none!important}}
 
+.topics{justify-content:safe center;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}.topics h2{flex:0 0 auto}.topics::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>
@@ -214,16 +215,33 @@ body.guide-active #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181818}
 <script src="content/harness.js"></script>
 <script src="content/ai-agents.js"></script>
 <script src="content/navigation-labels.js"></script>
+<script src="content/course-catalog.js"></script>
 <script>
 const menu=document.querySelector("#menu-button"),mobile=document.querySelector("#mobile-menu");
 const search=document.querySelector("#search-dialog"),input=document.querySelector("#search-input"),results=document.querySelector("#results");
+const catalog=new Map((window.knowledgeCourseCatalog||[]).map(entry=>[entry.id,entry]));
+for(const entry of catalog.values()){
+ const heading=document.createElement("h2"),button=document.createElement("button"),panel=document.createElement("article");
+ heading.id=entry.id;heading.tabIndex=-1;button.id=entry.id+"-button";button.className="topic-button";button.textContent=entry.label;button.setAttribute("aria-expanded","false");button.setAttribute("aria-controls",entry.id+"-lesson");heading.append(button);document.querySelector(".topics").append(heading);
+ panel.id=entry.id+"-lesson";panel.className="lesson";panel.lang="en";panel.dir="ltr";panel.hidden=true;panel.setAttribute("aria-labelledby",entry.id);document.querySelector("#docs-shell").insertBefore(panel,document.querySelector("#current-nav"));
+}
 const topics=[...document.querySelectorAll(".topics h2")];
 const lesson=document.querySelector("#fine-tuning-lesson"),fineButton=document.querySelector("#fine-tuning-button");
 let inkObserver=null;
 let activeTopic=null;
 const extraCourses={"harness":window.knowledgeHarness,"ai-agents":window.knowledgeAgents};
+const courseIds=["harness","ai-agents",...catalog.keys()];
+const baseLanguage=id=>catalog.has(id)?"en":"original";
+async function loadCourseSource(id){
+ if(extraCourses[id])return extraCourses[id];
+ const entry=catalog.get(id);if(!entry)throw new Error("Unknown course");
+ const response=await fetch(entry.path);if(!response.ok)throw new Error("Course could not be loaded");
+ const source=await response.json();if(source.title!==entry.title||!Array.isArray(source.parts)||!Array.isArray(source.labs)||!Array.isArray(source.videos))throw new Error("Invalid course");
+ extraCourses[id]=source;return source;
+}
 const courseObservers=new Map();
 const courseSourceHashes={"harness":"7dde556afa8a24d759e7659fab13900c287fffcd302335720b3825937961cad1","ai-agents":"3506c14b85be244e10f151b4d8769ae56e42576d2102dcbf0701748381acbc90"};
+for(const entry of catalog.values())courseSourceHashes[entry.id]=entry.source_sha256;
 const courseLocales=new Map(),courseRenderLanguages=new Map(),coursePackCache=new Map();
 let courseManifestLoaded=false,courseManifestRequest=null,courseRenderRequest=0;
 async function loadCourseManifest(refresh=false){
@@ -231,14 +249,14 @@ async function loadCourseManifest(refresh=false){
  if(courseManifestRequest)return courseManifestRequest;
  courseManifestRequest=(async()=>{
   try{const response=await fetch("content/course-translations/manifest.json",{cache:"no-store"});if(!response.ok)throw new Error();const data=await response.json();
-   for(const id of Object.keys(extraCourses)){const entry=data.courses?.[id];if(entry?.source_sha256===courseSourceHashes[id]&&Array.isArray(entry.ready))courseLocales.set(id,new Set(entry.ready.filter(x=>validLanguages.has(x)&&x!=="original")));else courseLocales.set(id,new Set())}
+   for(const id of courseIds){const entry=data.courses?.[id];if(entry?.source_sha256===courseSourceHashes[id]&&Array.isArray(entry.ready))courseLocales.set(id,new Set(entry.ready.filter(x=>validLanguages.has(x)&&x!=="original")));else courseLocales.set(id,new Set())}
    courseManifestLoaded=true;
-  }catch{for(const id of Object.keys(extraCourses))courseLocales.set(id,new Set())}
+  }catch{for(const id of courseIds)courseLocales.set(id,new Set())}
   finally{courseManifestRequest=null}
  })();
  return courseManifestRequest;
 }
-function coursePackAvailable(id,code){return code==="original"||Boolean(courseLocales.get(id)?.has(code))}
+function coursePackAvailable(id,code){return code===baseLanguage(id)||Boolean(courseLocales.get(id)?.has(code))}
 function mergeCoursePack(id,pack){
  const base=extraCourses[id],nonempty=x=>typeof x==="string"&&x.trim().length>0;
  if(pack.course!==id||pack.source_sha256!==courseSourceHashes[id]||!nonempty(pack.title)||!Array.isArray(pack.parts)||pack.parts.length!==base.parts.length||!Array.isArray(pack.labs)||pack.labs.length!==base.labs.length)throw new Error("This course translation is incomplete or out of date.");
@@ -254,7 +272,8 @@ function mergeCoursePack(id,pack){
  return {...base,title:pack.title,parts,labs};
 }
 async function loadCoursePack(id,code){
- if(code==="original")return extraCourses[id];
+ const source=await loadCourseSource(id);
+ if(code===baseLanguage(id))return source;
  if(!coursePackAvailable(id,code))throw new Error("This complete course translation is still being prepared.");
  const key=id+":"+code;
  if(coursePackCache.has(key))return coursePackCache.get(key);
@@ -422,7 +441,7 @@ function closeTopic(id){
 function openTopic(id){
  const panel=document.getElementById(id+"-lesson");if(activeTopic!==id||panel?.hidden)window.scrollTo(0,0);
  activeTopic=id;
- for(const other of ["harness","fine-tuning","ai-agents"])if(other!==id)closeTopic(other);
+ for(const other of ["fine-tuning",...courseIds])if(other!==id)closeTopic(other);
 }
 function courseElement(tag,text){
  const element=document.createElement(tag);
@@ -482,17 +501,17 @@ function replaceCourse(id,course,code,anchor=null){
  if(anchor)document.getElementById(anchor)?.scrollIntoView();
 }
 async function revealCourse(id){
- if(!extraCourses[id])return;openTopic(id);
+ if(!courseIds.includes(id))return;openTopic(id);
  const panel=document.getElementById(id+"-lesson"),button=document.getElementById(id+"-button");
  panel.hidden=false;button.setAttribute("aria-expanded","true");docsShell.classList.add("reading");
  const request=++courseRenderRequest;
  if(!panel.querySelector("[data-lesson-block]"))panel.replaceChildren(courseElement("p","Loading lesson…"));
  await loadCourseManifest();
  if(request!==courseRenderRequest||activeTopic!==id||panel.hidden)return;
- const code=coursePackAvailable(id,preferredLanguage)?preferredLanguage:"original";
+ const code=coursePackAvailable(id,preferredLanguage)?preferredLanguage:baseLanguage(id);
  if(courseRenderLanguages.get(id)===code&&panel.querySelector("[data-lesson-block]")){refreshReadingNavigation(id);maybeShowGuide();return}
  try{const course=await loadCoursePack(id,code);if(request===courseRenderRequest&&activeTopic===id&&!panel.hidden)replaceCourse(id,course,code)}
- catch{if(request===courseRenderRequest&&activeTopic===id&&!panel.hidden)replaceCourse(id,extraCourses[id],"original")}
+ catch{if(request===courseRenderRequest&&activeTopic===id&&!panel.hidden){if(extraCourses[id])replaceCourse(id,extraCourses[id],baseLanguage(id));else panel.replaceChildren(courseElement("p","This lesson could not be loaded. Close it and try again."))}}
 }
 function observeFineLesson(){
  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window&&!inkObserver){
@@ -516,8 +535,8 @@ async function revealLesson(){
  }
 }
 fineButton.addEventListener("click",()=>{if(!lesson.hidden){closeTopic("fine-tuning");activeTopic=null}else revealLesson()});
-for(const id of Object.keys(extraCourses))document.querySelector("#"+id+"-button").addEventListener("click",()=>{if(!document.querySelector("#"+id+"-lesson").hidden){closeTopic(id);activeTopic=null}else revealCourse(id)});
-async function selectTopic(id){if(id==="fine-tuning")await revealLesson();else if(extraCourses[id])await revealCourse(id)}
+for(const id of courseIds)document.querySelector("#"+id+"-button").addEventListener("click",()=>{if(!document.querySelector("#"+id+"-lesson").hidden){closeTopic(id);activeTopic=null}else revealCourse(id)});
+async function selectTopic(id){if(id==="fine-tuning")await revealLesson();else if(courseIds.includes(id))await revealCourse(id)}
 async function navigateTo(id,target){
  if(!id)return;await selectTopic(id);
  if(target&&target!==id){const heading=document.getElementById(target);if(heading){history.replaceState(null,"","#"+target);heading.focus({preventScroll:true});heading.scrollIntoView()}}
@@ -566,10 +585,11 @@ function renderResults(){
   const source=lesson.querySelectorAll("[data-lesson-block]").length?[...lesson.querySelectorAll("[data-lesson-block]")]:originalBlocks();
   source.forEach((block,i)=>{if(/^H[1-3]$/.test(block.tagName)){const key="fine-tuning-block-"+(block.dataset.lessonBlock??i),label=window.knowledgeNavigationLabels[key]||block.textContent;if((label+" "+block.textContent).toLocaleLowerCase().includes(query))entries.push({id:"fine-tuning",target:key,title:"Fine-tuning · "+label})}});
  }
- if(query)for(const [id,course] of Object.entries(extraCourses))for(let pi=0;pi<course.parts.length;pi++)for(let si=0;si<course.parts[pi].sections.length;si++){
+ if(query)for(const [id,course] of Object.entries(extraCourses).filter(([id])=>!catalog.has(id)))for(let pi=0;pi<course.parts.length;pi++)for(let si=0;si<course.parts[pi].sections.length;si++){
   const section=course.parts[pi].sections[si];
   const target=id+"-chapter-"+pi+"-"+si,label=window.knowledgeNavigationLabels[target]||section.title;if((section.title+" "+label).toLocaleLowerCase().includes(query))entries.push({id,target,title:course.title+" · "+label});
  }
+ if(query)for(const entry of catalog.values())for(const chapter of entry.chapters)if(chapter.title.toLocaleLowerCase().includes(query))entries.push({id:entry.id,target:chapter.id,title:entry.label+" · "+chapter.title});
  results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href="#"+entry.target;a.textContent=entry.title;a.addEventListener("click",event=>{event.preventDefault();search.close();navigateTo(entry.id,entry.target)});li.append(a);return li}));
 }
 document.querySelector("#search-button").addEventListener("click",()=>{hideGuide();closeMenu();input.value="";renderResults();search.showModal();input.focus()});
@@ -599,11 +619,11 @@ async function loadLanguagePack(code){
 const rtlLanguages=new Set(["ar","fa","ur","he","iw","ps","sd","ug","yi","ckb","dv","pa-Arab","ms-Arab"]);
 function showLanguageStatus(message){langStatus.textContent=message}
 function renderLanguages(){
- const q=langInput.value.trim().toLocaleLowerCase(),actual=activeTopic&&activeTopic!=="fine-tuning"?(courseRenderLanguages.get(activeTopic)||"original"):activeLanguage||preferredLanguage;
+ const q=langInput.value.trim().toLocaleLowerCase(),actual=activeTopic&&activeTopic!=="fine-tuning"?(courseRenderLanguages.get(activeTopic)||baseLanguage(activeTopic)):activeLanguage||preferredLanguage;
  langList.replaceChildren(...languages.filter(l=>[l.name,l.native,l.code].join(" ").toLocaleLowerCase().includes(q)).map(l=>{
   const li=document.createElement("li"),button=document.createElement("button"),label=document.createElement("span"),name=document.createElement("span"),secondary=document.createElement("small");
   label.className="language-label";name.textContent=l.native;name.dir="auto";secondary.textContent=l.name;label.append(name);if(l.native!==l.name)label.append(secondary);button.append(label);
-  const available=l.code==="original"||((!activeTopic||activeTopic==="fine-tuning")?readyLanguages.has(l.code):coursePackAvailable(activeTopic,l.code));
+  const available=(!activeTopic||activeTopic==="fine-tuning")?(l.code==="original"||readyLanguages.has(l.code)):coursePackAvailable(activeTopic,l.code);
   button.setAttribute("aria-disabled",String(!available));
   button.setAttribute("aria-pressed",String(l.code===actual));button.disabled=translationBusy;button.addEventListener("click",()=>chooseLanguage(l));li.append(button);return li
  }));
@@ -658,9 +678,9 @@ document.querySelector("#close-language").addEventListener("click",()=>langDialo
 langInput.addEventListener("input",renderLanguages);
 async function openHash(){
  let id;try{id=decodeURIComponent(location.hash.slice(1))}catch{return}
- if(["harness","fine-tuning","ai-agents"].includes(id)){await selectTopic(id);return}
+ if(["fine-tuning",...courseIds].includes(id)){await selectTopic(id);return}
  if(id==="fine-tuning-overview"||id.startsWith("fine-tuning-block-")){await selectTopic("fine-tuning");document.getElementById(id)?.scrollIntoView();return}
- for(const topic of Object.keys(extraCourses))if(id.startsWith(topic+"-")){await selectTopic(topic);document.getElementById(id)?.scrollIntoView();break}
+ for(const topic of courseIds)if(id.startsWith(topic+"-")){await selectTopic(topic);document.getElementById(id)?.scrollIntoView();break}
 }
 loadCourseManifest();if(location.hash)openHash();window.addEventListener("hashchange",openHash);
 </script>

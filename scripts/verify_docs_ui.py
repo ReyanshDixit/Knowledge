@@ -49,7 +49,7 @@ try:
             page.locator('#menu-courses').click()
             assert page.locator('#menu-courses').get_attribute('aria-selected')=='true'
             assert page.locator('#topic-menu-list a[aria-current="location"]').evaluate('e=>getComputedStyle(e).textDecorationLine')=='none'
-            assert page.locator('#topic-menu-list a').count()==3
+            assert page.locator('#topic-menu-list a').count()==page.locator('.topics h2').count()
             if width==393:page.screenshot(path=str(root/'courses-iphone.png'))
             page.locator('#topic-menu-list a').filter(has_text='Harness').click()
             assert page.locator('#harness-lesson').is_visible()
