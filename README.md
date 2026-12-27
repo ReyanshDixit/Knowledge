@@ -1,6 +1,6 @@
 # Knowledge
 
-A responsive learning reader with a minimal topic dock, Google Sans Flex body typography, DM Sans headings, and structured lesson lists, and the original Fine-tuning lesson. The canonical lesson remains in `content/fine-tuning.md`.
+A responsive learning reader with a minimal topic dock, Google Sans Flex body typography, DM Sans headings, and structured lessons on LLM harnesses, fine-tuning, and AI agents. The original Fine-tuning lesson remains unchanged in `content/fine-tuning.md`.
 
 ## Live preview
 
@@ -9,6 +9,20 @@ python3 KnowledgeLive.py
 ```
 
 Open `http://127.0.0.1:8080/`. The dependency-free launcher checks GitHub main every 10 seconds and refreshes the browser after a change. On iPhone, keep the IDE active in its in-app browser.
+
+## Courses
+
+- **Harness:** 45 chapters covering AI and LLM foundations, model integration, context, RAG, tool calling, MCP, security, telemetry, evaluation, and production architecture; four practical labs.
+- **AI Agents:** 54 chapters covering agent loops, planning, routing, multi-agent workflows, real-world integrations, security, testing, deployment, and an eight-week learning roadmap; three practical labs.
+- **Fine-tuning:** the original verbatim Hinglish lesson and its saved language packs.
+
+The two new courses contain original Hinglish explanations, linked primary-source reading references, and eight YouTube learning links each. Both open directly from the topic dock and support searching chapter titles. Code examples use synthetic data; the Python labs run offline without a model or API key. The language picker explicitly identifies that currently saved translated packs cover Fine-tuning only.
+
+Verify the new content and runnable labs with:
+
+```bash
+python3 scripts/verify_courses.py
+```
 
 ## Saved translations
 
