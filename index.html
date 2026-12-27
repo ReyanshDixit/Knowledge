@@ -48,6 +48,21 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}
 .lesson code{font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .lesson .ink{animation:ink-reveal .48s cubic-bezier(.2,.7,.25,1) both}
 @keyframes ink-reveal{from{opacity:0;filter:blur(3px);transform:translateY(3px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+#language-dialog{width:min(420px,calc(100% - 32px));max-height:80dvh;padding:22px;overflow:hidden}
+.language-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.language-head h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.025em}
+.language-list{list-style:none;padding:0;margin:12px 0 0;max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+.language-list button{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;border-radius:12px;padding:9px 12px;text-align:start}
+.language-list button:hover,.language-list button[aria-pressed="true"]{background:#f5f5f7}
+.language-list button:disabled{opacity:.45;cursor:wait}
+.language-list button[aria-pressed="true"]::after{content:"✓";color:var(--blue)}
+.language-label{display:flex;flex-direction:column;gap:2px;min-width:0}
+.language-label span{font-size:15px;font-weight:500}
+.language-label small{font-size:12px;color:#6e6e73;font-weight:400}
+.language-status{font-size:13px;line-height:1.5;color:#424245;margin:10px 0 0;overflow-wrap:anywhere}
+.language-status:empty{display:none}
+.lesson[dir="rtl"]{text-align:right}
+.lesson[dir="rtl"] pre{direction:ltr;text-align:left}
 @media(prefers-reduced-motion:reduce){.lesson .ink{animation:none}}
 @media(max-width:750px){.nav{height:52px;padding:0 18px}.actions{gap:3px}.topics{padding:20px 20px 18px;gap:12px;justify-content:space-between}.mobile-nav{padding:0 20px 12px}.lesson{padding:12px 20px 56px}.lesson h1{font-size:25px}.lesson h2{font-size:21px}.lesson h3{font-size:18px}}
 @media(max-width:320px){.topics{padding-inline:12px;gap:8px;flex-wrap:wrap}}
@@ -59,6 +74,7 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}
 <a class="brand" href="#" aria-label="Knowledge home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5C9.6 3.4 6 3.2 3 4.4v14.1c3-1.2 6.6-1 9 1.1 2.4-2.1 6-2.3 9-1.1V4.4c-3-1.2-6.6-1-9 1.1Z"/><path d="M12 5.5v14.1"/></svg></span></a>
 <div class="actions">
 <button class="icon-button" id="search-button" aria-label="Search knowledge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.7 15.7 5 5"/></svg></button>
+<button class="icon-button" id="language-button" aria-label="Choose language" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.7" ry="8.5"/><path d="M3.5 12h17"/></svg></button>
 <button class="icon-button" id="menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
 </div>
 </nav>
@@ -72,6 +88,8 @@ dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}
 <article class="lesson" id="fine-tuning-lesson" aria-labelledby="fine-tuning" hidden></article>
 </main>
 <dialog id="search-dialog" aria-label="Search topics"><div class="dialog-head"><input class="search-input" id="search-input" type="search" aria-label="Search topics" placeholder="Search"><button class="icon-button" id="close-search" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ul class="results" id="results" aria-live="polite"></ul></dialog>
+<dialog id="language-dialog" aria-labelledby="language-heading"><div class="language-head"><h2 id="language-heading">Language</h2><button class="icon-button" id="close-language" aria-label="Close languages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><input class="search-input" id="language-search" type="search" aria-label="Search languages" placeholder="Search languages" autocomplete="off"><p id="language-status" class="language-status" role="status" aria-live="polite"></p><ul id="language-list" class="language-list"></ul></dialog>
+<script src="content/languages.js"></script>
 <script src="content/fine-tuning.js"></script>
 <script>
 const menu=document.querySelector("#menu-button"),mobile=document.querySelector("#mobile-menu");
@@ -97,6 +115,24 @@ document.querySelector("#search-button").addEventListener("click",()=>{closeMenu
 document.querySelector("#close-search").addEventListener("click",()=>search.close());
 input.addEventListener("input",renderResults);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!mobile.hidden){closeMenu();menu.focus()}});
+
+const langDialog=document.querySelector("#language-dialog"),langInput=document.querySelector("#language-search"),langList=document.querySelector("#language-list"),langStatus=document.querySelector("#language-status");
+const originalLanguage={code:"original",name:"Original (Hinglish)",native:"Hinglish"};
+const languages=[originalLanguage,...window.knowledgeLanguages.map(item=>{let native=item.name;try{const value=new Intl.DisplayNames([item.code],{type:"language",fallback:"none"}).of(item.code);if(value)native=value}catch{}return {...item,native}})];
+const preferred=["original","en","hi","zh-CN","zh-TW","fr","ar","es","de","ja","ko","ru","pt","bn","ur"];
+languages.sort((a,b)=>{const ap=preferred.indexOf(a.code),bp=preferred.indexOf(b.code);return (ap===-1?999:ap)-(bp===-1?999:bp)||a.name.localeCompare(b.name)});
+let activeLanguage="original",translationBusy=false;
+const rtlLanguages=new Set(["ar","fa","ur","he","iw","ps","sd","ug","yi","ckb","dv","pa-Arab","ms-Arab"]);
+function showLanguageStatus(message){langStatus.textContent=message}
+function renderLanguages(){const q=langInput.value.trim().toLocaleLowerCase();langList.replaceChildren(...languages.filter(l=>[l.name,l.native,l.code].join(" ").toLocaleLowerCase().includes(q)).map(l=>{const li=document.createElement("li"),button=document.createElement("button"),label=document.createElement("span"),name=document.createElement("span"),secondary=document.createElement("small");label.className="language-label";name.textContent=l.native;name.dir="auto";secondary.textContent=l.name;label.append(name);if(l.native!==l.name)label.append(secondary);button.append(label);button.setAttribute("aria-pressed",String(l.code===activeLanguage));button.disabled=translationBusy;button.addEventListener("click",()=>chooseLanguage(l));li.append(button);return li}))}
+function originalBlocks(){const t=document.createElement("template");t.innerHTML=window.knowledgeFineTuningMarkup;return [...t.content.children]}
+function cleanedBlock(node){if(node.nodeType===Node.TEXT_NODE)return document.createTextNode(node.textContent);if(node.nodeType!==Node.ELEMENT_NODE)throw new Error("Unexpected translation markup");const tag=node.tagName.toLowerCase();if(!["p","h1","h2","h3","h4","h5","h6","strong","em","code","pre","br","span","b","i"].includes(tag))throw new Error("Unexpected translation markup");const out=document.createElement(tag);for(const child of node.childNodes)out.append(cleanedBlock(child));return out}
+function renderTranslation(blocks){const originals=originalBlocks();if(!Array.isArray(blocks)||blocks.length!==originals.length)throw new Error("Incomplete translation");return blocks.map((markup,i)=>{const orig=originals[i];if(orig.tagName==="PRE")return orig.cloneNode(true);if(typeof markup!=="string")throw new Error("Missing translation block");const t=document.createElement("template");t.innerHTML=markup;const candidate=t.content.firstElementChild;if(t.content.children.length!==1||!candidate||candidate.tagName!==orig.tagName||!candidate.textContent.trim())throw new Error("Invalid or incomplete translation markup");const safe=cleanedBlock(candidate),originalCodes=[...orig.querySelectorAll("code")],translatedCodes=[...safe.querySelectorAll("code")];if(originalCodes.length!==translatedCodes.length)throw new Error("Translation could not preserve code examples");originalCodes.forEach((node,j)=>translatedCodes[j].textContent=node.textContent);return safe})}
+function replaceLesson(nodes,code){if(inkObserver){inkObserver.disconnect();inkObserver=null}lesson.replaceChildren(...nodes);lesson.lang=code==="original"?"hi-Latn":code;lesson.dir=rtlLanguages.has(code)?"rtl":"ltr";activeLanguage=code;revealLesson();renderLanguages()}
+async function chooseLanguage(lang){if(translationBusy)return;if(lang.code==="original"){replaceLesson(originalBlocks(),"original");langDialog.close();showLanguageStatus("");return}if(lang.code===activeLanguage){langDialog.close();return}translationBusy=true;renderLanguages();showLanguageStatus("Translating the complete lesson…");try{const response=await fetch("/__knowledge_translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:lang.code})});let result;try{result=await response.json()}catch{throw new Error("Translation needs the updated KnowledgeLive.py launcher and a configured provider.")}if(!response.ok||result.status!=="ok")throw new Error(result.error||"Translation unavailable");replaceLesson(renderTranslation(result.blocks),lang.code);langDialog.close();showLanguageStatus("")}catch(error){showLanguageStatus(error.message||"Translation failed. Original lesson preserved.")}finally{translationBusy=false;renderLanguages()}}
+document.querySelector("#language-button").addEventListener("click",async()=>{closeMenu();langInput.value="";renderLanguages();showLanguageStatus("");langDialog.showModal();langInput.focus();try{const r=await fetch("/__knowledge_translation_status",{cache:"no-store"});const info=await r.json();if(!translationBusy&&!info.enabled)showLanguageStatus("Original is available. To translate, configure the translation provider in the updated Python launcher.");else if(!translationBusy&&info.enabled)showLanguageStatus("Machine translation · on demand via Google Cloud. Usage may be billed.")}catch{if(!translationBusy)showLanguageStatus("Use the updated Python launcher to enable translation.")}});
+document.querySelector("#close-language").addEventListener("click",()=>langDialog.close());
+langInput.addEventListener("input",renderLanguages);
 </script>
 </body>
 </html>
