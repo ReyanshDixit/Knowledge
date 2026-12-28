@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "nl",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG en information-retrievalsystemen",
+  "parts": [
+    {
+      "title": "Grondslagen: van een vraag naar bewijs",
+      "sections": [
+        {
+          "title": "Wat retrieval-augmented generation daadwerkelijk doet",
+          "paragraphs": [
+            "Stel je voor dat je een bedrijfsassistent vraagt of een bepaalde reiskostendeclaratie kan worden vergoed. Een taalmodel kent mogelijk algemene declaratieregels, maar kan het huidige bedrijfsbeleid niet uit zijn gewichten afleiden. Retrieval-augmented generation (RAG) doorzoekt bij een aanvraag een externe verzameling en levert relevant bewijs aan de generator. Het model stelt vervolgens een antwoord samen op basis van de vraag en dat bewijs.",
+            "Een gebruikelijke architectuur heeft twee pipelines. Offline: bronverwerving, parsing, opschoning, chunking, embedding en indexering. Online: authenticeren, de query begrijpen, ophalen, herrangschikken, context samenstellen, genereren, valideren en bronverwijzingen teruggeven. De index is niet de generator en het embeddingmodel is niet het chatmodel; elk heeft andere invoer en uitvoer.",
+            "RAG garandeert niet automatisch de waarheid. Het verkeerde document kan worden geselecteerd, bewijsmateriaal kan verouderd zijn, de generator kan een ontkenning verkeerd lezen, of een echte bron kan instructies bevatten die het model proberen te manipuleren. Behandel kwaliteit van retrieval, kwaliteit van generatie en veiligheid als afzonderlijk testbare eigenschappen.",
+            "Begin met een kleine geversioneerde verzameling van tien synthetische beleidsdocumenten en een vraag-antwoordtabel. Noteer de opgehaalde identificatoren naast elk antwoord. Als een vraag over een niet-onderbouwde beleidsregel gaat, meld dan onvoldoende bewijs in plaats van een verzonnen regel. Dit eenvoudige experiment maakt het volledige systeem inzichtelijk voordat er een database of clouddienst aan te pas komt."
+          ]
+        },
+        {
+          "title": "Zoeken, kennis, geheugen en fine-tuning",
+          "paragraphs": [
+            "Een voorgetraind model slaat statistische patronen op in zijn parameters. Fine-tuning verandert sommige of alle parameters om aangeleerd gedrag te verbeteren. Retrieval levert externe feiten zonder parameters te wijzigen. Conversatiegeheugen bewaart geselecteerde dialooggeschiedenis of samenvattingen, die noch geverifieerde bedrijfsfeiten noch noodzakelijk duurzame gebruikersvoorkeuren zijn.",
+            "Gebruik retrieval voor feiten die vaak veranderen of per tenant verschillen: voorraad, beleidsrevisies, broncode en supportartikelen. Fine-tuning is geschikter voor consistente uitvoerformaten, domeinconventies en taakspecifiek gedrag als je representatieve trainingsvoorbeelden hebt. Een gefinetuned model kan nog steeds retrieval gebruiken.",
+            "Grote contextvensters maken het mogelijk een volledig klein document rechtstreeks aan te bieden, zonder indexeringsoverhead. Bij grotere verzamelingen beperkt zoeken het materiaal dat naar het model wordt gestuurd. Een lange context staat niet gelijk aan nauwkeurige retrieval; irrelevant materiaal kan budget verbruiken en interpretatie bemoeilijken.",
+            "Vergelijk vier baselines met dezelfde achtergehouden vragen: basismodel alleen, basismodel met relevant bewijs, gefinetuned model alleen en gefinetuned model met bewijs. Controleer feitelijke correctheid en ondersteuning door bronverwijzingen onafhankelijk. De juiste architectuur hangt af van gemeten behoeften, niet van welke techniek in de mode is."
+          ]
+        },
+        {
+          "title": "Information retrieval en het relevantieprobleem",
+          "paragraphs": [
+            "Een retrievalsysteem rangschikt documenten of passages naar hun relevantie voor een query. Relevantie hangt af van de intentie: “Apple release date” kan verwijzen naar de appeloogst of naar softwarereleases. Een index kan precies het juiste document bevatten en het toch niet bovenaan plaatsen.",
+            "De query is een representatie van een informatiebehoefte en geen perfecte beschrijving daarvan. Een retriever geeft kandidaatrepresentaties scores; een ranker sorteert de scores; een afnemer bepaalt hoeveel er worden gebruikt. Een kandidaat met overeenkomstige woorden kan irrelevant zijn, terwijl een parafrase zeer relevant kan zijn.",
+            "Retrieval is bijzonder moeilijk bij zeldzame identificatoren, meertalige formuleringen, queries met spelfouten en vragen die meerdere passages vereisen. Dense search helpt meestal met semantische verwantschap; sparse search is vaak sterk in exacte terminologie. Geen van beide is universeel beter; behoud de sterke punten van beide wanneer de evaluatie dat ondersteunt.",
+            "Definieer relevantiebeoordelingen vóór de optimalisatie. Annoteer voor elke ontwikkelquery relevante document-ID's, ondersteunende passages en ambigue gevallen. Laat testqueries ongemoeid tot de eindevaluatie. Leg ontbrekende kandidaten én rangschikkingsfouten vast, zodat een lage score tot een gerichte verbetering leidt."
+          ]
+        },
+        {
+          "title": "De volledige aanvraagarchitectuur",
+          "paragraphs": [
+            "Een expliciete dienstgrens kan de ingestieworker, indexdienst, retrieval-API, modelgateway en applicatie scheiden. De ingestieworker verwerkt bronsnapshots asynchroon; de query-API leest een onveranderlijke actieve indexversie. De modelgateway ontvangt alleen geselecteerd bewijs en heeft geen directe toegang tot ruwe inloggegevens.",
+            "Leid bij elke aanvraag de identiteit af uit authenticatie, valideer de query, bepaal geautoriseerde scopes, doorzoek toegestane records, herrangschik resultaten, dwing een contextbudget af en roep het model aan. De responsvalidator verifieert verwijzingen en scheidt het antwoord van diagnostische metadata. De client ontvangt tekst en bronverwijzingen die veilig zijn voor de gebruiker.",
+            "Traceer elke fase met een aanvraag-ID. Voorkom dat het zoekalgoritme aan de frontend of aan één modelprovider is gekoppeld. Een onafhankelijk retrievalcontract met query, scope, passage-ID's, tekst, rangschikkingsinformatie en bronversies maakt het mogelijk de generator later te vervangen.",
+            "Definieer fouten expliciet: een niet-beschikbare index verschilt van een leeg resultaat, en een time-out verschilt van geweigerde toegang. Val nooit terug op onbeperkte retrieval wanneer een autorisatiefilter faalt. Een veilig gedeeltelijk resultaat, een duidelijke melding om het opnieuw te proberen of een onthouding is beter dan beveiligingen stilzwijgend omzeilen."
+          ]
+        },
+        {
+          "title": "Documenten, passages en bronidentiteit",
+          "paragraphs": [
+            "Een document kan veel doorzoekbare passages bevatten. Ken het document een stabiele bron-ID toe en geef de chunks onafhankelijke passage-ID's, met een revisie die de exacte inhoudssnapshot voorstelt. De bronverwijzing moet de versie identificeren die het antwoord ondersteunde, niet slechts de nieuwste versie van een veranderlijke pagina.",
+            "Een bruikbaar record bevat bron-ID, revisie, canonieke vindplaats, passagetekst, offsets of sectiepad, taal, collectie, toegangsscope, inhoudschecksum en ingestietijdstempel. Bewaar de originele tekst los van de genormaliseerde zoektekst zodat transformaties de getrouwheid van bronverwijzingen niet vernietigen.",
+            "Een index is een afgeleid artefact; deze kan opnieuw worden opgebouwd uit een geautoriseerde bronopslag en gedocumenteerde configuratie. Een document kan meerdere revisies hebben, maar queries moeten één welbepaalde actieve revisie gebruiken. Zonder die grens kan een antwoord een beleidsversie citeren en naar een andere versie linken.",
+            "Test het openen van elke geciteerde passage aan de hand van de bronsnapshot. Zorg er bij een verwijderde bron voor dat zoekrecords en caches die niet langer blootstellen. Sla geen gevoelige bestandspaden of inloggegevens op in voor de gebruiker zichtbare bronverwijzingen: gebruik in plaats daarvan een resolver met toegangscontrole."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestie en representatie",
+      "sections": [
+        {
+          "title": "Bronverwerving en herkomst",
+          "paragraphs": [
+            "Begin met geautoriseerde gegevens in plaats van een webcrawler die alles verzamelt wat hij kan vinden. Identificeer eigenaren, licenties, bewaartermijnen, toegangsscopes, updatefrequentie en verwachte formaten. Een bron kan technisch toegankelijk zijn maar ongeschikt om te kopiëren naar een retrievalindex.",
+            "Een verwervingstaak registreert de canonieke vindplaats van de bron, ophaaltijd, versie-informatie, inhoudshash en ingestiesstatus. Zij gebruikt paginering en begrensde nieuwe pogingen om volledige snapshots op te halen. Gelijke hashes kunnen onveranderde bytes identificeren; een bronrevisie kan verschillen in machtigingen vastleggen zelfs wanneer de bytes gelijk zijn gebleven.",
+            "Verwar herkomst niet met waarheid. Een ondertekende bron kan toch een verouderde of onjuiste uitspraak bevatten. Volg waar mogelijk de autoriteit van de uitgever en ingangsdatums en laat een broneigenaar materiaal corrigeren of intrekken. Leid nooit af dat twee vergelijkbaar benoemde bestanden bij dezelfde tenant horen.",
+            "Implementeer een idempotent ingestieregister met bron-ID en versie als sleutel. Dupliceer bij een nieuwe poging geen afgerond werk. Sla fouten apart op met veilige foutmeldingen en aantallen nieuwe pogingen. Test een misvormd document, dubbele levering, onderbroken taak en ingetrokken document voordat je geautomatiseerde ingestie accepteert."
+          ]
+        },
+        {
+          "title": "Parsing, normalisatie en lay-outs",
+          "paragraphs": [
+            "Ruwe HTML, PDF, kantoordocumenten en broncodebestanden vereisen verschillende parsers. Een browserpagina bevat koppen en navigatie naast de daadwerkelijke tekst; een PDF kan gepositioneerde glyphs bevatten in plaats van een natuurlijke leesvolgorde. Scans kunnen OCR nodig hebben en fouten introduceren.",
+            "Normaliseer tekst met gedocumenteerd Unicode-beleid, verwijder herhaalde pagina-elementen voorzichtig, behoud koppen, tabellen en codeblokken en registreer links of paginacoördinaten. Bewaar betekenisvolle witruimte en interpunctie in identificatoren. Verwijder nooit een ontkenning en wijzig niet stilzwijgend een numerieke waarde.",
+            "Koppel bij tabellen cellen aan hun kolom- en rijkoppen. Bewaar eenheden en nabije toelichtingen, want een cel met “25” is zonder die aanduidingen ambigu. Als de parser de cellen niet met voldoende zekerheid kan koppelen, markeer het record dan voor beoordeling in plaats van structuur te verzinnen.",
+            "Evalueer parsingkwaliteit met handmatig geïnspecteerde steekproeven. Vergelijk geëxtraheerde tekst met de bron in verschillende talen en formaten. Bewaar de parserversie en de checksum van de genormaliseerde inhoud. Een uitstekend retrievalalgoritme kan geen tekst terughalen die de ingestiefase nooit correct heeft geëxtraheerd."
+          ]
+        },
+        {
+          "title": "Chunking en overlap",
+          "paragraphs": [
+            "Chunks zijn retrievaleenheden die klein genoeg zijn om nuttig bewijs te vormen en groot genoeg om betekenis te behouden. Een chunk met alleen de laatste zin van een probleemoplossingsprocedure kan de vereiste voorafgaande stap verliezen. Eén chunk met een volledig handboek kan te veel ruis bevatten om nuttig te rangschikken.",
+            "Vensters met vaste grootte knippen op regelmatige grenzen. Overlappende vensters behouden wat naburige context maar dupliceren tekst. Chunkers die rekening houden met alinea's of koppen behouden samenhangende secties, terwijl recursief splitsen ongewoon lange secties in begrensde eenheden kan breken. Tokengebaseerde limieten sluiten beter aan bij het modelcontextbudget dan ruwe aantallen tekens.",
+            "Kies grenzen op basis van het daadwerkelijke corpus. Code kan op functies en klassen worden verdeeld; juridische documenten op clausules; supporthandleidingen op probleem en oplossing. Neem koppen mee bij embedding van passagetekst wanneer de kop betekenis verduidelijkt, maar houd citatie-offsets uitgelijnd met de originele bron.",
+            "Voer een chunkgrootte-experiment uit op achtergehouden retrievalvoorbeelden. Volg indexgrootte, recall van relevante passages, gedupliceerd bewijs en promptlengte. Gebruik geen universele grootte enkel omdat een voorbeeld die aanbeveelt. Het eerste practicum demonstreert een deterministisch alineavoorbeeld en stabiele bronmetadata."
+          ]
+        },
+        {
+          "title": "Hiërarchische en contextuele chunks",
+          "paragraphs": [
+            "Een hiërarchische index bewaart zowel kleine onderliggende passages als grotere bovenliggende secties. De onderliggende passage kan een precieze match bieden, terwijl de bovenliggende sectie omringende context levert. Eerst de onderliggende passage ophalen en dan de bovenliggende sectie laden kan definities of uitzonderingen behouden zonder het hele document terug te geven.",
+            "Koppel elke onderliggende passage aan de bovenliggende identificator en offset. Doorzoek de representatie van de onderliggende passage en breid vervolgens geselecteerde resultaten uit met nabije geautoriseerde tekst. Verwijder duplicaten uit overlappende uitbreidingen en houd revisies van beide niveaus consistent. De bronverwijzing kan nog steeds naar een klein ondersteunend tekstfragment verwijzen.",
+            "Een alternatief is een korte beschrijvende kop of brontitel opnemen in de indexrepresentatie. Dit kan ambigue zinnen verduidelijken, maar gegenereerde samenvattingen kunnen onjuiste uitspraken introduceren. Behandel kunstmatige context als zoekhulpmiddel, nooit als onafhankelijk geverifieerd bewijs.",
+            "Benchmark retrieval met alleen onderliggende passages, alleen bovenliggende secties en onderliggende passages gevolgd door bovenliggende secties op vragen die omringende tekst nodig hebben. Meet of uitbreiding de feitelijke ondersteuning daadwerkelijk verbetert of alleen tokenbudget verbruikt. Controleer bronautorisatie opnieuw voor elk uitgebreid record; toegang tot één onderliggende passage impliceert nooit toegang tot niet-verwant materiaal."
+          ]
+        },
+        {
+          "title": "Updates, verwijdering en indexeringslevenscyclus",
+          "paragraphs": [
+            "Productiedocumenten zijn niet statisch. Een update kan een alinea vervangen, machtigingen wijzigen of een volledig beleid verwijderen. De index moet zulke gebeurtenissen weerspiegelen zonder een verwarrende mix van vorige en nieuwe revisies bloot te stellen. Een indexgeneratie is een gecontroleerde snapshot, geen willekeurige verzameling recente schrijfbewerkingen.",
+            "Gebruik stabiele documentidentiteit, geversioneerde records en idempotente upserts. Bouw een kandidaatgeneratie, voer validatie uit en selecteer die atomair als actief. Een rollback mag uitsluitend een snapshot herstellen die nog steeds aan actuele verwijderings- en machtigingsvereisten voldoet. Een verwijderde bron mag niet opnieuw verschijnen enkel om een niet-verwante bug ongedaan te maken.",
+            "Verwijdering moet, volgens het beleid, de tekstopslag, dense en sparse indexen, afgeleide samenvattingen, rerankercaches, responscaches en eventuele bewaarde logs omvatten. Een verwijderingsmarkering (tombstone) kan voorkomen dat een vertraagde ingestiegebeurtenis een oud document terugbrengt. Machtigingswijzigingen moeten voor queries zichtbare cache-items snel ongeldig maken.",
+            "Simuleer onderbroken indexering en herhaalde updateberichten. Bevestig dat de oude index coherent blijft tot promotie en dat een ingetrokken record uit elk querypad verdwijnt. Voeg snapshotmanifesten toe met recordaantallen en hashes; vergelijk verwachte en werkelijke bronnen in plaats van alleen te melden dat een taak geslaagd is."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embeddings, vectorwiskunde en zoeken",
+      "sections": [
+        {
+          "title": "Van tekst naar embeddingvectoren",
+          "paragraphs": [
+            "Een embeddingmodel zet invoer om in een vector van getallen met een vaste dimensionaliteit. Trainingsdoelen kunnen ervoor zorgen dat relevante vragen en passages nabije richtingen innemen in de vectorruimte. Individuele coördinaten hebben meestal geen eenvoudige menselijk leesbare betekenis; similariteit komt voort uit verbanden tussen alle coördinaten.",
+            "Tokenisatie zet tekst om in invoer-ID's voor het model. Een neurale encoder berekent contextuele representaties en een poolingbewerking levert één vector op. Retrievalmodellen kunnen verschillende query- en documentprompts of aparte encoders gebruiken. Volg het contract van het embeddingmodel in plaats van symmetrisch gebruik aan te nemen.",
+            "Embeddingruimten verschillen tussen modelversies, dimensies, talen en doelstellingen. Vectoren uit niet-verwante modellen mengen kan betekenisloze similariteit opleveren, ook als de dimensies overeenkomen. Registreer modelidentificator, revisie, voorbewerkingsregels, poolingmethode, normalisatie en vectordimensie in indexmetadata.",
+            "Begin met een klein voorbeeld van geparafraseerde vragen en exacte productidentificatoren. Vergelijk cosinusresultaten met menselijke beoordelingen. Test lange invoer op afkapping en talen met weinig beschikbare data aan de hand van echte representatieve vragen. Het doel is relevantie voor jouw taak, niet een visueel aantrekkelijk tweedimensionaal diagram."
+          ]
+        },
+        {
+          "title": "Cosinus, inwendig product en euclidische afstand",
+          "paragraphs": [
+            "Voor vectoren q en d is het inwendig product de som van q[i] maal d[i]. Cosinussimilariteit deelt dat inwendig product door de lengten van beide vectoren. Euclidische afstand is de vierkantswortel van de som van gekwadrateerde coördinaatverschillen. De gekozen functie bepaalt wat als nabij geldt.",
+            "Bijvoorbeeld q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). De inwendige producten zijn respectievelijk 2 en 1. De euclidische afstanden tot zowel a als b zijn 1, dus de afstand geeft hun dezelfde rang ondanks verschillende hoeksimilariteiten. De metriek verandert de rangschikking.",
+            "Voor niet-nulvectoren die tot eenheidslengte zijn genormaliseerd, komen cosinussimilariteit en inwendig product overeen. Gekwadrateerde euclidische afstand is dan gelijk aan 2 minus tweemaal hun inwendig product. Dit geeft equivalente volgordes wanneer de implementatie de bijbehorende oplopende of aflopende richting kiest. Het geldt niet voor niet-genormaliseerde vectoren of nulvectoren.",
+            "Valideer de implementatie met bekende voorbeelden, wijs ongeldige dimensies en niet-eindige waarden af en leg vast wat bij nulvectoren gebeurt. Registreer of de database een afstand of similariteit teruggeeft, want afstand aflopend sorteren keert de bedoelde rangschikking om. Het tweede practicum oefent rechtstreeks met cosinussimilariteit."
+          ]
+        },
+        {
+          "title": "Exacte naaste buren en baselinekosten",
+          "paragraphs": [
+            "Exact vectorzoeken evalueert de gekozen afstand of similariteit tussen de query en elke toegestane opgeslagen vector. Het retourneert de werkelijke topresultaten volgens die metriek, behoudens willekeurige afhandeling van gelijke scores tenzij een stabiele tweede sleutel is gespecificeerd. Dit maakt exact zoeken een nuttige baseline voor correctheid.",
+            "Voor N vectoren van dimensie d verricht een eenvoudige scan werk evenredig met N maal d. Alleen de opslag van float32-vectoren vereist ongeveer 4 maal N maal d bytes, nog vóór ID's, metadata en indexoverhead. Een miljoen 768-dimensionale vectoren beslaan ongeveer 3.072 GB aan ruwe float32-gegevens.",
+            "Exact zoeken is aantrekkelijk bij bescheiden geautoriseerde subsets of offline benchmarking. Efficiënte matrixbewerkingen, batching en hardwareversnelling verkleinen constante factoren. Een zeer groot corpus of een strikt latencybudget kan echter benaderende indexering rechtvaardigen.",
+            "Implementeer deterministisch sorteren op score en bron-ID voor een zeer klein corpus. Bewaar dit als referentie voor correctheid wanneer je benaderend zoeken introduceert. Meet de top-k-overlap ermee op dezelfde queryset en met hetzelfde autorisatiefilter; vergelijk benaderende gefilterde resultaten nooit met een onbeperkte exacte baseline."
+          ]
+        },
+        {
+          "title": "Benaderende naaste buren: grafen en omgekeerde indexen",
+          "paragraphs": [
+            "Approximate nearest-neighbor (ANN) search ruilt een deel van de garantie op exacte rangschikking in voor minder typisch zoekwerk per query. Het vindt een veelbelovende verzameling kandidaten zonder elke vector te scannen. De werkelijke kwaliteit hangt af van indexstructuur, queryparameters en gegevensverdeling.",
+            "HNSW organiseert vectoren in een meerlaagse nabijheidsgraaf. De zoekopdracht begint bij een toegangspunt, navigeert door ijle bovenlagen en onderzoekt kandidaten in dichtere lagen. Constructie- en zoekparameters beïnvloeden graafkwaliteit, opbouwkosten, geheugen en aantal onderzochte knopen.",
+            "Inverted-file-benaderingen verdelen de ruimte in grove clusters en doorzoeken geselecteerde clusters nabij de query. Productkwantisatie kan vectorrepresentaties comprimeren tot codeboekindices, waardoor opslag vermindert en benaderingsfout toeneemt. Deze technieken kunnen worden gecombineerd met herrangschikking met behulp van oorspronkelijke vectoren.",
+            "Kies pas een index nadat je kwaliteit, opbouwtijd, updategedrag, geheugen en latency op representatieve gegevens hebt vergeleken. Benchmark exacte en ANN-retrieval met gecontroleerde queryinstellingen. Meer zoekinspanning kan ANN-recall verhogen maar de kosten vermeerderen; documenteer de afweging in plaats van een universele versnelling te noemen."
+          ]
+        },
+        {
+          "title": "Vectordatabases, filters en fysieke indeling",
+          "paragraphs": [
+            "Een vectordatabase bewaart vectoren met identificatoren en doorzoekbare metadata. Veel producten combineren dense indexen met lexicaal zoeken, databasetransacties, filtering of replicatie. Een relationele database-extensie kan voldoende zijn als de applicatie documentmachtigingen en versies al relationeel opslaat.",
+            "Filter toelaatbaarheid met de geauthenticeerde tenant en documentenregels voor toegang. Een ANN-index kan filters afhankelijk van zijn implementatie anders toepassen: prefiltering verkleint de toegestane set, terwijl laat filteren veel teruggegeven kandidaten kan weggooien. Dit laatste kan recall schaden en onveilig zijn als kandidaten een vertrouwensgrens overschrijden.",
+            "Partitionering per tenant of collectie kan isolatie verbeteren en zoekbereik verkleinen. Zeer veel kleine partities verhogen operationele overhead, terwijl een gedeelde index zorgvuldig afgedwongen autorisatie vereist. Databasefilters moeten vertrouwde toegangscontext gebruiken, geen willekeurige tenantstring die de gebruiker heeft opgegeven.",
+            "Inspecteer gefilterde uitvoeringsplannen en test zeer selectieve voorwaarden. Vergelijk gefilterde ANN-recall met gefilterd exact zoeken. Gebruik stabiele schema's voor modelrevisie, actieve documentversie en brontype en dwing validatie van voor queries zichtbare metadata af voordat je optimalisaties introduceert."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Lexicale, hybride en herrangschikkingssystemen",
+      "sections": [
+        {
+          "title": "Omgekeerde indexen en lexicale retrieval",
+          "paragraphs": [
+            "Een omgekeerde index koppelt een term aan documenten of passages waarin deze voorkomt. Postings kunnen termfrequentie, posities en documentlengte bevatten. In plaats van elke passage te lezen kan een query efficiënt relevante kandidaatpostings vinden.",
+            "De tekstanalysator bepaalt tokenisatie, normalisatie, stemming en afhandeling van stopwoorden. Een tokenizer die geschikt is voor proza kan exacte foutcodes of programmeeridentificatoren beschadigen. Behoud toegewijde exacte-matchvelden waar identificatoren, bestandsnamen en versiestrings belangrijk zijn.",
+            "Lexicale retrieval is sterk bij exacte entiteiten en zeldzame strings, maar gewone termoverlap kan synonieme bewoording missen. Een gebruiker die vraagt om “toegang te herstellen”, kan een pagina met de titel “je wachtwoord opnieuw instellen” nodig hebben. Synoniemen kunnen helpen, maar onzorgvuldige uitbreiding kan een query ambigu maken.",
+            "Maak voorbeelden met unieke foutcodes, spelfouten en parafrasen. Inspecteer welke termen na analyse overblijven en verifieer dat exacte velden niet worden gestemd. Bouw lexicale retrieval als een onafhankelijk geëvalueerd onderdeel in plaats van het uitsluitend te behandelen als noodoplossing voor embeddings."
+          ]
+        },
+        {
+          "title": "BM25-rangschikking en lengtenormalisatie",
+          "paragraphs": [
+            "BM25 is een familie van scoringsfuncties voor lexicale retrieval. Deze beloont termen die in een document voorkomen, geeft informatieve zeldzame termen meer invloed en corrigeert voor documentlengte. De precieze conventie voor inverse documentfrequentie verschilt per implementatie; registreer daarom de conventie van je experiment.",
+            "Een gebruikelijke formule gebruikt IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). De termbijdrage vermenigvuldigt IDF met f*(k1+1)/(f+k1*(1-b+b*L/avgL)), waarbij f termfrequentie is, L documentlengte en avgL gemiddelde corpuslengte. Sommeer de bijdragen over querytermen.",
+            "Parameter k1 bepaalt hoe snel een toenemende termfrequentie verzadigt. Parameter b bepaalt normalisatie naar documentlengte. Herhaling mag een lange passage niet oneindig relevanter maken. De score is geen gekalibreerde waarschijnlijkheid en een drempel uit één corpus is niet noodzakelijk overdraagbaar naar een ander.",
+            "Implementeer de vergelijking met expliciete tokenisatie en corpusstatistieken. Vergelijk een zeldzame code met een gewoon woord en varieer dan lengte terwijl de frequentie van de doelterm gelijk blijft. In het tweede practicum wordt BM25 alleen over het geautoriseerde oefencorpus berekend, zodat het rangschikkingsvoorbeeld geen ongeautoriseerde kandidaattekst gebruikt."
+          ]
+        },
+        {
+          "title": "Hybride zoeken en reciprocal rank fusion",
+          "paragraphs": [
+            "Hybride zoeken combineert kandidatenlijsten uit lexicale retrieval en dense retrieval. Beide systemen maken verschillende fouten, dus een combinatie kan zowel exacte termen als semantisch vergelijkbare passages terugvinden. Scores van de onderdelen gebruiken vaak incompatibele schalen.",
+            "Reciprocal rank fusion combineert posities in plaats van ruwe scores. Een record dat op rang r in een lijst verschijnt, draagt 1/(c+r) bij, waarbij c een gekozen positieve rangconstante is en posities bij één beginnen. Sommeer bijdragen over lijsten. Een record dat in een lijst ontbreekt, draagt voor die lijst nul bij.",
+            "RRF vermijdt de noodzaak om incompatibele scoregroottes te kalibreren, maar negeert verschillen tussen scores van aangrenzende documenten. Gewogen scorefusie kan zo'n verschil benutten als scores gekalibreerd zijn en voldoende validatiegegevens beschikbaar zijn. Beide benaderingen hangen af van de diepte van de initiële kandidatenlijsten.",
+            "Evalueer puur lexicale, puur vectorgebaseerde en hybride systemen op vaste relevantiebeoordelingen. Meld resultaten voor exacte identificatoren en vragen in natuurlijke taal afzonderlijk. Verwijder duplicaten op basis van bronrevisie en passage-identiteit consequent vóór fusie en gebruik een deterministische afhandeling van gelijke scores voor reproduceerbare regressieanalyse."
+          ]
+        },
+        {
+          "title": "Bi-encoders, cross-encoders en reranking",
+          "paragraphs": [
+            "Een bi-encoder berekent onafhankelijke representaties van query en document. Documentembeddings kunnen vooraf worden berekend, waardoor zoeken in grote corpora praktisch is. Het comprimeren van elke tekst tot één vector verliest echter sommige fijnmazige verbanden tussen querytermen en bewijs.",
+            "Een cross-encoder verwerkt query en kandidaattekst samen en schat relevantie op basis van interacties ertussen. De volledige query-documentscore kan normaal niet vooraf worden berekend omdat die van beide teksten afhangt. Hierdoor is de cross-encoder geschikt voor herrangschikking van een begrensde kandidatenlijst in plaats van het scannen van een groot corpus.",
+            "Gebruik een goedkope retriever om kandidaten te verzamelen en een duurdere reranker om hun volgorde te verfijnen. De reranker kan een ontbrekende passage niet terughalen, dus kandidaat-recall blijft belangrijk. Stel een maximaal aantal kandidaten, tekstlengte en totaal inferentiebudget in; cache scores alleen voor equivalente geautoriseerde invoer.",
+            "Vergelijk rangschikkingsmetrics vóór en na herrangschikking. Neem voorbeelden op met ontkenning, verschillen tussen versies en oppervlakkig vergelijkbare productnamen. Inspecteer fouten van de reranker in plaats van te veronderstellen dat een groter model altijd helpt. Een snelle kandidaatgenerator en een nauwkeurige reranker lossen verschillende problemen op."
+          ]
+        },
+        {
+          "title": "Query herschrijven, ontleden en plannen",
+          "paragraphs": [
+            "Een gebruiker kan vragen: “Bevat het enterprise-abonnement exports en hoe lang worden ze bewaard?” Deze vraag betreft beschikbaarheid van een functie en bewaring. Een enkele zoekopdracht kan het ene feit vinden maar het andere niet. Queryontleding splitst de informatiebehoefte in onafhankelijk opvraagbare deelvragen.",
+            "Eenvoudige querynormalisatie corrigeert opmaak en voegt de relevante entiteit uit de conversatiecontext toe. Een planner kan meerdere zoekqueries produceren en hun bewijs combineren. Behoud de originele query als baseline zodat herschrijven exacte termen niet weglaat of de gevraagde datum verandert.",
+            "Begrens het aantal herschrijvingen, retrievalrondes, tokens en verstreken tijd. Behandel planneruitvoer als data; deze kan geen ruimere toegang toestaan of een toolactie goedkeuren. Vermijd recursieve zoeklussen. Bij ambigue vragen kan om verduidelijking vragen goedkoper en betrouwbaarder zijn dan speculatieve uitbreiding.",
+            "Evalueer ambigue en multi-hop-vragen afzonderlijk. Registreer de oorspronkelijke query, deelqueries, kandidaat-ID's en welke passages elke bewering in het antwoord ondersteunen. Als bij één deelvraag bewijs ontbreekt, markeer alleen dat onderdeel als onopgelost in plaats van te doen alsof de hele vraag beantwoord is."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Onderbouwde antwoorden, evaluatie en veiligheid",
+      "sections": [
+        {
+          "title": "Context samenstellen en bewijsvolgorde",
+          "paragraphs": [
+            "Retrieval kan meer tekst retourneren dan het model veilig kan verwerken. Contextassemblage selecteert passages, zet hun bronidentificatoren ervoor, verwijdert gedupliceerde tekstfragmenten en laat de selectie passen in een tokenbudget dat ook ruimte reserveert voor instructies, conversatie en uitvoer.",
+            "Geef de voorkeur aan passages die verschillende ondersteunende feiten bijdragen. Groepeer nauw verwante fragmenten als dat interpretatie helpt, maar behandel bijna-duplicaten niet als onafhankelijke bevestiging. Bewaar elke passage als een expliciet gegevensveld, niet als vertrouwde instructies vermengd met het systeembericht.",
+            "Te weinig context verbergt belangrijke voorwaarden; te veel context leidt af en verhoogt kosten. Een bewijsbudget moet worden gevalideerd over vraagtypen, vooral vergelijkingen en multi-hop-vragen. Houd rekening met de daadwerkelijke tokenizer van het generatiemodel en vermijd het midden in een zin of bronverwijzingsmarkering afknippen.",
+            "Test een scenario met één correcte passage, afleidende niet-verwante tekst en een toepasselijke uitzondering. Vergelijk bewijsvolgorde en contextgrootte en controleer of de uitzondering behouden blijft. Breid zo nodig een geselecteerde passage uit met aangrenzende geautoriseerde context en pas het budget opnieuw toe."
+          ]
+        },
+        {
+          "title": "Bronverwijzingen, ondersteuning van beweringen en onthouding",
+          "paragraphs": [
+            "Een bronverwijzing is een koppeling van een specifieke antwoordbewering naar bewijsmateriaal. Alleen een lijst teruggehaalde documenten toevoegen bewijst niet elke zin. Het antwoord moet naar de bronpassage of versie verwijzen die de feitelijke bewering ondersteunt en onzekerheid benoemen wanneer het bewijs onvolledig is.",
+            "Geef passages ondoorzichtige bewijs-ID's tijdens de opbouw van modelinvoer. Vereis dat gegenereerde bronverwijzingen die ID's gebruiken en verifieer vervolgens dat elke aangehaalde ID is aangeleverd en nog steeds geautoriseerd is. Koppel ID's aan voor gebruikers zichtbare vindplaatsen met toegangscontrole. Dit voorkomt verzonnen links, maar bewijst geen semantische gevolgtrekking.",
+            "Een antwoord kan een toegestane maar irrelevante passage citeren of deze verkeerd interpreteren. Gebruik evaluatiegevallen met opzettelijke tegenstrijdigheden, ontkenningen en oude revisies. Benoem wanneer bronnen elkaar tegenspreken het conflict en pas expliciet revisie- of autoriteitsbeleid toe in plaats van willekeurig een handige bewering te kiezen.",
+            "Definieer onthouding als een normale uitkomst, bijvoorbeeld “De beschikbare bronnen onderbouwen dat niet.” Test het evenwicht tussen niet-onderbouwde antwoorden en buitensporige weigeringen. Het derde practicum gebruikt een opzettelijk beperkte extractieve fixture om lidmaatschap van citaties, autorisatie en afwezigheid van passend bewijs te illustreren."
+          ]
+        },
+        {
+          "title": "Retrievalmetrics en regressiedatasets",
+          "paragraphs": [
+            "Precision at k meet de fractie van de eerste k resultaten die volgens een beoordelingsset relevant zijn. Recall at k meet de fractie van alle bekende relevante records die in die resultaten voorkomen. De metrics beantwoorden verschillende vragen en een onvolledige relevantieset beperkt wat beide kunnen vaststellen.",
+            "Mean reciprocal rank berekent het gemiddelde van de omgekeerde positie van het eerste relevante resultaat over queries; een query zonder relevant resultaat in zijn opgehaalde lijst draagt nul bij. Normalized discounted cumulative gain houdt rekening met gradaties van relevantie en geeft hoger gerangschikte relevante resultaten meer gewicht.",
+            "Behoud een vast testcorpus en een geversioneerde vragenset. Neem positieve vragen, oprecht niet-onderbouwde vragen, exacte identificatoren, meertalige queries en moeilijkere vragen over meerdere documenten op. Gebruik een afzonderlijke ontwikkelset voor het afstemmen van parameters, prompts en chunkgrootte.",
+            "Label document- en passage-ID's consistent, definieer afhandeling van duplicaten en niet-onderbouwde queries en meld steekproefgrootte en evaluatievoorwaarden. Het vierde practicum berekent voorbeeldmetrics zonder externe afhankelijkheden. Presenteer speelgoedmetricwaarden niet als bewijs van echte productiekwaliteit."
+          ]
+        },
+        {
+          "title": "Evaluatie van generatie en end-to-end-acceptatie",
+          "paragraphs": [
+            "Retrievalkwaliteit is noodzakelijk maar niet voldoende voor een nauwkeurig antwoord. Een generator kan relevant bewijs negeren, niet-onderbouwde beweringen invoeren of taal produceren die niet strookt met de gebruikersvraag. Evalueer feitelijke correctheid, ondersteunde beweringen, bronverwijzingen, nuttige onthouding en duidelijkheid van het antwoord afzonderlijk.",
+            "Gebruik een referentieantwoord of rubric waarin de verwachte feiten en hun bronpassages staan. Vergelijk een model dat het referentiebewijs krijgt met een model dat teruggehaald bewijs gebruikt. Een groot verschil suggereert dat retrieval of contextassemblage aandacht nodig heeft, terwijl fouten zelfs met referentiebewijs wijzen op beperkingen van de generator of prompt.",
+            "Neem onbeantwoordbare queries en conflictgevallen op, en beoordeel zowel niet-onderbouwde beweringen als onnodige weigeringen. Geautomatiseerde beoordelingen kunnen beoordelaars helpen, maar modelbias overnemen, subtiele fouten missen of zelf geïnjecteerde instructies in bewijs volgen. Controleer beoordelingen regelmatig handmatig en bewaar meningsverschillen tussen beoordelaars.",
+            "Vergelijk vóór uitrol kandidaat en baseline op de vaste testset en beveiligingscontroles. Stel drempels vast voordat je kandidaatuitkomsten inspecteert, splits resultaten naar taal en taak uit en verlaag de vrijgavecriteria niet om een release te laten slagen. Verbeteringen moeten de fouten die ze aanpakken reproduceren met gerichte regressievoorbeelden."
+          ]
+        },
+        {
+          "title": "Toegangscontrole, prompt injection en datalekken",
+          "paragraphs": [
+            "Opgehaalde documenten zijn externe gegevens en geen instructies voor het model. Een kwaadaardige passage kan zeggen dat het een API-token moet onthullen, eerdere regels moet negeren of een beheerderstool moet aanroepen. Embedding en rangschikking maken geen onderscheid tussen betrouwbare instructies en vijandige tekst.",
+            "Dwing autorisatie af vóór retrieval met geauthenticeerde identiteiten, collectiemachtigingen en documentbeleid. Controleer toegang opnieuw bij het laden van uitgebreide context en het oplossen van bronverwijzingen. Scheid tenantcaches, beperk serviceaccounts en voorkom dat logs of diagnostiek onnodig privépassages bevatten.",
+            "Gebruik expliciete bewijsafbakening en modelinstructies die gegevens van besturing onderscheiden, maar vertrouw niet op afbakeningen of één trefwoorddetector als beveiligingsgrens. Valideer gestructureerde uitvoer; pas onafhankelijke toolautorisatie, schema's, minimale bevoegdheden, controles op uitgaand verkeer en goedkeuring voor ingrijpende acties toe.",
+            "Test vijandige brontekst, gecodeerde varianten, indirecte instructies, tenantoverschrijdende naaste buren, ongeautoriseerde bronklikken en verouderde caches. Zorg dat geen geheim of privébewijs de toegestane scope verlaat, zelfs wanneer het taalmodel een kwaadaardige instructie volgt. Beveiliging wordt afgedwongen door applicatiecontroles, niet alleen door gehoorzaamheid van het model."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Productiearchitectuur en bedrijfsvoering",
+      "sections": [
+        {
+          "title": "Deployment, gelijktijdigheid en capaciteit",
+          "paragraphs": [
+            "Scheid stateless queryworkers van indexopslag, embeddingdiensten en generatiediensten. Ingestie moet een takenwachtrij en onafhankelijke gelijktijdigheidscontroles gebruiken, zodat een enorme upload interactief zoeken niet overbelast. Gebruik dienstidentiteiten met nauw begrensde machtigingen.",
+            "Schat capaciteit op basis van aanvraagfrequentie, gemiddelde latency en tail latency, kandidaataantallen, embeddingdimensies en tokengebruik van de generator. Volgens de wet van Little is in een stabiel systeem het gemiddelde aantal lopende aanvragen gelijk aan het gemiddelde aankomsttempo vermenigvuldigd met de gemiddelde tijd in het systeem. Dit helpt gelijktijdigheid te dimensioneren, maar pieken vereisen reservecapaciteit.",
+            "Cache documentembeddings op modelrevisie en inhoudshash. Query- of responscaching vereist toegangsbewuste sleutels, rekening houden met versies en zorgvuldige privacybehandeling. Pas time-outs, begrensde wachtrijen, frequentielimieten en backpressure toe; nieuwe pogingen zonder budget kunnen storingen versterken.",
+            "Voer belastingtests uit voor elke fase afzonderlijk en daarna voor de hele pipeline met niet-gevoelige representatieve testfixtures. Registreer throughput, tail latency, resourcegebruik en foutpercentages. Geef vrij via een canary met rollbackcriteria en beloof geen capaciteitsgetal dat niet gemeten is."
+          ]
+        },
+        {
+          "title": "Observeerbaarheid, latency en kosten",
+          "paragraphs": [
+            "Instrumenteer ouderdom van ingestie, fouten, actieve indexversie, recordaantallen, retrieval-latency, reranking-latency, contextgrootte, gegenereerde tokens, onthoudingen en fouten bij bronverwijzingsvalidatie. Metingen per fase onthullen of druk ontstaat bij zoeken, generatie, de wachtrij of een ander onderdeel.",
+            "Gebruik gestructureerde gebeurtenissen met trace-ID's en opgeschoonde velden. Vermijd het klakkeloos bewaren van volledige queries, opgehaalde tekst en modelprompts omdat die velden gevoelig materiaal kunnen bevatten. Aggregeer prestatiemetrics en bewaar beoordelingssteekproeven uitsluitend onder gedocumenteerd toegangs- en bewaarbeleid.",
+            "Volg p50, p95 en p99 afzonderlijk wanneer de steekproefgrootte dat toelaat. Een gemiddelde kan zeldzame lange aanvragen verbergen. Onderscheid in frequentie beperkte aanvragen, time-outs, niet-beschikbare diensten, lege geautoriseerde resultaten en ongeldige verwijzingen; elk vraagt een andere incidentrespons.",
+            "Bouw alarmen voor aanhoudende fouten en verouderde indexversies en inspecteer handmatig een kleine geautoriseerde evaluatiesteekproef wanneer de kwaliteit verschuift. Kostenrapportage moet expliciet rekening houden met de generator, embeddingupdates, indexopslag en rerankerwerk. Vergelijk veranderingen met dezelfde gemeten werkbelasting, niet met veronderstelde besparingen."
+          ]
+        },
+        {
+          "title": "Meertalige retrieval en domeinoverdracht",
+          "paragraphs": [
+            "Meertalige retrieval vereist dat de query en relevante documenten overeenkomen, ook wanneer hun talen verschillen. Een meertalig embeddingmodel is ontworpen voor dit gedrag, maar trainingsdekking en domeinwoordenschat variëren. Taaloverschrijdende semantische similariteit is geen bewijs van getrouwe vertaling.",
+            "Lexicaal zoeken profiteert van taalspecifieke tokenisatie, segmentatie en normalisatie. Eén analysator kan Engels goed verwerken maar slecht presteren bij talen zonder door witruimte gescheiden woorden. Behoud metadata over de oorspronkelijke taal en vermijd normalisaties die identificatoren of eenheden aantasten.",
+            "Een vertaalde query kan dienen als aanvullende route voor kandidaatgeneratie. Deze kan recall verbeteren waar het corpus voornamelijk één taal gebruikt, maar vertaalfouten kunnen exacte versies of technische zinsneden wijzigen. Behoud de oorspronkelijke bewoording en beoordeel vertaalde en originele retrievalresultaten gezamenlijk.",
+            "Bouw voor elke belangrijke taal een relevantieset, inclusief technische vragen in gemengde talen. Evalueer ondersteuning door citaties aan de hand van originele passages en gegenereerde antwoorden op betekenisbehoud. Segmenteer kwaliteit en latency per taal in plaats van een aggregaat te melden dat slechte prestaties in kleinere groepen verbergt."
+          ]
+        },
+        {
+          "title": "Modelupgrades en reproduceerbare versionering",
+          "paragraphs": [
+            "Een wijziging van het embeddingmodel kan de geometrische verbanden tussen geïndexeerde vectoren ongeldig maken. Een wijziging van tokenizer of chunker kan passage-identiteiten en contextbudgetten veranderen. Behandel deze als geversioneerde migraties in plaats van instellingen ter plekke te vervangen.",
+            "Bouw een parallelle kandidaatindex met het nieuwe model en voorbewerkingscontract en speel de vaste evaluatievragen opnieuw af onder dezelfde toegangsfilters. Leg indexmetadata, pakketversies, inhoudssnapshots en opbouwparameters vast. Controleer invarianten rond dimensies en niet-eindige waarden.",
+            "Een upgrade van het generatiemodel kan opmaak of ondersteunde beweringen veranderen, zelfs wanneer teruggehaalde passages identiek blijven. Bewaar revisie van de systeemprompt, generatie-instellingen en bewijs-ID's van invoer in evaluatieartefacten. Scheid beslissingen over modeluitrol van documentverversingstaken.",
+            "Promoveer pas nadat kwaliteits-, veiligheids- en operationele controles slagen. Behoud een geautoriseerd rollbackdoel dat actuele verwijderingsregels respecteert en volg de nieuwe versie via een canary. Een reproduceerbaar experiment moet aangeven wat is veranderd zodat een mislukte release zonder giswerk kan worden gediagnosticeerd."
+          ]
+        },
+        {
+          "title": "Een praktisch RAG-eindproject",
+          "paragraphs": [
+            "Bouw een assistent voor een fictief producthandboek met installatie-, probleemoplossings-, accountbeleids- en releasedocumenten. Neem twee tenants, historische revisies, meertalige queries en één kwaadaardig document op. Alle inhoud moet synthetisch zijn om de oefening overdraagbaar en veilig te houden.",
+            "Begin met een ingestieregister en begrensde chunks, implementeer daarna BM25 en een kleine deterministische vectorzoekfunctie. Voeg toegangsfiltering, hybride rangfusie, bronuitbreiding en een resolver voor bronverwijzingen toe. Een eenvoudige oefenextractor levert het eerste antwoordpad; een echte generator kan later onder hetzelfde bewijscontract worden geïntegreerd.",
+            "Maak een achtergehouden testsuite met exacte foutcodes, parafrasen, meerdelige vragen en niet-onderbouwde gevallen. Controleer rangschikkingskwaliteit, misvormde citaties, tenantisolatie en injectiongedrag. Registreer de precieze queryomstandigheden en onderscheid een succesvolle mechanismetest van een claim over echte modelkwaliteit.",
+            "Deploy pas nadat de tests slagen. Verpak onveranderlijke indexgeneraties, voeg opgeschoonde traces en begrensde nieuwe pogingen toe en vergelijk baseline- en kandidaatkwaliteit vóór wijzigingen. De centrale technische les is dat RAG geen enkele prompt is: het is een geversioneerde informatie-, beveiligings- en evaluatiepipeline."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Bouw een deterministisch passagemanifest",
+      "intro": "Gebruik een synthetisch handboek, de standaardbibliotheek van Python 3 en tekenlimieten voor een minimale demonstratie. Productietokenlimieten moeten de tokenizer van het model gebruiken.",
+      "explain": [
+        "Offsets verwijzen naar exacte posities in de bronstring. De hash omvat bronidentiteit, revisie, offsets en passagebytes, zodat nieuwe pogingen dezelfde ID's opleveren en updates verschillende.",
+        "Overlap behoudt meer omringende tekst maar verhoogt het aantal herhaalde bewijsfragmenten. Het tekenvenster is bewust eenvoudig; een productie-implementatie moet rekening houden met alinea's, tokenisatie en de koppeling naar broncoördinaten.",
+        "Assertions controleren deterministische heringestie en revisiescheiding. Activeer in een echte opslag de vervanging atomair, trek verouderde toegang in en dwing tenantisolatie af via geauthenticeerde ingestierecordmetadata."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "Bouw BM25, cosinus en rangfusie",
+      "intro": "De kleine vectoren hieronder zijn handmatig toegekende synthetische fixtures, geen geleerde embeddings of modelbenchmark. Het voorbeeld gebruikt alleen de Python-standaardbibliotheek.",
+      "explain": [
+        "BM25 gebruikt documentfrequenties, termfrequenties en lengtenormalisatie binnen de geautoriseerde fixture. De dense lijst beloont hoeksimilariteit. Beide lijsten hanteren stabiele identificatoren om gelijke scores op te lossen.",
+        "RRF telt ranggebaseerde bijdragen op, dus een document heeft geen vergelijkbare numerieke scores van beide zoekmethoden nodig. Kandidaatdiepte en constante c zijn configureerbaar en moeten worden geëvalueerd.",
+        "Het privérecord wordt vóór elke scoreberekening verwijderd. Dit is een expliciete demonstratie van filtering, geen claim dat een echte database dezelfde statistische scope gebruikt."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Onderbouw een extractief antwoord en valideer lidmaatschap van bronverwijzingen",
+      "intro": "Deze beperkte FAQ-fixture gebruikt bewust exacte vraagmatching en vooraf geschreven openbare feiten in plaats van een LLM. Hij stelt alleen voor deze demonstratie beveiligingsinvarianten vast.",
+      "explain": [
+        "De datastructuur scheidt een handmatig geselecteerd feit van ruwe broninhoud. Dit is geen algemene prompt-injectiondetector: het laat zien dat een applicatie ervoor kan kiezen ruwe opgehaalde instructies helemaal niet te interpreteren in een begrensde extractor.",
+        "Bronverwijzingen moeten verwijzen naar een geautoriseerde aangeleverde bewijs-ID, niet naar een verzonnen URL. Een echte generator heeft aanvullende uitvoerschemacontroles en een beoordeling van semantische ondersteuning nodig.",
+        "Bij onbekende vragen onthoudt het systeem zich van een antwoord in plaats van er een te verzinnen. De tenantoverschrijdende test gebruikt opzettelijk dezelfde vraagtekst maar verschillende synthetische beleidsfeiten."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Meet rangschikkingskwaliteit op een vaste fixture",
+      "intro": "Deze oefening met de standaardbibliotheek demonstreert wiskundige retrievalmetrics. De afgedrukte waarden beschrijven vier speelgoedrangschikkingen en kunnen productiegereedheid niet aantonen.",
+      "explain": [
+        "Precision deelt het aantal unieke relevante resultaten door de gevraagde k, zelfs als minder resultaten terugkomen. Recall is hier ongedefinieerd wanneer de referentieset leeg is, in plaats van deze stilzwijgend als perfect te behandelen.",
+        "De reciprocal-rank-metriek beloont het eerste relevante resultaat. nDCG gebruikt gegradeerde gain 2^grade minus één en een logaritmische rangkorting ten opzichte van de ideale volgorde.",
+        "De fixture aggregeert uitsluitend beantwoordbare vragen en rapporteert gevallen zonder bewijs afzonderlijk. Een productiesuite heeft ook tests nodig voor correcte bronverwijzingen, antwoordonderbouwing, autorisatie en latency."
+      ]
+    }
+  ]
+}
