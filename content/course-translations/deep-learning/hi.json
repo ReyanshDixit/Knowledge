@@ -1,0 +1,379 @@
+{
+  "course": "deep-learning",
+  "target": "hi",
+  "source_sha256": "f32f7310795fc102e874cbc6a2a47278995d62fecfaefb767f294487c0d9297c",
+  "title": "Deep Learning (डीप लर्निंग)",
+  "parts": [
+    {
+      "title": "बुनियादी सिद्धांत: Deep Learning क्या सीखता है",
+      "sections": [
+        {
+          "title": "Deep Learning क्या है?",
+          "paragraphs": [
+            "Deep Learning, Machine Learning की ऐसी विधियों का समूह है जिनमें सीखने योग्य कई transformations को जोड़ा जाता है। कोई image classifier pixel values को पहले स्थानीय किनारों के patterns में, फिर बड़ी आकृतियों में, और फिर class scores में बदल सकता है। Layers को हाथ से अर्थ नहीं दिए जाते: optimization प्रक्रिया उपयोगी predictions के लिए उनके numerical parameters को समायोजित करती है।",
+            "इसकी तुलना हाथ से लिखे किसी नियम से करें, जैसे किसी खास शब्द के आते ही email को अस्वीकार करना। उस नियम का व्यवहार अनुमानित है, लेकिन वह भाषा के बारीक अंतर आसानी से नहीं समझ सकता। इसके बजाय deep network उदाहरणों से संबंधों का अनुमान लगाता है, इसलिए उदाहरण और प्रदर्शन मापने का तरीका भी design का हिस्सा बन जाते हैं।",
+            "Architecture से मतलब operations, widths और connections की व्यवस्था से है; weights उस व्यवस्था के भीतर सीखी गई values हैं। Trained weights के बगैर सहेजा गया architecture कोई प्रशिक्षित model नहीं है। शक्तिशाली architecture भी अपरिचित आबादी पर सही परिणाम की गारंटी नहीं देता।",
+            "अभ्यास: अपने जीवन की तीन समस्याएँ सूचीबद्ध करें और हर एक के input, अपेक्षित output और rule-based baseline का वर्णन करें। Deep model तभी चुनें जब उसकी flexibility अतिरिक्त data, compute, testing और maintenance को उचित ठहराने की संभावना रखती हो।"
+          ]
+        },
+        {
+          "title": "समस्या से model तक और फिर वापस",
+          "paragraphs": [
+            "ऐसे task से शुरू करें जिसे मापा जा सके। Support tickets को छाँटने वाले system में input एक message है, labels billing और technical support हो सकते हैं, और action routing है। किसी security incident को गलत जगह भेजने की लागत दो सामान्य श्रेणियों में भ्रम से अधिक हो सकती है, इसलिए model तय करने से पहले परिणामों को परिभाषित करें।",
+            "Learning pipeline data प्राप्त करती है, उसके format और स्रोत की प्रामाणिकता जाँचती है, inputs preprocess करती है, model initialize करती है, predictions और loss का हिसाब लगाती है, फिर parameters बदलती है। इसके विपरीत evaluation pipeline parameters को स्थिर रखती है और ऐसे उदाहरणों पर व्यवहार का अनुमान लगाती है जो learning में इस्तेमाल नहीं हुए। Deployment संचालन संबंधी सीमाओं के तहत अनुमोदित predictions को actions में बदलता है।",
+            "Training सामान्य prediction की तुलना में महँगी है क्योंकि इसमें forward computation के साथ gradients, optimizer state और अक्सर सहेजे हुए intermediate activations भी चाहिए होते हैं। Inference में आम तौर पर सिर्फ forward computation की जरूरत होती है। इसी अंतर के कारण सामान्य device किसी छोटे quantized model को serve कर सकता है, जबकि उसके बड़े संस्करण की training के लिए शक्तिशाली accelerators चाहिए।",
+            "अभ्यास: ticket sorting का workflow बनाएँ, जिसमें data validation, training, held-out evaluation, API serving, manual review और monitoring के लिए boxes हों। बताएं कि कौन से boxes model weights बदल सकते हैं और कौन केवल उन्हें पढ़ सकते हैं। Invalid या uncertain inputs के लिए स्पष्ट branch जोड़ें।"
+          ]
+        },
+        {
+          "title": "Tensors, shapes, data types और batching",
+          "paragraphs": [
+            "Tensor एक बहुआयामी numerical array है। Scalar की rank शून्य, vector की rank एक और matrix की rank दो होती है। Rank-four image batch का shape (B, C, H, W) हो सकता है, जहाँ B images की संख्या, C color channels, H ऊँचाई और W चौड़ाई दर्शाते हैं। Shape conventions हर model के interface का हिस्सा हैं।",
+            "Tensor operations अक्सर पूरे arrays पर काम करते हैं। Broadcasting trailing dimensions को संरेखित करता है, जिससे shape (32,) वाले bias को shape (8, 32) के activations में जोड़ा जा सकता है। Singleton dimension एक पूरा array copy किए बिना तार्किक रूप से फैल सकता है। देखने में सही broadcast भी modeling bug हो सकता है यदि वह गलत axes को मिला रहा हो।",
+            "Data types storage, numerical behavior और compatibility को प्रभावित करते हैं। Integer IDs अक्सर embedding table को index करते हैं; floating-point weights gradient computation को संभव बनाते हैं। Device placement भी मायने रखता है: operations द्वारा CPU और accelerator tensors को जोड़ने से पहले उन्हें सामान्यतः compatible devices पर होना चाहिए।",
+            "अभ्यास: 16 grayscale images वाले batch के लिए, जिनमें हर image 28 गुणा 28 pixels की है, और दस श्रेणियों वाले classifier के input और output shapes डिज़ाइन करें। फिर समझाएँ कि image को vector में reshape करना spatial structure सीखने के बराबर क्यों नहीं है। Training करने से पहले हर layer पर shape assertions लिखें।"
+          ]
+        },
+        {
+          "title": "Linear algebra और matrix multiplication",
+          "paragraphs": [
+            "Dense layer dot products के माध्यम से input features को मिलाती है। समान लंबाई के feature vector x और weight vector w का dot product उनके संबंधित entries को गुणा करता है और परिणामों का योग करता है। Bias प्राप्त value को खिसका देता है ताकि layer का मूल बिंदु से गुजरना अनिवार्य न हो।",
+            "Shape (B, D) के batch X के लिए dense layer को XW + b के रूप में लिखा जा सकता है, जिसमें W का shape (D, H) है और H output width है। Output का shape (B, H) है। कुछ frameworks weight को transpose करके store करते हैं, इसलिए formulas को code से मिलाते समय documented convention की जाँच करें।",
+            "हर output column एक अलग weight vector से सभी input dimensions को मिलाता है। यह संरचित numerical data के लिए उपयोगी हो सकता है, लेकिन बड़ी image को flatten करने से कई स्वतंत्र weights बनते हैं। Convolution और attention अलग connectivity patterns देते हैं और इसलिए performance तथा compute के बीच अलग tradeoffs रखते हैं।",
+            "अभ्यास: दो पंक्ति, तीन कॉलम वाली matrix को तीन पंक्ति, दो कॉलम वाली matrix से हाथ से गुणा करें। परिणाम की दोनों पंक्तियों में दो elements वाला bias जोड़ें। आवश्यक weights और biases गिनें, फिर 100 inputs और 32 outputs के साथ दोहराएँ ताकि वास्तविक layers की memory का अनुमान लगा सकें।"
+          ]
+        },
+        {
+          "title": "Parameters, hyperparameters और capacity",
+          "paragraphs": [
+            "Parameter कोई सीखी गई numerical value है, जैसे weight या bias; hyperparameter architecture या learning प्रक्रिया को नियंत्रित करने वाला चुनाव है, जैसे layer width, learning rate या batch size। Learning rate को समायोजित करने से training के दौरान parameters के बदलने का तरीका बदलता है, न कि forward pass क्या compute करता है।",
+            "Depth या width बढ़ाने से network द्वारा approximate किए जा सकने वाले functions की सीमा बढ़ती है। हालाँकि, बड़े models को अधिक memory, अधिक optimization प्रयास और अधिक training data चाहिए हो सकते हैं। वे संयोगवश मौजूद संबंध भी सीख सकते हैं, जैसे उत्पाद के बजाय उसकी तस्वीर की background पर निर्भर होना।",
+            "एक सरल baseline बनाए रखें। Logistic regression संरचित feature data पर आश्चर्यजनक रूप से अच्छा प्रदर्शन कर सकता है, जबकि multilayer network जटिल interactions में मदद कर सकता है। तुलना समान held-out data पर करें, केवल training accuracy पर नहीं। बड़े model को प्रासंगिक सुधार के माध्यम से अपनी resource लागत को उचित ठहराना चाहिए।",
+            "अभ्यास: 12, 20 और 3 widths वाले dense network के parameters, biases सहित, गिनें। रिकॉर्ड करें कि कौन-से numbers hyperparameters हैं। Hidden width को 40 में बदलकर parameter counts की तुलना करें, फिर तय करें कि यह experiment वहन योग्य है या नहीं।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Neural network के अंदर: prediction और gradients",
+      "sections": [
+        {
+          "title": "Forward pass और hidden representations",
+          "paragraphs": [
+            "Forward pass एक input tensor से शुरू होता है और output तैयार करने के लिए उसे बार-बार transform करता है। Dense network h = ReLU(XW1 + b1) और z = hW2 + b2 calculate कर सकता है। Hidden representation h अंतिम prediction नहीं है; यह बीच की representation है जिसका बाद की layers लाभ उठा सकती हैं।",
+            "Logits कच्चे prediction scores होते हैं। Binary classification के लिए एक logit को sigmoid से probability में बदला जा सकता है। परस्पर अपवर्जी classes के लिए logits का vector softmax से probability distribution बनता है। Training के दौरान कई framework losses numerical stability सुधारने के लिए raw logits स्वीकार करते हैं।",
+            "Shape checks और हाथ से calculate किया गया छोटा example अक्सर तुरंत बड़े network को train करने से ज्यादा जानकारी देते हैं। Data layout में बदलाव चुपचाप features को दोबारा क्रमबद्ध कर सकता है, जिससे पूरी तरह सही shapes वाला model भी निरर्थक संबंध सीख सकता है। हर input और output axis की स्पष्ट परिभाषा बनाए रखें।",
+            "अभ्यास: खास weights और biases के साथ दो input numbers, दो hidden neurons और एक output neuron चुनें। सभी intermediate values हाथ से calculate करें; एक input बदलकर देखें कि कौन-से neurons सक्रिय हो जाते हैं। अपेक्षित results को unit test के रूप में सहेजें।"
+          ]
+        },
+        {
+          "title": "Activation functions और nonlinear decisions",
+          "paragraphs": [
+            "यदि network में केवल linear या affine layers हैं, तो पूरी श्रृंखला एक ही affine transformation बन सकती है। Nonlinear activations सूचना को ऐसे तरीकों से जोड़ने देती हैं जिन्हें एक affine boundary नहीं दर्शा सकती। Activation बार-बार इस्तेमाल होने वाली layers को केवल अधिक महँगा बनाने के बजाय अधिक अभिव्यंजक बनाती है।",
+            "ReLU शून्य और अपने input में से बड़ी value लौटाता है; zero से दूर इसका derivative सरल है। Sigmoid वास्तविक numbers को शून्य और एक के बीच, तथा tanh ऋणात्मक एक और एक के बीच map करता है। दोनों बड़े magnitudes पर saturate हो सकते हैं, जिससे छोटे gradients मिलते हैं। GELU और SiLU भी आधुनिक architectures में आम हैं।",
+            "Activation हर स्थिति में सुधार नहीं है। ReLU किसी neuron को देखे गए पूरे data पर inactive छोड़ सकता है, जबकि smooth gated activation अलग gradient profile बनाए रख सकता है। Output functions को task के अनुसार चुनना चाहिए, न कि hidden layers से copy करना चाहिए: regression targets को अक्सर किसी सीमाबद्ध final activation की जरूरत नहीं पड़ती।",
+            "अभ्यास: inputs -5, -1, 0, 1 और 5 के लिए ReLU, sigmoid और tanh की तालिका बनाएँ। Zero के पास और चरम values पर उनके slopes की तुलना करें। विचार करें कि binary probability के लिए कौन-सा activation उचित है और probability output अपने आप calibrated क्यों नहीं होता।"
+          ]
+        },
+        {
+          "title": "Loss functions और numerical stability",
+          "paragraphs": [
+            "Loss prediction और उसके target के बीच के अंतर को एक number में घटाता है जिसका उपयोग learning में होता है। Mean squared error squared residuals का औसत निकालता है और बड़ी regression errors पर भारी penalty लगाता है। Mean absolute error कुछ अत्यधिक errors से कम प्रभावित होता है, लेकिन zero पर उसका एक non-differentiable point है।",
+            "Binary cross-entropy किसी predicted probability की {0,1} में मौजूद target से तुलना करता है। Integer label के लिए multiclass cross-entropy उस class को आवंटित predicted probability का negative logarithm है। बड़े confident errors पर बड़ी penalty मिलती है, जिससे उपयोगी learning signal मिलता है।",
+            "बहुत बड़े logits का exp compute करके फिर logarithms लेने से overflow या underflow हो सकता है। Stable log-sum-exp computation exponentiation से पहले सबसे बड़ा score घटाता है और फिर वह offset वापस जोड़ता है। Softmax को दो बार लगाने या मनमानी rounding करने के बजाय documented combined logits loss इस्तेमाल करें।",
+            "अभ्यास: target class A के लिए loss की तुलना करें जब आवंटित probability 0.9, 0.5 और 0.01 हो। फिर समान accuracy लेकिन अलग confidence वाले दो classifiers बनाएँ। समझाएँ कि accuracy समान रहते हुए cross-entropy काफी क्यों बदल सकता है।"
+          ]
+        },
+        {
+          "title": "Derivatives, gradients और descent",
+          "paragraphs": [
+            "Derivative बताता है कि input में छोटे बदलाव से output कितना बदलता है। f(x)=x² के लिए derivative 2x है। x=3 पर छोटा positive बदलाव करने से f में लगभग उस बदलाव के छह गुना की वृद्धि होती है। Gradient इसी विचार को कई parameters पर निर्भर loss तक विस्तृत करता है।",
+            "Gradient descent किसी parameter vector θ को उसके gradient का एक गुणज घटाकर update करता है: θ_new = θ - η∇L, जहाँ η learning rate है। पर्याप्त छोटे steps के लिए यह स्थानीय दिशा उपयोगी है, लेकिन neural network का objective सामान्यतः nonconvex होता है, इसलिए global optimum तक पहुँचने की गारंटी नहीं है।",
+            "बहुत बड़ी learning rate लक्ष्य से आगे निकल सकती है, oscillate कर सकती है या non-finite values दे सकती है। बहुत छोटी learning rate से progress महसूस भी नहीं हो सकती। Training के दौरान slope बदलता है, इसलिए पहली कमी को अंतिम quality का संकेत मानने के बजाय कई updates की curve देखें।",
+            "अभ्यास: x=4 से शुरू करें और learning rates 0.1, 0.8 और 1.1 से दस updates के लिए x² को न्यूनतम करें। x और loss की हर value print करें। समझाएँ कि पहली दो rates अलग व्यवहार के साथ converge क्यों होती हैं जबकि आखिरी बढ़ती चली जाती है।"
+          ]
+        },
+        {
+          "title": "Backpropagation और chain rule",
+          "paragraphs": [
+            "Backpropagation dependency graph को उलटी दिशा में follow करके scalar loss के model parameters के सापेक्ष gradients कुशलता से calculate करता है। सरल composition L=(wx-y)² के लिए w के सापेक्ष derivative 2(wx-y)x के बराबर है। हर factor किसी operation का local derivative है।",
+            "जब intermediate values कई downstream paths में जाती हैं, उनके gradient contributions को जोड़ना चाहिए। Reverse-mode automatic differentiation उन forward operations की पर्याप्त जानकारी record करता है ताकि इन contributions को propagate किया जा सके। यह लाखों weights में एक-एक करके छोटा बदलाव करके gradients का अनुमान लगाने से बहुत तेज है।",
+            "Automatic differentiation library असल में चलाए गए operations के derivatives compute करती है। यह नहीं पहचान सकती कि target गलत तरीके से shuffle हुआ या parameter गलती से detach कर दिया गया। जाँचें कि अपेक्षित parameters को gradients मिल रहे हैं, gradient magnitudes उचित हैं और loss अपेक्षित target का उपयोग करता है।",
+            "अभ्यास: इस guide के अंत में finite-difference lab चलाएँ। Error target और weights बदलें; analytical gradient की numerical approximation से तुलना करें। Floating-point subtraction का प्रभाव देखने के लिए अत्यधिक छोटा epsilon आजमाएँ।"
+          ]
+        },
+        {
+          "title": "Initialization और stable signal propagation",
+          "paragraphs": [
+            "सभी weights को शून्य रखने से समान भूमिका वाले neurons को एक जैसे gradients मिल सकते हैं और वे एक ही functions सीख सकते हैं। Random initial weights इस symmetry को तोड़ने में मदद करते हैं। यदि weights अलग हैं तो biases अक्सर zero से शुरू हो सकते हैं और वही समस्या उत्पन्न नहीं होती।",
+            "Initial weight scale activation और gradient magnitudes को प्रभावित करता है। Xavier या Glorot initialization layers में variation नियंत्रित करने के लिए fan-in और fan-out इस्तेमाल करता है। He या Kaiming initialization rectifier-जैसे activations के लिए scale समायोजित करता है। किसी एक initializer को आँख बंद करके लागू करने के बजाय उसकी assumptions की जाँच करें।",
+            "Deep models में बार-बार multiplication बहुत छोटे या बहुत बड़े gradients दे सकता है। Residual pathways, उपयुक्त normalization और सावधानीपूर्वक initialization इस कठिनाई को कम कर सकते हैं। Gradient clipping updates सीमित कर सकती है लेकिन मूल रूप से खराब loss या खराब input distribution को ठीक नहीं करती।",
+            "अभ्यास: standard deviations 0.01, 0.1 और 1.0 वाले weights sample करें और एक fixed vector को कई random dense layers से propagate करें। प्रत्येक layer के बाद activation magnitudes मापें। बढ़ोतरी या कमी की तुलना करके समझाएँ कि shallow network के लिए उपयुक्त scale अधिक deep network में असफल क्यों हो सकता है।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Training का design और evaluation",
+      "sections": [
+        {
+          "title": "Mini-batch stochastic gradient descent",
+          "paragraphs": [
+            "Update करने से पहले प्रत्येक example का loss compute करना full-batch gradient descent है। Stochastic gradient descent एक example या mini-batch इस्तेमाल कर सकता है, जिसमें dataset के exact gradient की जगह सस्ता लेकिन noisy अनुमान लिया जाता है। Vectorized mini-batches hardware को कई numerical operations कुशलतापूर्वक करने देते हैं।",
+            "Epoch training dataset के एक पूर्ण pass को कहते हैं; optimizer step एक parameter update है। Gradient accumulation में कई mini-batches एक update में योगदान दे सकते हैं। उदाहरण के लिए 1024 examples को 16 के batches में विभाजित करने से 64 mini-batches बनते हैं; ऐसे चार batches accumulate करने से 16 updates मिलते हैं, बशर्ते कोई sample छोड़ा न जाए।",
+            "Training examples को shuffle करने से आम तौर पर आस-पास के batches की dependencies कम होती हैं। लेकिन time-dependent evaluation में chronological order का सम्मान करना चाहिए, और grouped examples के लिए विशेष sampling की जरूरत हो सकती है। Batch size memory और gradient noise के distribution दोनों को प्रभावित करता है, इसलिए इसे बढ़ाना अपने आप बेहतर नहीं है।",
+            "अभ्यास: 205 examples, batch size 10 और चार के accumulation के लिए optimizer updates गिनें, अंतिम partial batch और अंतिम partial accumulation दोनों रखें। ऐसा loop लिखें जो actual examples और optimizer updates track करे; जाँचें कि learning-rate scheduler निर्धारित boundary पर आगे बढ़ता है।"
+          ]
+        },
+        {
+          "title": "Momentum, Adam और learning-rate schedules",
+          "paragraphs": [
+            "Momentum gradients से चलती हुई दिशा बनाता है जिससे updates में inertia होती है और बार-बार आने वाले slopes पर स्थिर progress संभव होती है। Adam इसके अतिरिक्त squared gradients का moving average track करता है और प्रत्येक parameter के update scales समायोजित करता है। Adaptive optimizers अक्सर शुरुआती training आसान बनाते हैं, लेकिन उनके अपने tuning tradeoffs हैं।",
+            "AdamW weight decay को adaptive gradient transformation से अलग रखता है। Learning-rate schedule training आगे बढ़ने पर rate को धीरे-धीरे warm up कर सकता है, स्थिर रख सकता है या घटा सकता है। सर्वश्रेष्ठ combination architecture, batch size, data और budget पर निर्भर है; copy की गई values उपयुक्तता का सबूत नहीं हैं।",
+            "Schedulers epochs या optimizer updates के आधार पर तय हो सकते हैं। Gradient accumulation चालू होने पर step-based scheduler को हर micro-batch पर एक बार call करने से प्रभावी schedule बदल जाता है। अस्पष्टता दूर करने के लिए training logs में actual learning rate और update count record करें।",
+            "अभ्यास: x² के लिए one-dimensional momentum update implement करें और उसी initial x से plain gradient descent से तुलना करें। दोनों trajectories को plot करें या sequence print करें। Oscillations देखें और अन्य parameters बदलने से पहले तय करें कि momentum या learning rate बदलना मदद करता है या नहीं।"
+          ]
+        },
+        {
+          "title": "Train, validation, test और leakage",
+          "paragraphs": [
+            "Training examples weights update करते हैं। Validation examples model selection, hyperparameters और early stopping के निर्णयों में काम आते हैं। Test partition को चुने गए candidates की अंतिम निष्पक्ष तुलना के लिए सुरक्षित रखना चाहिए। Model tune करने के लिए test scores को बार-बार इस्तेमाल करना उनका उद्देश्य बिगाड़ देता है, भले ही weights कभी सीधे test labels न देखें।",
+            "Duplicates और संबंधित records partitions के बीच जानकारी leak कर सकते हैं। एक ही मरीज के medical observations में row के बजाय मरीज के अनुसार split करें; forecasting के लिए समय के अनुसार split करें और भविष्य के statistics को training में न आने दें। Data कहाँ रखा जाए यह तय करने से पहले deduplicate या group करें।",
+            "Preprocessing के learned statistics केवल training split पर fit करें। उदाहरण के लिए, numerical standardization में यदि validation data का mean इस्तेमाल हो, तो model ने अप्रत्यक्ष रूप से validation distribution की जानकारी देख ली है। Evaluation या serving में पहले से fit की गई preprocessing transformation दोबारा इस्तेमाल करें।",
+            "अभ्यास: patient ID, visit number, age और target की छोटी table बनाएँ। Patient-level split और time-level split डिज़ाइन करें, और बताएं कि कौन किस deployment question के लिए उचित है। Split manifest record करें और patient-level independence अपेक्षित होने पर सुनिश्चित करें कि कोई patient ID overlap न करे।"
+          ]
+        },
+        {
+          "title": "Training और evaluation का loop",
+          "paragraphs": [
+            "Training loop mini-batch प्राप्त करता है, पुराने gradients साफ करता है, forward pass चलाता है, loss compute करता है, backpropagate करता है और parameters update करता है। Frameworks सामान्यतः gradients accumulate करते हैं, जब तक उन्हें स्पष्ट रूप से साफ न किया जाए, इसलिए अनजाने में accumulation से अपेक्षित updates बदल जाते हैं। Gradient accumulation सोच-समझकर design किया जाना चाहिए।",
+            "Evaluation loop dropout और batch normalization जैसी layers को evaluation behavior में बदलता है और जहाँ उचित हो gradient recording बंद कर देता है। Gradient recording को बंद करना और evaluation mode में बदलना अलग काम करते हैं। Evaluation के दौरान model को optimizer state update या preprocessing fit नहीं करना चाहिए।",
+            "Metrics को सार्थक denominators के साथ aggregate करें। हर batch के mean loss को समान रूप से average करने पर, यदि आखिरी batch छोटा है तो result पक्षपाती हो जाता है। Token tasks में अपेक्षित unmasked prediction tokens की संख्या से normalize करें। Accuracy, precision, recall, calibration और latency अलग सवालों के जवाब देते हैं।",
+            "अभ्यास: XOR lab की जाँच करें। ऐसा validation loop जोड़ें जो weights न बदले और कुल examples record करे। किसी काल्पनिक dataset में अंतिम batch size बदलें और सही sample-weighted average तथा गलत mean of batch means दोनों calculate करें। अंतर समझाएँ।"
+          ]
+        },
+        {
+          "title": "Regularization और generalization",
+          "paragraphs": [
+            "Overfitting तब होता है जब model ऐसे patterns सीखता है जो training examples में मदद करते हैं लेकिन नए examples पर असफल होते हैं। Training loss का गिरना और साथ में validation loss का बढ़ना इस व्यवहार का संकेत हो सकता है। इसके विपरीत underfitting में दोनों splits पर खराब results मिल सकते हैं क्योंकि capacity, features, optimization या training प्रयास अपर्याप्त हैं।",
+            "Regularization weight magnitude पर penalty लगा सकती है, training के दौरान dropout से units को बेतरतीब निष्क्रिय कर सकती है, या early stopping से training की अवधि सीमित कर सकती है। Data augmentation examples को इस तरह बदलती है कि labels बने रहें। Vision में थोड़ा shift उपयोगी हो सकता है; बाएँ और दाएँ पर निर्भर label को flip करना नहीं।",
+            "Early stopping में घोषित validation metric और patience rule इस्तेमाल करना चाहिए। अंतिम epoch को सर्वश्रेष्ठ मानने के बजाय सबसे अच्छा योग्य checkpoint सहेजें। Subgroup performance और failed examples evaluate करें क्योंकि aggregate metrics दुर्लभ classes की कमजोरियाँ छिपा सकते हैं।",
+            "अभ्यास: दो अलग capacities के साथ साधारण curve के कई noisy measurements पर एक toy model train करें। Model size या early stopping बदलते हुए training और validation errors की तुलना करें। बेहतर candidate को validation performance से चुनें, हर noisy observation को reproduce करने की उसकी क्षमता से नहीं।"
+          ]
+        },
+        {
+          "title": "Debugging, reproducibility और experiment design",
+          "paragraphs": [
+            "एक छोटे fixed sample से शुरू करें और जानबूझकर उस पर overfit करने की कोशिश करें। यदि model एक दर्जन साफ examples नहीं सीख सकता तो compute बढ़ाने से पहले labels, feature scales, output dimensions, loss wiring और trainable parameters तक gradients पहुँचने की जाँच करें। इससे अक्सर implementation समस्याएँ जल्दी अलग हो जाती हैं।",
+            "Code revision, data version और split hashes, model configuration, dependency versions, seed, hardware तथा run commands record करें। Random seeds repeatability बेहतर बनाते हैं, लेकिन hardware, libraries या nondeterministic kernels में पूर्ण गारंटी नहीं देते। अलग-अलग independent seeds वाली कई runs में दिखने वाला variance document करें।",
+            "Loss, optimizer learning rate, gradient norms, update counts और memory monitor करें। NaN या infinity मिलने पर उसे छिपाने के बजाय रुककर जाँच करें। बदलावों की तुलना के लिए एक समय में एक factor बदलें या रिकॉर्ड की गई experiment plan इस्तेमाल करें, और असफल runs को उपयोगी diagnostic evidence के रूप में रखें।",
+            "अभ्यास: एक ही train और validation split तथा model seed के साथ दो learning rates की तुलना करने वाला छोटा experiment परिभाषित करें। समान compute budget record करें और training से पहले बताएँ कि कौन-सा metric विजेता तय करता है। फिर अतिरिक्त seeds के साथ दोहराएँ और सामान्य performance तथा variability दोनों report करें।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architectures: network को data के अनुकूल बनाएँ",
+      "sections": [
+        {
+          "title": "Convolutional neural networks",
+          "paragraphs": [
+            "Convolutional layer छोटे learned filter को spatial positions पर आगे बढ़ाकर input features के स्थानीय combinations compute करती है। अलग positions पर filter weights का दोबारा इस्तेमाल convolution को पूरी image में कहीं भी दिखने वाले patterns के लिए parameter-efficient बनाता है। Framework implementations अक्सर operation को convolution कहते हुए cross-correlation करती हैं।",
+            "Stride नियंत्रित करता है कि filter कितनी दूर आगे बढ़े, padding तय करता है कि borders कैसे संभाली जाएँ, और dilation filter elements के बीच की दूरी बदलता है। 5 गुणा 5 input, 3 गुणा 3 kernel, कोई padding नहीं, तथा unit stride और dilation के लिए परिणाम 3 गुणा 3 है। Pooling भी spatial resolution घटा सकती है।",
+            "Convolutions के stacks क्रमशः बड़े receptive fields बनाते हैं; शुरुआती layer किसी किनारे पर प्रतिक्रिया दे सकती है जबकि बाद के combinations बड़ी संरचनाओं को दर्शा सकते हैं। Downsampling efficiency बढ़ाती है लेकिन spatial detail हटा देती है, जो छोटे defects का पता लगाने या pixel-level segmentation में एक गंभीर विचार है।",
+            "अभ्यास: convolution lab चलाएँ। आठ filters, shape 3 गुणा 3 और आठ biases वाली RGB layer के weights गिनें, फिर 32 गुणा 32 image पर dense layer से तुलना करें। अपने implementation में stride और padding बदलें और output shapes verify करें।"
+          ]
+        },
+        {
+          "title": "Residual networks और vision के लिए transfer",
+          "paragraphs": [
+            "Residual block transformed representation F(x) को उसके input x में जोड़ता है, अगर दोनों के shapes मेल खाते हों। Block input की जानकारी बचाकर correction सीख सकता है। Spatial resolution या channel count बदलने पर projection या दूसरा compatible operation residual branch को align कर सकता है।",
+            "Skip connections gradients के लिए छोटे computational paths देते हैं, जिससे deep networks को optimize करने में मदद मिलती है। Normalization activations की stability बेहतर कर सकती है, लेकिन कुछ normalization methods batch statistics पर निर्भर होते हैं और बहुत छोटे batches तथा evaluation के दौरान सावधानी माँगते हैं।",
+            "छोटे industrial inspection dataset के लिए pretrained vision backbone दोबारा इस्तेमाल करें और baseline के तौर पर replacement classification head train करें। अतिरिक्त layers को unfreeze करने से मदद मिल सकती है अगर target images pretrained domain से काफी अलग हों, लेकिन इससे compute भी बढ़ता है और सीमित labels पर overfit हो सकता है।",
+            "अभ्यास: ऐसे residual block के input और output shapes का sketch बनाएं जो 64 से 128 channels में बदलता है और ऊँचाई और चौड़ाई आधी कर देता है। समझाएँ कि projection के बिना addition असफल क्यों है। Frozen backbone, partial fine-tuning और randomly initialized model के बीच तुलना design करें।"
+          ]
+        },
+        {
+          "title": "Recurrent neural networks और sequence state",
+          "paragraphs": [
+            "Recurrent neural network किसी ordered sequence पर वर्तमान input और पिछले hidden state पर learned transformation को बार-बार लगाकर processing करता है। संकेतों में, h_t=f(W_x x_t + W_h h_(t-1) + b)। साझा weights हर time step पर समान processing rule लागू करने देते हैं।",
+            "RNN हर step पर prediction दे सकता है, जैसा sequence labeling में; या पूरा sequence process करने के बाद एक output दे सकता है, जैसा sensor trace के classification में। Hidden state पुराने observations का सार देता है लेकिन उसकी capacity सीमित है और लंबे sequences में जानकारी खो सकता है।",
+            "Training through time recurrent computation graph को unroll करके gradients को उसके दोहराए गए operations के बीच पीछे की ओर propagate करती है। हर अतिरिक्त time step एक dependency जोड़ता है, इसलिए gradients vanish या explode हो सकते हैं, और लंबे sequences काफी memory ले सकते हैं।",
+            "अभ्यास: scalar recurrence h_t = 0.5 h_(t-1) + x_t को inputs [1,0,0,0] के लिए हाथ से compute करें। फिर recurrence coefficient 1.2 से तुलना करें। Decay और growth को समझाएँ और देखे गए behavior को sequence के माध्यम से gradients से जोड़ें।"
+          ]
+        },
+        {
+          "title": "LSTM और GRU के memory gates",
+          "paragraphs": [
+            "Long short-term memory networks cell state और ऐसे gates प्रस्तुत करते हैं जो जानकारी लिखने, भूलने और बाहर दिखाने को नियंत्रित करते हैं। Forget gate पिछली cell contents को scale करता है और input gate नई जानकारी को नियंत्रित करता है। Additive update बार-बार सामान्य recurrent transformations की तुलना में उपयोगी signals को अधिक समय तक सुरक्षित रख सकता है।",
+            "Gated recurrent unit इनमें से कुछ mechanisms को update और reset gates में मिला देता है। दोनों architectures user द्वारा लिखे rules का पालन करने के बजाय data से gate values सीखते हैं। उनके अतिरिक्त parameters flexibility सुधारते हैं लेकिन long-term dependency सीखने की गारंटी नहीं देते हैं।",
+            "Resource-constrained streaming applications के लिए gated recurrence आकर्षक हो सकती है क्योंकि वह हर पिछले token को store किए बिना time steps के बीच compact state रखती है। Transformer approaches ज्यादा समृद्ध context access दे सकती हैं लेकिन लंबे इतिहास के लिए अधिक memory इस्तेमाल कर सकती हैं। Task quality, state size और latency पर तुलना करें।",
+            "अभ्यास: मशीन का temperature और alarm state track करने की कल्पना करें। Alarm सक्रिय होने पर forget gate को लगभग एक, और reset signal के बाद लगभग शून्य दें। Hypothetical cell updates compute करके समझें कि learned gating किसी stateful event की representation कैसे कर सकती है।"
+          ]
+        },
+        {
+          "title": "Attention, queries, keys और values",
+          "paragraphs": [
+            "Attention किसी representation को केवल एक fixed recurrent summary पर निर्भर रहने के बजाय दूसरी positions की जानकारी मिलाने देता है। हर position learned projections से query, key और value vector बनाती है। Query की keys से तुलना होती है ताकि तय किया जा सके कि प्रत्येक संबंधित value से कितनी जानकारी लेनी है।",
+            "Scaled dot-product attention QKᵀ को key dimension के square root से divide करता है, accessible keys पर softmax लगाता है, और weights को V से multiply करता है। Scale scores के magnitude पर नियंत्रण रखने में मदद करता है। Masks सीमित करते हैं कि कौन-सी positions योगदान दे सकें, जैसे भविष्य के tokens तक access रोकना।",
+            "Multi-head attention अलग learned projections compute करता है ताकि अलग heads अलग relations दिखा सकें। उनके outputs को मिलाकर फिर से project किया जाता है। Sequence length T पर dense attention T गुणा T scores बनाता है; optimized kernels memory overhead घटा सकते हैं, लेकिन sequence length एक महत्वपूर्ण cost driver बनी रहती है।",
+            "अभ्यास: attention lab चलाएँ। Final value vector बदलें और verify करें कि पहले के causal outputs नहीं बदलते। फिर future mask हटाकर होने वाला बदलाव देखें। समझाएँ कि सही mask के बिना decoder training target की जानकारी leak क्यों करेगी।"
+          ]
+        },
+        {
+          "title": "Transformer blocks और language model architecture",
+          "paragraphs": [
+            "Transformer block attention को position-wise feed-forward network, residual paths और normalization के साथ जोड़ता है। Token IDs को dense vectors में map किया जाता है। Position की जानकारी जोड़ी जाती है या attention mechanism में दर्शाई जाती है क्योंकि attention अकेले अपेक्षित token order स्थापित नहीं करता।",
+            "Encoder अपने input में attention लगाकर context-aware representations बना सकता है। Decoder-only causal language model सुलभ पिछले tokens से हर अगला token predict करता है; encoder-decoder model encoded source पर cross-attention भी इस्तेमाल करता है। ये variants अलग tasks और training objectives के लिए उपयुक्त हैं।",
+            "Text generation बार-बार token चुनती है और उसे context में append करती है। Store किए गए key और value representations को फिर इस्तेमाल करने से पहले के सभी projections दोबारा calculate करने से बच सकते हैं, लेकिन cache sequence length के साथ बढ़ता है। Sampling temperature और filtering trained parameters बदले बिना generation behavior बदलते हैं।",
+            "अभ्यास: token sequence [start, red, fox, end] लें। Next-token input/target pairs लिखें और causal visibility matrix बनाएँ। पहचानें कि decoder प्रत्येक position पर कौन-से tokens देख सकता है। समझाएँ कि translation encoder-decoder, encoder outputs इस्तेमाल करने वाले classifier से कैसे अलग है।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Representation learning और generative systems",
+      "sections": [
+        {
+          "title": "Supervised, unsupervised और self-supervised learning",
+          "paragraphs": [
+            "Supervised learning स्पष्ट रूप से दिए गए target labels इस्तेमाल करती है, जैसे product category। Unsupervised learning इन labels के बिना structure खोजती है, जैसे clusters या कम dimensions वाली representations। Self-supervised learning data से ही prediction targets बनाती है, उदाहरण के लिए sequence का हिस्सा छिपाकर उस छिपे हुए हिस्से का prediction करना।",
+            "Language model pretraining सामान्यतः self-supervised है: अगला token हर training sequence से सीधे उपलब्ध होता है। इसके लिए इंसान को हर token annotate करने की जरूरत नहीं है, लेकिन underlying corpus का selection, cleaning, licensing और filtering महत्वपूर्ण engineering tasks बने रहते हैं।",
+            "Embedding किसी entity को numerical vector में map करती है। Contrastive learning embeddings को चुने हुए similarity measure के तहत संबंधित examples को पास और असंबंधित examples को दूर रखने के लिए train कर सकती है। Positive और negative pairs की sampling निर्धारित करती है कि किस तरह की similarity सीखी जाती है और अवांछित biases भी ला सकती है।",
+            "अभ्यास: customer-support text के लिए तीन अलग datasets design करें: supervised routing labels, clustering के लिए unlabeled conversations, और self-supervised token prediction। बताएँ कि private details कैसे हटाएँ, संबंधित messages को एक साथ कैसे split करें, और कैसे evaluate करें कि प्रत्येक तरीका वास्तविक business problem हल करता है या नहीं।"
+          ]
+        },
+        {
+          "title": "Autoencoders और variational latent variables",
+          "paragraphs": [
+            "Autoencoder में encoder होता है जो inputs को representation में map करता है और decoder होता है जो उस representation से input reconstruct करने की कोशिश करता है। Bottleneck या regularization हर input value को याद कर लेने के सतही तरीके को हतोत्साहित करता है। Reconstruction loss input और output के बीच के अंतर को मापता है।",
+            "इसके बजाय variational autoencoder हर input के लिए latent variables पर distribution सीखता है। सामान्य objective reconstruction quality को सीखे हुए distribution को prior के पास रखने के लिए प्रोत्साहित करने वाले term के साथ जोड़ता है। Latent vector sample करके उसे decode करने से सीखे गए approximate model से नए examples उत्पन्न हो सकते हैं।",
+            "Latent dimensions examples के बीच नियंत्रित exploration संभव कर सकते हैं, लेकिन हर dimension इंसान के समझने योग्य concept के अनुरूप होने की गारंटी नहीं है। Anomaly detection के लिए reconstruction error इस्तेमाल करने वाला system अनदेखी anomalies को बहुत अच्छी तरह reconstruct कर सकता है, इसलिए वास्तविक held-out failures पर threshold test करना जरूरी है।",
+            "अभ्यास: grayscale images के लिए 784→32→784 autoencoder का चित्र बनाएँ और उसकी parameter count की सीधी linear identity mapping से तुलना करें। Deterministic encoded vector और mean-and-variance latent distribution के बीच अंतर समझाएँ, फिर पहचानें कि normal तथा abnormal inputs पर आप क्या मापेंगे।"
+          ]
+        },
+        {
+          "title": "Generative adversarial networks",
+          "paragraphs": [
+            "Generative adversarial network दो models को train करता है। Generator random input को candidate samples में बदलता है, और discriminator generated samples को real samples से अलग पहचानना सीखता है। उनके प्रतिस्पर्धी objectives generator को ऐसे examples बनाने के लिए प्रोत्साहित करते हैं जो training distribution जैसे दिखें।",
+            "दोनों पक्ष सीखते हैं, इसलिए दूसरे model के update होने पर हर model के दृष्टिकोण से objective बदलता है। यदि एक पक्ष जरूरत से अधिक मजबूत हो जाए या updates का संतुलन खराब हो, तो training अस्थिर हो सकती है। Mode collapse का मतलब है कि generator बहुत कम विविधता produce करे, भले ही अलग samples विश्वसनीय दिख रहे हों।",
+            "Trained GAN एक generator pass में samples बना सकता है, जो कम generation latency महत्वपूर्ण होने पर उपयोगी है। हालाँकि कुछ चुने हुए outputs से realism आँकने में diversity, memorization और subgroup performance की अनदेखी होती है। Generated samples की training data से तुलना करें और अपेक्षित downstream उपयोग के लिहाज से उपयुक्तता evaluate करें।",
+            "अभ्यास: two-dimensional points बनाने वाले toy system के generator से discriminator तक data flow का sketch बनाएँ। Real और generated points के losses तथा हर step में update किए गए parameters को label करें। यदि original data में तीन अलग clusters हैं तो mode collapse के लिए जांच design करें।"
+          ]
+        },
+        {
+          "title": "Diffusion और iterative denoising",
+          "paragraphs": [
+            "Diffusion model किसी corruption process को उलटने का तरीका सीखता है। सामान्य image setting में forward process के दौरान data में क्रमशः noise मिलाया जाता है। Learned denoising model noisy sample तथा time या noise-level indicator प्राप्त करता है और उसे noise या समान reconstruction target predict करने के लिए train किया जाता है।",
+            "Generation random noise से शुरू होता है और learned denoising updates की श्रृंखला लगाता है। कुछ systems इस process को learned latent space में करते हैं और final representation को pixels में decode करते हैं। Text या कोई दूसरा conditioning input outputs को निर्देशित कर सकता है, लेकिन exact conditioning mechanism और sampler अलग-अलग होते हैं।",
+            "Denoising steps की संख्या latency और quality के बीच महत्वपूर्ण tradeoff बनाती है। तेज sampler कम network evaluations ले सकता है, हालाँकि target task पर उसकी output quality मापी जानी चाहिए। Generated images में अभी भी artifacts, पक्षपाती features या training examples जैसे elements हो सकते हैं।",
+            "अभ्यास: छोटे numerical grid में तीन intensities पर random Gaussian noise जोड़ें और corrupted values की जाँच करें। Random noise से sample तक reverse inference sequence बनाएँ और चिन्हित करें कि trained model कहाँ काम करता है। इस उदाहरण वाले corruption experiment को trained diffusion model से अलग समझें।"
+          ]
+        },
+        {
+          "title": "Pretraining, transfer और fine-tuning",
+          "paragraphs": [
+            "Pretraining बड़े dataset या संबंधित tasks से व्यापक रूप से उपयोगी representations सीखती है। Transfer learning pretrained model का पुनः उपयोग करती है, जबकि fine-tuning लक्ष्य के लिए उसके कुछ या सभी parameters update करती है। नया classification head वाला frozen model पूरी तरह retraining के मुकाबले कम लागत वाला baseline हो सकता है।",
+            "Low-rank adaptation जैसी parameter-efficient विधियाँ base weights सुरक्षित रखते हुए चुनी गई transformations में तुलनात्मक रूप से छोटी trainable matrices जोड़ती हैं। Quantized-base training memory requirements घटा सकती है, लेकिन training और serving के लिए फिर भी compatible software, exact base revisions, tokenizer assets और सही ढंग से जोड़े गए adapters चाहिए।",
+            "Fine-tuning output format, domain behavior और सीखे गए संबंध बदल सकती है, लेकिन up-to-date retrieval या verified mathematical tools का विश्वसनीय विकल्प नहीं है। बिना review किए गए answers पर training errors को मजबूत कर सकती है। Fine-tuned model की उसके base से समान independent queries पर तुलना करें, जिसमें target domain के बाहर के inputs भी हों।",
+            "अभ्यास: bilingual technical assistant के लिए fine-tuning experiment design करें। Base, system-prompt-only, retrieval-enabled और adapter-based variants की एक ही held-out evaluation पर तुलना करें। Answer accuracy, उचित uncertainty, injection resistance और language quality को अलग metrics के रूप में निर्दिष्ट करें।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production: संसाधनों की दक्षता, serving और maintenance",
+      "sections": [
+        {
+          "title": "Accelerators, memory और mixed precision",
+          "paragraphs": [
+            "GPUs बड़ी मात्रा में numerical instructions को parallel execute करते हैं और अक्सर matrix-heavy networks को accelerate करते हैं। Training memory में model parameters, gradients, optimizer state, intermediate activations और temporary workspaces शामिल हैं। Model की parameter file का size अकेले training memory का पर्याप्त अनुमान नहीं है।",
+            "Mixed precision उचित जगहों पर lower-precision representations इस्तेमाल करती है और sensitive computations में पर्याप्त numerical stability बनाए रखती है। Automatic mixed precision योग्य operations के लिए precision चुन सकती है। Float16 training में underflow से बचने के लिए gradient scaling की जरूरत हो सकती है; bfloat16 की exponent range अलग है और उसका behavior भी अलग हो सकता है।",
+            "Gradient checkpointing कम activations save करती है और backward computation में कुछ दोबारा compute करती है, जिससे memory के लिए समय का tradeoff होता है। Gradient accumulation mini-batch activation requirements घटाती है लेकिन parameter और optimizer state की जरूरत शायद न घटाए। Strategy चुनने से पहले profile करें; memory exhaustion model size के साथ fragmentation या temporary allocations से भी आ सकती है।",
+            "अभ्यास: दस लाख parameters के लिए 32 और 16 bits पर raw storage का अनुमान लगाएँ। अनुमान में समान आकार के gradients और दो 32-bit optimizer moment tensors जोड़ें। इस lower bound की वास्तविक accelerator allocation से तुलना करें, और बाहर छोड़े गए activations, allocator overhead तथा implementation-specific precision को ध्यान में रखें।"
+          ]
+        },
+        {
+          "title": "Distributed training और parallelism",
+          "paragraphs": [
+            "Data parallelism model की replicas को अलग mini-batches भेजता है, फिर उनके gradients मिलाता है ताकि replicas समान ढंग से update हों। Communication समन्वित तरीके से होना चाहिए, और effective batch size भाग लेने वाले workers की संख्या तथा accumulation settings के साथ बढ़ता है।",
+            "Model या tensor parallelism model computations को devices में विभाजित करता है; pipeline parallelism sequential stages को devices सौंपता है। इन तरीकों से ऐसे models fit हो सकते हैं जो एक device पर नहीं समा सकते, लेकिन efficiency के लिए communication, synchronization, imbalance और overlapping computation महत्वपूर्ण हो जाते हैं।",
+            "Multi-GPU host अपने आप एक device से दोगुना तेज नहीं होता। Data loading, network bandwidth, interconnect, batch size और collective operations scaling तय करते हैं। समान configurations के तहत samples या tokens per second, accelerator utilization, memory और convergence मापें।",
+            "अभ्यास: चार data-parallel workers का चित्र बनाएँ जिनका micro-batch size आठ और accumulation rounds दो हों। मानकर कि हर worker को अलग examples मिलते हैं, effective global batch size calculate करें। Model-parallel arrangement से तुलना करें और समझाएँ कि model-parallel calculation में batch size को devices की संख्या से सीधे गुणा क्यों नहीं कर सकते।"
+          ]
+        },
+        {
+          "title": "Checkpoints, provenance और सुरक्षित recovery",
+          "paragraphs": [
+            "Deployment checkpoint weights और model reconstruct करने के लिए जरूरी जानकारी store करता है। फिर से शुरू की जा सकने वाली training का checkpoint इसके अलावा optimizer state, scheduler state, progress counters, random-number states और dataset position माँग सकता है। केवल weights save करने से inference संभव है लेकिन training ठीक उसी बिंदु से आगे बढ़ सके, जरूरी नहीं।",
+            "Checkpoint publishing atomic होनी चाहिए ताकि process बाधित होने से आधी लिखी artifact पूरी के रूप में उजागर न हो। Cryptographic hashes और expected model configuration वाली manifest रखें। Exact environment और base revision record करें, खासकर जहाँ weights base model से अलग store होते हैं।",
+            "Unknown serialized objects को ऐसा मानकर load न करें जैसे वे सुरक्षित data हों। कुछ serialization formats load होने पर arbitrary code execute कर सकते हैं। Untrusted sources के लिए restricted weight formats या सुरक्षित documented loading paths इस्तेमाल करें, trusted manifest से integrity verify करें, और private checkpoints पर access controls लागू करें।",
+            "अभ्यास: काल्पनिक model के लिए paths, SHA-256 values, code revision, configuration version और evaluation report reference वाला release manifest लिखें। बताएँ कि अगर file hash अलग निकले या model configuration reconstruct न हो पाए तो क्या होना चाहिए; default action fail closed रखें।"
+          ]
+        },
+        {
+          "title": "Inference optimization और quantization",
+          "paragraphs": [
+            "Inference की लागत model size, sequence length या input resolution, hardware, precision, batching और software kernels पर निर्भर करती है। Interactive language models में time to first token और output tokens per second को अलग मापें; image classification के लिए representative traffic के तहत पूरी request की latency और throughput मापें।",
+            "Quantization representation precision घटाती है, जिससे अक्सर weight storage और memory bandwidth requirements काफी कम हो जाती हैं। हर operation को एक ही precision की जरूरत नहीं होती, और कुछ तरीकों में calibration data या quantization-aware training चाहिए। चुना गया numeric format और implementation वास्तविक speed तथा accuracy तय करते हैं।",
+            "हर exported या quantized model को एक ही सार्थक examples से स्वतंत्र रूप से evaluate करें। बिना errors पूरा होने वाला conversion या अपेक्षित file hash से मेल खाना integrity साबित करता है, quality नहीं। Deployment approve करने से पहले prediction confidence, technical answers, multilingual behavior और safety-related cases में बदलाव देखें।",
+            "अभ्यास: साधारण Python numeric loop का छोटे और बड़े inputs से benchmark लें, duration और memory assumptions record करें। फिर समान hardware, batch sizes, input lengths और warmup conditions में दो model exports की निष्पक्ष तुलना design करें। केवल average latency नहीं, बल्कि tail latency और output parity भी शामिल करें।"
+          ]
+        },
+        {
+          "title": "Production में models को serve करना और observe करना",
+          "paragraphs": [
+            "Production system model weights से ज्यादा है। यह आम तौर पर incoming requests validate करता है, inputs normalize करता है, नियंत्रित interface से model call करता है, responses format करता है और operational signals record करता है। Uncertain या malformed inputs पर model अविश्वसनीय prediction देने के बजाय उत्तर देने से परहेज कर सकता है या human review के लिए भेज सकता है।",
+            "Inference service को request-size limits, आवश्यकता पर authentication, timeouts, concurrency limits, queue backpressure और resource accounting लागू करने चाहिए। Batching इंतजार की latency के बदले throughput बढ़ा सकती है। Credentials या अन्य private data उजागर न हों, इसके लिए secrets, application logs और model-visible content अलग रखें।",
+            "Service health और model quality दोनों monitor करें। Availability, latency और errors infrastructure का वर्णन करते हैं; drift, label quality, subgroup behavior और user corrections predictive performance का वर्णन करते हैं। Privacy-aware telemetry में केवल जरूरी data capture होना चाहिए। Rollouts में verified previous version बना रहना चाहिए और rollback का समर्थन होना चाहिए।",
+            "अभ्यास: client, gateway, inference worker, artifact store, metrics और human escalation वाली serving architecture बनाएँ। Malformed request, overloaded worker, low-confidence prediction और खराब नई model release को simulate करें। हर एक के लिए अपेक्षित response और वह monitoring या rollback signal बताएँ जो failure उजागर करेगा।"
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "gradient-check",
+      "title": "Neuron के माध्यम से gradient जाँचें",
+      "intro": "यह file Python 3 के साथ चलाएँ। किसी package या network access की जरूरत नहीं है। यह chain-rule के exact derivative की स्वतंत्र finite-difference approximation से तुलना करती है।",
+      "explain": [
+        "Activation tanh है और उसका local derivative 1-h² है। Loss derivative और input से गुणा करने पर dL/dw मिलता है; input की जगह एक रखने से dL/db मिलता है।",
+        "Numerical approximation किसी parameter के दोनों ओर समान दूरी पर loss को sample करती है। यह जानबूझकर analytic derivative से स्वतंत्र है, जिससे यह छोटे networks को debug करने की उपयोगी तकनीक बनती है।",
+        "Target बदलें और देखें कि derivative का sign कैसे बदलता है। बहुत छोटे epsilon के साथ दोहराएँ और समझाएँ कि finite-precision arithmetic आखिर में इस जाँच को क्यों सीमित करती है।"
+      ]
+    },
+    {
+      "id": "xor-network",
+      "title": "दो-layer वाला neural network शुरू से train करें",
+      "intro": "Machine-learning framework इस्तेमाल किए बिना XOR का nonlinear classifier बनाएँ। चार अलग input combinations के labels 0, 1, 1 और 0 हैं; एक affine classifier उन्हें अलग नहीं कर सकता।",
+      "explain": [
+        "पहली layer में चार tanh neurons हैं, जिनके outputs एक sigmoid prediction में जाते हैं। Nonlinear transformation network को XOR decision boundary दर्शाने देती है।",
+        "Binary cross-entropy को stable expression की मदद से logit से compute किया जाता है। उस logit के सापेक्ष इसका derivative सरल होकर p-y बनता है, फिर chain rule पहले के weights के gradients प्रदान करता है।",
+        "हर update में सभी चार examples का योगदान होता है; gradients को average किया जाता है, इसलिए learning rate अनजाने में examples की संख्या से multiply नहीं होती। Assertions केवल इन चार examples पर learning validate करते हैं, किसी अलग dataset पर generalization नहीं।",
+        "अलग seed आजमाएँ, hidden activation हटाएँ या layer width बदलें। Training losses की तुलना करें और चर्चा करें कि XOR को fit करना वास्तविक reliability का प्रमाण न होकर केवल एक छोटा sanity check क्यों है।"
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "द्वि-आयामी edge filter implement करें",
+      "intro": "इस lab में छोटा grid और edge-sensitive kernel इस्तेमाल होता है। आम neural-network convolution operators की तरह, इसमें kernel को उलटे बिना cross-correlation लगाई जाती है।",
+      "explain": [
+        "हर output position समान नौ kernel values का संबंधित grid region के साथ dot product है। Weight का यह दोबारा इस्तेमाल convolution layers की खास पहचान है।",
+        "चुना गया filter गहरे pixels से उजले pixels में होने वाले transition का पता लगाता है। CNN में filters आम तौर पर हाथ से चुने जाने के बजाय training में सीखे जाते हैं।",
+        "Stride को दो में बदलें या image की brightness उलट दें। Program चलाने से पहले अपेक्षित output dimensions calculate करें, फिर समझाएँ कि padded borders पर filter responses कैसे बदलते हैं।"
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Masked dot-product attention implement करें",
+      "intro": "तीन two-dimensional query, key और value representations से छोटा attention mechanism लिखें। Test normalization को जाँचता है और verify करता है कि future value पहले के causal outputs को प्रभावित नहीं कर सकती।",
+      "explain": [
+        "Dot product queries और keys के बीच compatibility मापता है। Key width के square root से scaling और exponentiation से पहले maximum घटाने से score computation का numerical behavior बेहतर होता है।",
+        "Future position को negative infinity score मिलता है; उसका exponential zero है, इसलिए संबंधित value कुछ योगदान नहीं करती। यह aligned query और key positions के लिए causal attention implement करता है।",
+        "हर row probability distribution है जिसका इस्तेमाल value vectors को mix करने के लिए होता है। स्पष्ट invariance test साबित करता है कि इस toy computation में सिर्फ future value बदलने से पहले के outputs प्रभावित नहीं होते।",
+        "यह trained Transformer के बजाय fixed projections वाला single head है। Shape और masking behavior की जाँच करने के बाद ही learned projections या अलग masks जोड़कर इसका विस्तार करें।"
+      ]
+    }
+  ]
+}
