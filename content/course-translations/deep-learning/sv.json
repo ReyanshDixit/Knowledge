@@ -1,0 +1,379 @@
+{
+  "course": "deep-learning",
+  "target": "sv",
+  "source_sha256": "f32f7310795fc102e874cbc6a2a47278995d62fecfaefb767f294487c0d9297c",
+  "title": "Djupinlärning",
+  "parts": [
+    {
+      "title": "Grunder: vad djupinlärning lär sig",
+      "sections": [
+        {
+          "title": "Vad är djupinlärning?",
+          "paragraphs": [
+            "Djupinlärning (deep learning) är en familj av metoder för maskininlärning som kombinerar flera lärbara transformationer. En bildklassificerare kan omvandla pixelvärden till lokala kantmönster, sedan till större former och slutligen till klasspoäng. Lagren tilldelas inte betydelser manuellt: optimeringsprocessen justerar deras numeriska parametrar för att producera användbara prediktioner.",
+            "Jämför detta med en handskriven regel, till exempel att avvisa ett e-postmeddelande varje gång det innehåller ett visst ord. Regeln har ett förutsägbart beteende men kan inte lätt ta hänsyn till nyanserade formuleringar. Ett djupt nätverk skattar i stället samband från exempel, så exemplen och sättet som prestanda mäts på blir en del av utformningen.",
+            "Arkitektur betyder hur operationer, bredder och kopplingar är ordnade; vikter är de värden som lärs in inom denna struktur. En sparad arkitektur utan tränade vikter är inte en tränad modell. En kraftfull arkitektur garanterar inte heller korrekta resultat på en okänd population.",
+            "Övning: lista tre problem från ditt eget liv och beskriv indata, önskade utdata och en regelbaserad referensmetod för varje problem. Välj en djup modell endast om flexibiliteten sannolikt motiverar de extra data, beräkningar, tester och det underhåll som krävs."
+          ]
+        },
+        {
+          "title": "Från problem till modell och tillbaka",
+          "paragraphs": [
+            "Börja med en mätbar uppgift. För ett system som sorterar supportärenden är indata ett meddelande, etiketterna kan vara fakturering och teknisk support, och åtgärden är att dirigera ärendet. Att dirigera en säkerhetsincident fel kan kosta mer än att blanda ihop två vardagliga kategorier, så definiera konsekvenserna innan du definierar modellen.",
+            "En inlärningspipeline hämtar data, validerar deras format och ursprung, förbehandlar indata, initialiserar en modell, beräknar prediktioner och en förlust och ändrar därefter parametrarna. En utvärderingspipeline fryser i stället parametrarna och skattar beteendet på exempel som inte användes för inlärning. Driftsättning omvandlar godkända prediktioner till åtgärder under operativa begränsningar.",
+            "Träning är kostsam i förhållande till enkel prediktion eftersom den behöver både framåtberäkningen och gradienter, optimerarens tillstånd och ofta lagrade mellanliggande aktiveringar. Inferens behöver vanligtvis enbart framåtberäkningen. Skillnaden förklarar varför en vanlig enhet kan köra en liten kvantiserad modell, medan träning av dess större motsvarighet kräver kraftfulla acceleratorer.",
+            "Övning: rita ett arbetsflöde för sortering av supportärenden med en ruta för datavalidering, träning, utvärdering på undanhållna data, API-baserad inferenstjänst, manuell granskning och övervakning. Markera vilka rutor som kan ändra modellvikterna och vilka som endast kan läsa dem. Lägg till en uttrycklig gren för ogiltiga eller osäkra indata."
+          ]
+        },
+        {
+          "title": "Tensorer, former, datatyper och batchbearbetning",
+          "paragraphs": [
+            "En tensor är en flerdimensionell numerisk array. En skalär har rang noll, en vektor rang ett och en matris rang två. En bildbatch av rang fyra kan använda formen (B, C, H, W), där B anger antalet bilder, C färgkanaler, H höjd och W bredd. Formkonventioner är en del av varje modells gränssnitt.",
+            "Tensoroperationer verkar ofta på hela arrayer. Broadcasting linjerar de bakre dimensionerna och gör att en bias med formen (32,) kan adderas till aktiveringar med formen (8, 32). En dimension med längden ett kan utvidgas logiskt utan att en hel array kopieras. En till synes giltig broadcasting kan ändå vara ett modelleringsfel om den kombinerar fel axlar.",
+            "Datatyper påverkar lagring, numeriskt beteende och kompatibilitet. Heltals-ID:n används ofta för att indexera en embeddingtabell; flyttalsvikter stöder gradientberäkning. Placeringen på enheter spelar också roll: CPU- och acceleratortensorer behöver normalt befinna sig på kompatibla enheter innan operationer kombinerar dem.",
+            "Övning: utforma indata- och utdataformer för en batch med 16 gråskalebilder som är 28 gånger 28 pixlar och en klassificerare med tio klasser. Förklara därefter varför det inte är likvärdigt att forma om en bild till en vektor och att lära sig rumslig struktur. Skriv formkontroller vid varje lager innan du försöker träna."
+          ]
+        },
+        {
+          "title": "Linjär algebra och matrismultiplikation",
+          "paragraphs": [
+            "Ett fullt anslutet lager (dense layer) kombinerar indataegenskaper genom skalärprodukter. För en egenskapsvektor x och en viktvektor w med samma längd multiplicerar skalärprodukten motsvarande element och summerar resultaten. En bias förskjuter det resulterande värdet så att lagret inte är begränsat till att gå genom origo.",
+            "För en batch X med formen (B, D) kan ett fullt anslutet lager representeras som XW + b med W av formen (D, H), där H är utdatabredden. Utdata har formen (B, H). Vissa ramverk lagrar viktmatrisen transponerad, så undersök den dokumenterade konventionen när du jämför formler med kod.",
+            "Varje utdatakolumn kombinerar alla indatadimensioner med en annan viktvektor. Det kan vara användbart för strukturerade numeriska data, men när en stor bild plattas ut uppstår många oberoende vikter. Konvolution och attention erbjuder andra kopplingsmönster och därmed andra avvägningar mellan prestanda och beräkningar.",
+            "Övning: multiplicera en matris med två rader och tre kolumner med en matris med tre rader och två kolumner för hand. Addera en bias med två element till båda resultatraderna. Räkna de vikter och biasvärden som behövs, och upprepa sedan med 100 indatavärden och 32 utdatavärden så att du kan uppskatta minnet för verkliga lager."
+          ]
+        },
+        {
+          "title": "Parametrar, hyperparametrar och kapacitet",
+          "paragraphs": [
+            "En parameter är ett inlärt tal, till exempel en vikt eller bias; en hyperparameter är ett val som styr arkitekturen eller inlärningsförfarandet, till exempel lagerbredd, inlärningshastighet eller batchstorlek. När inlärningshastigheten justeras förändras hur parametrarna rör sig under träningen, inte vad framåtpassagen beräknar.",
+            "Ökat djup eller ökad bredd ökar mängden funktioner som ett nätverk kan approximera. Större modeller kan dock kräva mer minne, större optimeringsinsatser och mer träningsdata. De kan också lära sig tillfälliga samband, som att förlita sig på bakgrunden i ett produktfoto i stället för själva produkten.",
+            "Behåll en enkel referensmetod. Logistisk regression kan fungera förvånansvärt bra på strukturerade egenskapsdata, medan ett flerskiktsnätverk kan hjälpa vid komplexa interaktioner. Jämför med samma undanhållna data, inte enbart träffsäkerhet på träningsdata. En större modell bör motivera sina resurskostnader genom en relevant förbättring.",
+            "Övning: beräkna parametrarna för ett fullt anslutet nätverk med bredderna 12, 20 och 3, inklusive biasvärden. Anteckna vilka tal som är hyperparametrar. Ändra den dolda bredden till 40 och jämför parameterantalen innan du avgör om experimentet ryms inom budgeten."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inuti ett neuralt nätverk: prediktion och gradienter",
+      "sections": [
+        {
+          "title": "Framåtpassagen och dolda representationer",
+          "paragraphs": [
+            "En framåtpassage (forward pass) börjar med en indatatensor och transformerar den upprepade gånger för att producera utdata. Ett fullt anslutet nätverk kan beräkna h = ReLU(XW1 + b1) och z = hW2 + b2. Den dolda representationen h är inte en slutlig prediktion; den är en mellanrepresentation som efterföljande lager kan utnyttja.",
+            "Logits är råa prediktionspoäng. Vid binär klassificering kan en logit omvandlas till en sannolikhet med sigmoidfunktionen. För ömsesidigt uteslutande klasser omvandlas en vektor med logits till en sannolikhetsfördelning med softmax. Under träning tar många förlustfunktioner i ramverk emot råa logits för att förbättra numerisk stabilitet.",
+            "Formkontroller och ett litet handberäknat exempel är ofta mer upplysande än att genast träna ett stort nätverk. En förändring i datalayouten kan tyst ändra egenskapernas ordning så att en modell med helt giltiga former lär sig meningslösa samband. Behåll en tydlig definition av varje indata- och utdataaxel.",
+            "Övning: välj två indatatal, två dolda neuroner och en utdataneuron med specifika vikter och biasvärden. Beräkna alla mellanvärden för hand; ändra ett indatavärde och se vilka neuroner som aktiveras. Spara dessa förväntade resultat som ett enhetstest."
+          ]
+        },
+        {
+          "title": "Aktiveringsfunktioner och icke-linjära beslut",
+          "paragraphs": [
+            "Om ett nätverk enbart består av linjära eller affina lager kan sekvensen reduceras till en enda affin transformation. Icke-linjära aktiveringar gör det möjligt att kombinera information på sätt som en enda affin gräns inte kan representera. Aktiveringen gör upprepade lager mer uttrycksfulla i stället för bara dyrare.",
+            "ReLU returnerar det större av noll och sitt indatavärde; derivatan är enkel bortom noll. Sigmoidfunktionen avbildar reella tal till intervallet mellan noll och ett, medan tanh avbildar dem till intervallet mellan minus ett och ett. Båda kan mättas vid stora belopp, vilket leder till små gradienter. GELU och SiLU är också vanliga i moderna arkitekturer.",
+            "En aktivering är inte en universell förbättring. ReLU kan lämna en neuron inaktiv för alla observerade data, medan en mjuk aktivering med grindmekanism kan bevara en annan gradientprofil. Utdatafunktioner bör väljas för uppgiften och inte kopieras från dolda lager: regressionsmål kräver ofta ingen begränsad slutaktivering.",
+            "Övning: gör en tabell över ReLU, sigmoid och tanh för indatavärdena -5, -1, 0, 1 och 5. Jämför deras lutningar nära noll och vid extremvärdena. Fundera på vilken aktivering som passar för en binär sannolikhet och varför en sannolikhetsutdata inte automatiskt är kalibrerad."
+          ]
+        },
+        {
+          "title": "Förlustfunktioner och numerisk stabilitet",
+          "paragraphs": [
+            "En förlustfunktion reducerar avvikelsen mellan en prediktion och dess målvärde till ett tal som används för inlärning. Medelkvadratfelet beräknar medelvärdet av de kvadrerade residualerna och bestraffar stora regressionsfel hårt. Det absoluta medelfelet domineras mindre av ett fåtal extrema fel, men har en punkt där det inte är differentierbart vid noll.",
+            "Binär korsentropi jämför en predicerad sannolikhet med ett målvärde i {0,1}. Korsentropi för flera klasser med en heltalsetikett är den negativa logaritmen av den predicerade sannolikheten som tilldelas den klassen. Stora fel med hög säkerhet får ett stort straff, vilket ger en användbar inlärningssignal.",
+            "Att beräkna exp för enorma logits och sedan ta logaritmer kan orsaka över- eller underflöde (overflow eller underflow). En stabil log-sum-exp-beräkning subtraherar det största poängvärdet före exponentieringen och återställer sedan förskjutningen. Använd en dokumenterad kombinerad förlustfunktion för logits i stället för att tillämpa softmax två gånger eller lägga till godtycklig avrundning.",
+            "Övning: jämför förlusten för målklass A när den tilldelade sannolikheten är 0.9, 0.5 och 0.01. Konstruera sedan två klassificerare med samma träffsäkerhet men olika säkerhet. Förklara varför träffsäkerheten kan förbli konstant medan korsentropin förändras betydligt."
+          ]
+        },
+        {
+          "title": "Derivator, gradienter och gradientnedstigning",
+          "paragraphs": [
+            "En derivata mäter hur mycket ett utdatavärde ändras vid en liten ändring av ett indatavärde. För f(x)=x² är derivatan 2x. Vid x=3 ökar en liten positiv ändring f med ungefär sex gånger denna ändring. En gradient utvidgar idén till en förlust som beror på många parametrar.",
+            "Gradientnedstigning uppdaterar en parametervektor θ genom att subtrahera en multipel av dess gradient: θ_new = θ - η∇L, där η är inlärningshastigheten. Denna lokala riktning är användbar för tillräckligt små steg, men målfunktionen i ett neuralt nätverk är oftast icke-konvex, så det är inte garanterat att ett globalt optimum nås.",
+            "En alltför stor inlärningshastighet kan skjuta förbi målet, oscillera eller producera icke-finita värden. En alltför liten inlärningshastighet kan göra framstegen omärkliga. Lutningen ändras under träning, så undersök en kurva över många uppdateringar i stället för att anta att den första minskningen förutsäger den slutliga kvaliteten.",
+            "Övning: börja vid x=4 och minimera x² med inlärningshastigheterna 0.1, 0.8 och 1.1 under tio uppdateringar. Skriv ut varje värde av x och förlusten. Förklara varför de två första hastigheterna konvergerar med olika beteende medan den sista leder till tillväxt."
+          ]
+        },
+        {
+          "title": "Bakåtpropagering och kedjeregeln",
+          "paragraphs": [
+            "Bakåtpropagering (backpropagation) beräknar effektivt gradienterna för en skalär förlust med avseende på modellparametrarna genom att följa beroendegrafen i omvänd ordning. För en enkel sammansättning L=(wx-y)² är derivatan med avseende på w lika med 2(wx-y)x. Varje faktor är den lokala derivatan av en operation.",
+            "När mellanvärden matar flera nedströmsvägar måste deras gradientbidrag adderas. Automatisk differentiering i omvänd riktning registrerar tillräckligt med information om framåtoperationerna för att propagera dessa bidrag. Det är mycket snabbare än att ändra miljontals vikter en i taget för att skatta deras gradienter.",
+            "Ett bibliotek för automatisk differentiering beräknar derivatorna för de operationer som faktiskt körs. Det kan inte upptäcka att ett målvärde har blandats fel eller att en parameter av misstag har kopplats loss från beräkningsgrafen. Kontrollera att de avsedda parametrarna får gradienter, att gradienternas belopp är rimliga och att förlusten använder rätt målvärde.",
+            "Övning: kör laborationen om finita differenser i slutet av den här guiden. Ändra målvärdet för felberäkningen och vikterna; jämför den analytiska gradienten med den numeriska approximationen. Prova ett extremt litet epsilon för att observera effekterna av flyttalssubtraktion."
+          ]
+        },
+        {
+          "title": "Initialisering och stabil signalpropagering",
+          "paragraphs": [
+            "Om alla vikter sätts till noll kan neuroner med liknande roller få identiska gradienter och lära sig identiska funktioner. Slumpmässiga initiala vikter hjälper till att bryta denna symmetri. Biasvärden kan ofta börja på noll utan att orsaka samma problem när vikterna skiljer sig åt.",
+            "Den initiala viktskalan påverkar aktiveringarnas och gradienternas belopp. Xavier- eller Glorot-initialisering använder fan-in och fan-out, det vill säga antalet in- och utgångar, för att kontrollera variationen genom lagren. He- eller Kaiming-initialisering anpassar skalan för likriktarliknande aktiveringar. Undersök metodens antaganden i stället för att blint använda en och samma initialiserare.",
+            "I djupa modeller kan upprepad multiplikation producera mycket små eller mycket stora gradienter. Residualvägar, lämplig normalisering och omsorgsfull initialisering kan minska denna svårighet. Gradient clipping kan begränsa uppdateringarna men åtgärdar inte en fundamentalt trasig förlustfunktion eller en dålig indatadistribution.",
+            "Övning: sampla vikter med standardavvikelserna 0.01, 0.1 och 1.0 och propagera en fast vektor genom flera slumpmässiga fullt anslutna lager. Mät aktiveringarnas belopp efter varje lager. Jämför den resulterande tillväxten eller avklingningen och förklara varför en skala som passar ett grunt nätverk kan misslyckas i ett djupare nätverk."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Träningsdesign och utvärdering",
+      "sections": [
+        {
+          "title": "Stokastisk gradientnedstigning med minibatcher",
+          "paragraphs": [
+            "Att beräkna förlusten över alla exempel före uppdateringen är gradientnedstigning med hel batch. Stokastisk gradientnedstigning kan använda ett exempel eller en minibatch och byter därmed en exakt datasetgradient mot en billigare, brusig skattning. Vektoriserade minibatcher gör det möjligt för hårdvaran att utföra många numeriska operationer effektivt.",
+            "En epok är en genomgång av träningsdatasetet; ett optimerarsteg är en parameteruppdatering. Med gradientackumulering kan flera minibatcher bidra till en uppdatering. Exempelvis ger 1024 exempel uppdelade i batcher om 16 totalt 64 minibatcher; ackumulering av fyra sådana batcher ger 16 uppdateringar, förutsatt att inga exempel utelämnas.",
+            "Att blanda om träningsdata minskar vanligtvis beroenden mellan närliggande batcher. Tidsberoende utvärdering bör dock respektera kronologisk ordning, och grupperade exempel kan kräva särskild sampling. Batchstorleken påverkar både minnet och fördelningen av gradientbrus, så att öka den är inte automatiskt bättre.",
+            "Övning: beräkna optimeraruppdateringar för 205 exempel, batchstorlek 10 och ackumulering av fyra, med den sista ofullständiga batchen och den sista ofullständiga ackumuleringen kvar. Skriv en loop som följer det faktiska antalet exempel och optimeraruppdateringar; kontrollera att din schemaläggare för inlärningshastigheten går vidare vid avsedd gräns."
+          ]
+        },
+        {
+          "title": "Momentum, Adam och scheman för inlärningshastighet",
+          "paragraphs": [
+            "Momentum ackumulerar en löpande riktning från gradienter så att uppdateringarna får tröghet och kan göra stadiga framsteg längs återkommande lutningar. Adam följer dessutom ett glidande medelvärde av kvadrerade gradienter och anpassar uppdateringsskalorna för varje parameter. Adaptiva optimerare förenklar ofta den första träningen men har egna avvägningar vid inställning.",
+            "AdamW frikopplar viktavklingning (weight decay) från den adaptiva gradienttransformeringen. Schemat för inlärningshastigheten kan stegvis öka hastigheten under uppvärmning, hålla den konstant eller minska den när träningen fortskrider. Den bästa kombinationen beror på arkitekturen, batchstorleken, data och budgeten; kopierade värden är inte bevis för lämplighet.",
+            "Schemaläggare kan definieras utifrån epoker eller optimeraruppdateringar. Om en stegbaserad schemaläggare anropas en gång per mikrobatch när gradientackumulering är aktiverad ändras det effektiva schemat. Registrera den faktiska inlärningshastigheten och antalet uppdateringar i dina träningsloggar för att undanröja tvetydigheter.",
+            "Övning: implementera en endimensionell momentumuppdatering för x² och jämför med vanlig gradientnedstigning med samma startvärde x. Rita båda förloppen eller skriv ut värdesekvensen. Observera oscillationer och avgör om förändrat momentum eller förändrad inlärningshastighet hjälper innan du justerar andra parametrar."
+          ]
+        },
+        {
+          "title": "Träning, validering, test och dataläckage",
+          "paragraphs": [
+            "Träningsexempel uppdaterar vikterna. Valideringsexempel vägleder modellval, hyperparametrar och tidigt stopp. Testpartitionen bör reserveras för den slutliga, opartiska jämförelsen av utvalda kandidater. Om testresultat upprepade gånger används för att anpassa en modell undergrävs deras syfte, även om vikterna aldrig direkt exponeras för testetiketter.",
+            "Dubbletter och relaterade dataposter kan läcka information över partitioner. För medicinska observationer från samma patient, dela upp efter patient i stället för rad; vid prognoser, dela upp efter tid och låt inte framtida statistik komma in i träningen. Deduplicera eller gruppera innan du bestämmer var data hör hemma.",
+            "Anpassa inlärd förbehandlingsstatistik enbart på träningspartitionen. Om numerisk standardisering exempelvis använder medelvärdet från valideringsdata har modellen indirekt sett information från valideringsfördelningen. Återanvänd den anpassade förbehandlingstransformationen när du utvärderar eller kör inferens.",
+            "Övning: skapa en liten tabell med patient-ID, besöksnummer, ålder och målvärde. Utforma en uppdelning på patientnivå och en tidsbaserad uppdelning och förklara vilken som är lämplig för respektive driftsättningsfråga. Registrera uppdelningsmanifestet och säkerställ att inget patient-ID överlappar när oberoende på patientnivå är avsett."
+          ]
+        },
+        {
+          "title": "En tränings- och utvärderingsloop",
+          "paragraphs": [
+            "En träningsloop hämtar en minibatch, nollställer tidigare gradienter, kör framåtpassagen, beräknar förlusten, utför bakåtpropagering och uppdaterar parametrarna. Ramverk ackumulerar i allmänhet gradienter om de inte uttryckligen nollställs, så oavsiktlig ackumulering ändrar de avsedda uppdateringarna. Gradientackumulering bör vara ett medvetet designval.",
+            "En utvärderingsloop växlar lager som dropout och batchnormalisering till utvärderingsbeteende och inaktiverar gradientregistrering där det är lämpligt. Att inaktivera gradientregistrering och att byta till utvärderingsläge fyller olika funktioner. Modellen får inte uppdatera optimerarens tillstånd eller anpassa förbehandling under utvärdering.",
+            "Aggregera mätvärden med meningsfulla nämnare. Att väga medelförlusten för varje batch lika snedvrider resultatet om den sista batchen är mindre. För tokenbaserade uppgifter, normalisera efter det avsedda antalet omaskerade prediktionstoken. Träffsäkerhet (accuracy), precision, täckningsgrad (recall), kalibrering och latens besvarar olika frågor.",
+            "Övning: undersök XOR-laborationen. Lägg till en valideringsloop som inte ändrar vikterna och registrera det totala antalet exempel. Ändra storleken på den sista batchen i ett tänkt dataset och beräkna såväl rätt, exempelviktat medelvärde som felaktigt medelvärde av batchmedelvärden. Förklara skillnaden."
+          ]
+        },
+        {
+          "title": "Regularisering och generalisering",
+          "paragraphs": [
+            "Överanpassning (overfitting) uppstår när en modell lär sig mönster som hjälper på träningsexempel men inte fungerar på nya exempel. En sjunkande träningsförlust tillsammans med stigande valideringsförlust kan signalera detta beteende. Underanpassning (underfitting) kan däremot ge dåliga resultat på båda partitionerna eftersom kapacitet, egenskaper, optimering eller träningsinsats är otillräckliga.",
+            "Regularisering kan införa en straffterm för vikternas belopp, slumpmässigt inaktivera enheter med dropout under träningen eller begränsa träningslängden genom tidigt stopp. Dataaugmentering ändrar exempel på sätt som bör bevara etiketterna. För bildbehandling kan små förskjutningar vara användbara; en spegling som förändrar en etikett beroende av vänster och höger är det inte.",
+            "Tidigt stopp (early stopping) bör använda ett deklarerat valideringsmått och en regel för hur länge man väntar på en förbättring (patience). Spara den bästa kvalificerade kontrollpunkten i stället för att anta att den sista epoken är bäst. Utvärdera prestanda för undergrupper och felexempel, eftersom aggregerade mätvärden kan dölja svagheter för sällsynta klasser.",
+            "Övning: träna en enkel demonstrationsmodell på många brusiga mätningar av en enkel kurva med två olika kapaciteter. Jämför tränings- och valideringsfel medan du varierar modellstorlek eller tidigt stopp. Välj den bättre kandidaten utifrån valideringsprestanda, inte dess förmåga att återge varje brusig observation."
+          ]
+        },
+        {
+          "title": "Felsökning, reproducerbarhet och experimentdesign",
+          "paragraphs": [
+            "Börja med en liten fast datamängd och försök överanpassa modellen till den avsiktligt. Om modellen inte kan lära sig ett dussin rena exempel, undersök etiketter, egenskapsskalor, utdatadimensioner, förlustfunktionens koppling och om gradienter når träningsbara parametrar innan du ökar beräkningsresurserna. Det isolerar ofta implementeringsproblem snabbt.",
+            "Registrera kodrevision, dataversion och partitionshashar, modellkonfiguration, beroendeversioner, slumpfrö, hårdvara och körkommandon. Slumpfrön förbättrar upprepbarhet men är inga absoluta garantier över olika hårdvara, bibliotek eller icke-deterministiska beräkningskärnor. Dokumentera observerad varians över flera körningar med oberoende slumpfrön.",
+            "Övervaka förlust, optimerarens inlärningshastighet, gradientnormer, antal uppdateringar och minne. Stoppa och undersök NaN eller oändlighet i stället för att dölja dem. För att jämföra förändringar, variera en faktor åt gången eller använd en dokumenterad experimentplan och behåll misslyckade körningar som användbara diagnostiska belägg.",
+            "Övning: definiera ett litet experiment där två inlärningshastigheter jämförs med samma tränings- och valideringsuppdelning och modellfrö. Registrera en identisk beräkningsbudget och specificera vilket mätvärde som avgör vinnaren före träningen. Upprepa sedan med ytterligare frön och rapportera både typiska prestanda och variationen."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Arkitekturer: anpassa nätverket till data",
+      "sections": [
+        {
+          "title": "Konvolutionella neurala nätverk",
+          "paragraphs": [
+            "Ett konvolutionellt lager förflyttar ett litet inlärt filter över rumsliga positioner och beräknar lokala kombinationer av indataegenskaper. Återanvändning av filtervikter över positioner gör konvolution parametereffektivt för mönster som kan förekomma genom hela en bild. Ramverksimplementeringar använder ofta korskorrelation samtidigt som operationen kallas konvolution.",
+            "Stride styr hur långt filtret flyttar sig, padding styr hur kanter hanteras och dilatation ändrar avståndet mellan filterelement. För indata på 5 gånger 5, en kärna på 3 gånger 3, ingen padding samt stride och dilatation på ett blir resultatet 3 gånger 3. Pooling kan också minska rumslig upplösning.",
+            "Staplar av konvolutioner bygger successivt större receptiva fält; ett tidigt lager kan svara på en kant medan senare kombinationer kan representera större strukturer. Nedsampling förbättrar effektiviteten men kastar bort rumsliga detaljer, vilket är en viktig avvägning vid detektering av mycket små defekter eller segmentering på pixelnivå.",
+            "Övning: kör konvolutionslaborationen. Räkna vikter för ett RGB-lager med åtta filter av formen 3 gånger 3 och åtta biasvärden, och jämför sedan med ett fullt anslutet lager på en bild på 32 gånger 32. Ändra stride och padding i din egen implementering och verifiera utdataformerna."
+          ]
+        },
+        {
+          "title": "Residualnätverk och överföringsinlärning för bildbehandling",
+          "paragraphs": [
+            "Ett residualblock adderar en transformerad representation F(x) till sin indata x, förutsatt att deras former stämmer överens. Blocket kan bevara indatainformation och lära sig en korrigering. När den rumsliga upplösningen eller antalet kanaler ändras kan en projektion eller annan kompatibel operation anpassa residualgrenen.",
+            "Skip connections tillhandahåller korta beräkningsvägar för gradienter och hjälper därmed till att optimera djupa nätverk. Normalisering kan förbättra aktiveringarnas stabilitet, men vissa normaliseringsmetoder beror på batchstatistik och behöver hanteras varsamt vid mycket små batcher och under utvärdering.",
+            "Återanvänd för ett litet dataset för industriell inspektion ett förtränat grundnätverk (backbone) för bildbehandling och träna ett nytt klassificeringshuvud som referensmetod. Att tina upp ytterligare lager kan hjälpa om målbilderna skiljer sig väsentligt från förträningsdomänen, men ökar också beräkningarna och kan överanpassa sig till begränsade etiketter.",
+            "Övning: skissa indata- och utdataformerna för ett residualblock som går från 64 till 128 kanaler och minskar höjd och bredd till hälften. Förklara varför addition utan projektion misslyckas. Utforma en jämförelse mellan ett fryst grundnätverk, partiell finjustering och en slumpmässigt initialiserad modell."
+          ]
+        },
+        {
+          "title": "Rekurrenta neurala nätverk och sekvenstillstånd",
+          "paragraphs": [
+            "Ett rekurrent neuralt nätverk bearbetar en ordnad sekvens genom att upprepade gånger tillämpa en inlärd transformation på nuvarande indata och föregående dolda tillstånd. Symboliskt: h_t=f(W_x x_t + W_h h_(t-1) + b). De delade vikterna gör att samma bearbetningsregel kan tillämpas vid varje tidssteg.",
+            "Ett RNN kan producera en prediktion vid varje steg, som vid sekvensetikettering, eller producera ett utdatavärde efter att ha bearbetat sekvensen, som vid klassificering av ett sensorspår. Det dolda tillståndet sammanfattar tidigare observationer men har begränsad kapacitet och kan förlora information över långa sekvenser.",
+            "Träning genom tid vecklar ut den rekurrenta beräkningsgrafen och propagerar gradienter bakåt genom dess upprepade operationer. Varje ytterligare tidssteg lägger till ett beroende, så gradienter kan försvinna eller explodera och långa sekvenser kan förbruka avsevärt minne.",
+            "Övning: beräkna manuellt en skalär rekursion h_t = 0.5 h_(t-1) + x_t för indatavärdena [1,0,0,0]. Jämför sedan med rekursionskoefficienten 1.2. Förklara avklingning och tillväxt och relatera det observerade beteendet till gradienter genom en sekvens."
+          ]
+        },
+        {
+          "title": "Minnesgrindar i LSTM och GRU",
+          "paragraphs": [
+            "Long short-term memory-nätverk (LSTM) introducerar ett celltillstånd och grindar som styr skrivning, glömska och exponering av information. En glömskegrind skalar det föregående cellinnehållet och en indatagrind reglerar ny information. Den additiva uppdateringen kan bevara användbara signaler längre än upprepade enkla rekurrenta transformationer.",
+            "En gated recurrent unit (GRU) förenar vissa av dessa mekanismer i uppdaterings- och återställningsgrindar. Båda arkitekturerna lär in grindvärden från data i stället för att följa användarskrivna regler. De extra parametrarna förbättrar flexibiliteten men garanterar inte att ett långsiktigt beroende lärs in.",
+            "För strömningsapplikationer med begränsade resurser kan grindstyrd rekurrens vara attraktiv eftersom den bevarar ett kompakt tillstånd mellan tidssteg utan att lagra varje föregående token. Transformerbaserade metoder kan ge rikare åtkomst till kontexten men kan använda mer minne vid långa historiker. Jämför uppgiftskvalitet, tillståndsstorlek och latens.",
+            "Övning: tänk dig att följa en maskintemperatur och ett larmtillstånd. Tilldela glömskegrinden ett värde nära ett när larmet är aktivt och nära noll efter en återställningssignal. Beräkna hypotetiska celluppdateringar för att förstå hur inlärd grindstyrning kan representera en tillståndsberoende händelse."
+          ]
+        },
+        {
+          "title": "Attention, queries, keys och values",
+          "paragraphs": [
+            "Attention låter en representation kombinera information från andra positioner i stället för att förlita sig på en enda fast rekurrent sammanfattning. Varje position producerar en query-, key- och value-vektor genom inlärda projektioner. En query jämförs med keys för att avgöra hur mycket information som ska hämtas från varje motsvarande value.",
+            "Scaled dot-product attention beräknar QKᵀ delat med kvadratroten ur key-dimensionen, tillämpar softmax över tillgängliga keys och multiplicerar vikterna med V. Skalan hjälper till att kontrollera poängens belopp. Masker begränsar vilka positioner som bidrar, exempelvis genom att blockera åtkomst till framtida token.",
+            "Multi-head attention beräknar separata inlärda projektioner så att olika huvuden (heads) kan representera olika samband. Deras utdata kombineras och projiceras igen. Tät attention över en sekvenslängd T bildar T gånger T poäng; optimerade beräkningskärnor kan minska minnesoverheaden men sekvenslängden förblir en viktig kostnadsfaktor.",
+            "Övning: kör attentionlaborationen. Ändra den sista value-vektorn och verifiera att tidigare kausala utdata förblir oförändrade. Ta sedan bort masken för framtida positioner och observera förändringen. Förklara varför träning av dekodern skulle läcka målinformation utan rätt mask."
+          ]
+        },
+        {
+          "title": "Transformerblock och språkmodellarkitektur",
+          "paragraphs": [
+            "Ett Transformerblock kombinerar attention med ett positionsvis feed-forward-nätverk, residualvägar och normalisering. Token-ID:n avbildas på täta vektorer. Positionsinformation läggs till eller representeras i attentionmekanismen eftersom attention ensam inte fastställer den avsedda tokenordningen.",
+            "En encoder kan använda attention över sin indata för att producera kontextmedvetna representationer. En kausal språkmodell med enbart decoder predicerar varje efterföljande token med hjälp av tillgängliga föregående token; en encoder-decoder-modell använder dessutom cross-attention till den kodade källan. Varianterna passar olika uppgifter och träningsmål.",
+            "Textgenerering väljer upprepade gånger en token och lägger till den i kontexten. Återanvändning av lagrade key- och value-representationer kan undvika att alla tidigare projektioner beräknas på nytt, men cachen växer med sekvenslängden. Samplingstemperatur och filtrering förändrar genereringsbeteendet utan att ändra tränade parametrar.",
+            "Övning: ta tokensekvensen [start, red, fox, end]. Skriv indata/mål-paren för nästa token och rita matrisen för kausal synlighet. Identifiera vilka token en decoder kan inspektera vid varje position. Förklara hur en encoder-decoder för översättning skiljer sig från en klassificerare som använder encoderutdata."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Representationsinlärning och generativa system",
+      "sections": [
+        {
+          "title": "Övervakad, oövervakad och självövervakad inlärning",
+          "paragraphs": [
+            "Övervakad inlärning använder uttryckligen givna måletiketter, till exempel en produktkategori. Oövervakad inlärning söker struktur utan sådana etiketter, exempelvis kluster eller representationer med lägre dimensionalitet. Självövervakad inlärning skapar prediktionsmål från data i sig, exempelvis genom att dölja en del av en sekvens och predicera det som doldes.",
+            "Förträning av språkmodeller är ofta självövervakad: nästa token finns tillgänglig direkt i varje träningssekvens. Det kräver inte att en människa annoterar varje token, men att välja, rensa, licensiera och filtrera den underliggande korpusen förblir viktiga ingenjörsuppgifter.",
+            "En embedding avbildar en entitet på en numerisk vektor. Kontrastiv inlärning kan träna embeddingar så att relaterade exempel hamnar närmare varandra och orelaterade längre från varandra enligt ett valt likhetsmått. Samplingen av positiva och negativa par definierar vilken typ av likhet som lärs in och kan införa oönskad snedvridning.",
+            "Övning: utforma tre separata dataset för kundsupporttext: övervakade dirigeringsetiketter, oetiketterade konversationer för klustring och självövervakad tokenprediktion. Beskriv hur du utesluter privata detaljer, håller relaterade meddelanden tillsammans vid uppdelning och utvärderar om varje metod löser det verkliga verksamhetsproblemet."
+          ]
+        },
+        {
+          "title": "Autoencoders och variationella latenta variabler",
+          "paragraphs": [
+            "En autoencoder innehåller en encoder som avbildar indata till en representation och en decoder som försöker rekonstruera indata från representationen. En flaskhals eller regularisering motverkar den triviala strategin att memorera varje indatavärde. Rekonstruktionsförlusten mäter avvikelsen mellan indata och utdata.",
+            "En variationell autoencoder lär sig i stället en fördelning över latenta variabler för varje indatavärde. En typisk målfunktion kombinerar rekonstruktionskvalitet med en term som uppmuntrar den inlärda fördelningen att ligga nära en apriorifördelning. Att sampla en latent vektor och avkoda den kan generera nya exempel från den inlärda approximativa modellen.",
+            "Latenta dimensioner kan möjliggöra kontrollerad utforskning mellan exempel, men det är inte garanterat att enskilda dimensioner motsvarar begrepp som människor kan tolka. Ett system som använder rekonstruktionsfel för avvikelsedetektering kan rekonstruera tidigare osedda avvikelser alltför bra, så tröskeln måste testas på verkliga undanhållna felfall.",
+            "Övning: rita en autoencoder 784→32→784 för gråskalebilder och jämför dess parameterantal med en direkt linjär identitetsavbildning. Beskriv skillnaden mellan en deterministisk kodad vektor och en latent fördelning med medelvärde och varians, och identifiera sedan vad du skulle mäta för normala och avvikande indata."
+          ]
+        },
+        {
+          "title": "Generativa adversariella nätverk",
+          "paragraphs": [
+            "Ett generativt adversariellt nätverk (GAN) tränar två modeller. Generatorn omvandlar slumpmässiga indata till kandidatprover och diskriminatorn lär sig skilja genererade prover från verkliga prover. Deras konkurrerande mål uppmuntrar generatorn att skapa exempel som liknar träningsfördelningen.",
+            "Eftersom båda sidor lär sig förändras målfunktionen ur varje modells perspektiv när den andra modellen uppdateras. Om den ena blir alltför stark eller uppdateringarna är dåligt balanserade kan träningen bli instabil. Mode collapse innebär en generator som producerar alltför liten mångfald även när enskilda prover ser övertygande ut.",
+            "Ett tränat GAN kan producera prover i en enda generatorpassage, vilket kan vara användbart när låg genereringslatens är viktig. Att bedöma realism utifrån några utvalda utdata bortser dock från mångfald, memorering och prestanda för undergrupper. Jämför genererade prover med träningsdata och utvärdera lämplighet för den avsedda efterföljande användningen.",
+            "Övning: skissa dataflödet från generator till diskriminator för ett demonstrativt system som genererar tvådimensionella punkter. Markera förlusterna för verkliga och genererade punkter och de parametrar som uppdateras i varje steg. Utforma en kontroll för mode collapse om ursprungsdata har tre åtskilda kluster."
+          ]
+        },
+        {
+          "title": "Diffusion och iterativ brusreducering",
+          "paragraphs": [
+            "En diffusionsmodell lär sig att invertera en störningsprocess. I ett typiskt bildscenario läggs brus successivt till data under en framåtriktad process. Den inlärda brusreduceringsmodellen får ett brusigt prov och en tids- eller brusnivåindikator och tränas för att predicera brus eller ett likvärdigt rekonstruktionsmål.",
+            "Generering börjar med slumpmässigt brus och tillämpar en följd av inlärda uppdateringar för brusreducering. Vissa system utför processen i ett inlärt latent rum och avkodar den slutliga representationen till pixlar. Text eller annan villkorande indata kan styra utdata, men den exakta villkorsmekanismen och samplingsalgoritmen varierar.",
+            "Antalet steg för brusreducering innebär en viktig avvägning mellan latens och kvalitet. En snabbare samplingsalgoritm kan använda färre nätverksutvärderingar, även om dess utdatakvalitet måste mätas på måluppgiften. Genererade bilder kan fortfarande innehålla artefakter, snedvridna egenskaper eller element som liknar träningsexempel.",
+            "Övning: lägg till slumpmässigt gaussiskt brus i ett litet numeriskt rutnät vid tre intensiteter och undersök de störda värdena. Rita den omvända inferenssekvensen från slumpmässigt brus till ett prov och markera var den tränade modellen verkar. Skilj det här illustrativa experimentet med störning från en tränad diffusionsmodell."
+          ]
+        },
+        {
+          "title": "Förträning, överföringsinlärning och finjustering",
+          "paragraphs": [
+            "Förträning lär in brett användbara representationer från ett större dataset eller relaterade uppgifter. Överföringsinlärning (transfer learning) återanvänder en förtränad modell, medan finjustering (fine-tuning) uppdaterar några eller alla dess parametrar för ett särskilt ändamål. En fryst modell med ett nytt klassificeringshuvud kan fungera som en billigare referens mot fullständig omträning.",
+            "Parametereffektiva metoder som lågranksanpassning introducerar relativt små träningsbara matriser i utvalda transformationer samtidigt som basvikterna behålls. Träning på en kvantiserad bas kan minska minneskraven, men träning och inferenstjänst behöver fortfarande kompatibel programvara, exakta basrevisioner, tokenizerfiler och korrekt matchade adaptrar.",
+            "Finjustering kan förändra utdataformat, domänbeteende och inlärda associationer, men är inte ett tillförlitligt substitut för aktuell informationshämtning eller verifierade matematiska verktyg. Träning på ogranskade svar kan förstärka fel. Utvärdera en finjusterad modell mot sin basmodell på samma oberoende frågor, inklusive indata utanför måldomänen.",
+            "Övning: utforma ett finjusteringsexperiment för en tvåspråkig teknisk assistent. Jämför basen, en variant med enbart systemprompt, en variant med informationshämtning aktiverad och en adapterbaserad variant med samma utvärdering på undanhållna data. Specificera svarens träffsäkerhet, lämpligt uttryckt osäkerhet, motståndskraft mot promptinjektion och språkkvalitet som separata mätvärden."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Produktion: resurseffektivitet, inferenstjänster och underhåll",
+      "sections": [
+        {
+          "title": "Acceleratorer, minne och blandad precision",
+          "paragraphs": [
+            "GPU:er utför stora samlingar numeriska instruktioner parallellt och accelererar ofta nätverk med många matrisoperationer. Träningsminnet omfattar modellparametrar, gradienter, optimerarens tillstånd, mellanliggande aktiveringar och tillfälliga arbetsytor. Storleken på modellens parameterfil räcker inte som uppskattning av träningsminnet.",
+            "Blandad precision (mixed precision) använder representationer med lägre precision där det är lämpligt samtidigt som tillräcklig numerisk stabilitet bevaras för känsliga beräkningar. Automatisk blandad precision kan välja precisionen för lämpliga operationer. Float16-träning kan kräva gradientskalning för att undvika underflöde; bfloat16 har ett annat exponentintervall och kan bete sig annorlunda.",
+            "Gradient checkpointing sparar färre aktiveringar och räknar om vissa under bakåtberäkningen, vilket byter tid mot minne. Gradientackumulering minskar aktiveringsminnet för minibatcher men behöver inte minska minnet för parametrar och optimerarens tillstånd. Profilera innan du väljer strategi; minnesbrist kan uppstå på grund av fragmentering eller tillfälliga allokeringar liksom av modellstorleken.",
+            "Övning: uppskatta rålagring för en miljon parametrar vid 32 och 16 bitar. Lägg gradienter av motsvarande storlek och två 32-bitars momenttensorer för optimeraren till uppskattningen. Jämför den undre gränsen med verklig minnesallokering på acceleratorn och notera uteslutna aktiveringar, allokerarens overhead och implementeringsspecifik precision."
+          ]
+        },
+        {
+          "title": "Distribuerad träning och parallellism",
+          "paragraphs": [
+            "Dataparallellism skickar olika minibatcher till kopior av en modell och kombinerar sedan deras gradienter så att kopiorna uppdateras konsekvent. Kommunikationen måste ske samordnat, och den effektiva batchstorleken växer med antalet deltagande arbetare (workers) och ackumuleringsinställningarna.",
+            "Modell- eller tensorparallellism delar upp modellberäkningar mellan enheter; pipelineparallellism tilldelar sekventiella steg till enheter. Dessa metoder hjälper till att rymma modeller som inte får plats på en enhet, men kommunikation, synkronisering, obalans och överlappande beräkningar blir viktiga för effektiviteten.",
+            "En värddator med flera GPU:er är inte automatiskt dubbelt så snabb som en ensam enhet. Dataladdning, nätverksbandbredd, sammankoppling, batchstorlek och kollektiva operationer avgör skalningen. Mät exempel eller token per sekund, acceleratorutnyttjande, minne och konvergens under konsekventa konfigurationer.",
+            "Övning: rita fyra dataparallella arbetare med mikrobatchstorlek åtta och två ackumuleringsomgångar. Beräkna den effektiva globala batchstorleken under antagandet att varje arbetare ser unika exempel. Jämför med ett modellparallellt arrangemang och förklara varför den modellparallella beräkningen inte bara kan multiplicera batchstorleken med antalet enheter."
+          ]
+        },
+        {
+          "title": "Kontrollpunkter, ursprung och säker återställning",
+          "paragraphs": [
+            "En kontrollpunkt för driftsättning (checkpoint) lagrar vikter och den information som behövs för att rekonstruera modellen. En kontrollpunkt för återupptagbar träning kan dessutom kräva optimerarens tillstånd, schemaläggarens tillstånd, framstegsräknare, slumptalstillstånd och position i datasetet. Att enbart spara vikterna tillåter inferens men kanske inte exakt fortsatt träning.",
+            "Publicering av kontrollpunkter bör vara atomär så att ett processavbrott inte exponerar en halvskriven artefakt som färdig. Behåll ett manifest med kryptografiska hashvärden och den förväntade modellkonfigurationen. Registrera den exakta miljön och basrevisionen, särskilt där vikter lagras separat från en basmodell.",
+            "Läs inte in okända serialiserade objekt som om de vore säkra data. Vissa serialiseringsformat kan exekvera godtycklig kod när de läses in. Använd begränsade viktformat eller säkrare dokumenterade inläsningsmetoder för obetrodda källor, verifiera integriteten från ett betrott manifest och upprätthåll åtkomstkontroller för privata kontrollpunkter.",
+            "Övning: skriv ett releasemanifest som innehåller sökvägar, SHA-256-värden, kodrevision, konfigurationsversion och hänvisning till utvärderingsrapport för en hypotetisk modell. Beskriv vad som bör hända om en filhash skiljer sig eller modellkonfigurationen inte går att rekonstruera; gör standardåtgärden till att säkert neka vidare körning (fail closed)."
+          ]
+        },
+        {
+          "title": "Inferensoptimering och kvantisering",
+          "paragraphs": [
+            "Inferenskostnaden beror på modellstorlek, sekvenslängd eller indataupplösning, hårdvara, precision, batchbearbetning och programvarukärnor. För interaktiva språkmodeller, skilj tiden till första token från antalet utdatatoken per sekund; för bildklassificering, mät hela begärans latens och genomströmningen under representativ trafik.",
+            "Kvantisering reducerar representationens precision och minskar ofta avsevärt kraven på viktlagring och minnesbandbredd. Alla operationer behöver inte samma precision, och vissa metoder kräver kalibreringsdata eller kvantiseringsmedveten träning. Det valda numeriska formatet och implementeringen avgör faktisk hastighet och träffsäkerhet.",
+            "Utvärdera varje exporterad eller kvantiserad modell oberoende med samma meningsfulla exempel. En konvertering som slutförs utan fel eller vars fil överensstämmer med förväntad hash bevisar integritet, inte kvalitet. Undersök ändringar i prediktionssäkerhet, tekniska svar, flerspråkigt beteende och säkerhetsrelaterade fall innan du godkänner driftsättning.",
+            "Övning: gör en prestandamätning av en vanlig numerisk Python-loop med små och stora indata, och registrera varaktighet och minnesantaganden. Utforma sedan en rättvis jämförelse av två modellexporter under samma hårdvara, batchstorlekar, indatalängder och uppvärmningsvillkor. Inkludera höga latenspercentiler och överensstämmelse mellan utdata, inte bara genomsnittlig latens."
+          ]
+        },
+        {
+          "title": "Att tillhandahålla och övervaka modeller i produktion",
+          "paragraphs": [
+            "Ett produktionssystem är mer än modellvikter. Det validerar vanligtvis inkommande begäranden, normaliserar indata, anropar en modell via ett kontrollerat gränssnitt, formaterar svar och registrerar operativa signaler. Vid osäkra eller felformade indata kan en modell avstå från att predicera eller dirigera till mänsklig granskning i stället för att returnera en otillförlitlig prediktion.",
+            "En inferenstjänst bör upprätthålla storleksgränser för begäranden, autentisering när det behövs, tidsgränser, gränser för samtidig bearbetning, mottryck i köer (backpressure) och registrering av resursförbrukning. Batchbearbetning kan öka genomströmningen till priset av väntelatens. Separera hemligheter, applikationsloggar och modellens synliga innehåll för att undvika att exponera inloggningsuppgifter eller andra privata data.",
+            "Övervaka både tjänstens hälsa och modellkvalitet. Tillgänglighet, latens och fel beskriver infrastrukturen; drift, etikettkvalitet, beteende för undergrupper och användarkorrigeringar beskriver prediktiv prestanda. Integritetsmedveten telemetri bör fånga endast det som är nödvändigt. Utrullningar bör behålla en verifierad tidigare version och stödja återställning.",
+            "Övning: rita en tjänstearkitektur med klient, gateway, inferensarbetare, artefaktlager, mätvärden och mänsklig eskalering. Simulera en felformad begäran, en överbelastad arbetare, en prediktion med låg säkerhet och en dålig ny modellrelease. Specificera för varje fall det förväntade svaret och vilken signal för övervakning eller återställning som skulle avslöja felet."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "gradient-check",
+      "title": "Kontrollera en gradient genom en neuron",
+      "intro": "Kör den här filen med Python 3. Inga paket eller nätverksåtkomst krävs. Den jämför en exakt derivata enligt kedjeregeln med en oberoende approximation med finita differenser.",
+      "explain": [
+        "Aktiveringen är tanh och dess lokala derivata är 1-h². Multiplikation med förlustens derivata och indatavärdet ger dL/dw; om indatavärdet ersätts med ett erhålls dL/db.",
+        "Den numeriska approximationen samplar förlusten på lika avstånd på båda sidor av en parameter. Den är avsiktligt oberoende av den analytiska derivatan, vilket gör den till en användbar felsökningsteknik för små nätverk.",
+        "Ändra målvariabeln och observera hur derivatans tecken skiftar. Upprepa med ett mycket mindre epsilon och förklara varför aritmetik med ändlig precision till slut begränsar kontrollen."
+      ]
+    },
+    {
+      "id": "xor-network",
+      "title": "Träna ett neuralt nätverk med två lager från grunden",
+      "intro": "Bygg en icke-linjär klassificerare för XOR utan att använda ett ramverk för maskininlärning. De fyra olika indatakombinationerna har etiketterna 0, 1, 1 och 0; en enda affin klassificerare kan inte separera dem.",
+      "explain": [
+        "Det första lagret innehåller fyra tanh-neuroner vars utdata matar en sigmoidprediktion. Den icke-linjära transformationen gör att nätverket kan representera XOR-beslutsgränsen.",
+        "Binär korsentropi beräknas utifrån logiten med ett stabilt uttryck. Dess derivata med avseende på logiten förenklas till p-y, och därefter ger kedjeregeln gradienterna för de tidigare vikterna.",
+        "Alla fyra exempel bidrar till varje uppdatering; gradienterna medelvärdesbildas så att inlärningshastigheten inte av misstag multipliceras med antalet exempel. Assertionerna validerar inlärning på enbart dessa fyra exempel, inte generalisering till ett separat dataset.",
+        "Prova ett annat slumpfrö, ta bort den dolda aktiveringen eller ändra lagerbredden. Jämför träningsförluster och diskutera varför anpassning till XOR är en mycket liten rimlighetskontroll och inte ett bevis på tillförlitlighet i verkligheten."
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "Implementera ett tvådimensionellt kantfilter",
+      "intro": "Den här laborationen använder ett litet rutnät och en kantkänslig kärna. Liksom vanliga konvolutionsoperatorer i neurala nätverk tillämpar den korskorrelation utan att vända kärnan.",
+      "explain": [
+        "Varje utdataposition är en skalärprodukt av samma nio kärnvärden med motsvarande rutnätsregion. Denna viktåteranvändning är ett definierande drag hos konvolutionslager.",
+        "Det valda filtret detekterar en övergång från mörka till ljusa pixlar. I ett CNN lärs filter i allmänhet in under träning i stället för att väljas manuellt.",
+        "Ändra stride till två eller invertera bildens ljusstyrka. Beräkna de förväntade utdatadimensionerna innan du kör programmet och förklara sedan hur filtersvaren ändras vid kanter med padding."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implementera maskerad dot-product attention",
+      "intro": "Skriv en liten attentionmekanism med tre tvådimensionella query-, key- och value-representationer. Testet kontrollerar normalisering och verifierar att en framtida value inte kan påverka tidigare kausala utdata.",
+      "explain": [
+        "Skalärprodukten mäter kompatibiliteten mellan queries och keys. Skalning med kvadratroten ur key-bredden och subtraktion av maximum före exponentiering förbättrar poängberäkningens numeriska beteende.",
+        "En framtida position får poängen negativ oändlighet; dess exponentialvärde är noll, så motsvarande value bidrar inte med något. Detta implementerar kausal attention för utlinjerade query- och key-positioner.",
+        "Varje rad är en sannolikhetsfördelning som används för att blanda value-vektorerna. Det explicita invariansprovet visar att enbart ändring av en framtida value inte påverkar tidigare utdata i denna demonstrationsberäkning.",
+        "Detta är ett enda attentionhuvud med fasta projektioner i stället för en tränad Transformer. Utöka det med inlärda projektioner eller andra masker först efter att ha kontrollerat former och maskeringsbeteende."
+      ]
+    }
+  ]
+}
