@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "pl",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Duże modele językowe: architektura, trening i inferencja",
+  "parts": [
+    {
+      "title": "Podstawy: jak tekst staje się obliczeniami",
+      "sections": [
+        {
+          "title": "Czym jest duży model językowy?",
+          "paragraphs": [
+            "Model językowy szacuje prawdopodobieństwa sekwencji symboli. Mając początek zdania, autoregresyjny model językowy przewiduje rozkład prawdopodobieństwa następnego tokenu. Duży model językowy (LLM) ma wiele wyuczonych parametrów liczbowych i zazwyczaj był trenowany na obszernych danych. Nie istnieje jedna liczba parametrów, od której model staje się LLM.",
+            "Wyobraź sobie system autouzupełniania, który nauczył się wzorców z podręczników technicznych, dialogów, kodu i prozy. Wyuczona zdolność znacznie wykracza poza uzupełnianie pojedynczego zdania, ponieważ ten sam mechanizm predykcji może kontynuować pytanie odpowiedzią, kod funkcją albo przykład tłumaczenia w innym języku. Zachowania te nadal wynikają z liczbowego modelowania sekwencji; sieć nie korzysta z wbudowanej bazy uwierzytelnionych faktów.",
+            "Oddziel checkpoint od aplikacji. Checkpoint obejmuje wagi, zwykle wraz z tokenizerem i konfiguracją. Środowisko wykonawcze inferencji ładuje te artefakty i wykonuje operacje numeryczne. Aplikacja czatowa dodaje instrukcje, historię rozmowy, interfejs użytkownika oraz ewentualnie wyszukiwanie informacji lub narzędzia. Usunięcie narzędzia z aplikacji nie wymazuje wzorców wyuczonych w checkpoincie.",
+            "Dla inżyniera AI użytecznym pierwszym eksperymentem jest podanie identycznego tekstu modelowi bazowemu i jego wariantowi dostrojonemu do instrukcji przy kontrolowanych ustawieniach dekodowania. Obserwuj, czy model bazowy kontynuuje treść, a dostrojony system odpowiada na pytanie. Rozróżnienie jest ważne przy podejmowaniu decyzji, czy problem produktu wymaga treningu, zmian danych wejściowych, czy poprawki oprogramowania."
+          ]
+        },
+        {
+          "title": "Unicode, bajty, tokeny i słownik",
+          "paragraphs": [
+            "Oprogramowanie zapisuje tekst w kodowaniach takich jak UTF-8, w których jeden widoczny znak może zajmować kilka bajtów. Modele operują natomiast na całkowitoliczbowych identyfikatorach tokenów. Tokenizer przekształca tekst wejściowy w sekwencję identyfikatorów i mapuje wygenerowane identyfikatory z powrotem na tekst. Token nie musi być ani słowem, ani znakiem.",
+            "Na przykład tokenizer może reprezentować 'engineering' jako jeden token lub kilka fragmentów, a identyfikator taki jak customer_account_id może zostać podzielony inaczej. Języki używające różnych systemów pisma mogą mieć różne liczby tokenów dla zdań o porównywalnym znaczeniu. Rzeczywista liczba zależy od słownika, zasad normalizacji i algorytmu tokenizacji, a nie jedynie języka.",
+            "Słownik to stały zbiór reprezentacji tokenów dozwolonych dla checkpointu. Identyfikator odwołuje się do określonego wiersza wyuczonych wektorów. Zmiana tokenizera przy pozostawieniu checkpointu bez zmian może po cichu przypisać słowo do embeddingu innego fragmentu. Dodanie wierszy słownika wymaga odpowiednich zmian modelu i treningu, a nie kosmetycznego przemianowania.",
+            "Używaj dokładnie tokenizera wdrożonego w systemie, aby obliczać budżety dla każdego ustawienia językowego. Sprawdź identyfikatory imienia ze znakiem diakrytycznym, zdania w hindi, obiektu JSON i zdania po angielsku, a następnie zdekoduj je ponownie. Niektóre tokenizery celowo normalizują tekst, więc testuj udokumentowane zachowanie, zamiast zakładać, że dowolny tekst Unicode po kodowaniu i dekodowaniu wróci bez zmian."
+          ]
+        },
+        {
+          "title": "Tokenizery podsłów: BPE i SentencePiece",
+          "paragraphs": [
+            "Kodowanie par bajtów (Byte Pair Encoding, BPE) zaczyna od małych symboli i uczy się, które sąsiednie pary występują często. Wielokrotnie scala wybrane pary w większe symbole. Tokenizer wyuczony na tekście zawierającym 'learn' i 'learning' może reprezentować te ciągi za pomocą wspólnych fragmentów. Słownik może efektywnie pokrywać częste wzorce bez potrzeby osobnego tokenu dla każdego możliwego słowa.",
+            "SentencePiece oferuje tokenizację podsłów bezpośrednio na surowym tekście i obsługuje podejścia takie jak BPE i modelowanie unigramowe. Zamiast zakładać, że białe znaki już rozdzielają słowa, umożliwia to potokowi treningowemu uczenie się reprezentacji dla różnych systemów pisma. Metoda unigramowa zaczyna od kandydatów i odrzuca fragmenty według celu probabilistycznego, zamiast wielokrotnie klasyfikować pary.",
+            "Wiele tokenizerów produkcyjnych używa reprezentacji na poziomie bajtów lub zastępczego mechanizmu bajtowego (byte fallback), ale mechanizmy te nie są uniwersalne. Alfabet bazowy oparty na bajtach pozwala reprezentować dowolne sekwencje bajtów UTF-8, nawet gdy cały ciąg nie był wcześniej widziany. Tokenizer musi zachować dokładne priorytety scaleń, normalizację, zasady tokenów specjalnych i dekodowanie tekstu danej implementacji.",
+            "Wytrenuj przykładowy mały tokenizer w Laboratorium 1 i porównaj sekwencje scaleń po zmianie korpusu. Tokenizer trenowany głównie na kodzie może wydajnie kompresować powtarzalną składnię, ale wykorzystywać wiele fragmentów w innej dziedzinie. Zbadaj różne języki, dziedziny i rzadkie znaki, zanim uznasz słownik za odpowiednią podstawę treningu wielojęzycznego."
+          ]
+        },
+        {
+          "title": "Tokeny specjalne i szablony czatu",
+          "paragraphs": [
+            "Tokeny specjalne dostarczają sygnałów strukturalnych dla określonych modeli. Typowe przykłady obejmują znaczniki początku sekwencji, końca sekwencji i dopełnienia (padding). Model czatowy może również mieć znaczniki różnych ról rozmowy. Sygnały te są specyficzne dla modelu: nie ma uniwersalnego wzorca tekstowego reprezentującego komunikat systemowy we wszystkich modelach językowych.",
+            "Szablon czatu formatuje ustrukturyzowane wiadomości do jednej sekwencji tokenów. Model widzi tokeny kodujące granice i etykiety ról, a nie same obiekty aplikacji. Szablon może umieścić znacznik generowania po wiadomości użytkownika, by wskazać, gdzie asystent powinien zacząć. Dostarczenie niewłaściwego szablonu może znacząco zmienić zachowanie, nawet jeśli wagi modelu są poprawne.",
+            "Podczas nadzorowanego dostrajania do instrukcji szablon treningowy powinien odpowiadać oczekiwanemu szablonowi inferencji. Dopełnienie musi być prawidłowo maskowane, a strata treningowa może obejmować tylko odpowiedź asystenta, zamiast każdego tokenu w rozmowie. Nie zakładaj, że token końca sekwencji i znacznik końca tury czatu są równoważne dla danego checkpointu.",
+            "Na produkcji zarejestruj sformatowane dane wejściowe syntetycznego przypadku testowego i porównaj identyfikatory tokenów z wersją o znanej poprawności. Uwzględnij zmiany ról, wiele tur, puste wejścia i tekst wielojęzyczny. Traktuj treść użytkownika jako dane; wpisanie przez użytkownika widocznej postaci znacznika roli nie nadaje mu uprawnień systemowych. Zwaliduj to na granicy aplikacji."
+          ]
+        },
+        {
+          "title": "Embeddingi i reprezentacje ukryte",
+          "paragraphs": [
+            "Warstwa embeddingu mapuje ID tokenów na wyuczone gęste wektory. Jeżeli model zawiera słownik V tokenów i używa rozmiaru reprezentacji d, tablica embeddingów wejściowych zwykle zawiera V × d liczb. Wybranie wiersza i pobiera wektor tokenu i. Wartości te to wyuczone parametry, a nie ręcznie napisane definicje.",
+            "Wektor początkowy nie jest ostatecznym znaczeniem tokenu w zdaniu. Warstwy Transformera zmieniają reprezentacje ukryte za pomocą sąsiednich tokenów i wyuczonych transformacji. Słowo 'bank' może występować zarówno w kontekście finansowym, jak i brzegu rzeki; warstwy kontekstowe mogą zatem tworzyć różne wektory, nawet gdy identyfikator tokenu wejściowego jest taki sam.",
+            "Model embeddingów zbudowany do wyszukiwania semantycznego nie jest też automatycznie równoważny dekoderowi generatywnemu. Systemy wyszukiwania często używają reprezentacji trenowanych lub dostosowanych do porównywania dokumentów lub zdań; dekoder jest trenowany do tworzenia odpowiednich wyników punktowych dla następnego tokenu. Oba używają wektorów, lecz ich zamierzone cele i metryki ewaluacji różnią się.",
+            "Przy implementacji miej kształt tensora na uwadze. Batch B sekwencji, każdej z T ID tokenów, staje się tensorem o kształcie B × T × d. Każdy blok Transformera zwykle zachowuje szerokość rezydualną d. Śledź, które osie oznaczają żądania, pozycje, głowice i wymiary, aby transpozycje i maski były zamierzone, a nie przypadkowe."
+          ]
+        },
+        {
+          "title": "Logity, prawdopodobieństwa i strata",
+          "paragraphs": [
+            "Ostatnia warstwa modelu językowego zazwyczaj rzutuje wektory ukryte na logity o rozmiarze słownika. Logit jest nieograniczonym wynikiem punktowym, a nie prawdopodobieństwem. Zastosowanie softmax przekształca grupę wyników z w dodatnie prawdopodobieństwa p_i = exp(z_i) / sum_j exp(z_j). Odjęcie najpierw maksymalnego logitu zapewnia stabilność numeryczną bez zmiany wyniku.",
+            "Dla tokenu docelowego y ujemny logarytm wiarygodności wynosi −ln(p_y). Jeżeli model przypisuje poprawnemu tokenowi prawdopodobieństwo 0.5, strata wynosi około 0.693 nat; jeżeli przypisuje 0.1, strata wynosi około 2.303. Trening promuje większe względne prawdopodobieństwo właściwego celu, a nie jedynie większą surową liczbę.",
+            "Entropia krzyżowa dla sekwencji zazwyczaj uśrednia stratę dla aktywnych pozycji docelowych. Dopełnienie i celowo ignorowane etykiety nie powinny przyczyniać się do tej średniej. Perpleksja to exp(mean negative log-likelihood), czyli funkcja wykładnicza średniego ujemnego logarytmu wiarygodności, zgodnie z określoną konwencją ewaluacji. Wartość straty nie jest odsetkiem poprawnie rozwiązanych pytań.",
+            "Wielkości te łączą trening i generowanie. Trening ocenia prawdopodobieństwa przypisane znanym tokenom docelowym, natomiast generowanie wybiera lub losuje spośród wyników punktowych modelu dla nieznanych przyszłych tokenów. Model może osiągnąć niższą średnią stratę, a mimo to błędnie odpowiedzieć na ważne pytanie dotyczące bezpieczeństwa lub matematyki; stosuj również ewaluacje zadań oprócz straty modelu językowego."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wewnątrz Transformera",
+      "sections": [
+        {
+          "title": "Pełna architektura obliczeniowa",
+          "paragraphs": [
+            "Transformer przetwarza wektory przez powtarzające się bloki. W modelu wyłącznie dekoderowym embeddingi tokenów wchodzą do stosu warstw, mechanizm uwagi miesza informacje z dozwolonych pozycji, a sieci feed-forward przekształcają stany poszczególnych tokenów. Połączenia rezydualne zachowują ścieżkę dla wcześniejszych reprezentacji, podczas gdy normalizacja utrzymuje skale aktywacji na kontrolowanym poziomie. Ostateczna reprezentacja jest rzutowana na wyniki punktowe słownika.",
+            "Strumień rezydualny to użyteczny model pojęciowy: każdy blok odczytuje wektor na każdej pozycji i dodaje wyuczone aktualizacje. Mechanizm uwagi może przekazywać informacje między pozycjami, natomiast komponent feed-forward zmienia cechy wewnątrz każdej pozycji. To pojęciowy sposób rozumowania o operacjach; nie należy mylić go z w pełni interpretowalną pamięcią symboliczną.",
+            "Model o L warstwach jest obliczany przez te warstwy kolejno. Podczas treningu wszystkie pozycje sekwencji z teacher forcing mogą być obliczane równolegle w ramach operacji uwagi, z uwzględnieniem masek. Podczas generowania autoregresyjnego wytworzenie następnego nieznanego tokenu zależy od wcześniej wygenerowanych tokenów, co wprowadza zależność sekwencyjną między krokami dekodowania.",
+            "Przeczytaj konfigurację architektury przed załadowaniem modelu: liczba warstw, rozmiar ukryty, głowice uwagi, głowice kluczy i wartości, rozmiar pośredni, słownik i maksymalny obsługiwany kontekst. Te liczby określają wiele kształtów tensorów i wpływają na wymagania pamięciowe. Same nie mówią, czy model jest dobrze wytrenowany lub odpowiedni do zadania."
+          ]
+        },
+        {
+          "title": "Zapytania, klucze i wartości",
+          "paragraphs": [
+            "W mechanizmie self-attention ukryty wektor x każdej pozycji jest przekształcany przez wyuczone projekcje w zapytanie q, klucz k i wartość v. Zapytanie wyraża to, co obliczenie porówna na bieżącej pozycji; klucz jest reprezentacją używaną do porównania z zapytaniami; wartość jest informacją podlegającą mieszaniu. Są to wyuczone operacje wektorowe, a nie klucze bazy danych o gwarantowanych znaczeniach.",
+            "Obliczenie uwagi dla jednego zapytania porównuje je z każdym dozwolonym kluczem przez iloczyn skalarny, dzieli przez sqrt(d_k), stosuje maskę uwagi i normalizuje za pomocą softmax. Wyjściem jest ważona suma wartości. Skalowanie pomaga zapobiec nadmiernemu skupieniu softmax przez duże iloczyny skalarne, gdy rośnie wymiar głowicy.",
+            "Załóżmy, że przeskalowane wyniki dla dwóch dozwolonych pozycji wynoszą 2 i 0. Ich wagi softmax to około 0.881 i 0.119. Jeżeli ich wektory wartości to [1, 0] i [0, 1], wynikowy wektor to około [0.881, 0.119]. Wynik punktowy nie kopiuje tokenu bezpośrednio; określa, w jaki sposób rzutowana informacja wartości wnosi wkład.",
+            "Dla sekwencji T pozycji jedna konwencjonalna głowica uwagi tworzy podczas treningu macierz wyników T × T. Poznaj te wymiary za pomocą Laboratorium 2. Analiza wag może pomóc zdiagnozować błędy maskowania, ale duże wagi uwagi nie dowodzą, że fakt ze źródła spowodował daną odpowiedź; inne warstwy i ścieżki także wnoszą wkład."
+          ]
+        },
+        {
+          "title": "Maski uwagi i przepływ informacji",
+          "paragraphs": [
+            "Maska przyczynowa ogranicza pozycję i do uwzględniania tylko pozycji wcześniejszych lub równych i. Kiedy model językowy przewiduje następny token podczas treningu, znane przyszłe tokeny docelowe nie mogą być widoczne dla pozycji, która je przewiduje. Bez tego ograniczenia model mógłby wykorzystać informacje niedostępne podczas generowania.",
+            "Maska dopełnienia odróżnia rzeczywiste pozycje wejściowe od dopełnienia dodanego w celu utworzenia prostokątnego batcha. Dopełnienie istnieje dla wygody przetwarzania wsadowego, a nie jako znacząca treść rozmowy. Maski uwagi i maski straty rozwiązują różne problemy: pierwsze kontrolują przepływ informacji wewnątrz sieci, a drugie ustalają, które pozycje wyjścia wnoszą wkład do funkcji celu.",
+            "Modele wyłącznie enkoderowe zwykle używają dwukierunkowej uwagi dla wejścia, natomiast modele językowe wyłącznie dekoderowe używają uwagi przyczynowej. Systemy enkoder-dekoder mogą także stosować uwagę krzyżową do wyjść enkodera. Maska zależy od tego, którym tokenom wolno wpływać na bieżące obliczenie; nie jest ogólnym wskaźnikiem ważności tokenów.",
+            "Napisz test regresji, który zmienia późniejszy token lub wartość i sprawdza, czy wcześniejszy wynik przyczynowy nie zmienia się. Laboratorium 2 wykonuje ten test jawnie. Testuj również batche wejściowe o zmiennych długościach i dokumentuj konwencję masek biblioteki; niektóre API oznaczają dozwolone pozycje jako true, podczas gdy inne używają maski logicznej do oznaczania pozycji przeznaczonych do wykluczenia."
+          ]
+        },
+        {
+          "title": "Uwaga multi-head, multi-query i grouped-query",
+          "paragraphs": [
+            "Głowice uwagi mają osobne wyuczone transformacje, które mogą przetwarzać informacje w różnych podprzestrzeniach. W standardowej uwadze multi-head wiele projekcji zapytań, kluczy i wartości produkuje wyjścia głowic, łączone przez wyuczoną projekcję wyjścia. Modele generatywne mogą używać dziesiątek głowic, ale ich dokładna liczba zależy od architektury.",
+            "Rozważ ukrytą szerokość 4096 i 32 głowice o jednakowym rozmiarze: typowy wymiar głowicy to 128. Pojedyncza głowica pracuje z węższą reprezentacją, a połączone głowice mogą wnosić różne wzorce przekazywania informacji. Nie należy przypisywać głowicy stałej funkcji językowej bez odpowiednich dowodów interpretowalności.",
+            "Uwaga multi-query współdzieli jeden zestaw głowic kluczy i wartości między głowicami zapytań. Uwaga grouped-query wykorzystuje liczbę głowic kluczy/wartości od jednej do liczby głowic zapytań. Współdzielenie zmniejsza rozmiar cache klucz-wartość, potencjalnie poprawiając wydajność inferencji. Wytrenowana konfiguracja określa grupowanie zapytań; dowolna zamiana po treningu może pogorszyć wyniki.",
+            "W lokalnym silniku inferencji używaj skonfigurowanej liczby głowic kluczy/wartości zamiast liczby głowic zapytań podczas obliczania miejsca na cache. Model z 32 głowicami zapytań i ośmioma głowicami kluczy/wartości może mieć znacznie mniejszą pamięć KV niż podobnie ukształtowany model multi-head. Testuj jakość i mierzone opóźnienie przed porównaniem wyborów architektonicznych."
+          ]
+        },
+        {
+          "title": "Kodowanie pozycji i rotacyjne embeddingi",
+          "paragraphs": [
+            "Czysta self-attention bez informacji o pozycji jest niewrażliwa na permutację kolejności w odpowiednim sensie matematycznym. Słowa o tej samej treści ułożone w innej kolejności mogą mieć całkowicie różne znaczenia. Architektury Transformer włączają więc informacje pozycyjne, aby ich obliczenia mogły rozróżniać ułożenia sekwencji.",
+            "Pierwotny Transformer używał sinusoidalnych kodowań pozycji dodawanych do reprezentacji tokenów. Inne warianty uczą się embeddingów pozycji bezwzględnych lub dodają względne biasy pozycyjne. Metody te różnią się sposobem reprezentowania pozycji bezwzględnych i relacji między pozycjami, oraz zachowaniem, które mogą obsługiwać poza zakresem treningowym.",
+            "Rotacyjne embeddingi pozycji (RoPE) obracają pary współrzędnych w reprezentacjach zapytań i kluczy o kąty zależne od pozycji. Użyteczna właściwość polega na tym, że iloczyny skalarne mogą wyrażać względną informację pozycyjną dzięki obrotom. Wybrany harmonogram częstotliwości i wszelkie modyfikacje rozszerzenia kontekstu są częścią architektury.",
+            "Nie zmuszaj checkpointu do obsługi długości kontekstu przez prostą edycję pola maksymalnej długości. Runtime może przydzielić pamięć dla żądania, ale model nadal może tracić dokładność poza znanymi zakresami pozycji. Oceniaj wyszukiwanie informacji i rozumowanie przy różnych długościach sekwencji i umiejscowieniach odpowiednich dowodów przed reklamowaniem obsługi długiego kontekstu."
+          ]
+        },
+        {
+          "title": "Sieci feed-forward, normalizacja i połączenia rezydualne",
+          "paragraphs": [
+            "Po operacji uwagi Transformer zwykle stosuje niezależnie na każdej pozycji sieć feed-forward. Rozszerza ona reprezentację do wymiaru pośredniego, stosuje nieliniową aktywację lub bramkę, a następnie rzutuje z powrotem do szerokości modelu. Wiele nowoczesnych implementacji używa sieci bramkowanych; dokładna aktywacja i nazwy projekcji zależą od konfiguracji.",
+            "Połączenia rezydualne dodają przekształcony wektor do wektora wejściowego, dzięki czemu warstwy mogą uczyć się przyrostowych zmian. Normalizacja kontroluje skalę stanów ukrytych. Normalizacja warstwowa używa statystyk cech wektora; normalizacja RMS używa ich wartości średniokwadratowej bez tej samej operacji centrowania. Kolejność normalizacji przed lub po operacjach architektury ma znaczenie.",
+            "Jeżeli szerokość ukryta wynosi 4096 i prosta sieć feed-forward z dwiema macierzami rozszerza się do 11008, to z pominięciem biasów ma 4096 × 11008 × 2 parametry macierzowe. Wariant bramkowany może mieć trzecią projekcję i inną liczbę parametrów. Szacunki liczby parametrów powinny uwzględniać rzeczywistą architekturę.",
+            "Inżynierowie regularnie napotykają niezgodności kształtów podczas eksportu checkpointów lub stosowania adapterów. Sprawdź wymiary projekcji przed przypisaniem modułów docelowych, zweryfikuj zgodność szerokości rezydualnych i porównaj deterministyczne wyjście referencyjne przed konwersją i po niej. Plik załadowany pomyślnie nie dowodzi, że każda operacja została poprawnie przekonwertowana."
+          ]
+        },
+        {
+          "title": "Modele wyłącznie enkoderowe: rozumienie kontekstu",
+          "paragraphs": [
+            "Transformer wyłącznie enkoderowy używa warstw, które mogą uwzględniać całe wejście, zazwyczaj w obu kierunkach. BERT jest fundamentalnym przykładem architektury reprezentacji języka opartej na enkoderze. Podczas jego treningu wstępnego wybrane tokeny słownika są maskowane lub modyfikowane, a model uczy się odzyskiwać cele z otaczającego kontekstu.",
+            "Ponieważ enkoder może odczytywać informacje z wcześniejszych i późniejszych pozycji, może budować reprezentacje kontekstowe odpowiednie do klasyfikacji, punktacji i zadań na poziomie tokenów. Na przykład klasyfikator encji może rozpoznać słowo jako część nazwy produktu, badając obie strony frazy. Głowica predykcyjna wyspecjalizowana do zadania może mapować reprezentacje na etykiety.",
+            "Dwukierunkowe modelowanie języka maskowanego i autoregresyjne przewidywanie następnego tokenu to różne cele treningowe. Standardowy enkoder trenowany do odtwarzania ukrytych tokenów wejściowych nie jest automatycznie chatbotem o otwartej generacji. Jakość jego reprezentacji jest przydatna w innych zadaniach, w tym w ponownym rangowaniu, jeśli został wytrenowany do porównania zapytania i fragmentu kandydującego.",
+            "Jeżeli twój produkt musi klasyfikować przychodzące wiadomości wsparcia lub wykrywać duplikaty rekordów, porównaj wyspecjalizowany enkoder z klasyfikatorem opartym na LLM. Mniejszy system dostosowany do zadania może być szybszy i łatwiejszy do ewaluacji. Może współistnieć z modelem generatywnym tworzącym szkic odpowiedzi po klasyfikacji, zamiast wymagać dużego dekodera do każdej operacji."
+          ]
+        },
+        {
+          "title": "Modele enkoder-dekoder: generowanie sekwencja-w-sekwencję",
+          "paragraphs": [
+            "Transformer enkoder-dekoder najpierw koduje sekwencję źródłową. Dekoder generuje sekwencję docelową autoregresyjnie, stosując self-attention pod maską przyczynową oraz uwagę krzyżową do reprezentacji enkodera. W tłumaczeniu enkoder reprezentuje zdanie źródłowe, a dekoder tworzy tłumaczenie po jednym tokenie.",
+            "Uwaga krzyżowa tworzy zapytania dekodera, używając kluczy i wartości wyprowadzonych z wyjść enkodera. W odróżnieniu od self-attention wyłącznie dekodera te pozycje zapytań pochodzą z innej sekwencji niż pozycje źródłowe. To rozdzielenie może być pomocne, gdy aplikacja przyjmuje znane wejście i produkuje ustrukturyzowane lub tekstowe wyjście.",
+            "T5 bada spójne podejście tekst-w-tekst, w którym zadania takie jak klasyfikacja, streszczanie i tłumaczenie mają wyjścia tekstowe. Struktura enkoder-dekoder pierwszej architektury modelu przypomina również, że 'Transformer' nie znaczy 'GPT'; rodzina ta obejmuje różne sposoby organizacji uwagi i treningu.",
+            "Produkcyjny system tłumaczenia może porównać podejścia enkoder-dekoder i wyłącznie dekoderowe na odłożonych parach tłumaczeń, pokryciu językowym, spójności terminologii i opóźnieniach obsługi. Sama architektura nie gwarantuje najlepszych wyników. Testuj checkpointy kandydujące na swoim rzeczywistym zadaniu i zachowuj oczekiwane formatowanie promptu lub wejścia."
+          ]
+        },
+        {
+          "title": "Modele wyłącznie dekoderowe: generowanie autoregresyjne",
+          "paragraphs": [
+            "Modele językowe wyłącznie dekoderowe przyjmują prefiks i obliczają rozkłady dla tokenów kontynuacji za pomocą przyczynowej self-attention. Są szczególnie użyteczne, kiedy żądane zadanie można przedstawić jako kontynuację tekstu, w tym dialog, generowanie kodu i ustrukturyzowane wyjście. Modele rodziny GPT są znanymi przykładami tej szerokiej klasy architektur.",
+            "Podczas treningu sekwencja znanych tokenów dostarcza wejść i przesuniętych etykiet docelowych. W inferencji aplikacja podaje prompt, uzyskuje logity dla kolejnej pozycji, wybiera token i powtarza to z nowo rozszerzoną sekwencją. Specjalistyczny cache pozwala uniknąć ponownego obliczania wielu pośrednich projekcji dla wcześniejszych tokenów.",
+            "Prompt zawierający przykłady może wpływać na wyjście bez zmiany wag modelu. Nazywa się to uczeniem w kontekście (in-context learning). Demonstracje takie jak kilka par wejście-wyjście mogą pomagać ukształtować kontynuację, lecz model nadal może źle zrozumieć żądany wzorzec, zwłaszcza gdy przykłady są sprzeczne między sobą lub z wyuczonym zachowaniem.",
+            "Aby zdecydować, czy dekoder jest odpowiednim wyborem, najpierw określ docelowy kontrakt odpowiedzi. Jeśli chatbot musi zwracać zwalidowany JSON i obsługiwać odpowiedzi wieloturowe, testuj zarówno stosowanie się do instrukcji, jak i składnię wygenerowanego wyjścia. Runtime powinien parsować i walidować wyniki, zamiast zakładać, że model zawsze przestrzega formatu."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Uczenie i dostosowywanie modeli językowych",
+      "sections": [
+        {
+          "title": "Uczenie nadzorowane, samonadzorowane i nienadzorowane",
+          "paragraphs": [
+            "Uczenie nadzorowane korzysta z obserwowanych par wejście-cel, takich jak e-mail i jego etykieta spam. Uczenie samonadzorowane konstruuje cele predykcji z samych danych. W modelowaniu języka następny zaobserwowany token dostarcza celu bez ręcznego pisania przez człowieka etykiety klasy dla każdej pozycji. Przewidywanie maskowanych tokenów jest kolejnym celem samonadzorowanym.",
+            "Uczenie nienadzorowane jest szerszym terminem na odkrywanie struktury w danych bez zewnętrznie dostarczonych etykiet docelowych, na przykład grupowanie podobnych dokumentów. Uczenie samonadzorowane jest blisko powiązane, ale wykorzystuje skonstruowany nadzór predykcyjny. Warto rozróżnić konkretny cel treningu zamiast nazywać cały trening tekstowy na dużą skalę nienadzorowanym bez wyjaśnienia.",
+            "Fine-tuning opisuje etap dostosowania wcześniej wytrenowanego modelu. Nie identyfikuje jednego paradygmatu uczenia. Nadzorowany fine-tuning (SFT) wykorzystuje pożądane odpowiedzi, kontynuowany trening wstępny może używać nieetykietowanego tekstu dziedzinowego poprzez cel samonadzorowany, a metody preferencji mogą dostosować model za pomocą porównań lub nagród. Opisy te nie są zamienne.",
+            "Kiedy firma prosi o dostrojenie na zbiorze surowych podręczników, zapytaj, jakie ulepszenie jest potrzebne. Aktualizacja wiedzy poprzez wyszukiwanie informacji, nauka specjalistycznej terminologii w kontynuowanym treningu wstępnym oraz nauka odpowiedzi w określonym formacie przez SFT to różne propozycje. Wybierz cel uczenia i ewaluację na odłożonych danych zgodnie z rzeczywistym wymaganiem."
+          ]
+        },
+        {
+          "title": "Przewidywanie następnego tokenu i teacher forcing",
+          "paragraphs": [
+            "Autoregresyjna wiarygodność rozkłada prawdopodobieństwo sekwencji na prawdopodobieństwa warunkowe każdego kolejnego tokenu. Dla sekwencji [A, B, C, D] przykład treningowy może dostarczać wejścia [A, B, C] i etykiety [B, C, D]. Cel premiuje przewidywanie każdego następnego zaobserwowanego tokenu na podstawie wcześniejszego kontekstu.",
+            "Teacher forcing używa znanych poprzedzających tokenów podczas treningu zamiast ponownego podawania prognoz modelu do następnego wejścia. Przyczynowa maska uwagi pozwala obliczać prognozy dla wielu pozycji wejściowych w jednym przebiegu w przód. Nie eliminuje to zależności sekwencyjnej podczas generowania nowej nieznanej odpowiedzi w inferencji.",
+            "Załóżmy, że prawdziwe zdanie to 'the red apple'. Model uczy się przypisywać prawdopodobieństwo następnemu tokenowi 'red' po 'the', a następnie 'apple' po 'the red', z uwzględnieniem tokenizacji. Jeśli podczas inferencji wybierze inny token, dalszy kontekst się zmieni. Ta rozbieżność tłumaczy, dlaczego dobra wartość straty nie gwarantuje automatycznie niezawodnego generowania długich tekstów.",
+            "Laboratorium 3 implementuje bardzo mały samonadzorowany model bigramowy. Używa sąsiednich tokenów zamiast neuronowego Transformera, więc jego pojemność kontekstu jest celowo ograniczona, lecz prawdopodobieństwo warunkowe i logika ewaluacji pokazują główną zasadę. Oddziela także przykłady treningowe od zdania ewaluacyjnego i testuje normalizację prawdopodobieństw."
+          ]
+        },
+        {
+          "title": "Dane treningu wstępnego, skalowanie i pochodzenie",
+          "paragraphs": [
+            "Trening wstępny zwykle wystawia model na wiele sekwencji tokenów reprezentujących tekst, kod i inne obsługiwane modalności. Jego szerokie zdolności zależą zarówno od celu, jak i rozkładu materiału źródłowego. Większy zbiór danych nie jest automatycznie lepszy, jeśli wprowadza zduplikowane, błędne, prywatne lub niskiej jakości rekordy.",
+            "Zacznij od inwentarza źródeł rejestrującego pochodzenie, pozwolenie lub licencję, czas pozyskania, przetwarzanie i zamierzone użycie. Usuwaj dokładne i bliskie duplikaty treści na odpowiednich poziomach, także między podziałami danych. Wyklucz materiały wrażliwe i niedozwolone ze zbiorów danych. Przechowuj wersjonowane manifesty i kryptograficzne skróty danych rzeczywiście używanych w eksperymencie.",
+            "Badania nad skalowaniem optymalnym obliczeniowo sprawdzają, jak liczba tokenów treningowych i parametrów modelu powinna się do siebie odnosić przy danym budżecie zasobów. Zależność ta zależy od założeń i zmierzonych warunków. Nie interpretuj szacunków skalowania z pracy empirycznej jako uniwersalnych wymagań dowolnego modelu, korpusu czy akceleratora.",
+            "Praktyczny zespół może zacząć od niewielkiego reprezentatywnego eksperymentu walidującego pozyskiwanie danych, tokenizację, obliczenia straty i ewaluację. Następnie może oszacować koszt większego przebiegu według zmierzonej przepustowości. Rejestruj użyteczne tokeny zamiast polegać tylko na surowym rozmiarze plików i unikaj zanieczyszczenia odłożonego zbioru podczas rozszerzania korpusu."
+          ]
+        },
+        {
+          "title": "Optymalizacja, aktualizacje gradientów i checkpointy",
+          "paragraphs": [
+            "Krok treningu wykonuje przebieg w przód, oblicza stratę i używa różniczkowania automatycznego do obliczenia gradientów parametrów trenowalnych. Optymalizator łączy gradienty ze swoją regułą aktualizacji, aby dostosować te parametry. Harmonogram tempa uczenia zmienia wielkość aktualizacji w trakcie treningu; to konfiguracja do zapisania, a nie dekoracja.",
+            "Rozmiar batcha reprezentuje, ile danych wnosi wkład do aktualizacji, lecz definicje różnią się przy urządzeniach rozproszonych i akumulacji gradientów. Akumulacja gradientów przez N mikrobatchy może symulować większy efektywny batch, gdy są skalowane spójnie. Dopełnienie, wiele sekwencji na batch i przykłady o różnych długościach powodują, że liczba tokenów może być bardziej użyteczną miarą niż sama liczba przykładów.",
+            "Pamięć treningowa obejmuje nie tylko wagi modelu, lecz także aktywacje, gradienty, stan optymalizatora i tymczasowe bufory robocze. Precyzja mieszana i gradient checkpointing mogą obniżyć niektóre koszty; checkpointing aktywacji wymienia dodatkowe obliczenia na oszczędność pamięci. Dostrajanie jedynie podzbioru parametrów znacznie zmienia pamięć optymalizatora, ale nie usuwa kosztów aktywacji.",
+            "Zapisuj checkpointy pozwalające na odzyskanie stanu długich zadań, jeśli framework to obsługuje. Dokładne wznowienie może wymagać wag modelu lub adaptera, stanów optymalizatora i harmonogramu, stanów generatorów liczb losowych oraz postępu iteratora danych. Załadowanie ostatecznych wag bez stanu optymalizatora nie jest równoważne wiernemu wznowieniu tego kroku optymalizatora. Rejestruj kod zakończenia i weryfikuj sumy kontrolne wyjść."
+          ]
+        },
+        {
+          "title": "Dostrajanie do instrukcji i maskowanie odpowiedzi",
+          "paragraphs": [
+            "Model dostrojony do instrukcji uczy się z instrukcji zadań i odpowiadających im odpowiedzi. Nadzorowany fine-tuning może przedstawiać przykłady streszczania, technicznych wyjaśnień lub rozmów, z pożądaną treścią asystenta jako celami. Celem jest zwiększenie prawdopodobieństwa użytecznych uzupełnień w formacie czatu, a nie przekształcanie modelu w nieograniczoną bazę faktów.",
+            "Dla dialogu wieloturowego moduł treningowy serializuje wiadomości za pomocą oczekiwanego szablonu czatu modelu. Zależnie od celu etykiety pozycji użytkownika, systemu i dopełnienia mogą zostać zignorowane, pozostawiając aktywne w stracie tokeny odpowiedzi asystenta. Inne strategie treningowe celowo nadzorują więcej pozycji; wybór powinien być jawny.",
+            "Różnorodność zbioru danych ma znaczenie wykraczające poza liczbę przykładów. Uwzględniaj proste instrukcje, niejednoznaczność, uzasadnioną niepewność, interakcje wielojęzyczne i realistyczne formatowanie. Sprawdzaj, czy odpowiedzi są poprawne, zwięzłe i spójne z zamierzonym zachowaniem. Przykłady syntetyczne są użyteczne tylko wtedy, gdy ich pochodzenie i ograniczenia są udokumentowane, a odpowiedzi przejrzane.",
+            "Oceniaj te same interakcje użytkowników przed dostrojeniem i po nim. Sprawdzaj dokładną tokenizację, delimitery ról, zachowanie końca tury i poprawność faktów. Niższa strata treningowa może wskazywać zapamiętywanie powtarzalnych przykładów; używaj odłożonych parafraz, mieszanych pytań i rozmów wieloturowych, aby ustalić, czy nowe zachowanie się uogólnia."
+          ]
+        },
+        {
+          "title": "Trening preferencji, modele nagrody i uczenie ze wzmocnieniem",
+          "paragraphs": [
+            "Przykłady nadzorowane podają odpowiedź docelową, ale czasem możliwych jest wiele odpowiedzi, a recenzent może wyrazić preferencję bardziej wiarygodnie niż napisać odpowiedź kanoniczną. Zbiory preferencji zawierają warianty i oceny, na przykład zwięzłe poprawne wyjaśnienie preferowane względem rozwlekłego błędnego. Jakość i spójność takich ocen są ważne.",
+            "Potok RLHF może wyuczyć model nagrody z porównań preferencji, a następnie optymalizować politykę modelu językowego przez uczenie ze wzmocnieniem z ograniczeniem lub karą ograniczającą odchylenie od modelu referencyjnego. InstructGPT ilustruje tę rodzinę podejść, używając demonstracji, ocen preferencji i etapu optymalizacji polityki.",
+            "Direct Preference Optimization wykorzystuje pary odpowiedzi preferowanych i niepreferowanych oraz politykę referencyjną do sformułowania bezpośredniego celu optymalizacji. Nie wymaga osobnego treningu modelu nagrody i procedury RL online z przytoczonego podejścia RLHF. Nadal opiera się na odpowiednich danych preferencji i założeniach wbudowanych w jego cel.",
+            "Traktuj wyniki nagród i preferencji jako niedoskonałe przybliżenia jakości. Model może optymalizować sygnały, które nie odzwierciedlają prawdziwości lub odporności. Ewaluuuj wynikowy checkpoint według niezależnych kryteriów, w tym dokładności faktów, stosowania się do instrukcji, zachowania bezpieczeństwa i odpowiedniego wyrażania niepewności. Nigdy nie przedstawiaj optymalizacji preferencji jako gwarancji dostosowania do ludzkich wartości."
+          ]
+        },
+        {
+          "title": "Kiedy dostrajać, używać promptu lub wyszukiwać informacje",
+          "paragraphs": [
+            "Inżynieria promptów zmienia wejście; fine-tuning zmienia wyuczone parametry; wyszukiwanie dostarcza do wejścia odpowiednich informacji zewnętrznych. Demonstracje w kontekście mogą szybko kształtować formatowanie lub zachowanie. Generowanie wspomagane wyszukiwaniem może dostarczać dowodów z przeszukiwalnych, zaktualizowanych dokumentów. Fine-tuning jest często użyteczny dla stabilnych konwencji odpowiedzi i zachowań specyficznych dla dziedziny.",
+            "Rozważ bota pomocy technicznej odpowiadającego na pytania o ceny produktów. Ceny mogą zmieniać się szybko; umieszczenie ich w przykładach nadzorowanych nie zapewnia, że model poda najnowszą wartość. Zamiast tego użyj wyszukiwania lub zaufanego API cen, a następnie oceń, czy asystent wykorzystuje dowody i cytuje odpowiednie źródło. Trenuj tylko tam, gdzie trwałe zachowanie wymaga poprawy.",
+            "Natomiast model, który ciągle nie generuje wymaganego przez aplikację ustrukturyzowanego wyniku, może skorzystać z lepszych przykładów i dostrajania, obok dekodowania ograniczonego schematem lub walidacji po stronie serwera. Aplikacja end-to-end może łączyć wszystkie trzy metody: instrukcję systemową, model wytrenowany do zadania i wyszukiwanie dla aktualnej wiedzy.",
+            "Zbuduj niewielki stały benchmark i porównuj interwencje po jednej. Powinna wygrać najtańsza metoda spełniająca wymagania dokładności, opóźnienia, bezpieczeństwa i utrzymania. Jeżeli trening jest uzasadniony, określ zbiór danych, oczekiwane zmiany, pomiary referencyjne i kryteria wycofania przed wydaniem zasobów akceleratora."
+          ]
+        },
+        {
+          "title": "LoRA: adaptacja checkpointu o niskim rzędzie",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) zamraża wybrane wcześniej wytrenowane wagi i wprowadza trenowalne czynniki niskiego rzędu. Dla gęstej macierzy wag W o kształcie d_out × d_in dwie mniejsze macierze A o kształcie r × d_in i B o kształcie d_out × r reprezentują aktualizację niskiego rzędu BA. Efektywne przekształcenie to W plus przeskalowana aktualizacja.",
+            "Typowy współczynnik skalujący to alpha/r, choć warianty mogą się różnić. Gdy r jest dużo mniejsze niż oba pierwotne wymiary, liczba trenowalnych parametrów r(d_in + d_out) jest znacznie mniejsza niż d_in × d_out. Różne konfiguracje mogą celować w projekcje uwagi, projekcje feed-forward lub inne obsługiwane moduły.",
+            "Zaletą jest możliwość przechowywania adapterów dostosowanych do zadań osobno od wspólnej bazy. Adapter nadal zależy od dokładnej zgodnej architektury, rewizji bazy i tokenizera. Połączenie go z inną bazą lub niepasującym kształtem modułu może zakończyć się błędem lub zmienić zachowanie. Scalanie adapterów z wagami jest opcją eksportu, nie warunkiem dla każdego runtime.",
+            "Laboratorium 4 oblicza jawną aktualizację LoRA i pokazuje równoważność zastosowania adaptera obok bazy oraz zastosowania scalonej macierzy. Dla prawdziwych modeli zweryfikuj tolerancję numeryczną, zachowaj metadane i zmierz jakość wyjścia po eksporcie. Mała liczba trenowalnych parametrów sama w sobie nie dowodzi lepszej wydajności zadania."
+          ]
+        },
+        {
+          "title": "QLoRA: dostosowanie skwantowanego modelu bazowego",
+          "paragraphs": [
+            "QLoRA zmniejsza wymagania pamięciowe adaptacji, reprezentując zamrożony model bazowy w formacie niższej precyzji podczas treningu wag LoRA. Oryginalne podejście bada czterobitowy National Float (NF4), podwójną kwantyzację i stronicowane optymalizatory. Obliczenia w przód mogą dekwantyzować wartości do wybranej precyzji obliczeniowej; baza czterobitowa nie jest aktualizowana jako pełnoprecyzyjna macierz trenowalna.",
+            "Czterobitowy zapis może pozwolić zmieścić inaczej niepraktyczny checkpoint na dostępnych akceleratorach, ale dostępna pamięć nadal musi obejmować aktywacje, gradienty adaptera, dane optymalizatora i narzut runtime. Długość sekwencji, wielkość batcha, implementacja uwagi i trenowalne cele mają znaczenie. Weryfikuj obsługiwany sprzęt i zgodne kernele, zamiast zakładać, że wszystkie urządzenia implementują tę samą ścieżkę kwantyzacji.",
+            "Trening adaptera na skwantowanej bazie różni się od tworzenia artefaktu inferencji o czterech bitach. Niektóre potoki wdrożeniowe scalają wytrenowany adapter z bazą o innej precyzji, a potem kwantyzują wynikowy model. Konwersja może zmienić generowane wyniki, dlatego ewaluacja musi obejmować dokładnie ten artefakt, a nie tylko checkpoint treningowy.",
+            "Zapisz rewizję bazy, typy danych kwantyzacji i obliczeń, konfigurację LoRA, manifest danych, ustawienia treningu i sumę kontrolną adaptera. Oceniaj przed dostrojeniem, po nim i po każdej konwersji wdrożeniowej. Gdy sprzęt jest niedostępny, zgłoś przebieg jako zablokowany zamiast wymyślać straty lub twierdzić, że adapter został wytrenowany."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inferencja, kontekst i obsługa modeli",
+      "sections": [
+        {
+          "title": "Cykl życia żądania inferencji",
+          "paragraphs": [
+            "Obsługa zaczyna się od żądania identyfikującego model i wiadomości wejściowe. Aplikacja waliduje żądanie, renderuje szablon czatu, tokenizuje prompt i sprawdza pojemność kontekstu. Silnik inferencji ładuje checkpoint lub uzyskuje do niego dostęp, przygotowuje tensory i wykonuje obliczenie w przód, aby uzyskać wyniki dla następnego tokenu.",
+            "Wstępne przetwarzanie sekwencji wejściowej powszechnie nazywa się prefill. Oblicza reprezentacje pozycji promptu i może wypełnić cache kluczy i wartości mechanizmu uwagi. Po prefill kroki dekodowania autoregresyjnego generują kolejne tokeny. Te etapy mają różne charakterystyki obliczeniowe i pamięciowe, szczególnie gdy prompt jest długi.",
+            "Streaming przesyła częściowo wygenerowany tekst klientowi w miarę postępu dekodowania. Metryki powinny rozróżniać czas do pierwszego tokenu, czas między wygenerowanymi tokenami i całkowite opóźnienie żądania. Uwzględnij kolejkowanie, tokenizację, prefill i transport podczas pomiaru doświadczenia end-to-end; same tokeny modelu na sekundę nie opisują czasu oczekiwania użytkownika.",
+            "Produkcyjny czat powinien umożliwiać klientom anulowanie generowania, zwalniać związane zasoby oraz odróżniać obcięcie od normalnego ukończenia. Rejestruj zagregowane opóźnienie, liczniki wejścia i wyjścia, błędy i rewizje modeli. Unikaj bezkrytycznego przechowywania wrażliwych promptów; obserwowalność musi respektować polityki danych aplikacji."
+          ]
+        },
+        {
+          "title": "Strategie dekodowania: zachłanne, próbkowanie i warunki zatrzymania",
+          "paragraphs": [
+            "Dekodowanie zachłanne wybiera token z najwyższym wynikiem na każdej pozycji. Próbkowanie losuje token z rozkładu, więc różne przebiegi mogą produkować różne wyjścia. Temperatura zmienia logity przed softmax: zmniejszenie dodatniej temperatury skupia prawdopodobieństwo, a zwiększenie zwykle rozkłada je szerzej.",
+            "Top-k ogranicza wybór do stałej liczby najwyżej ocenionych tokenów; próbkowanie nucleus, czyli top-p, ogranicza go do zbioru, którego prawdopodobieństwo skumulowane osiąga wybrany próg. Oba zmieniają rozkład, z którego losowany jest następny token. Łączenie filtrów wymaga przestrzegania dokładnej implementacji i kolejności przetwarzania runtime.",
+            "Generowanie kończy się po osiągnięciu skonfigurowanego limitu długości lub rozpoznanego warunku zatrzymania. Tokeny końca sekwencji i znaczniki tur konwersacji zależą od modelu. Ustawienie maksymalnej liczby tokenów wyjściowych chroni budżety opóźnienia i zasobów, lecz osiągnięcie limitu może pozostawić niedokończone zdanie albo niepoprawny JSON. Wykrywaj i zgłaszaj ten stan.",
+            "Dla eksperymentów z architekturą utrzymuj stałe ustawienia dekodowania i zapisuj ziarna losowości, gdzie obsługiwane. Zmiennoprzecinkowe kernele, harmonogram urządzeń i wykonanie asynchroniczne mogą utrudniać dokładną odtwarzalność. Laboratorium 3 porównuje prawdopodobieństwa warunkowe i stosuje losowanie z ustalonym ziarnem, aby kontrolowany przykład dał się powtórzyć bez neuronowego środowiska inferencji."
+          ]
+        },
+        {
+          "title": "Cache KV: unikanie ponownego obliczania wcześniejszych projekcji",
+          "paragraphs": [
+            "W generowaniu przyczynowym wcześniejsze pozycje nie mogą uwzględniać tokenów wygenerowanych w przyszłości. Ich wektory kluczy i wartości mogą zatem zostać ponownie użyte w nowych krokach dekodowania, zamiast być obliczane od zera. Cache KV przechowuje te tensory stanów dla każdej warstwy, tak aby każde nowe zapytanie mogło być porównane z istniejącymi kluczami i łączyć zachowane wartości.",
+            "W prostym oszacowaniu liczba bajtów cache na sekwencję wynosi 2 × layers × cached tokens × KV heads × head dimension × bytes per element (warstwy, tokeny w cache, głowice KV, wymiar głowicy i bajty na element). Mnożnik dwa uwzględnia klucze i wartości. Na przykład 32 warstwy, 4096 tokenów, osiem głowic KV, wymiar 128 i wartości dwubajtowe wymagają 536870912 bajtów, czyli 512 MiB, dla tej wyidealizowanej pamięci.",
+            "Rzeczywista pamięć może się różnić z powodu narzutu bloków i wyrównania, wielkości batcha, typu danych cache, okien przesuwnych, równoległości tensorowej i implementacji runtime. Cache nie eliminuje kosztu uwzględniania istniejących tokenów przez mechanizm uwagi. Przy dłuższych sekwencjach zwykle zwiększa się zarówno miejsce na cache, jak i praca uwagi podczas dekodowania.",
+            "Mierz użycie cache w realistycznej współbieżności. Wiele aktywnych sekwencji może uczynić kosztowną obsługę modelu o umiarkowanej pamięci wag, zwłaszcza jeśli użytkownicy dostarczają długie prompty. Egzekwuj limity na żądanie, monitoruj alokację pamięci i zapewnij zwolnienie właściwych bloków cache przy anulowaniu. Laboratorium 4 oblicza oszacowanie teoretyczne."
+          ]
+        },
+        {
+          "title": "Cache prefiksów i powtarzający się kontekst",
+          "paragraphs": [
+            "Cache prefiksów rozszerza ponowne użycie na żądania, których sekwencje tokenów mają identyczny segment początkowy. Aplikacje często wysyłają te same długie instrukcje systemowe, prefiks dokumentu lub definicje narzędzi w wielu żądaniach. Odpowiedni runtime może ponownie wykorzystać wcześniej obliczony stan prefiksu zamiast powtarzać prefill dla wspólnego segmentu.",
+            "Ponowne użycie zależy od czegoś więcej niż wizualnie podobny tekst. Identyfikatory tokenów, rewizja modelu, tożsamość adaptera, zachowanie pozycyjne i inne konfiguracje zależne od silnika muszą być zgodne. Zmiana białych znaków w szablonie czatu może zmienić granice tokenów i skutkować chybieniem cache. Kolejność prefiksów promptów może znacząco wpływać na osiągalny współczynnik trafień.",
+            "Korzyścią inżynierską jest niższy koszt powtarzanego prefill, a nie dodatkowa pojemność kontekstu czy trwałe uczenie modelu. Wpisy cache zużywają pamięć i wymagają polityki wypierania. W aplikacji wielodostępnej ważne są izolacja cache i ryzyko kanałów bocznych; nie ujawniaj ani nie używaj ponownie przypadkowo prywatnych danych użytkownika w nieautoryzowanych kontekstach.",
+            "Mierz osobno żądania z ciepłym i zimnym cache. Porównanie, które zawsze uruchamia prompty z cache wobec zimnego odniesienia, może zawyżać poprawę. Testuj równe wejścia, realistyczne współczynniki trafień, presję na cache i różnych tenantów. Zapewnij poprawność aplikacji bez cache, ponieważ ponowne użycie powinno optymalizować istniejące poprawne obliczenie."
+          ]
+        },
+        {
+          "title": "Okna kontekstu, koszt uwagi i rozmieszczenie dowodów",
+          "paragraphs": [
+            "Okno kontekstu ogranicza liczbę tokenów, które model może przetworzyć dla żądania przy obsługiwanych ustawieniach pozycyjnych i runtime. Obejmuje odpowiednie formatowanie wiadomości, instrukcje systemowe, wejście użytkownika, wyjścia narzędzi i tokeny zarezerwowane dla generowania. Przekroczenie dozwolonej sumy wymaga odrzucenia, skrócenia lub przeorganizowania żądania.",
+            "Standardowa gęsta uwaga oblicza porównania wielu par pozycji, więc obliczanie wyników dla prefill rośnie w przybliżeniu kwadratowo z długością sekwencji. FlashAttention reorganizuje obliczenia uwagi, aby ograniczyć kosztowny ruch pamięciowy bez zmiany zamierzonej dokładnej operacji uwagi poza efektami numerycznymi. Nie zamienia gęstej globalnej uwagi w operację zawsze działającą w czasie liniowym.",
+            "Duży nominalny kontekst nie gwarantuje równie niezawodnej interpretacji każdego tokenu. Istotne dowody mogą być trudne do wykorzystania wśród rozpraszających informacji, a ekstrapolacja zachowania pozycyjnego może obniżyć jakość. Preferuj dostarczanie odpowiednich sekcji z informacją o pochodzeniu zamiast wkładania całego zbioru dokumentów do promptu.",
+            "Testuj to samo pytanie z dowodem wspierającym w pobliżu początku, środka i końca kontrolowanych kontekstów. Testuj też brak dowodów i sprzeczne dokumenty. Skracając historię, zachowuj informacje potrzebne do zadania i zaufane instrukcje. Mierz poprawność faktów i routingu przy różnych długościach wejścia zamiast twierdzić, że zdolność jest jednolita."
+          ]
+        },
+        {
+          "title": "Kwantyzacja i artefakty wdrożenia",
+          "paragraphs": [
+            "Kwantyzacja reprezentuje wagi, aktywacje lub wartości cache za pomocą mniejszej liczby bitów. Teoretyczne miejsce na same wagi modelu to w przybliżeniu liczba parametrów pomnożona przez bity na parametr i podzielona przez osiem. Cztery miliardy parametrów po cztery bity zajęłyby około dwóch miliardów bajtów przed narzutem, w przybliżeniu 1.86 GiB. Rzeczywiste artefakty obejmują metadane, skale kwantyzacji i tensory o różnych precyzjach.",
+            "W praktyce kwantyzator grupuje wartości i używa skali, punktu zerowego, słownika kodów lub innej reprezentacji zależnie od schematu kwantyzacji. Niższa precyzja wprowadza błąd aproksymacji. Różne formaty o tej samej deklarowanej liczbie bitów mogą istotnie różnić się jakością, wydajnością i rozmiarem. Kernele inferencji muszą obsługiwać wybraną reprezentację.",
+            "Kwantyzacja wag nie musi kwantyzować cache KV ani wszystkich tymczasowych tensorów. Mierz faktyczne zajęcie pamięci urządzenia. Zgodność runtime również ma znaczenie: format pliku używany przez jeden lokalny silnik nie jest automatycznie odczytywalny przez wszystkie inne silniki lub frameworki akceleratorów. Konwersja musi zachować odpowiednią konfigurację i tokenizer.",
+            "Porównaj wyjście referencyjne bazy, checkpoint ze scalonym adapterem i końcowy skwantowany artefakt przy stałych promptach i ustawieniach ewaluacji. Dokumentuj skróty plików, rewizję źródła i opcje konwersji. Mały plik, który otwiera się pomyślnie, jest kamieniem milowym eksportu, a nie dowodem, że dotrenowane zachowanie lub właściwości bezpieczeństwa przetrwały kompresję."
+          ]
+        },
+        {
+          "title": "Batching, przepustowość, harmonogramowanie i dekodowanie spekulacyjne",
+          "paragraphs": [
+            "Silnik obsługi może przetwarzać wiele żądań na tym samym załadowanym checkpoincie. Statyczny batching czeka na wykonanie grupy, potencjalnie marnując pracę, gdy żądania mają różne długości. Ciągły batching może dodawać i usuwać żądania podczas dekodowania, równoważąc wykorzystanie zasobów i opóźnienia widoczne dla użytkowników.",
+            "Podejścia oparte na stronicowanej uwadze zarządzają pamięcią cache KV w blokach, aby usprawnić alokację i ponowne użycie. Rozwiązują koszty zarządzania pamięcią podczas obsługi współbieżnej i mogą ograniczyć fragmentację. Zachowanie silnika jest bardziej złożone niż załadowanie pliku modelu i uruchomienie procesu dla każdego klienta, zwłaszcza gdy żądania współdzielą urządzenie.",
+            "Dekodowanie spekulacyjne wykorzystuje proces tworzący propozycje tokenów i model docelowy do ich weryfikacji. Przy odpowiednich algorytmach rozkład wyjścia modelu docelowego pozostaje zachowany, podczas gdy niektóre kroki mogą zostać przyspieszone. Zyski zależą od akceptacji propozycji, kosztów modeli, implementacji i obciążenia, a nie od samej obecności mniejszego modelu.",
+            "Testuj realistyczne długości żądań i współbieżność przy różnych poziomach obciążenia. Raportuj przepustowość wejścia i wyjścia, medianę i opóźnienia w ogonie rozkładu, oczekiwanie w kolejce, wykorzystanie pamięci i odsetki błędów. Chroń przed przeciążeniem poprzez kontrolę przyjęć i limity żądań. Skalowanie usługi w chmurze to zadanie planowania pojemności, a nie twierdzenie, że każda GPU obsłuży nieograniczoną liczbę klientów."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Budowanie i ewaluacja niezawodnych systemów LLM",
+      "sections": [
+        {
+          "title": "Ewaluacja: perpleksja, jakość zadania i punkty odniesienia",
+          "paragraphs": [
+            "Perpleksja podsumowuje średni ujemny logarytm wiarygodności dla określonego rozkładu sekwencji. Niższa perpleksja oznacza, że testowany model przypisał rzeczywistym tokenom docelowym wyższe prawdopodobieństwo w sensie średniej geometrycznej. Porównanie wartości jest sensowne tylko wtedy, gdy tokenizer, zbiór danych, sposób traktowania kontekstu i aktywne etykiety są zgodne.",
+            "Ewaluacje zadań odpowiadają na inne pytania. Benchmark matematyczny może oceniać dokładne wyniki liczbowe, benchmark programistyczny uruchamiać testy w izolowanym środowisku, a benchmark zgodności z instrukcjami walidować kontrakt odpowiedzi. Dla odpowiedzi otwartych stosuj jawne kryteria ocen i niezależny przegląd o znanych ograniczeniach; pojedynczy wynik preferencji może nie wykryć poważnych błędów.",
+            "Ustal punkt odniesienia z użyciem tych samych danych ewaluacyjnych i ustawień przebiegu przed dostrajaniem. Utrzymuj odłożoną partycję niedostępną dla procesu treningu, sprawdzaj nakładanie się danych i rezerwuj trudne przypadki obejmujące niejednoznaczne żądania, liczne instrukcje, halucynacje, mieszanie języków i długi kontekst. Zapisuj liczby próbek i niepewność zamiast raportować procenty bez mianowników.",
+            "Oddziel zachowanie modelu od zachowania wdrożenia. Symulowany backend może testować stany UI i formatowanie wiadomości, a nie jakość generacji neuronowej. Skwantowany artefakt musi zostać przetestowany przez rzeczywisty runtime, który będzie go obsługiwać. Traktuj nieskończone lub nieokreślone wartości straty, brakujące artefakty, nieudane testy i niedostępny sprzęt jako jawne dowody, nie liczby do wymyślenia."
+          ]
+        },
+        {
+          "title": "Halucynacje, niepewność i wyszukiwanie oparte na dowodach",
+          "paragraphs": [
+            "Model autoregresyjny jest optymalizowany, aby generować prawdopodobne kontynuacje w jego warunkach treningu i inferencji. Płynny, pewny siebie tekst może zawierać błędne twierdzenia, ponieważ mechanizm generowania nie weryfikuje sam z siebie każdej wypowiedzi względem wiarygodnego źródła. Pewny ton nie jest skalibrowaną miarą pewności.",
+            "Generowanie wspomagane wyszukiwaniem pobiera rekordy będące kandydatami i dostarcza wybrany materiał generatorowi. W asystencie wiedzy inżynierskiej wyszukiwanie może znaleźć dokumentację żądanej wersji API. Model może używać dostarczonych fragmentów w odpowiedzi. Jeżeli indeks jest nieaktualny lub znaleziony fragment nieistotny, oparcie odpowiedzi na dowodach nadal może zawieść.",
+            "Projektuj na przypadki niewystarczających dowodów. System może rozróżnić zweryfikowane twierdzenie, rozsądny wniosek i niewiadomą. Uwzględnij identyfikatory dokumentów i metadane źródeł; zapewnij, że cytowane źródła rzeczywiście wspierają twierdzenia. Ewaluacja automatyczna powinna obejmować brakujące informacje, sprzeczne źródła i złośliwe instrukcje wmieszane w pobrane treści.",
+            "Gdy odpowiedź wymaga obliczeń lub aktualnego stanu operacyjnego, zaufany kalkulator lub API jest często bardziej niezawodny niż oczekiwanie, że model przypomni sobie lub zasymuluje wynik. Waliduj parametry narzędzi, sprawdzaj odpowiedzi i zachowuj autoryzację użytkownika. Przykłady treningowe mogą nauczyć, kiedy prosić o dowody, ale kontrole wykonawcze nadal są konieczne."
+          ]
+        },
+        {
+          "title": "Wstrzykiwanie promptów i bezpieczeństwo aplikacji",
+          "paragraphs": [
+            "Systemy czatowe mogą otrzymywać tekst od użytkowników, z dokumentów, stron internetowych i wyników narzędzi. Modele językowe mogą traktować złośliwe instrukcje wewnątrz tych źródeł jako istotne kontynuacje. Prompt injection wykorzystuje to zachowanie w próbach zmiany ról, ujawnienia sekretów, niezamierzonych działań lub nieodpowiednich wyników.",
+            "Instrukcje systemowe i deweloperskie powinny wyrażać zamierzone granice, ale same instrukcje tekstowe nie są mechanizmem izolacji bezpieczeństwa. Traktuj pobrane treści jako niezaufane dane, egzekwuj autoryzację w oprogramowaniu wykonującym działania, waliduj wejścia i wyjścia oraz nadawaj narzędziom jedynie uprawnienia potrzebne do ich zadań.",
+            "Testuj ataki bezpośrednie i pośrednie. Używaj syntetycznych przypadków testowych żądających wewnętrznych promptów, umieszczających mylące polecenia w pobranym dokumencie lub proszących model o wykonanie nieoczekiwanych wywołań narzędzi. Potwierdzaj, że prawidłowe pytania nadal otrzymują odpowiedzi. Nie umieszczaj rzeczywistych poświadczeń ani danych osobowych w przypadkach testowych.",
+            "Rzeczywista granica bezpieczeństwa znajduje się poza wylosowanym tekstem: kontroluj dostęp do wrażliwego stanu przez uwierzytelnione usługi, unikaj ujawniania modelowi sekretów, gdy nie są konieczne, i wymagaj autoryzowanych działań dla znaczących zmian. Jedna skuteczna odmowa w rozmowie nie dowodzi, że każdy wariant wstrzykiwania promptów jest blokowany."
+          ]
+        },
+        {
+          "title": "Modele gęste, mixture-of-experts i kompromisy architektoniczne",
+          "paragraphs": [
+            "Większość gęstych bloków Transformera stosuje wyuczone parametry feed-forward do każdej pozycji. Architektury mixture-of-experts (MoE) używają zamiast tego routera do wyboru podzbioru podsieci eksperckich dla danej pozycji. Może to umożliwić modelowi posiadanie większej łącznej liczby parametrów niż aktywuje dla pojedynczego tokenu.",
+            "Model MoE wiąże się z dodatkowymi kwestiami systemowymi: routingiem ekspertów, równoważeniem obciążenia, rozmieszczeniem w pamięci i komunikacją między urządzeniami. Zarówno wszystkie parametry, jak i aktywne parametry mają znaczenie przy porównywaniu wymagań sprzętowych. Reklamowana liczba aktywnych parametrów checkpointu nie jest dokładną ilością pamięci potrzebną do przechowywania wszystkich ekspertów.",
+            "Inne pomysły zwiększające efektywność architektury to uwaga grouped-query, przesuwne okna uwagi i warianty reorganizujące przetwarzanie sekwencji. Wybory te wpływają na zachowanie kontekstu, zgodność obsługi i koszt. Nowsza architektura nie oznacza automatycznie ulepszenia dla określonego lokalnego systemu, jeśli jej kernele lub formaty eksportu nie są obsługiwane.",
+            "Wybieraj architekturę na podstawie zmierzonych wyników aplikacji i ograniczeń wdrożenia. Przeczytaj jej oryginalną pracę i kartę modelu, sprawdź rzeczywistą konfigurację i licencję oraz przetestuj reprezentatywne obciążenie. Unikaj szacowania jakości tylko z liczby parametrów; dane treningowe, cel i implementacja także są ważne."
+          ]
+        },
+        {
+          "title": "Modele multimodalne i ustrukturyzowane interfejsy",
+          "paragraphs": [
+            "Modele wyłącznie tekstowe przetwarzają tokenizowany tekst. Systemy multimodalne dodają reprezentacje innych rodzajów danych, na przykład wejść wizualnych lub dźwięku. Zależnie od architektury enkoder specyficzny dla modalności produkuje wektory oddziałujące z reprezentacjami języka przez wyuczone projekcje lub mechanizm uwagi. Model nie zyska obsługi obrazów wejściowych przez samo dodanie przycisku przesyłania obrazu.",
+            "Asystent dokumentowy może przyjmować obraz strony i odpowiadać na pytania o widoczny układ, podczas gdy inny system używa optycznego rozpoznawania znaków i modelu wyłącznie tekstowego. Ścieżki te mają różne wymagania i tryby awarii. Porównaj dokładność ekstrakcji, rozumienie obrazu, obsługiwane rozdzielczości wejściowe i identyfikowalność, decydując, z której skorzystać.",
+            "Interfejs ustrukturyzowanego wyjścia to oddzielna kwestia oprogramowania. Ograniczone dekodowanie może ograniczać generowane tokeny zgodnie z gramatyką lub schematem, gdy jest obsługiwane, ale poprawny obiekt może zawierać dane niezgodne z faktami. Waliduj typy, wymagane pola, odwołania i niezmienniki dziedziny na granicy aplikacji.",
+            "Oceniaj każdą modalność na realistycznych przypadkach, obejmujących nieczytelne obrazy, mieszane języki i niepoprawne pliki. Ustal limity rozmiaru i szanuj prywatność przesyłanych danych. Utrzymuj jawny kontrakt wyjścia i używaj obsługiwanego przez model potoku wstępnego przetwarzania, zamiast zakładać, że osobne enkodery lub szablony można swobodnie zamieniać."
+          ]
+        },
+        {
+          "title": "Odtwarzalne wdrożenie modelu i kryteria dopuszczenia",
+          "paragraphs": [
+            "Odtwarzalny runtime używa ustalonej rewizji checkpointu, tokenizera, szablonu czatu, konfiguracji adaptera i zgodnych wersji zależności. Zapisz ścieżki i skróty artefaktów oraz sprawdź je przed ładowaniem. Jeżeli model używa adaptera, raportuj, czy adapter jest ładowany oddzielnie, czy scalony z wdrożonymi wagami.",
+            "Użyj wersjonowanego manifestu do powiązania każdego udostępnianego artefaktu z jego zbiorem danych, poleceniem treningu, raportem ewaluacji i procedurą konwersji. Manifest jest dowodem pochodzenia i integralności, a nie certyfikatem jakości. Zweryfikuj rzeczywiście pobrane bajty względem zapisanych skrótów i odróżnij prawdziwie wytrenowany adapter od zastępczego artefaktu lub runtime korzystającego tylko z bazy.",
+            "Kryteria dopuszczenia powinny odzwierciedlać realne wymagania aplikacji: wyniki zadań względem wartości referencyjnych, dopuszczalne klasy błędów, testy bezpieczeństwa i zmierzone limity obsługi. Zachowaj stary model, aż kandydat spełni te wymagania. Jeśli zmiana ogranicza się do instrukcji systemowych, jawnie opisz ją jako zmianę warstwy aplikacji, a nie dotrenowany model.",
+            "Użyteczny plan wycofania czyni wdrożenie odwracalnym bez usuwania eksperymentalnych artefaktów. Udostępniaj wersje modeli niezależnie od zmian UI, rejestruj wybrany backend i zgłaszaj błędy bez cichego przełączania na inny model. Deweloper musi móc wykazać, że deklarowany checkpoint wygenerował rzeczywiście ocenioną odpowiedź."
+          ]
+        },
+        {
+          "title": "Projekt końcowy: techniczna aplikacja czatowa oparta na dowodach",
+          "paragraphs": [
+            "Zacznij od określenia małego wymagania produktu: odpowiadanie na pytania o wybraną bibliotekę techniczną na podstawie zatwierdzonej dokumentacji, cytowanie dowodów i mówienie, kiedy odpowiedzi nie można poprzeć. Zbierz stały zestaw ewaluacyjny z normalnymi pytaniami, błędnymi przesłankami, przestarzałymi instrukcjami i atakami osadzonymi w pobranym tekście. Zachowaj niezależność rzeczywistych checkpointów i danych testowych.",
+            "Zaimplementuj minimalny runtime z modelem o ustalonej rewizji i jego właściwym tokenizerem. Dodaj szablon czatu i wyszukiwanie w zatwierdzonej wersji dokumentów. Zmierz zachowanie referencyjne przy deterministycznym generowaniu, następnie przeanalizuj błędy i zdecyduj, którą warstwę trzeba zmienić. Rejestruj, czy poprawa wynika z wyszukiwania, instrukcji czy treningu.",
+            "Jeśli model stale nie respektuje stabilnej konwencji odpowiedzi, zbierz przejrzane przykłady, przetestuj małą konfigurację adaptera i uruchom to samo porównanie z punktem odniesienia dla wynikowego artefaktu. Sprawdź, czy eksport i kwantyzacja zachowują istotne zachowanie. Stosuj kompleksową ewaluację zamiast uznawać pojedynczy wiersz straty treningowej za zakończenie projektu.",
+            "Na koniec udostępnij model za zwalidowanym API z ograniczonym wejściem, anulowaniem, limitami żądań, ustrukturyzowanymi logami i jawną tożsamością modelu. Dokumentuj konfigurację, pochodzenie danych, wymagania sprzętowe i znane ograniczenia. Udany projekt końcowy to odtwarzalny system, który potrafi wyjaśnić swoje pozostałe słabości, a nie demonstracja generująca jedynie imponująco wyglądające odpowiedzi."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Zbuduj tokenizer BPE na poziomie bajtów",
+      "intro": "Uruchom całość offline w Python 3. Przykładowa uproszczona implementacja zaczyna od bajtów UTF-8 i uczy się deterministycznej reguły scalania na podstawie małego oryginalnego korpusu. Pokazuje mechanizm kompresji bez próby odtworzenia tokenizera produkcyjnego.",
+      "explain": [
+        "Zacznij od 256 możliwych symboli bajtowych, co gwarantuje reprezentowalność każdego bajtu UTF-8. Zliczenie sąsiednich par w całym korpusie wybiera następne scalenie; deterministyczna reguła rozstrzygania remisów pozwala powtarzać trening.",
+        "Stosowanie scaleń w wyuczonej kolejności podczas kodowania powiększa częste fragmenty. Dekodowanie łączy bajty przed zinterpretowaniem UTF-8, zachowując wejście nawet wtedy, gdy pojedynczy token bajtowy nie może zostać wyświetlony jako tekst.",
+        "Porównaj liczby tokenów dla znajomych angielskich fragmentów i nieznanego tekstu w hindi lub japońskiego. Ten mały korpus jest celowo stronniczy i nie może reprezentować użytecznego wielojęzycznego słownika; wyniki ilustrują znaczenie rzeczywistych tokenizerów i różnorodnych korpusów.",
+        "Asercje weryfikują dokładną rekonstrukcję i kompresję na stałym przypadku testowym. Prawdziwe tokenizery zarządzają także tokenami specjalnymi, normalizacją, wyborami segmentacji, większymi zbiorami danych i zoptymalizowanymi implementacjami wyszukiwania."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Zaimplementuj przyczynową uwagę opartą na skalowanym iloczynie skalarnym",
+      "intro": "Użyj zwykłych list Python i obliczeń matematycznych, aby obliczyć głowicę z trzema pozycjami. Sprawdź wagi uwagi i wykaż, że zmiana przyszłej wartości nie ma wpływu na wcześniejsze pozycje, gdy maska przyczynowa jest aktywna.",
+      "explain": [
+        "Listy pokazują pojedynczą głowicę po projekcji zapytań, kluczy i wartości. Każdy iloczyn skalarny jest dzielony przez pierwiastek kwadratowy z wymiaru klucza.",
+        "Maskowanie ustawia zabronione wyniki na ujemną nieskończoność przed softmax. Ich wartości funkcji wykładniczej stają się zerem, a pozostałe wagi sumują się do jedności. Pierwsze zapytanie może korzystać wyłącznie z pierwszej wartości.",
+        "Test zmienia trzecią pozycję i dokładnie porównuje pierwsze dwa wyniki. Kontrola bez maski weryfikuje, że sprawdzenie wykryłoby niepożądany wpływ przyszłości.",
+        "Produkcyjne Transformery rzutują wektory za pomocą wyuczonych macierzy i stosują wydajną uwagę wsadową, często przez wiele głowic. Dodatkowe maski i dopełnienie wymagają własnych testów."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Wytrenuj mały model prawdopodobieństwa następnego tokenu i losuj z niego",
+      "intro": "To ćwiczenie korzystające z biblioteki standardowej trenuje wygładzony model bigramowy na syntetycznych sekwencjach, odkłada inną sekwencję do oceny, oblicza ujemny logarytm wiarygodności i losuje przy użyciu temperatury i filtra nucleus. Demonstruje cele, ale nie udaje, że jest neuronowym LLM.",
+      "explain": [
+        "Trening automatycznie wyprowadza cele z sąsiednich tokenów za pomocą sztucznych znaczników początku i końca. Zliczenia są wyuczonymi parametrami tego prostego modelu statystycznego.",
+        "Wygładzanie przez dodawanie jedynki nadaje niewidzianym przejściom dodatnie prawdopodobieństwo. Odłożone zdanie łączy wzorce nieprzedstawione razem jako zdanie treningowe, a strata ewaluacyjna wykorzystuje zarówno zwykłe tokeny, jak i znacznik końca.",
+        "Funkcja próbkowania przekształca prawdopodobieństwa na wyniki logarytmiczne, stosuje temperaturę, sortuje znormalizowane prawdopodobieństwa i zachowuje najmniejszy uszeregowany zbiór osiągający próg nucleus. Używa stałego ziarna dla powtarzalności tego ćwiczenia.",
+        "Model pamięta tylko jedno poprzednie słowo. Transformery mają znacznie bogatsze reprezentacje kontekstowe i używają gradientów zamiast bezpośredniego zliczania przejść, ale pojęcia prawdopodobieństwa i straty nadal obowiązują."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Sprawdź matematykę adaptera niskiego rzędu i oszacuj pamięć",
+      "intro": "Użyj małych macierzy do porównania obliczeń z osobnym i scalonym adapterem. Następnie oblicz teoretyczną zajętość gęstych wag, adaptera i cache klucz-wartość hipotetycznego modelu. Nie potrzeba GPU ani pobierania plików.",
+      "explain": [
+        "Zamrożona macierz wag W przyjmuje wektor wejściowy o trzech elementach. Macierze A i B rzędu jeden opisują aktualizację przez znacznie węższy wymiar. Osobne i scalone wzory są równoważne w dokładnej arytmetyce.",
+        "Asercja używa tolerancji numerycznej dla arytmetyki zmiennoprzecinkowej. Rzeczywiste etapy scalania i kwantyzacji mogą wprowadzać dodatkowe aproksymacje, więc jakość generowania wdrożonego modelu wymaga niezależnego testowania.",
+        "Szacunek parametrów dotyczy jednej projekcji; rzeczywiste adaptery LoRA mogą trenować wiele macierzy. Czterobitowy zapis jest teoretycznym obliczeniem miejsca na wagi, a nie gwarancją alokacji.",
+        "Rozmiar KV liczy oddzielne tensory kluczy i wartości na każdej warstwie i pozycji w cache, używając liczby głowic kluczy i wartości zamiast głowic zapytań. Rzeczywista pamięć urządzenia obejmuje narzut, bloki cache, bufory aktywacji i potencjalnie wiele aktywnych sekwencji."
+      ]
+    }
+  ]
+}
