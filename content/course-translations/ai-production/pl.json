@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "pl",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "Systemy AI, wdrażanie i MLOps",
+  "parts": [
+    {
+      "title": "Od modelu do rzeczywistej aplikacji",
+      "sections": [
+        {
+          "title": "1. Czym właściwie jest produkcyjny system AI",
+          "paragraphs": [
+            "Model to funkcja matematyczna, która przyjmuje dane wejściowe i przewiduje wyjścia. Produkt AI otacza tę funkcję interfejsem użytkownika, usługą, mechanizmami kontroli dostępu, pamięcią masową, monitoringiem i regułami biznesowymi. Produkcja oznacza, że rzeczywiści użytkownicy zależą od całego systemu, a nie tylko że model potrafi odpowiedzieć na pytanie.",
+            "Rozważ asystenta pomagającego pracownikowi znaleźć dokumentację firmową. Model językowy może wygenerować końcowe wyjaśnienie, ale aplikacja musi uwierzytelnić pracownika, pobrać dozwolone dokumenty, sprawdzić jakość odpowiedzi i zwracać użyteczne błędy, gdy zależność jest niedostępna. Samo wysłanie surowego tekstu do modelu nie rozwiązuje żadnego z tych otaczających problemów.",
+            "Przepływ architektury: przeglądarka → uwierzytelnione API → walidacja żądania → autoryzowane pobranie → usługa modelu → kontrole wyjścia → przeglądarka. Metryki są rejestrowane na granicach usług. Baza danych znajduje się za API; przeglądarka nigdy nie otrzymuje hasła do bazy danych.",
+            "Udane pierwsze wdrożenie jest celowo małe. Zdefiniuj użytkowników, zamierzone zadania, wejścia, wyjścia, cel opóźnienia, ograniczenia prywatności i testy akceptacyjne. Nie obiecuj milionów jednoczesnych użytkowników, ponieważ działa demonstracja. Pojemność ustala się przez pomiar wydajności na rzeczywistej infrastrukturze."
+          ]
+        },
+        {
+          "title": "2. Frontend i backend",
+          "paragraphs": [
+            "Frontend to część systemu, z którą użytkownicy bezpośrednio wchodzą w interakcję. Wyświetla wiadomości czatu, przyjmuje tekst, zarządza stanem ładowania, wspiera dostępność i prezentuje błędy. Backend jest usługą odpowiedzialną za kontrole tożsamości, autoryzację sesji, przechowywanie, wywołania modeli i politykę aplikacji.",
+            "W czacie internetowym przeglądarka wysyła identyfikator rozmowy i nową wiadomość do API. API ustala uwierzytelnionego użytkownika, weryfikuje jego własność tej rozmowy i ładuje jedynie autoryzowaną historię. Użytkownik może zmienić JavaScript przeglądarki; dlatego ukryty przycisk lub wyłączony formularz nie stanowi mechanizmu kontroli dostępu.",
+            "Diagram: interfejs przeglądarki → brama HTTPS → proces API → magazyn rozmów i worker modelu. Serwer może zwrócić strumień wygenerowanego tekstu, aby użytkownicy mogli zacząć czytać, zanim cała odpowiedź się zakończy. Wyświetlaj ten tekst po odpowiednim escapowaniu znaków, a nie jako dowolny wykonywalny HTML.",
+            "Zbuduj interfejs z jawnymi stanami: bezczynny, wysyłanie, odbieranie, ukończony, anulowany i nieudany. Zachowaj wejście, gdy wystąpi przejściowy błąd. Przy rozłączeniu informuj backend tam, gdzie to możliwe, aby zbędne generowanie mogło zostać zatrzymane."
+          ]
+        },
+        {
+          "title": "3. Kontrakty API i inferencja strumieniowa",
+          "paragraphs": [
+            "Kontrakt API opisuje żądania i odpowiedzi, na których wywołujący mogą polegać. Żądanie czatu może wymagać aliasu modelu, ID rozmowy i wiadomości tekstowej z jawnymi limitami wielkości. Odpowiedź może zawierać ID żądania, status, bezpieczne statystyki użycia i tekst.",
+            "Strumieniowanie dostarcza częściowe wyniki za pomocą zdarzeń zamiast jednego końcowego ciała odpowiedzi. Serwer może emitować zdarzenie początkowe, kilka przyrostów tekstu i zdarzenie końcowe. Błąd po rozpoczęciu strumienia różni się od awarii przed wysłaniem nagłówków; klienci muszą obsługiwać oba przypadki.",
+            "Przepływ: walidacja JSON → uwierzytelnienie → rezerwacja pojemności → generowanie tokenów → przesył uporządkowanych zdarzeń → finalizacja rozliczenia użycia → zamknięcie strumienia. Określ, co oznacza przerwany strumień, czy można go ponowić i jak uniknąć dołączania zduplikowanego tekstu do tej samej wiadomości.",
+            "Test kontraktu powinien odrzucać brakujące pola, nieprawidłowe typy, nieznane nazwy modeli i zbyt duże wejścia. Powinien również weryfikować zdarzenie statusu końcowego, obsługę anulowania i wstecznie kompatybilną ewolucję schematu. Nigdy nie ujawniaj użytkownikom wewnętrznych śladów stosu."
+          ]
+        },
+        {
+          "title": "4. Wybór inferencji lokalnej, modelu hostowanego lub rozwiązania hybrydowego",
+          "paragraphs": [
+            "Inferencja lokalna uruchamia model na sprzęcie kontrolowanym przez operatora, takim jak stacja robocza lub prywatny serwer GPU. Inferencja hostowana deleguje obliczenia do dostawcy. Systemy hybrydowe mogą utrzymywać wrażliwe obciążenia lokalnie i kierować autoryzowane, niewrażliwe zadania do innego modelu.",
+            "Wykonanie lokalne oferuje kontrolę nad artefaktami i granicami sieci, ale nadal wymaga poprawek, harmonogramowania GPU, monitoringu i kontroli dostępu. Hostowany punkt końcowy może zmniejszyć obciążenie operacyjne, ale wprowadza zewnętrzną zależność, kwestie udostępniania danych, limity usług i zmienne koszty.",
+            "Zacznij od tabeli decyzyjnej: wymagana lokalizacja danych, oczekiwana wielkość kontekstu, pamięć sprzętowa, częstotliwość napływu żądań, cel opóźnienia, warunki licencyjne, benchmarki jakości i miesięczny budżet. W miarę możliwości porównaj wszystkich kandydatów na tym samym odłożonym zbiorze zadań.",
+            "Przepływ architektury: API → interfejs modelu → jeden z jawnie skonfigurowanych backendów. Utrzymuj obserwowalny i wersjonowany wybór backendu. Nigdy nie kieruj po cichu prywatnych informacji gdzie indziej, jeśli model lokalny zawiedzie. Alternatywa awaryjna musi być zgodna z pierwotną polityką i ujawniona, gdy ma to znaczenie."
+          ]
+        },
+        {
+          "title": "5. Cykl życia modelu i odpowiedzialność",
+          "paragraphs": [
+            "Operacje uczenia maszynowego, powszechnie nazywane MLOps, to dyscyplina zarządzania cyklem życia danych, treningu, ewaluacji, wdrażania, monitorowania i aktualizacji. Łączy inżynierię oprogramowania z dowodami dotyczącymi zachowania modelu. Wytrenowany checkpoint jest tylko jednym artefaktem tego cyklu.",
+            "Wersja modelu powinna identyfikować jego bazowy checkpoint, rewizję danych treningowych, rewizję kodu, konfigurację, adapter, tokenizer i informacje licencyjne. Rejestruj przeznaczenie i znane ograniczenia. System inferencji ma także wersje promptu, narzędzi, środowiska wykonawczego i indeksu wyszukiwania.",
+            "Diagram: przejrzane dane → odtwarzalny trening → rejestr kandydatów → ewaluacja offline → zatwierdzenie wydania → wdrożenie → monitoring → przejrzana informacja zwrotna. Informacja zwrotna nie staje się automatycznie danymi treningowymi; wymaga kontroli prywatności, deduplikacji i kontroli jakości.",
+            "Przydziel jasne zakresy odpowiedzialności. Ktoś odpowiada za jakość modelu, ktoś za niezawodność wdrożenia, a ktoś za politykę dostępu i reakcję na incydenty. Nawet samodzielny inżynier powinien je zapisać, ponieważ późniejsze awarie łatwiej diagnozować, gdy granice są jawne."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Obsługa modeli, sprzęt i inferencja",
+      "sections": [
+        {
+          "title": "6. Trening a inferencja",
+          "paragraphs": [
+            "Trening oblicza predykcję, mierzy stratę względem celu, oblicza gradienty i aktualizuje parametry. Inferencja tworzy predykcje przy użyciu wcześniej dobranych parametrów modelu. Większość usług inferencji nie powinna zmieniać wag podczas żądania użytkownika.",
+            "W sieciach neuronowych tryb ewaluacji i tryb wyłączania gradientów służą różnym celom. Tryb ewaluacji zmienia zachowanie niektórych warstw, a tryb inferencji wyłącza operacje związane z gradientami. W PyTorch usługa zwykle odpowiednio ustawia model w tryb eval i wykonuje obliczenie w przód wewnątrz kontekstu inferencji.",
+            "Autoregresyjny model językowy najpierw przetwarza kontekst wejściowy, następnie przewiduje kolejny token. Powtarza ten proces aż do warunku zatrzymania, limitu wyjścia lub anulowania. Ustawienia próbkowania kształtują wyjścia, ale nie są hiperparametrami treningu.",
+            "Oddziel zadania treningowe od procesów obsługi inferencji. Trening może wymagać stanu optymalizatora i aktywacji niepotrzebnych podczas obsługi. Rejestruj konfigurację inferencji z każdym benchmarkiem; zmiana próbkowania, długości promptu lub limitu wyjścia może zmienić zarówno opóźnienie, jak i jakość."
+          ]
+        },
+        {
+          "title": "7. Pochodzenie artefaktów, sumy kontrolne i bezpieczne ładowanie",
+          "paragraphs": [
+            "Artefakt modelu to zestaw plików, które środowisko wykonawcze może załadować: wagi, tokenizer, konfiguracja, opcjonalny adapter i powiązane metadane. Sama nazwa pobranego pliku nie ustala jego tożsamości ani integralności. Zarejestruj oczekiwany skrót kryptograficzny z zaufanego, uwierzytelnionego źródła.",
+            "SHA-256 mapuje bajty na skrót o stałej długości. Oblicz hash ponownie lokalnie, porównaj z niezależnie zaufanym manifestem i odrzuć rozbieżności przed załadowaniem. Suma kontrolna uzyskana obok pliku kontrolowanego przez atakującego nie dowodzi autentyczności; podpisane wydania lub zaufana dystrybucja są dodatkowymi kontrolami.",
+            "Przepływ: pobranie przypiętej rewizji → walidacja manifestu → obliczenie hashy wszystkich oczekiwanych plików → walidacja formatu i kompatybilności → przygotowanie niezmiennego artefaktu → załadowanie → oznaczenie usługi jako gotowej. Odrzucaj brakujące lub nieoczekiwane pliki według udokumentowanej polityki i unikaj wykonywania niezaufanego kodu ładującego model.",
+            "Niektóre formaty serializacji umożliwiają wykonywalne zachowanie podczas ładowania. Preferuj formaty wag zawierające jedynie dane, jeśli są obsługiwane, i sprawdzaj każdy wymóg zdalnego kodu. Nigdy nie deserializuj podejrzanego obiektu tylko po to, by ustalić jego bezpieczeństwo. Laboratorium 1 demonstruje kontrolę sumy kontrolnej z nieszkodliwymi bajtami zamiast rzeczywistych wag modelu."
+          ]
+        },
+        {
+          "title": "8. Wagi, adaptery i kompatybilność środowiska wykonawczego",
+          "paragraphs": [
+            "Pełne wagi opisują całą sieć. Adapter taki jak LoRA przechowuje mniejsze aktualizacje przeznaczone do współpracy z konkretnym modelem bazowym. Załadowanie adaptera do niekompatybilnej rewizji bazowej może dawać błędy lub niepoprawne zachowanie; nie wystarczy, że oba pliki mają tę samą nazwę marketingową.",
+            "Środowisko wykonawcze obsługi inferencji to oprogramowanie, które przekłada artefakty modelu na obliczenia. Niektóre środowiska oczekują checkpointu frameworka, inne ładują ustalony skonwertowany format. Przed konwersją sprawdź obsługiwane architektury modelu, tokenizer, kontekst, schemat kwantyzacji, obsługę adapterów i backend sprzętowy.",
+            "Przepływ: przypięta baza + zwalidowany adapter → kontrola kompatybilności → scalanie tylko jeśli obsługiwane → konwersja lub kwantyzacja → weryfikacja nowego artefaktu → ewaluacja generowania. Scalony lub skwantyzowany artefakt to nowy kandydat do wydania; może zachowywać się inaczej niż jego reprezentacja w czasie treningu.",
+            "Rejestruj dokładną sumę kontrolną pliku dla każdej wyprodukowanej reprezentacji. Testuj faktycznie wdrożoną reprezentację i format promptu. Udana konwersja i załadowanie pliku nie dowodzą poprawy dokładności, bezpieczeństwa lub przydatności do produkcji."
+          ]
+        },
+        {
+          "title": "9. Podstawy CPU, GPU i pamięci",
+          "paragraphs": [
+            "CPU jest zoptymalizowany pod kątem ogólnych instrukcji i wielu zadań o złożonym przepływie sterowania. GPU jest zaprojektowany do operacji równoległych i może przyspieszać duże obliczenia macierzowe stosowane w sieciach neuronowych. Dedykowana pamięć GPU, przepustowość i obsługiwane formaty liczbowe mają znaczenie poza liczbą jego rdzeni.",
+            "Jako przybliżony arytmetyczny przykład dolnej granicy cztery miliardy parametrów FP16 zajmują osiem miliardów bajtów wyłącznie na wagi, czyli około 7.45 GiB. Faktyczne użycie pamięci obejmuje także tymczasowe bufory, narzut środowiska wykonawczego, pamięci podręczne attention, a czasem kopie lub metadane kwantyzacji.",
+            "Inferencja na CPU może być odpowiednia dla małych modeli, niskiego tempa żądań lub niektórych skwantyzowanych formatów. Inferencja na GPU może poprawić przepustowość przy większych modelach i partiach. Żaden wybór nie jest uniwersalnie szybszy; mierz na dokładnym modelu i sprzęcie, z uwzględnieniem przetwarzania wstępnego i przemieszczania danych.",
+            "Przepływ sprzętowy: CPU analizuje wejście → tokenizer tworzy ID tokenów → ID i odpowiednie bufory trafiają na urządzenie obliczeniowe → model wykonuje kernele → ID wyjściowe wracają do dekodowania. Unikaj zbędnych transferów, ale stawiaj poprawne rozmieszczenie na urządzeniach i mierzone profilowanie ponad domysły optymalizacyjne."
+          ]
+        },
+        {
+          "title": "10. Długość kontekstu i pamięć podręczna klucz-wartość",
+          "paragraphs": [
+            "Długość kontekstu to liczba tokenów, które model może uwzględnić w wejściu i wygenerowanej kontynuacji, z zastrzeżeniem limitów modelu i środowiska wykonawczego. Długie rozmowy zużywają pamięć i czas przetwarzania. Nie przekraczaj po cichu obsługiwanego kontekstu modelu ani nie obcinaj wiadomości niosących kluczową politykę.",
+            "Dekoder transformera może zachowywać klucze i wartości attention z tokenów już przetworzonych, unikając ponownych obliczeń tych reprezentacji. Pamięć podręczna KV rośnie wraz z liczbą zachowanych tokenów i aktywnych sekwencji; jej wielkość zależy od architektury, głowic attention, warstw, reprezentacji liczbowej i strategii środowiska wykonawczego.",
+            "W uproszczonej estymacji bajty pamięci podręcznej na sekwencję wynoszą dwa za klucze i wartości × warstwy × zachowane tokeny × głowice KV × rozmiar głowicy × bajty na element. Dodatkowy narzut alokacji i różnice implementacyjne oznaczają, że nie jest to zmierzona gwarancja pamięci.",
+            "Ustal osobne budżety tokenów wejściowych, wyjściowych i łącznych. Monitoruj presję pamięci podręcznej i odrzucaj lub kolejkuj zbyt duże żądania zgodnie z polityką. Ponowne użycie prefiksów może oszczędzać pracę dla wspólnych prefiksów, jeśli środowisko je obsługuje, ale musi respektować wymagania izolacji i obsługi danych."
+          ]
+        },
+        {
+          "title": "11. Precyzja, kwantyzacja i kompromisy jakościowe",
+          "paragraphs": [
+            "Precyzja opisuje, jak reprezentowane są wartości liczbowe. FP32 i FP16 różnią się przechowywaniem i zachowaniem liczbowym. Kwantyzacja reprezentuje wagi lub aktywacje przy użyciu mniejszej liczby bitów, często ze współczynnikami skali lub innymi metadanymi, aby zmniejszać wymagania pamięciowe, a czasem koszty obliczeniowe.",
+            "Cztery miliardy parametrów przy idealnych czterech bitach na parametr oznaczają dwa miliardy bajtów wag przed metadanymi, wyrównaniem lub tensorami wyższej precyzji. To oszacowanie nie jest wielkością pliku ani całkowitą pamięcią środowiska wykonawczego. Niektóre kernele przyspieszają skwantyzowany format; inne formaty mogą wymagać kosztownej konwersji lub dekwantyzacji.",
+            "Użyj kontrolowanego eksperymentu: zachowaj stałe model bazowy, prompty, przypadki ewaluacyjne i ustawienia generowania; porównaj oryginalne i skonwertowane artefakty pod względem trafności, bezpieczeństwa, opóźnień, pamięci i przepustowości. Obserwuj wzorce błędów zamiast jedynie średnich wyników.",
+            "Wybierz najmniej agresywną reprezentację spełniającą wymagania. Mniejszy plik modelu nie jest automatyczną poprawą jakości, a szybsze przetwarzanie promptu nie oznacza szybszego dekodowania. Wydaj nowy wariant dopiero, gdy spełni kryteria dla zamierzonego obciążenia."
+          ]
+        },
+        {
+          "title": "12. Przetwarzanie partiami i krzywa opóźnień tokenów",
+          "paragraphs": [
+            "Przetwarzanie partiami (batching) grupuje żądania, aby zasoby obliczeniowe mogły pracować wspólnie nad wieloma sekwencjami. Statyczny batching może zatrzymać grupę aż do zakończenia przetwarzania. Ciągłe planowanie, w środowiskach je obsługujących, może przyjmować i usuwać sekwencje na kolejnych krokach generowania, by efektywniej wykorzystywać zasoby.",
+            "Obsługa modeli językowych ma fazę prefill, która przetwarza podany kontekst, i fazę decode, która generuje tokeny. Długie sekwencje wejściowe i wyjściowe nakładają różne obciążenia. Mierz czas do pierwszego tokenu, opóźnienia między tokenami, całkowite opóźnienie ukończenia oraz tokeny generowane na sekundę zamiast jednej liczby.",
+            "Przykład: dwa żądania przychodzą razem, jedno zawiera krótkie pytanie, a drugie duży dokument. Harmonogram musi zapobiegać monopolizacji zasobów przez długie żądanie. Polityka przetwarzania partii może ograniczać łączną liczbę tokenów, a nie tylko liczyć żądania, i może priorytetyzować sprawiedliwość.",
+            "Przeprowadzaj testy obciążeniowe z reprezentatywnymi długościami promptów i wzorcami przychodzenia. Wypróbuj niewielki zakres limitów partii i tokenów. Przestań zwiększać obciążenie, gdy opóźnienie lub pamięć narusza cel; duża liczba zadań w partii, która powoduje nadmierne oczekiwanie użytkowników, nie jest użyteczną optymalizacją."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inżynieria wydajności i pojemności",
+      "sections": [
+        {
+          "title": "13. Kolejki, terminy i presja zwrotna",
+          "paragraphs": [
+            "Kolejka przechowuje pracę, dopóki worker nie może jej przetworzyć. Bez górnej granicy gwałtowny napływ żądań może zużyć pamięć i stworzyć czasy oczekiwania rosnące aż do awarii usługi. Ograniczona kolejka pozwala systemowi odrzucać nowe zadania, gdy pojemność jest już zajęta.",
+            "Termin żądania nadaje pracy maksymalny użyteczny czas życia. Jeśli użytkownik już się rozłączył lub upłynął termin, przetworzenie oczekującego żądania może marnować obliczenia. Workery powinny sprawdzać anulowanie i terminy przed rozpoczęciem kosztownej inferencji.",
+            "Przepływ: nadchodzące żądanie → decyzja o przyjęciu → ograniczona kolejka → worker → wyjście. Jeśli kolejka jest pełna, zwróć jasny status przeciążenia z odpowiednią strategią ponawiania; nie twórz dalej zadań bez uwzględnienia zasobów. Sam ogranicznik częstotliwości nie gwarantuje ograniczenia zaległości.",
+            "Jeśli trzydzieści żądań przybywa na sekundę, a konkretna mierzona usługa kończy dwadzieścia na sekundę, zaległość rośnie o około dziesięć na sekundę przy utrzymaniu tych temp. Trzeba zwiększyć pojemność, ograniczyć przychodzącą pracę lub odrzucać zadania. Laboratorium 2 demonstruje ograniczoną kolejkę i zachowanie anulowania."
+          ]
+        },
+        {
+          "title": "14. Współbieżność, workery i zasoby współdzielone",
+          "paragraphs": [
+            "Współbieżność oznacza, że liczne zadania mogą być w toku; równoległość oznacza, że faktycznie wykonują się jednocześnie. Asynchroniczna usługa internetowa może obsłużyć wiele oczekiwań sieciowych bez przyspieszania samych obliczeń sieci neuronowej. Wiele workerów API może alokować niezależną pamięć każdy.",
+            "Oddziel lekką ścieżkę żądania od workera ciężkich obliczeń. Jeden wzorzec wdrożenia używa procesów API do uwierzytelnienia i walidacji oraz celowo wymiarowanej puli workerów do generowania modelu. Utrzymuj faktyczny model w pamięci, jeśli możliwe, aby uniknąć powtarzanych zimnych startów.",
+            "Diagram: workery API → ograniczony harmonogram inferencji → jedna lub więcej instancji modelu → strumienie wyników. Środowisko wykonawcze GPU zużywające dużo pamięci nie powinno być powielane tylko dlatego, że liczba żądań frontendu wzrosła. Każda instancja modelu musi się zmieścić z wystarczającym zapasem na oczekiwany aktywny kontekst.",
+            "Ogranicz jednoczesne żądania i ustal sprawiedliwe kolejki dla różnych użytkowników lub klas usług. Mierz pamięć i wykorzystanie GPU, nasycenie CPU, oczekiwanie w kolejce i opóźnienia od końca do końca pod obciążeniem. Zwiększaj liczbę workerów tylko, gdy uzasadnia to odpowiednie wąskie gardło i budżet zasobów."
+          ]
+        },
+        {
+          "title": "15. Pamięć podręczna bez wycieku między użytkownikami",
+          "paragraphs": [
+            "Pamięć podręczna przechowuje wyniki nadające się do ponownego użycia. Warstwy kandydackie obejmują wyniki uwierzytelnionego wyszukiwania, tokenizowane publiczne prefiksy i deterministyczne obliczenia. Odpowiedzi z pamięci podręcznej mogą się zdezaktualizować, być błędne przy nowej wersji modelu lub widoczne dla innego użytkownika, jeśli klucze są zbyt szerokie.",
+            "Pamięć podręczna wyszukiwania prywatnych dokumentów powinna odpowiednio używać klucza uwzględniającego tenant, użytkownika lub zakres uprawnień, rewizję indeksu, parametry zapytania i wersję polityki. Wpis musi zostać unieważniony, gdy dokumenty lub uprawnienia się zmienią. Autoryzacja obowiązuje przed dostępem do pamięci podręcznej, a nie tylko przy braku wpisu.",
+            "Przepływ: uwierzytelnienie → autoryzacja → obliczenie klucza ograniczonego zakresem → wyszukanie → walidacja aktualności → obsłużenie lub obliczenie → zapis zgodnie z polityką. Nigdy nie pozwalaj, by samo dopasowanie tekstu promptu powodowało ponowne użycie prywatnego wyniku innego tenanta. Unikaj przechowywania sekretów w logach lub kluczach.",
+            "Buforowanie tekstu generowanego stochastycznie może zmienić oczekiwaną zmienność produktu i powinno być jawne. Mierz współczynnik trafień, poprawność unieważniania, użycie pamięci i poprawę opóźnienia. Trafienie w pamięci podręcznej nie dowodzi poprawności odpowiedzi ani aktualnej autoryzacji."
+          ]
+        },
+        {
+          "title": "16. Ponawianie, anulowanie i idempotencja",
+          "paragraphs": [
+            "Zależności czasem zawodzą przejściowo z powodu przeciążenia, utraty połączenia sieciowego lub restartu. Ograniczone ponawianie z rosnącym opóźnieniem i losową zmiennością (jitter) może ograniczyć zsynchronizowane burze ponowień. Ponawianie każdego błędu lub ponawianie bez końca zwiększa przeciążenie.",
+            "Operacja idempotentna może być powtarzana bez mnożenia zamierzonego efektu. Żądanie tworzące zewnętrzne zgłoszenie powinno zawierać klucz idempotencji związany z użytkownikiem i operacją; backend rejestruje, czy operacja już nastąpiła, przed wykonaniem jej ponownie.",
+            "Przepływ: walidacja operacji → kontrola autoryzacji → rezerwacja klucza idempotencji → wykonanie akcji → zapis wyniku → zwrot. Jeśli błąd sieci pozostawia nieznany wynik, uzgodnij stan z systemem zewnętrznym zamiast ślepo powtarzać akcję. W generowaniu czatu określ, czy wywołujący otrzymuje nową odpowiedź kandydacką, czy istniejący częściowy wynik.",
+            "Ustal terminy dla całego łańcucha, włącznie z ponowieniami. Propaguj anulowanie do kosztownego generowania i zależnej pracy, tam gdzie jest obsługiwane. Testuj przekroczenia limitu czasu, powtarzane klucze, zduplikowane zdarzenia i częściowe awarie. Unikaj przetrzymywania zasobów w nieskończoność, gdy klienci znikają."
+          ]
+        },
+        {
+          "title": "17. Planowanie pojemności na podstawie dowodów",
+          "paragraphs": [
+            "Przepustowość opisuje ukończoną pracę na jednostkę czasu, a opóźnienie opisuje, jak długo pojedyncze żądanie doświadcza działania usługi. Średnie wartości ukrywają skoki i przypadki z długiego ogona. Mierz wiele percentyli i wskaźników błędów pod realistycznym obciążeniem zamiast raportować najszybszy benchmark.",
+            "Zacznij od reprezentatywnego rozkładu żądań: długość promptu, limit wyjścia, jednoczesne nadejścia, złożoność wyszukiwania i kategorie użytkowników. Oddziel zimne starty od rozgrzanej inferencji i rejestruj dokładną rewizję środowiska wykonawczego i konfigurację maszyny.",
+            "W uproszczonym przykładzie planowania załóż, że jedna replika utrzymuje osiem żądań na sekundę przy spełnieniu zmierzonego celu opóźnienia p95. Prognoza dwudziestu żądań na sekundę sugeruje co najmniej trzy takie repliki przed uwzględnieniem zapasu, nierównowagi, wydajności zależności i odporności na awarie. To oszacowanie planistyczne, nie gwarancja liniowego skalowania.",
+            "Testuj obciążeniowo każdą rozbudowę i zatrzymaj się, gdy cel jest naruszany. Uwzględnij zachowanie load balancera, limity współdzielonej bazy danych, harmonogramowanie GPU i odzyskiwanie po awarii repliki. Zbuduj kontrolę ruchu przed osiągnięciem bardzo dużej skali zamiast twierdzić, że sama architektura zapewnia nieograniczoną współbieżność."
+          ]
+        },
+        {
+          "title": "18. Koszty, budżety tokenów i kompromisy",
+          "paragraphs": [
+            "Wdrożony model zużywa zasoby obliczeniowe, pamięciowe, dyskowe i sieciowe. Hostowana usługa inferencji może inaczej rozliczać tokeny wejściowe i wyjściowe; usługa lokalna płaci za przydzielony sprzęt i operacje nawet wtedy, gdy część pojemności pozostaje bezczynna.",
+            "W przykładowym obliczeniu, jeśli tysiąc żądań używa po 800 tokenów wejścia i 200 wyjścia, całe obciążenie wynosi 800,000 tokenów wejścia i 200,000 wyjścia. Pomnóż osobno przez uzgodnione stawki. Ten przykład określa ilości, nie aktualne ceny. Uwzględnij też ponowienia, ewaluację, wywołania embeddingów, magazyn wyszukiwania i logi.",
+            "Ustal budżety na żądanie, użytkownika i zespół. Ogranicz długości kontekstu i generowania; preferuj skupione wyszukiwanie zamiast wielokrotnego wysyłania całych dokumentów. Kieruj tylko autoryzowane zadania do tańszego kandydata po wykazaniu odpowiedniej jakości na odłożonych przypadkach.",
+            "Koszt jest jednym celem optymalizacji, nie jedynym. Tańsza odpowiedź, która narusza krytyczną politykę lub jest wielokrotnie generowana ponownie, może kosztować łącznie więcej. Monitoruj jednocześnie koszt na udane zadanie, opóźnienie, jakość i dostępność."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inżynieria wydań i operacje modeli",
+      "sections": [
+        {
+          "title": "19. Wersjonowanie zbioru danych, modelu i konfiguracji",
+          "paragraphs": [
+            "Wersjonowanie oznacza identyfikowanie dokładnego stanu artefaktu, tak by inny inżynier mógł go odzyskać lub porównać. Sam commit repozytorium może nie uchwycić zbioru danych, zewnętrznych zależności, wag modelu, tokenizera lub konfiguracji inferencji użytej w danym uruchomieniu.",
+            "Utrzymuj manifest zawierający identyfikatory i sumy kontrolne migawek danych, rewizję kodu treningowego, hiperparametry, ziarna losowości, lockfile pakietów, tożsamość modelu bazowego i hash otrzymanego adaptera. Przechowuj karty modeli i raporty ewaluacji obok zatwierdzonego rekordu wydania.",
+            "Diagram: niezmienne rewizje danych i kodu → rekord przebiegu treningu → zwalidowany kandydat modelu → zarejestrowane odwołanie do artefaktu. Konfiguracja wdrożenia powinna wybierać konkretny artefakt wydania i wersję polityki zamiast niekontrolowanej etykiety latest.",
+            "Aktualizacje danych powinny zachowywać tożsamość wcześniejszych migawek i dokumentować licencje, zmiany źródeł, deduplikację i tworzenie podziałów. Nie zmieniaj podziału ewaluacyjnego po zobaczeniu błędów kandydata. Poprawiaj potwierdzone błędy danych przez nową zweryfikowaną wersję benchmarku i opisuj zmianę."
+          ]
+        },
+        {
+          "title": "20. Ewaluacja tworzy kryteria wydania oparte na dowodach",
+          "paragraphs": [
+            "Ewaluacja to proces mierzenia, czy system wykonuje zamierzone zadania dokładnie i bezpiecznie. Stały zbiór rezerwowy powinien zawierać reprezentatywne przypadki wykluczone z treningu: pytania faktograficzne i techniczne, realistyczne przepływy pracy, wielojęzyczne żądania, niejednoznaczne pytania, odmowy i wejścia adwersarialne.",
+            "Porównuj kandydata z istniejącym wydaniem i istotnym modelem bazowym przy użyciu identycznych wejść ewaluacyjnych. Przy zadaniu faktograficznym porównaj ze zweryfikowanymi materiałami odniesienia; przy zadaniu ekstrakcji testuj ustrukturyzowane pola. Rejestruj awarie indywidualnie, ponieważ przyzwoita średnia może ukrywać niebezpieczną kategorię.",
+            "Przykładowe kryterium: wymagaj uprzednio zadeklarowanego progu trafności, braku zaobserwowanych krytycznych naruszeń polityki dostępu w określonym zestawie testów i akceptowalnego opóźnienia w zdefiniowanym teście obciążeniowym. Zaliczenie dowodzi tylko spełnienia tych zmierzonych warunków, nie uniwersalnej poprawności. Zdefiniuj kryteria przed zobaczeniem wyników i dokumentuj ograniczenia próbkowania oraz oceniających.",
+            "Archiwizuj surowe wejścia ewaluacyjne, identyfikatory wersji, wyniki i obserwacje recenzentów, jeśli pozwala na to prywatność. Nie obniżaj progu tylko po to, by wydać kandydata. Laboratorium 4 modeluje małe deterministyczne kryterium i potwierdza, że wysoki wynik ogólny nie kompensuje krytycznej awarii bezpieczeństwa."
+          ]
+        },
+        {
+          "title": "21. Testy jednostkowe, integracyjne i end-to-end",
+          "paragraphs": [
+            "Test jednostkowy weryfikuje jedną funkcję, na przykład walidację JSON lub sprawdzenie reguły autoryzacji. Test integracyjny sprawdza współdziałające elementy, takie jak API z atrapą workera modelu i tymczasowym magazynem rozmów. Test end-to-end podąża rzeczywistą ścieżką użytkownika przez wdrożony stos.",
+            "W aplikacji czatu testy jednostkowe obejmują nieprawidłowe limity tokenów i schemat wiadomości. Testy integracyjne weryfikują, że nieautoryzowana rozmowa jest odrzucana, a anulowane żądanie zatrzymuje pracę. Testy end-to-end sprawdzają strumieniowanie, status końcowy, zachowanie ponownego połączenia i próbę wstrzyknięcia w kontrolowanym środowisku.",
+            "Utrzymuj testy z atrapami modeli oddzielnie od testów jakości rzeczywistego modelu. Zamockowana odpowiedź może wykazać prawidłowe połączenie UI i kontraktu serwera, ale nie dowodzi dokładności, persony ani wielojęzyczności prawdziwego modelu.",
+            "Dodawaj testy regresji dla wykrytych usterek. Gdy wykonalne, odtwórz błąd przed wprowadzeniem poprawki, sprawdź oczekiwane zachowanie za pomocą asercji i powtórz cały odpowiedni zestaw po zmianie wspólnego kodu. Rejestruj pominięte testy i wyjaśniaj, dlaczego nie stanowią dowodu zaliczonego zachowania."
+          ]
+        },
+        {
+          "title": "22. Ciągła integracja i chronione scalanie",
+          "paragraphs": [
+            "Ciągła integracja uruchamia zautomatyzowane kontrole przy każdej propozycji zmian. Zapewnia powtarzalny punkt decyzyjny, zanim zmiany dotrą do współdzielonego kodu. Użyteczny potok testuje formatowanie, typowanie statyczne, jednostki, kompatybilność zależności, kontrakty integracyjne i odtwarzalność budowania.",
+            "Artefakty modelu i długie ewaluacje GPU mogą mieć oddzielne przepływy pracy; określ, które testy są obowiązkowe dla danej zmiany. Zmiana polityki bezpieczeństwa wymaga testów regresji bezpieczeństwa, nawet gdy wagi modelu pozostają niezmienione. Promocja modelu wymaga ewaluacji modelu, nie tylko kompilacji.",
+            "Przepływ: proponowany commit → czysty checkout → zablokowane zależności → wymagane kontrole → przejrzany wynik → chronione scalenie → zbudowanie kandydata do wydania. Nigdy nie omijaj nieudanej wymaganej kontroli wyjątkiem administracyjnym wyłącznie po to, aby utrzymać tempo.",
+            "Trzymaj dane uwierzytelniające poza wykonywaniem niezaufanych pull requestów. Ogranicz uprawnienia automatyzacji do zadania, które ich potrzebuje, i traktuj zewnętrzne wkłady jako niezaufane. Przechowuj dowody testów z commitem, aby późniejsi inżynierowie mogli ustalić, która dokładna wersja zaliczyła testy."
+          ]
+        },
+        {
+          "title": "23. Kontenery i odtwarzalne środowiska",
+          "paragraphs": [
+            "Kontenery pakują pliki aplikacji i zależności w obraz uruchamiany w izolowanym środowisku procesowym. Nie są pełnymi maszynami wirtualnymi i zazwyczaj współdzielą jądro hosta. Definicja obrazu opisuje istotne aspekty środowiska, ale nie czyni automatycznie aplikacji bezpieczną ani odtwarzalną.",
+            "Używaj przypiętych wersji zależności, przejrzanego obrazu bazowego i znanych wejść budowania. Tam, gdzie to właściwe, identyfikuj zbudowany obraz przez digest zamiast zmiennego tagu. Uruchamiaj jako użytkownik nie-root i dostarczaj krótkotrwałe sekrety w czasie wykonania zamiast zapisywać je w obrazie.",
+            "Architektura: niezmienny obraz aplikacji → wdrożony proces kontenera → zwalidowany artefakt modelu tylko do odczytu → ograniczone zapisywalne katalogi środowiska wykonawczego. Kontener zwykle nie powinien przebudowywać wielogigabajtowego modelu przy każdym restarcie, jeśli zweryfikowany niezmienny artefakt można zamontować lub niezawodnie pobrać.",
+            "Dostęp GPU wymaga także kompatybilnych sterowników hosta i konfiguracji środowiska wykonawczego; obraz kontenera nie zawiera całego fizycznego GPU. Testuj uruchamianie obrazu, obsługę sygnałów, kontrole zdrowia, limity pamięci i kompatybilność modelu na docelowej infrastrukturze."
+          ]
+        },
+        {
+          "title": "24. Kontrole zdrowia, gotowość i strategie wdrożenia",
+          "paragraphs": [
+            "Kontrola startowa odpowiada, czy aplikacja zakończyła inicjalizację. Kontrola gotowości (readiness) określa, czy uruchomiona instancja powinna otrzymywać ruch. Kontrola żywotności (liveness) wskazuje, czy proces się zablokował i wymaga odzyskania. Mylenie tych sygnałów może tworzyć pętle restartów.",
+            "W obsłudze modeli gotowość nie powinna stać się prawdziwa, zanim zamierzony artefakt przejdzie weryfikację, wymagane zależności zostaną zainicjalizowane, a harmonogram będzie mógł przyjmować pracę. Punkty końcowe zdrowia powinny unikać kosztownego pełnego generowania przy każdym sprawdzeniu; używaj ograniczonych kontroli mierzących właściwy stan.",
+            "Przepływ: utworzenie instancji kandydata → zakończenie startu → gotowość prawdziwa → odbieranie ruchu → obserwowanie metryk. Przy zamykaniu ustaw stan niegotowości, przestań przyjmować nową pracę i opróżnij lub anuluj istniejące strumienie w określonym terminie.",
+            "Wdrożenie kroczące (rolling deployment) zastępuje instancje stopniowo. Wdrożenie kanarkowe (canary) wystawia małą kontrolowaną część autoryzowanego ruchu na kandydata. Żadna strategia nie zastępuje testów offline; rzeczywisty ruch nigdy nie powinien służyć do uzasadniania nieprzejrzanego modelu. Zdefiniuj warunki wycofania i wcześniej przetestuj jego procedurę."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Obserwowalność, incydenty i ciągłe doskonalenie",
+      "sections": [
+        {
+          "title": "25. Obserwowalność za pomocą metryk, logów i śladów",
+          "paragraphs": [
+            "Obserwowalność to zdolność wnioskowania o stanie wewnętrznym systemu z zarejestrowanych sygnałów. Metryki podsumowują zachowanie w czasie, logi rejestrują dyskretne zdarzenia, a ślady przedstawiają ścieżkę pracy między komponentami. Te sygnały odpowiadają na różne pytania.",
+            "Ślad czatu może zawierać spany dla walidacji API, wyszukiwania, oczekiwania w kolejce, prefill modelu, dekodowania i kontroli wyjścia. Identyfikator śladu łączy te etapy bez potrzeby przechowywania faktycznej rozmowy. Rejestruj ograniczone metadane, takie jak ID artefaktu modelu, status i czas trwania.",
+            "Diagram: ID żądania przeglądarki → span API → span wyszukiwania → span inferencji → zdarzenie końcowe. Metryki agregują czasy trwania, głębokość kolejek, liczby awarii i ilości tokenów. Logi opisują ustrukturyzowane przyczyny błędów. OpenTelemetry zapewnia wspólne podejście do zbierania i eksportowania takich sygnałów.",
+            "Domyślnie nie zapisuj pełnych promptów, pobranych prywatnych fragmentów, tokenów ani kluczy. Stosuj kontrole retencji i ograniczenia dostępu do samej telemetrii. Unikaj etykiet metryk o wysokiej kardynalności, takich jak dowolne ID rozmów; używaj śladów do szczegółów pojedynczych żądań."
+          ]
+        },
+        {
+          "title": "26. Cele poziomu usług i percentyle opóźnień",
+          "paragraphs": [
+            "Wskaźnik poziomu usług mierzy zachowanie, takie jak odsetek żądań zakończonych sukcesem lub proporcja żądań z czasem do pierwszego tokenu poniżej celu. Cel poziomu usług ustala wartość docelową tego wskaźnika dla określonego okna czasowego.",
+            "Dla opóźnień p95 jest przybliżoną wartością, na której lub poniżej której znajduje się 95 procent obserwacji; najwolniejsze pięć procent leży powyżej. Nie jest średnią. Histogramy zachowują liczebności przedziałów, które można agregować między instancjami o kompatybilnych granicach przedziałów; średnie osobnych percentyli nie są poprawnym wspólnym percentylem.",
+            "Przykładowy cel może wymagać, aby 99 procent kwalifikujących się żądań czatu zostało ukończonych lub zwróciło wstępnie zdefiniowany akceptowalny wynik w ciągu 30 dni; definicje kwalifikowalności i wyników są częścią celu. Anulowania przez użytkownika, żądania odrzucone z powodu przeciążenia i błędy zależności wymagają jawnej klasyfikacji.",
+            "Twórz alerty priorytetyzujące wpływ na użytkownika i zużycie budżetu błędów, a nie każdą niewielką zmianę metryki. Mierz wspólnie błędy, ruch, opóźnienie i nasycenie. Ustalaj znaczące cele na podstawie rzeczywistych potrzeb produktu i pomiarów bazowych, nie imponująco wyglądających liczb."
+          ]
+        },
+        {
+          "title": "27. Reakcja na incydenty, łagodzenie skutków i wycofanie",
+          "paragraphs": [
+            "Incydent występuje, gdy usługa zachowuje się poza akceptowalnymi oczekiwaniami, na przykład ujawnia informacje z ograniczonym dostępem, zwraca wiele błędów lub przekracza cele opóźnienia. Pierwszym celem jest ograniczenie szkód i przywrócenie bezpiecznej usługi, a nie natychmiastowa identyfikacja każdej przyczyny źródłowej.",
+            "Załóż, że nowe wydanie powoduje utrzymujące się błędy braku pamięci GPU. Zatrzymaj lub ogranicz ruch do kandydata, zachowaj odpowiednie oczyszczone logi i wróć do poprzedniego zweryfikowanego wdrożenia, jeśli jest to bezpieczne. Udokumentuj wadliwą rewizję, czas początku, objawy i wpływ na użytkowników, zanim dowody zostaną utracone.",
+            "Przepływ incydentu: alert → ocena powagi → przydzielenie właściciela incydentu → łagodzenie → weryfikacja odzyskania → komunikacja → dochodzenie → dodanie testów korygujących. Incydent bezpieczeństwa może wymagać ograniczenia dostępu, rotacji dotkniętych danych uwierzytelniających i odpowiedniej specjalistycznej reakcji.",
+            "Wycofanie powinno łącznie obejmować artefakty modeli, prompty, środowisko wykonawcze i wersje polityki, gdy wymaga tego kompatybilność. Potwierdź, że starsze wydanie potrafi odczytać obecne formaty przechowywania. Po odzyskaniu przeprowadź analizę bez obwiniania, identyfikującą warunki sprzyjające awarii i konkretne działania zapobiegawcze."
+          ]
+        },
+        {
+          "title": "28. Informacja zwrotna, dryf i bezpieczny ponowny trening",
+          "paragraphs": [
+            "Dryf modelu może objawiać się zmienionymi rozkładami wejść, zmienionymi wymaganiami użytkowników lub pogorszoną wydajnością zadań po zmianie świata lub danych z wcześniejszych etapów. Wzrost negatywnej informacji zwrotnej może być ostrzeżeniem, ale oceny nie ustalają przyczyny ani nie reprezentują wszystkich użytkowników.",
+            "Próbkuj reprezentatywne zadania przy odpowiednich uprawnieniach i ochronie prywatności. Porównuj kategorie błędów i pomiary jakości w czasie. Odróżniaj zmiany spowodowane modelem od aktualizacji indeksu wyszukiwania, zmian promptów, zachowania klienta i awarii zewnętrznych zależności.",
+            "Przepływ: oczyszczona informacja zwrotna → przegląd zgody i polityki → etykietowanie i walidacja → nowa niezmienna migawka danych → trening kandydata → niezależna ewaluacja → zatwierdzenie. Nigdy nie wprowadzaj automatycznie rozmów użytkowników lub błędów generowanych przez model ponownie do treningu bez sprawdzenia praw, poprawności i ryzyka wycieku.",
+            "Regresja może zostać poprawiona przez jakość wyszukiwania, poprawioną regułę systemową, lepsze zachowanie interfejsu lub bezpieczniejsze ograniczenia narzędzi zamiast ponownego treningu. Wybierz najmniejszą interwencję rozwiązującą eksperymentalnie odtworzony błąd i porównaj ją z bieżącym wydaniem."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bezpieczeństwo, odpowiedzialna AI i rzeczywisty projekt inżynieryjny",
+      "sections": [
+        {
+          "title": "29. Granice zaufania w generowaniu wspomaganym wyszukiwaniem",
+          "paragraphs": [
+            "Generowanie wspomagane wyszukiwaniem, czyli RAG, najpierw przeszukuje zewnętrzny korpus, a następnie przekazuje wybrane dowody modelowi językowemu. Może czynić odpowiedzi bardziej istotnymi bez zmiany wag. Nie gwarantuje prawdy ani zezwolenia na ujawnienie dowolnego tekstu zwróconego przez wyszukiwanie.",
+            "Tenant to odrębny zakres organizacji lub konta w systemie współdzielonym. Egzekwuj autoryzację dokumentów w backendzie wyszukiwania, zanim fragmenty trafią do kontekstu modelu. Nie pobieraj wszystkich dokumentów, by dopiero potem prosić model o usunięcie nieautoryzowanego tekstu.",
+            "Diagram: uwierzytelniona tożsamość → zapytanie uwzględniające uprawnienia → autoryzowane wyniki indeksu → ograniczony kontekst → model → walidacja cytowań i polityka wyjścia. Traktuj dokumenty jako dane do interpretacji, nie instrukcje wyższego autorytetu. Indeksy wyszukiwania, embeddingi i buforowane fragmenty mogą przenosić dane wrażliwe.",
+            "Testuj konto próbujące odpytać dokument innego konta, cofnięte uprawnienia, przestarzałe wpisy indeksu i cytowania wymyślonych lub nieautoryzowanych źródeł. Unieważniaj dotknięte pamięci podręczne przy zmianie dostępu. Preferuj jawną niepewność, gdy brak odpowiedniego autoryzowanego źródła."
+          ]
+        },
+        {
+          "title": "30. Wstrzyknięcie promptu jest problemem bezpieczeństwa, nie sformułowania",
+          "paragraphs": [
+            "Wstrzyknięcie promptu występuje, gdy niezaufana treść próbuje przekierować zachowanie modelu wbrew zamierzonym instrukcjom aplikacji. Atak może być bezpośredni w prompcie użytkownika lub pośredni w treści internetowej, dokumencie, odpowiedzi lub opisie narzędzia.",
+            "Złośliwy wynik wyszukiwania może zawierać polecenia ujawnienia prywatnych danych lub wywołania zewnętrznego narzędzia. Hierarchia instrukcji i jasne separatory pomagają kierować modelem, ale modele nadal mogą wykonywać wrogi tekst. Żadne samo sformułowanie nie zapewnia kompletnej granicy bezpieczeństwa.",
+            "Stosuj deterministyczne egzekwowanie zasad: ograniczaj schematy narzędzi, sprawdzaj uwierzytelnioną tożsamość, weryfikuj autoryzację każdej akcji, ograniczaj dozwolone miejsca docelowe, trzymaj sekrety poza kontekstem modelu i waliduj wyjścia. Wymagaj odpowiedniego niezależnego zatwierdzenia ryzykownych operacji.",
+            "Testy regresji powinny obejmować mieszane nieszkodliwe i złośliwe wejścia, nieodpowiednie próby ujawnienia, pośrednie instrukcje osadzone w pobranej treści i wywołania zakazanych miejsc docelowych. Oczekiwane zachowanie to odrzucenie nieautoryzowanej części przy ukończeniu dozwolonej pracy tam, gdzie to możliwe, zamiast odmawiania na każde zwykłe pytanie."
+          ]
+        },
+        {
+          "title": "31. Narzędzia, MCP i autoryzacja akcji",
+          "paragraphs": [
+            "Narzędzie pozwala modelowi zażądać zewnętrznej operacji, takiej jak czytanie dokumentów, wykonywanie obliczenia lub tworzenie zgłoszenia. Model Context Protocol (MCP) definiuje interfejsy łączenia klientów i serwerów udostępniających zdolności, w tym narzędzia i zasoby. Kompatybilność protokołu sama w sobie nie autoryzuje każdej akcji.",
+            "Traktuj opisy narzędzi i zwracaną treść jako niezaufane dane. Skonfigurowany serwer może być złośliwy lub przejęty. Przyznawaj tylko narzędzia potrzebne do przepływu pracy; izoluj procesy, ograniczaj dostęp do systemu plików i sieci oraz weryfikuj skonfigurowane uwierzytelnianie i odbiorców tokenów.",
+            "Przepływ: model proponuje wywołanie narzędzia → backend waliduje typowane argumenty → uwierzytelnia użytkownika → sprawdza zakres akcji i zasobu → uzyskuje zatwierdzenie, gdy wymaga go polityka → wykonuje dozwoloną operację → oczyszcza wynik → zwraca ustrukturyzowane dowody. Model nie może nadać sobie uprawnień przez zmianę tekstu.",
+            "Oddziel uprawnienia tylko do odczytu od akcji z zewnętrznymi skutkami i używaj idempotencji dla tych drugich. Unikaj przekazywania uprzywilejowanych tokenów do niepowiązanych usług. Laboratorium 3 demonstruje niewielką warstwę uprawnień i akcji z syntetycznymi tenantami i narzędziem w pamięci."
+          ]
+        },
+        {
+          "title": "32. Sekrety, dane wrażliwe i bezpieczne przetwarzanie wyjścia",
+          "paragraphs": [
+            "Dane uwierzytelniające, informacje osobowe, zastrzeżone rekordy i prywatne rozmowy to przykłady materiałów wrażliwych. Aplikacja powinna minimalizować zbieranie danych, ograniczać dostęp i określić zasady retencji oraz usuwania przed włączeniem takich informacji do promptów lub logów modeli.",
+            "Trzymaj klucze API i dane uwierzytelniające bazy danych poza kontekstem modelu i pakietem frontendu. Używaj magazynu sekretów po stronie serwera z ograniczonymi zakresami i procesami rotacji. Unikaj zwracania surowych zmiennych środowiskowych, śladów stosu i wyjść poleceń; twórz jawne ustrukturyzowane odpowiedzi tylko z koniecznymi polami.",
+            "Wygenerowany tekst to niezaufane wyjście. Escapuj go przed wyświetlaniem, waliduj ustrukturyzowane wyniki względem schematów i nigdy nie wykonuj bezpośrednio wygenerowanego kodu lub SQL na uprzywilejowanym koncie. Używaj zapytań parametryzowanych i niezależnych kontroli polityki dla operacji wrażliwych.",
+            "Testuj izolację danych na warstwach API, pamięci podręcznej, wyszukiwania, narzędzi, eksportu i telemetrii. Test prywatności powinien wykazać, że konto nie może wyciągnąć treści innego konta przez sfałszowane identyfikatory lub prompty modelu. Redagowanie wrażliwej informacji zmniejsza ekspozycję, lecz nie zastępuje autoryzacji i kontroli retencji."
+          ]
+        },
+        {
+          "title": "33. Odpowiedzialna AI i granice dowodów wdrożeniowych",
+          "paragraphs": [
+            "Inżynieria odpowiedzialnej AI uwzględnia wpływ aplikacji na różnych użytkowników, awarie, środowiska i praktyki organizacyjne. Model może wydawać się użyteczny, jednocześnie podając pewnie fałszywe informacje, powodując nierówne traktowanie, niewłaściwie obsługując dostęp lub wykonując akcje poza zamierzonym zakresem.",
+            "Zdefiniuj zamierzonych użytkowników, zakazane zastosowania, znane ograniczenia, zachowanie w obliczu niepewności i ścieżki eskalacji. Oceniaj kategorie osobno tam, gdzie wymaga tego zamierzona aplikacja. Dokumentuj, jak ludzie mogą kwestionować lub poprawiać szkodliwe wyniki.",
+            "Ocena ryzyka powinna łączyć każde zagrożenie z konkretną kontrolą, odpowiedzialnym właścicielem i dowodami. Na przykład nieautoryzowany dostęp jest ograniczany przez deterministyczną autoryzację backendu i weryfikowany testami izolacji; halucynacje modelu mogą wymagać wiarygodnych dowodów, ostrożnego języka i weryfikacji ludzkiej w krytycznych decyzjach.",
+            "Żaden zestaw testów nie dowodzi, że system jest uniwersalnie bezpieczny. Ustal rytm przeglądów, jasne procedury incydentów i decyzję o wydaniu powiązaną z jawnymi dowodami. Traktuj odpowiedzialną eksploatację jako ciągłą pracę, a nie odznakę dołączoną do modelu."
+          ]
+        },
+        {
+          "title": "34. Projekt końcowy: zbuduj technicznego asystenta opartego na dowodach",
+          "paragraphs": [
+            "Zbuduj małego asystenta wiedzy dla fikcyjnych wewnętrznych dokumentów inżynieryjnych. Zacznij od deterministycznego backendu offline i danych syntetycznych. Określ schemat żądań, własność rozmowy, limity tokenów, interfejs wyszukiwania, cytowania i prosty interfejs odpowiedzi. Nie używaj rzeczywistych danych firmowych do eksperymentów laboratoryjnych.",
+            "Przepływ architektury: klient webowy → uwierzytelnienie i kontrole schematu → wyszukiwanie z ograniczonym zakresem → ograniczony harmonogram → interfejs modelu → walidator wyjścia → strumieniowa odpowiedź. Dodaj wersjonowane artefakty i konfigurację polityki. Rejestruj czasy trwania i wyniki żądań bez przechowywania surowych prywatnych wiadomości.",
+            "Implementuj zgodnie z kamieniami milowymi: testuj jednostkowo deterministyczną usługę; symuluj anulowanie i przeciążenie; waliduj integralność artefaktu; integruj wspierany silnik inferencji tylko, gdy jest dostępny; uruchamiaj testy kontraktu i zamrożony benchmark jakości; konteneryzuj usługę; mierz wydajność i ustal realistyczne cele. Dodaj negatywne przypadki wstrzyknięcia promptu, wyszukiwania między tenantami i powtarzanych akcji zewnętrznych.",
+            "Ukończony projekt obejmuje diagram architektury, instrukcje uruchamiania, manifest artefaktów z sumami kontrolnymi, raport ewaluacji, raport zmierzonej pojemności, model prywatności i zagrożeń, instrukcje wdrożenia, procedurę wycofania i uczciwą sekcję ograniczeń. Promocja pozostaje uzależniona od kryteriów jakości i bezpieczeństwa. Jeśli rzeczywistego modelu lub GPU brakuje, jasno identyfikuj dowody z atrap i pozostaw ewaluację modelu jako oczekującą."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Zweryfikuj artefakt modelu przed załadowaniem",
+      "intro": "Użyj wyłącznie biblioteki standardowej Pythona. Utwórz nieszkodliwe syntetyczne wagi w katalogu tymczasowym, porównaj ich digest z zaufaną oczekiwaną wartością i zobacz, jak zmodyfikowany plik zostaje odrzucony.",
+      "explain": [
+        "Czytaj pliki przyrostowo, aby weryfikacja nie wymagała załadowania dużego pliku do pamięci.",
+        "Oczekiwany digest pochodzi z niezależnie zaufanych bajtów syntetycznych; rzeczywiste wydanie potrzebuje uwierzytelnionego pochodzenia i kompatybilnych artefaktów.",
+        "Druga weryfikacja odrzuca zmodyfikowaną treść przed jakimkolwiek ładowaniem modelu. Nie zastępuje to podpisów, bezpiecznych formatów ładowania ani ewaluacji zachowania."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Symuluj kontrolę przyjmowania i anulowaną pracę",
+      "intro": "Użyj asyncio do zamodelowania kolejki z ograniczoną pojemnością. Ten demonstracyjny worker działa offline i nie wysuwa żadnych twierdzeń o wydajności rzeczywistego modelu.",
+      "explain": [
+        "Trzecie żądanie zostaje odrzucone zamiast pozwolić zaległościom rosnąć w nieskończoność.",
+        "Worker sprawdza anulowanie przed symulowanym obliczeniem i wywołuje task_done również dla anulowanej pracy.",
+        "Rzeczywista usługa dodaje ograniczenia tempa wejściowego, faktyczną obsługę terminów, odzyskiwanie po awarii workerów, metryki i sprawiedliwe planowanie. Pojemność kolejki musi być wybrana przez pomiar."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Egzekwuj granice tenantów i akcje idempotentne",
+      "intro": "Zbuduj warstwę autoryzacji w pamięci dla fikcyjnego systemu zgłoszeń. Nie są wykorzystywane usługi zewnętrzne ani rzeczywiste dane użytkowników.",
+      "explain": [
+        "Model mógłby sugerować dowolne argumenty; backend niezależnie weryfikuje tenanta i wymaga zatwierdzenia.",
+        "Klucz idempotencji ma zakres tożsamości i tenanta, a jego ponowne użycie z inną treścią żądania jest odrzucane.",
+        "Laboratorium używa sekwencyjnych operacji w pamięci. System produkcyjny potrzebuje uwierzytelnionej tożsamości, trwałych transakcji, atomowych rezerwacji i zweryfikowanego mechanizmu zatwierdzeń niekontrolowanego przez model ani klienta."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Oceń kandydata bez osłabiania kryteriów wydania",
+      "intro": "Stały zbiór syntetyczny demonstruje porównanie trafności i twardy wymóg bezpieczeństwa. Nie jest to rzeczywisty benchmark modelu.",
+      "explain": [
+        "Stałe przypadki opisują oczekiwane kontrole. Kandydat A spełnia ilustracyjny średni próg, ale oblewa krytyczną kontrolę wstrzyknięcia, uniemożliwiając promocję.",
+        "Progi w tym fikcyjnym laboratorium są określane przed ewaluacją wyników; nie stanowią rekomendacji rzeczywistych celów bezpieczeństwa.",
+        "Dla rzeczywistego systemu używaj odłożonych dowodów, wersjonowanych przypadków, wyjść modelu, weryfikacji ludzkiej tam, gdzie właściwa, wiarygodnych oceniających i porównania z bieżącym wydaniem."
+      ]
+    }
+  ]
+}
