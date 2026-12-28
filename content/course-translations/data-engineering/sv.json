@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "sv",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Data engineering för AI",
+  "parts": [
+    {
+      "title": "Grunder: att arbeta med data",
+      "sections": [
+        {
+          "title": "Vad en dataingenjör gör för AI",
+          "paragraphs": [
+            "En modell kan bara lära sig mönster som dess träningsexempel representerar. Data engineering bygger systemen som samlar in, organiserar, validerar och levererar dessa exempel. Data science undersöker vilka mönster som finns; maskininlärningsingenjörer bygger och driftsätter modeller; dataingenjörer gör indata tillförlitliga. I små team kan en person utföra alla tre rollerna.",
+            "Betrakta en klassificerare för kundsupport. Källan är en ström av ärenden, målet är den tilldelade kategorin och utdata hjälper till att dirigera nya meddelanden. Ingenjören skapar en pipeline från källposter genom ett oföränderligt rålager, validering, rensade tabeller och etiketterade dataset till en versionshanterad träningsögonblicksbild. En inferenstjänst bör få samma indata i samma form.",
+            "Datalagret är inte bara förbehandlingskod i en notebook. Det omfattar kontrakt med dataproducenter, auktorisering, scheman, återställbara skrivningar, kvalitetskontroller, loggar och bevis för att en publicerad ögonblicksbild är reproducerbar. Ett avancerat neuralt nätverk kan inte korrigera ett dataset där målvärdena kommer från en trasig etiketteringsprocess.",
+            "Börja med ett litet lokalt projekt: läs in 20 syntetiska supportärenden, validera ID:n och kategorier, mät antalet avvisade rader och skriv en ren JSONL-fil. Rita flödet innan du lägger till molntjänster. Framgång innebär att en andra identisk körning ger likvärdiga poster, inte enbart att det första skriptet avslutas utan fel."
+          ]
+        },
+        {
+          "title": "Python-grunder och datastrukturer",
+          "paragraphs": [
+            "En variabel är ett namn som är bundet till ett objekt. Tal, strängar, booleska värden och None representerar grundvärden; en lista innehåller ordnade element, en tupel representerar en ordnad oföränderlig samling, en dictionary avbildar nycklar på värden och en mängd (set) lagrar unika hashbara element. Ett supportärende kan vara en dictionary och ett dataset en lista med dictionaries för ärenden.",
+            "Loopar bearbetar poster, villkor avgör om poster uppfyller en regel och funktioner paketerar operationer som kan testas oberoende. För en normaliserare för supportärenden, ta emot en post, validera fälten och returnera sedan en ny post i stället för att oväntat ändra den anropande kodens objekt. Undantag bör skilja ogiltiga data från infrastrukturfel.",
+            "Undvik att lagra alla rader för stora filer om det inte behövs. Iteratorer och generatorer levererar en post i taget, så att validering eller aggregering kan köras med minnesåtgång som är proportionell mot den aktiva batchen i stället för hela datasetet. En mängd som används för deduplicering växer ändå med antalet unika nycklar, så vid mycket stor skala kan extern sortering eller ett persistent nyckelbaserat lager behövas.",
+            "Öva genom att räkna etiketter med en dictionary, filtrera tomma texter med ett villkor och hålla en mängd med redan sedda post-ID:n. Skriv ett enhetstest för en tom post och ett upprepat ID. Välj beskrivande namn och separera läsning, transformering och skrivning så att fel kan diagnostiseras vid relevant gräns."
+          ]
+        },
+        {
+          "title": "CSV, JSON och JSON Lines",
+          "paragraphs": [
+            "CSV lagrar rektangulära data med avgränsade fält och escape-regler. Använd modulen csv i stället för att dela varje rad vid kommatecken: ett namn inom citattecken kan legitimt innehålla kommatecken eller radbrytningar. CSV kodar inte på ett tillförlitligt sätt ett rikt typsystem, så ett schema eller valideringssteg måste tolka värdena som tal, datum eller strängar.",
+            "JSON representerar nästlade objekt, arrayer och primitiva värden. JSON Lines (JSONL) placerar enligt konvention ett oberoende JSON-värde på varje rad; det är användbart för att strömma chattposter eftersom varje rad kan parsas och valideras oberoende. En hel JSON-array är också giltig JSON men är inte ett radorienterat dataset.",
+            "Ett konversationsexempel kan innehålla meddelanden, en språkinställning (locale), en källidentifierare och metadata om samtycke. Deklarera UTF-8 uttryckligen och bevara Unicode; att ändra normalisering kan ändra den text som användaren ser. Om du bearbetar nästlade meddelanden som CSV, platta ut dem medvetet i stället för att förlora hierarkin.",
+            "Innan en fil publiceras, parsa den från början till slut, avvisa dubbla ID:n, dokumentera de obligatoriska fälten och räkna poster. Registrera en kontrollsumma för de exakta byten. En radräkning är inte ett bevis på giltiga poster, och en kontrollsumma bevisar inte att innehållet är korrekt eller får återanvändas juridiskt."
+          ]
+        },
+        {
+          "title": "Relationsdatabaser och SQL",
+          "paragraphs": [
+            "En relationsdatabas lagrar strukturerade rader med fält, begränsningar och relationer. En primärnyckel identifierar en rad; en främmande nyckel refererar till en annan tabell. Till exempel refererar ett supportärende till ett kund-ID och en separat etiketttabell registrerar ärende-ID:t och annoteringsresultatet. Därmed slipper kundattribut kopieras upprepade gånger till varje ärende.",
+            "SQL beskriver vilka rader och kolumner som ska returneras snarare än att manuellt föreskriva iteration. SELECT väljer fält, WHERE filtrerar rader och ORDER BY definierar uttrycklig utdataordning. GROUP BY samlar rader i grupper för aggregatfunktioner som COUNT eller AVG. Null betyder okänt eller saknat och kräver omsorgsfull hantering; COUNT(column) exkluderar null-värden medan COUNT(*) räknar rader.",
+            "Använd parametriserade frågor för värden, inte sammanfogade obetrodda strängar, och definiera unikhetskontroller där det är lämpligt. Transaktioner grupperar ändringar så att en följd av skrivningar kan lyckas eller misslyckas som en enhet. I en träningspipeline bör en urvalsfråga versionshanteras tillsammans med sin indataögonblicksbild och dess datumgränser.",
+            "Börja lokalt med SQLite. Skapa en tabell tickets, en tabell labels och en fråga som returnerar varje godkänt etiketterat exempel. Undersök både totalantalet och antalet per klass och lägg sedan avsiktligt till en dubblettetikett för att förstå varför en databasbegränsning är viktig. En fråga som körs framgångsrikt kan ändå returnera vetenskapligt ogiltiga träningsexempel."
+          ]
+        },
+        {
+          "title": "Join, tid och aggregering",
+          "paragraphs": [
+            "En inner join behåller rader som har matchande nycklar; en left join behåller rader från vänster sida även om en matchning saknas. Om någon sida har upprepade nycklar kan en join mångdubbla rader. Känn till relationens kardinalitet före sammanslagning. Att jämföra antalet unika ärende-ID:n före och efter joinen är en grundläggande skyddsåtgärd.",
+            "Fönsterfunktioner beräknar värden över relaterade rader utan att nödvändigtvis slå samman dem till en enda rad per grupp. De är användbara för rangordning av händelser eller beräkning av rullande aktivitetsegenskaper. Händelsetidsstämplar bör uttryckligen ange tidszon och skilja mellan när en händelse inträffade och när producenten levererade den.",
+            "I ett exempel på bedrägeriprediktion är antalet köp en kund gjorde före en transaktion en giltig egenskap om det gick att känna till vid prediktionstillfället. Att räkna köp efter den transaktionen läcker framtida information. Definiera alltid observationstidpunkten och begränsa både händelsetid och tillgänglighetstid när försenade händelser är möjliga.",
+            "Testa en entitet med historiska och framtida händelser, en andra entitet utan historik och identiska tidsstämplar. En korrekt egenskapstabell bevarar alla prediktionsrader, respekterar tidsgränsen och definierar vad tom historik betyder. Använd uttrycklig sortering och deterministisk hantering av lika värden när du rapporterar eller materialiserar rader."
+          ]
+        },
+        {
+          "title": "Lagring: databaser, datalager, datasjöar och Parquet",
+          "paragraphs": [
+            "En databas som hanterar produkttransaktioner optimerar rutinmässiga läsningar och skrivningar. Ett datalager (data warehouse) är utformat för analytiska frågor över historiska poster. En datasjö (data lake) lagrar ofta filer i objektlagring och stöder olika format och bearbetningsmotorer. Det är arkitekturella roller, inte ömsesidigt uteslutande produkter.",
+            "Radorienterade format är enkla för postvis inläsning. Kolumnorienterade format som Parquet ordnar värden efter kolumner och kan låta motorer läsa endast relevanta fält eller hoppa över grupper av rader med hjälp av metadata, vilket minskar I/O för lämpliga frågor. Komprimeringens effektivitet beror på kodning och faktisk datadistribution.",
+            "Partitionering av ett stort dataset efter datum kan minska onödiga läsningar när jobb filtrerar efter datum. Överdriven partitionering skapar många små filer och metadatakostnader. Ett oföränderligt rålager bevarar det som kom in; ett bearbetat lager exponerar validerade poster och ett releaselager innehåller träningsögonblicksbilden.",
+            "Välj den enklaste lagring som uppfyller kraven på genomströmning, varaktighet, integritetsskydd och återställning. En lokal prototyp kan använda SQLite och JSONL. Lägg i större skala till partitionerad objektlagring, katalogmetadata och en analytisk frågemotor endast när den operativa kostnaden är motiverad."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tillförlitlig inläsning och transformering",
+      "sections": [
+        {
+          "title": "Datainsamling och definition av källkontrakt",
+          "paragraphs": [
+            "Identifiera uppgiften som data ska stödja innan du bestämmer vilka fält som ska samlas in. Ett källkontrakt beskriver vem som äger data, poststruktur, identifierare, tidsstämpelsemantik, godkända värden, leveransfrekvens, förväntad volym och hur förändringar meddelas. Detta minskar tvetydiga antaganden nedströms.",
+            "För en syntetisk supportassistent kan källorna innefatta produktdokumentation med samtycke till användning, exempel på supportsamtal och oberoende granskade etiketter. Håll varje källa identifierbar i stället för att blanda allt i en anonym textfil. Käll-ID:n gör att du kan undersöka en defekt batch eller ta bort innehåll när åtkomsträttigheter ändras.",
+            "En insamlare bör begränsa sitt omfång till godkända källor och undvika onödiga personidentifierande attribut. Saknad auktorisering eller oklara återanvändningsvillkor är ett hinder, inte en inbjudan till mer aggressiv skrapning. Insamlingen måste också följa API-gränser och operativa villkor.",
+            "Skapa ett källregister: käll-ID, ägare, syfte, åtkomstmetod, licens, förväntade fält, version, lagringspolicy och kontakt. Validera ett litet urval mot kontraktet och bygg sedan en automatiserad anslutning. Granska dessa uppgifter när producenter ändrar scheman eller insamlingsvillkor."
+          ]
+        },
+        {
+          "title": "Batch- och strömmande inläsning",
+          "paragraphs": [
+            "Batchinläsning bearbetar ändliga grupper, exempelvis dagliga exporter. Strömmande inläsning konsumerar en fortgående sekvens av händelser med lägre fördröjning. En batchpipeline kan vara enklare för daglig omträning; strömmande inläsning kan vara användbar när en onlinebaserad egenskapstjänst behöver aktuella händelseantal. Inget val garanterar realtid eller korrekthet.",
+            "En strömmande arkitektur placerar ofta en varaktig händelselogg mellan producenter och konsumenter. Konsumenter sparar framstegsinformation, exempelvis offsetar. Fel, nya försök och återspelning kan resultera i dubbel bearbetning beroende på leveransgarantier och applikationsbeteende. Varaktiga händelse-ID:n och idempotenta skrivningar hjälper till att begränsa duplicering.",
+            "Händelsetid är den tidsstämpel som hör ihop med den registrerade aktiviteten, medan bearbetningstid är när pipelinen hanterade den. En sent anländ händelse kan uppdatera ett historiskt aggregat. Avgör om du ska vänta, räkna om berörda fönster eller sätta extremt sena händelser i karantän enligt verksamhetskraven för applikationen.",
+            "I ett första projekt, konsumera en katalog med dagliga JSONL-batcher och lagra färdiga batch-ID:n persistent. Simulera ett nytt försök med gårdagens batch. Simulera sedan en sen post och demonstrera om de resulterande egenskaperna ändras eller fryses. Lägg till strömmande infrastruktur först efter att du förstått denna semantik."
+          ]
+        },
+        {
+          "title": "API:er, paginering och idempotens",
+          "paragraphs": [
+            "En API-inläsningsklient omvandlar en leverantörs poster till ett lokalt dataset. Den måste tolka paginering korrekt: använd dokumenterad sidtoken, markör (cursor) eller intervall i stället för att gissa hur många objekt det kommer att finnas. Registrera källversion och begärt tidsintervall så att en misslyckad hämtning kan upprepas.",
+            "Ange begränsade tidsgränser för anslutning och läsning, tillämpa anropsfrekvensgränser och gör bara nya försök för fel där det är lämpligt. Tillfälliga tjänstefel kan försöka hanteras på nytt med ökande väntetid (backoff); ogiltiga inloggningsuppgifter eller schemabrott kräver vanligtvis korrigering snarare än ändlösa försök. Logga inte API-token eller fullständiga känsliga svar.",
+            "Idempotens innebär att omkörning av en logiskt identisk inläsningsoperation inte skapar ytterligare effekter. Använd stabila händelse-ID:n, en upsertpolicy där det är tillåtet eller oföränderliga partitionsnamn kombinerade med slutförandemanifest. Skriv utdata atomärt och flytta fram vattenstämpeln (watermark) först när de förväntade posterna har accepterats eller redovisats.",
+            "Testa avbrutna nedladdningar, upprepade sidor, tomma sidor och oväntade svar. Spara information om kontrollpunkter utan att lagra inloggningsuppgifter i den. En robust anslutning rapporterar orsaken till oavslutat arbete, bevarar tidigare giltiga ögonblicksbilder och markerar aldrig tyst ett partiellt dataset som färdigt."
+          ]
+        },
+        {
+          "title": "ETL, ELT och pipelinearkitektur",
+          "paragraphs": [
+            "Extract, transform, load (ETL) ändrar inkommande data innan de förs in i målsystemet. Extract, load, transform (ELT) placerar först data i den avsedda lagrings- eller beräkningsmiljön och transformerar dem där. Båda kan vara korrekta; kostnad, känslighet och tillgängliga beräkningsresurser avgör den lämpliga arkitekturen.",
+            "En vanlig design är källa → inläsning → åtkomstbegränsad rålagring → validering och karantän → bearbetade tabeller → versionshanterat modelldataset. En bearbetad databas stödjer analytiker medan modellartefakter behåller sina egna releasemanifest. Håll mellanliggande rådata oåtkomliga för konsumenter utan ett legitimt behov.",
+            "ETL kan undvika att läsa in onödiga känsliga fält i allmänt tillgänglig lagring, medan ELT kan göra transformationer upprepbara på historiska indata och utnyttja datalagrets beräkningskapacitet. Ingetdera tillvägagångssättet tar bort skyldigheten att upprätthålla åtkomstkontroller och lagringsregler. Rålagring bör inte bli ett obegränsat arkiv av privata data.",
+            "Gör varje gräns testbar: bekräfta källantal, schemagiltighet, redovisning av accepterade plus avvisade poster, målantalen och artefakternas integritet. Utforma för ombearbetning av en partition utan att bygga om varje partition. Dokumentera vilka transformationer som är destruktiva och hur den ursprungliga indatan förblir återställbar där lagringsregler tillåter det."
+          ]
+        },
+        {
+          "title": "Scheman, kontrakt och förändring",
+          "paragraphs": [
+            "Ett schema beskriver både fältnamn och de strukturer och typer som är tillåtna i en post. JSON Schema kan kräva egenskaper, begränsa värden och specificera nästlade objekt. Ett kontrakt kan också innefatta semantik som inte kan fångas med grundläggande typer, exempelvis att en tidsstämpel representerar en händelse i stället för uppladdningstidpunkten.",
+            "Anta att ärendeposter för närvarande innehåller id, text och category. Att lägga till en valfri språkinställning kan vara kompatibelt för konsumenter som tolererar okända fält; att byta namn från category till label eller ändra dess typ kan bryta befintliga transformationer. Kompatibiliteten beror på läsarens och skrivarens kontrakt, inte bara på det nya schemat.",
+            "Validera schemaversioner vid inläsning och använd uttryckliga migreringar när gamla poster behöver transformeras. Gissa aldrig att ett saknat målvärde ska bli en godtycklig etikett. Okända fält kan ignoreras eller avvisas enligt kontraktet, men ett schema bör inte tyst radera kritiska metadata om ursprung eller samtycke.",
+            "Skapa testdata för giltiga poster, felaktiga typer, saknade obligatoriska värden, oväntade kategorier och nästlade arrayer. Kör dessa testfall i CI och på små batcher med verkliga data. En schemakontroll fångar syntax och strukturella förväntningar; semantiska och statistiska kontroller behövs fortfarande."
+          ]
+        },
+        {
+          "title": "Kvalitetskontroller, karantän och releasekriterier",
+          "paragraphs": [
+            "Datakvalitet innefattar fullständighet, giltighet, unikhet, konsistens, aktualitet och korrekthet. En till synes giltig tidsstämpel kan ändå vara fel. Kontrollera både begränsningar på postnivå och egenskaper på datasetnivå, som etikettfördelning, dubblettfrekvens, radantal och ankomstschema.",
+            "Sätt poster som inte kan accepteras säkert i karantän på en åtkomstbegränsad plats med en minimal orsakskod och referens till källposten. Bevara tillräckligt med belägg för korrigering samtidigt som känslig duplicering undviks. Skilj förväntade avvisningar från infrastrukturfel; en misslyckad skrivning ska inte räknas som ett dåligt exempel.",
+            "Definiera mätbara, granskade kvalitetsvillkor före träning. Exempelvis måste varje godkänd klassificeringspost ha en känd etikett, varje publicerat ID vara unikt och summan av accepterade och avvisade poster redovisa varje framgångsrikt parsad indatarad. Numerisk tolerans bör härstamma från verkliga krav, inte från en godtycklig imponerande tröskel.",
+            "Skapa en uttrycklig kvalitetsrapport med kontroller, resultat, antal och indataversion. Låt en release misslyckas när en blockerande invariant bryts och behåll det tidigare dokumenterat fungerande datasetet. Tilldela ansvar och undersök mönster för återställbara varningar i stället för att göra undantag permanenta."
+          ]
+        },
+        {
+          "title": "Orkestrering, nya försök och återfyllning",
+          "paragraphs": [
+            "En orkestrerare schemalägger jobb, följer beroenden och registrerar exekveringstillstånd. En DAG är en riktad acyklisk graf vars kanter indikerar beroenden. I ett jobb för ett modelldataset måste källinläsningen slutföras före validering, och framgångsrik validering är ett krav innan träningsartefakten publiceras.",
+            "En uppgift bör bearbeta det deklarerade intervallet, inte implicit använda den aktuella dagen varje gång ett nytt försök startar. För ett dagligt jobb, använd partitionsdatumet som schemaläggaren tillhandahåller. Skriv uppgiftens utdata till stabila platser eller temporära förberedelsesökvägar och gör dem sedan definitiva efter validering.",
+            "Återfyllning (backfill) återskapar historiska intervall, exempelvis efter att en parser korrigerats eller en kolumn lagts till. Begränsa samtidighet för att skydda källsystem. Fäst kod, schema och källögonblicksbild vid bestämda versioner när exakt historisk reproduktion krävs; att köra dagens kod mot föränderliga källor garanterar inte att det tidigare resultatet återskapas.",
+            "Instrumentera uppgiftsvaraktighet, antal nya försök, avvisade poster och publicerade artefakt-ID:n. Testa ett fel omedelbart före publicering och kör om samma intervall. Ett väl utformat arbetsflöde kan reparera en misslyckad uppgift utan att korrumpera redan färdiga partitioner eller publicera nedströmsartefakter från föråldrade indata."
+          ]
+        },
+        {
+          "title": "Skalning, partitionering och bearbetningskostnad",
+          "paragraphs": [
+            "Minne och I/O dominerar ofta en datapipelines körtid. Uppskatta datasetstorlek, radbredd, komprimering och huruvida operationer behöver global omfördelning (shuffle). En strömmande map-transformation kan bearbeta begränsade batcher, medan en exakt global distinct-operation kan kräva minne proportionellt mot unika poster om inte extern lagring används.",
+            "Partitionera efter meningsfulla nycklar, till exempel inläsningsdatum eller stabila entitetsintervall. Parallella arbetare kan bearbeta oberoende partitioner, men ojämn nyckelfrekvens skapar skevhet (skew) där en arbetare utför huvuddelen av arbetet. Mät partitionsstorlek och arbetsbelastning innan du ökar antalet arbetare.",
+            "Använd kolumnprojektion och bortfiltrering av irrelevanta partitioner (partition pruning) där det är lämpligt, slå ihop små filer och undvik att läsa om oförändrade data. Skilj beräkningsfel från valideringsfel och registrera varje partition som har utelämnats eller körts igen. Distribuerade system förstärker dåliga antaganden snarare än att automatiskt korrigera dem.",
+            "Gör prestandamätningar med reproducerbara testindata och rapportera faktisk körtid, maximal minnesanvändning och likvärdighet mellan utdata. En prototyp bör förbli enkel; skala upp när mätningarna visar en flaskhals. Lägg till distribuerade verktyg endast när datavolymen eller latenskraven motiverar den extra komplexiteten."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Att bygga ansvarsfulla träningsdataset",
+      "sections": [
+        {
+          "title": "Inlärningsformat och datasetmodaliteter",
+          "paragraphs": [
+            "Dataset för maskininlärning varierar beroende på modalitet och uppgift. Tabulära exempel innehåller strukturerade egenskaper, textdataset innehåller dokument eller konversationer, bilddataset innehåller pixlar och etiketter, och ljuddataset innehåller vågformer eller relaterade representationer. Bearbetningspipelinen måste bevara semantiken för varje modalitet.",
+            "Övervakade data parar indata med måletiketter eller svar. Oövervakad inlärning söker mönster utan uttryckliga uppgiftsetiketter. Självövervakad språkmodellering genererar mål från själva indatan, till exempel att predicera en efterföljande token. Preferensdata kan para svar med en mänsklig preferens eller en preferens från ett godkänt system. Dessa format behöver olika kvalitetsregler.",
+            "Ett konversationsexempel för finjustering bör bevara meddelandenas ordning och varje meddelandes roll. En etiketterad klassificeringsrad behöver en dokumenterad klassvokabulär. För bilder bör transformationer bevara meningsfulla etiketter: att spegelvända ett foto horisontellt kan vara acceptabelt för vissa uppgifter, men olämpligt när orienteringen avgör dess betydelse.",
+            "Bestäm måluppgiften, indataschemat, godtagbara källor, språk och önskat beteende innan du samlar in stora mängder. Bygg tio manuellt verifierade exempel av varje planerat format. Omvandla aldrig oetiketterade data till övervakade exempel genom att hitta på facit (ground truth) utan att uttryckligen dokumentera metoden för etikettgenerering och dess begränsningar."
+          ]
+        },
+        {
+          "title": "Licenser, samtycke, integritet och källregister",
+          "paragraphs": [
+            "Att data är synliga på internet betyder inte att de är licensierade för varje form av återanvändning. Kontrollera de faktiska källvillkoren, licenstexten, rättsinnehav och eventuella villkor som är relevanta för avsedd användning. Dokumentera olösta fall och skaffa lämplig granskning i stället för att förlita dig på ett filnamn eller ett påstående från tredje part.",
+            "Creative Commons-licenser har olika krav. Krav på erkännande, begränsningar av kommersiell användning eller bearbetningar samt villkor om delning på samma villkor varierar mellan licenser. Ett dataset kan innehålla komponenter med separata villkor, och en licens som hör till samlingen ger inte nödvändigtvis rättigheter till varje komponent.",
+            "Integritetsskydd är skilt från upphovsrättsligt tillstånd. Samla bara in nödvändiga fält, skaffa erforderligt samtycke eller auktorisering och upprätta kontroller för åtkomst, radering och lagringstid. Att ta bort ett uppenbart namn garanterar inte anonymisering av en post eftersom kombinationer av detaljer fortfarande kan identifiera en person.",
+            "Underhåll ett källregister med exakt käll-URL eller godkänd intern identifierare, registrerad licensversion, insamlingsdatum, tillämpliga begränsningar och ansvarig ägare. Avvisa poster med overifierat ursprung. För offentliga exempelprojekt, föredra syntetiska testdata och uttryckligen tillåtna källor; publicera aldrig produktionskonversationer eller inloggningsuppgifter."
+          ]
+        },
+        {
+          "title": "Sampling och representativitet",
+          "paragraphs": [
+            "Ett dataset är ett urval av en större population eller ett avsett användningsfall. En snedvriden urvalsprocess kan ge missledande bra genomsnittliga resultat samtidigt som viktiga språk, användargrupper eller svåra indata utesluts. Fler rader gör inte automatiskt urvalet mer representativt.",
+            "För en flerspråkig assistent, klassificera exempel efter språk, uppgift, komplexitet, källa och relevant domän. Undersök korstabeller i stället för enbart globala antal. Säkerställ att sällsynta scenarier som tvetydiga frågor, teknisk kodväxling mellan språk och tvetydig terminologi beaktas avsiktligt utan att hitta på verkliga användarfördelningar.",
+            "Slumpmässigt urval är användbart när alla poster har en jämförbar chans att inkluderas. Stratifierat urval bevarar eller justerar avsiktligt täckning av undergrupper, medan gruppbaserat urval respekterar korrelerade exempel från samma källa eller entitet. Håll realistisk förekomst i utvärdering åtskild från avsiktligt balanserade träningsexempel.",
+            "Skriv ner önskad täckning och urvalsstrategi före sampling. Rapportera faktiska antal efter varje filter, inklusive avvisade exempel, och dokumentera luckor. Om en population saknas, samla in godkända representativa exempel eller ange begränsningen i stället för att anta att prestanda överförs till den gruppen."
+          ]
+        },
+        {
+          "title": "Annoteringsflöde och etikettkvalitet",
+          "paragraphs": [
+            "Annotering tilldelar etiketter eller skapar målsvar som representerar den avsedda uppgiften. Skriv riktlinjer före uppskalning som definierar kategorier, positiva och negativa exempel, gränsfall och hur man avstår när en etikett inte kan fastställas. Tvetydiga etikettdefinitioner får även noggranna annoterare att vara oense.",
+            "För supportärenden kan faktureringsproblem och kontoåtkomst överlappa. Riktlinjerna kan specificera huvudbegäran som etikett och dirigera osäkra fall till granskning. För assistentkonversationer, granska faktakorrekthet, lämplighet, språk, formatering och huruvida ett angivet svar av misstag innehåller privat information.",
+            "Använd oberoende annotering eller granskning för ett meningsfullt urval, samla in orsaker till oenighet och avgör tvetydiga exempel. Samstämmighet är belägg för konsistens, inte bevis för korrekthet. En automatiserad bedömare eller syntetisk generator måste dokumenteras, granskas och jämföras med betrodda granskare innan du förlitar dig på dess etiketter.",
+            "Versionshantera annoteringsregler, granskarens roll, beslutsdatum och säkerhet där det är lämpligt. Bevara ett tydligt avskilt utvärderingsdataset med referensfacit (gold set) som inte har använts för att skriva träningsetiketter. En slutlig kvalitetsgranskning bör sampla varje viktig undergrupp och inspektera både enkla och krävande fall."
+          ]
+        },
+        {
+          "title": "Rensning, saknade värden och ogiltiga poster",
+          "paragraphs": [
+            "Rensning åtgärdar definierade problem som typfel, trasiga kodningar, felformade fält och inkonsekventa kanoniska kategorinamn. Undvik att ändra ett exempels avsedda betydelse när det görs enklare att parsa. Bevara råreferenser så att varje destruktiv transformation kan undersökas.",
+            "Saknade fält kan betyda okänt, ej tillämpligt, utelämnat eller misslyckad insamling. Dessa betydelser skiljer sig. Att utesluta varje post med ett saknat valfritt fält kan snedvrida ett urval, medan imputering kan införa antaganden. Ett saknat obligatoriskt målvärde gör ofta ett övervakat exempel oanvändbart tills det har korrigerats.",
+            "För numeriska egenskaper kan policyn innefatta en median härledd från träningsdata, en indikator för saknat värde eller en modell som hanterar saknade värden. För text kan tomt innehåll och rollsekvenser som inte går att parsa avvisas. Imputera aldrig en etiketts korrekthet från orelaterade fält utan ett uttryckligt och granskat etiketteringsförfarande.",
+            "Skriv transformationsspecifika tester som täcker gränsvärden, Unicode, strängar som enbart innehåller blanktecken och omöjliga intervall. Rapportera exakt hur många poster som accepterades, reparerades eller togs bort och varför. Jämför antal per undergrupp före och efter rensning så att en parserändring inte tyst eliminerar hela språk."
+          ]
+        },
+        {
+          "title": "Deduplicering, nästan-dubbletter och känsligt innehåll",
+          "paragraphs": [
+            "En exakt dubblett kan hittas med stabila ID:n eller en hash av en noggrant definierad kanonisk representation. Båda tillvägagångssätten beror på vad som räknas som likvärdigt: en dubbletttext med olika etiketter kan utgöra en konflikt snarare än enbart en redundant post. Bevara konflikten för granskning i stället för att lösa den slumpmässigt.",
+            "Nästan-dubbletter är väsentligen lika men inte byteidentiska. Likhet mellan tecken-n-gram, tokenöverlappning eller embeddinglikhet kan producera kandidatpar för granskning; trösklar behöver empirisk kalibrering. Alltför aggressiv deduplicering kan ta bort genuint skilda betydelser, särskilt i korta eller flerspråkiga texter.",
+            "Håll kluster av relaterade exempel i samma tränings- eller utvärderingspartition när likheten riskerar att läcka svar. Ta bort hemligheter och förbjudna personuppgifter i tidigast lämpliga skede. Mönsterdetektion hjälper till att fånga vanliga former men kan inte bevisa att alla privata data tagits bort; kombinera automatiska kontroller med granskning och begränsad åtkomst.",
+            "Producera en dubblettrapport som visar klusterstorlekar, valda kvarvarande poster, motstridiga etiketter och kanoniseringsversionen utan att exponera känsliga råprover. Testa avsiktliga dubbletter och likartade men skilda exempel. Registrera varför varje policy finns och mät hur den påverkar minoritetsklasser och datasetstorlek."
+          ]
+        },
+        {
+          "title": "Modellförbehandling utan dataläckage",
+          "paragraphs": [
+            "Förbehandling omvandlar data till numeriska eller strukturerade representationer som passar en modell. Exempel inkluderar hantering av saknade värden, standardisering av kolumner, kodning av kategorier, storleksändring av bilder och omvandling av text till token-ID:n. Anpassa varje inlärd transformation enbart på träningsdata och tillämpa den sedan oförändrad på validerings-, test- och inferensdata.",
+            "Standardisering subtraherar ett medelvärde beräknat från träningsdata och dividerar med en skala såsom standardavvikelsen. Om alla träningsvärden är lika, definiera en säker policy för konstanta egenskaper. Att beräkna denna statistik med testpartitionen läcker information från utvärderingen även om måletiketterna inte är direkt involverade.",
+            "One-hot-kodning konverterar kategoriska värden till indikatoregenskaper; okända inferenskategorier kräver en uttrycklig policy. För modeller med en befintlig tokenizer, följ den versionslåsta tokenizerns vokabulär och mall. En förbehandlingspipeline måste lagra det anpassade tillståndet och kodversionen så att inferenstjänsten kan återskapa träningens transformation.",
+            "Använd enkla tränings- och testdata med ett avsiktligt extremvärde som endast förekommer i testet. Bekräfta att de anpassade träningsparametrarna inte ändras när det värdet ändras. Lägg till schemavalidering vid prediktionstidpunkten och hantera okända kategorier uttryckligen i stället för att tyst generera inkompatibla egenskaper."
+          ]
+        },
+        {
+          "title": "Tokenisering, kontextlängd och packing",
+          "paragraphs": [
+            "En tokenizer avbildar text på heltaliga token-ID:n med hjälp av en vokabulär och en segmenteringsmetod. Den kan dela upp kända ord, okända ord, skiljetecken och flerspråkig text på olika sätt. Antalet token motsvarar inte antalet tecken eller ord; mät med exakt den tokenizer som valts för den förtränade modellen.",
+            "För finjustering av chatt innefattar serialisering rollmarkörer, avgränsare och specialtoken från den obligatoriska chattmallen. Avgör var förlusten ska tillämpas enligt träningsimplementeringen. Padding skapar arrayer med samma längd för batchbearbetning; attentionmasker skiljer nyttiga positioner från padding där stöd finns.",
+            "En kontextgräns begränsar antalet token som en modell kan bearbeta. Kapning av en dialog kan ta bort svaret, väsentlig historik eller rollgränser. Logga längdfördelningar och kapningsbeslut och undvik att ett språk eller en exempeltyp utsätts för oproportionerlig kapning. Att packa korta exempel kan minska bortkastad padding, men måste bevara gränserna enligt modellens och tränarens implementering.",
+            "Versionslås tokenizern och basrevisionerna, undersök representativa serialiserade exempel och testa batcher med maximal längd. Verifiera att övervakade måltoken överlever formatering och att padding eller avgränsare hanteras korrekt. Anta inte att en uppskattning av ordantal är en tillförlitlig ersättning för modellens tokenizer."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Utvärdering, spårbarhet och egenskapsarkitektur",
+      "sections": [
+        {
+          "title": "Tränings-, validerings- och undanhållna testdata",
+          "paragraphs": [
+            "Träningsuppsättningen används för att uppdatera modellparametrar. Validering stödjer val såsom hyperparametrar eller val av kontrollpunkt. Den undanhållna testuppsättningen skattar kvalitet efter att dessa val har gjorts. Upprepad anpassning mot testuppsättningen gör den i praktiken till ännu en valideringsuppsättning.",
+            "Dela upp ett klassificeringsdataset med hänsyn till klasstäckning och delade entiteter. Reservera senare tidsperioder för utvärdering när prediktionerna är tidsberoende. För chattdata, gruppera relaterade konversationer, källdokument, parafraser och upprepade frågor för att undvika att nära relaterade exempel dyker upp i olika partitioner.",
+            "Välj partitionsstorlekar baserat på tillgängliga exempel och önskad precision för mätvärden, inte en universell procentsats. Små kategorier kan kräva avsiktlig täckning eller en tydlig begränsningsrapport. Bevara uppdelningsmanifestet, slumpfrö, grupperingsregel och källversion för att göra utvärderingen reproducerbar.",
+            "Verifiera med kontroller före träning att tränings-, validerings- och test-ID:n är disjunkta; verifiera också att entitetsgrupper och dubblettkluster är disjunkta. Frys den undanhållna partitionen och dess mätvärdesdefinitioner. Publicera endast den auktoriserade artefakten; distribuera inte privata testexempel i onödan."
+          ]
+        },
+        {
+          "title": "Dataläckage: mål, tid, grupper och förbehandling",
+          "paragraphs": [
+            "Dataläckage inträffar när träning eller utvärdering gynnas av information som inte finns tillgänglig under de avsedda prediktionsvillkoren. Målläckage kan uppstå när en egenskap skapas efter att utfallet blivit känt, exempelvis en tidsstämpel för slutförd återbetalning i en modell för beslut före återbetalning.",
+            "Tidsläckage uppstår när en egenskap använder en framtida händelse eller när en uppdelning innefattar senare observationer i träningen medan tidigare händelser utvärderas. Gruppläckage uppstår när duplicerade dokument eller upprepade observationer av samma entitet låter modellen memorera exempel den möter under utvärderingen.",
+            "Förbehandling kan läcka även när rad-ID:n är disjunkta: beräkning av vokabulärer, imputering eller skalningsstatistik över hela datasetet använder information från validering eller test. Preventiv strategi är att definiera tidpunkten för prediktionsgränsen, dela upp före anpassning och testa varje anpassad transformation.",
+            "Skriv en läckagegranskning med ett adversariellt perspektiv: lista varje egenskap, dess tidsstämpel, tillgänglighet, härledning och relation till målet. Testa testdata med en framtida händelse och en duplicerad grupp. Undersök misstänkt hög prestanda i stället för att behandla den som ett bevis på att en modell är överlägsen."
+          ]
+        },
+        {
+          "title": "Ursprung, data lineage och kontrollsummor",
+          "paragraphs": [
+            "Ursprung (proveniens) registrerar varifrån en viss artefakt eller post kom. Data lineage följer relationer mellan indataset, bearbetningsjobb och utdata. Tillsammans svarar de på vilka data som bidrog till en release, vilken kod som transformerade dem och vad som kan påverkas om en källa korrigeras eller tas bort.",
+            "En reproducerbar ögonblicksbild bör identifiera källversioner, urvalsregler, schemaversion, transformationskodens revision, partitionstilldelning och exakta utdatahashar. SHA-256 är användbart för att verifiera integritet på bytenivå. En matchande hash verifierar en viss bytesekvens mot en betrodd referens; den fastställer inte licensuppfyllelse eller garanterar semantisk korrekthet.",
+            "OpenLineage representerar lineage med hjälp av händelser och metadata som hör till jobb, körningar och dataset. Ett litet projekt kan börja med ett lokalt JSON-manifest och utöka spårningen i takt med att pipelines blir fler. Undvik att lägga konfidentiella poster eller inloggningsuppgifter i lineage-metadata.",
+            "Kör samma transformation mot samma oföränderliga indata med en versionslåst kodrevision och deterministisk ordning. Jämför hashvärden och antal. När utdata skiljer sig åt, undersök indataversioner, icke-deterministisk bearbetning och formateringsförändringar. Lagra det publicerade manifestet separat från obetrodda källdata där det är möjligt."
+          ]
+        },
+        {
+          "title": "Datasetkort, versioner och artefaktpublicering",
+          "paragraphs": [
+            "Ett datasetkort (dataset card) förklarar avsedda uppgifter, källor, licenser, språk, beredningsmetoder och begränsningar. Det hjälper konsumenter att avgöra om ett dataset är lämpligt, men kortet måste återspegla verkliga belägg. Okända egenskaper bör markeras som okända i stället för att fyllas i med påhittad statistik.",
+            "Använd versionshanterade releaser: ändrade etiketter, borttagning av dubblettkluster eller ändring av uppdelningen förändrar datasetet även när filnamnen förblir desamma. Ett artefaktmanifest bör lista faktiska filsökvägar, storlekar i byte och kontrollsummor. Träningsloggar bör registrera datasetets releaseidentifierare, inte bara en föränderlig katalogsökväg.",
+            "För ett assistentdataset, inkludera exemplens struktur, hur syntetiska svar producerades, granskningskriterier, tokeniseringsantaganden, integritetskontroller och kända luckor. Dokumentera huruvida validering och test sammanställdes oberoende och om någon källa skulle kunna överlappa en annan partition.",
+            "Publicera endast efter godkända kontroller av rättigheter, datakvalitet och lineage. Bevara tidigare versioner i den utsträckning policyn tillåter och stöd korrigeringar eller raderingar när det krävs. Lägg till ett litet reproducerbarhetsskript som verifierar kontrollsummor, schema och antal innan träningen börjar."
+          ]
+        },
+        {
+          "title": "Feature stores och korrekthet vid en given tidpunkt",
+          "paragraphs": [
+            "En egenskap (feature) är en indatarepresentation som används av en modell, till exempel antalet kundinteraktioner under de föregående sju dagarna. Ett feature store hjälper till att organisera återanvändbara egenskapsdefinitioner, historisk hämtning och onlineåtkomst. Det löser inte automatiskt dålig egenskapsdesign eller dataläckage.",
+            "Ett offlinelager tillhandahåller historiska egenskaper för träning och utvärdering. Ett onlinelager kan tillhandahålla aktuella egenskaper med begränsad latens för inferens. Helst använder båda konsekventa egenskapsdefinitioner och dokumenterade aktualitetskrav. Samma egenskapsnamn med olika beräkningsregler skapar avvikelse mellan träning och inferenstjänst (training-serving skew).",
+            "Point-in-time-joiner hämtar de senaste giltiga egenskapsvärdena vid respektive observationstidsstämpel. Om poster anländer sent kan händelsetiden ensam fortfarande avslöja otillgänglig information, så tillgänglighetstiden spelar roll. Definiera beteende för saknade eller utgångna egenskapsvärden i stället för att tyst använda standardvärden.",
+            "Bygg en lokal simulering med en tabell över användarhändelser och prediktionstidsstämplar. Kör joinen med en strikt tidsgräns och validera mot kända historiska antal. Mät aktualitet och saknade egenskaper i produktion. Inför en specialiserad egenskapsplattform endast när återanvändning, historik och tjänstens latens motiverar den."
+          ]
+        },
+        {
+          "title": "Dataset för informationshämtning, embeddingar och indexering",
+          "paragraphs": [
+            "System för informationshämtning väljer relevant extern information för en AI-modell i stället för att kräva att varje fakta lagras i dess parametrar. En retrievalpipeline läser in godkända dokument, parsar innehåll, delar upp det i meningsfulla segment (chunks), skapar sökbara representationer och indexerar dem med metadata om ursprung.",
+            "Embeddingar är vektorer som representerar aspekter av indatainnehåll. Likhetssökning kan rangordna relaterade segment, men stor likhet är inget bevis på faktakorrekthet. Ett index kan innehålla föråldrat eller adversariellt innehåll; hämtad text bör förbli belägg i stället för exekverbara instruktioner.",
+            "Varje segment bör ha ett stabilt dokument-ID, källposition, version, synlighetsinformation och tidsstämplar. Uppdateringar och raderingar måste nå indexet och alla cachelager. Om embeddingmodellen ändras bör indexkompatibiliteten kontrolleras eller vektorerna avsiktligt byggas om.",
+            "Utvärdera informationshämtning separat från generering: förbered godkända frågor med relevanta dokumentreferenser, mät om lämpliga belägg returneras och undersök felaktiga eller saknade resultat. Mät sedan om assistenten använder beläggen korrekt. Upprätthåll känsliga dokuments synlighetsbegränsningar före returnering av innehåll, inte efter att ett svar genererats."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Drift av datasystem i produktion",
+      "sections": [
+        {
+          "title": "Produktionsövervakning: kvalitet, drift och aktualitet",
+          "paragraphs": [
+            "Dataövervakning kontrollerar om verkliga indata fortfarande matchar pipelinens förväntade struktur och användbara fördelningar. Schemafel, saknade värden, gamla tidsstämplar och volymändringar kan indikera incidenter uppströms. Övervaka både inläsning och varje bearbetad utdata, eftersom en frisk källa inte garanterar framgångsrik transformering.",
+            "Datadrift beskriver förändringar i indatadistributioner, medan förändringar i hur indata förhåller sig till utfall ofta kallas concept drift. Jämförelse av tränings- och liveindatadistributioner kan identifiera potentiella problem, men enbart drift i indata bevisar inte att modellens träffsäkerhet har försämrats. Försenade eller otillgängliga etiketter komplicerar prestandaövervakning.",
+            "Välj observerbara signaler per egenskap och undergrupp: saknade värden, kategorifrekvenser, histogram över indatalängd, tidsfördröjning och antal avvisade poster. Fastställ larmtrösklar från kända driftförhållanden och utvärdera falsklarm. Följ mätvärden för modellens utfall när validerade etiketter blir tillgängliga.",
+            "Ett larm behöver en ansvarig, den berörda artefaktversionen, belägg och en återställningsväg. Oväntad drift bör utlösa utredning, inte automatisk omträning på potentiellt korrumperade indata. Registrera incidenter och verifiera att korrigerande åtgärder återställer datakvaliteten innan en annan modell godkänns."
+          ]
+        },
+        {
+          "title": "Tillförlitlighet, säkerhet och lagringstid",
+          "paragraphs": [
+            "Ett produktionsdatasystem måste tåla tillfälliga avbrott, avbrutna skrivningar och motstridiga arbeten. Använd begränsade nya försök, atomär publicering, varaktigt uppgiftstillstånd och versionshanterade ögonblicksbilder. En återställning bör återställa den föregående verifierade artefakten, inte enbart ersätta en fil med en otestad export.",
+            "Begränsa åtkomst efter uppgift och syfte. Hemligheter för inläsning hör hemma i en hanterad mekanism eller godkänd körmiljökonfiguration snarare än i ett dataset. Inkludera aldrig token, råa privata rader eller känsliga frågeparametrar i loggar, undantagsmeddelanden eller offentliga kvalitetsrapporter. Validera obetrott innehåll innan du skickar det till nedströmssystem.",
+            "Lagringsregler bör täcka råa, bearbetade, cachade och härledda dataset. En dokumenterad raderingsprocess måste hitta berörda artefakter och hantera kopior eller modeller i enlighet med tillämplig policy och tekniska begränsningar. Säkerhetskopior och kontrollpunkter kräver också kontroller; att bevara allt på obestämd tid ökar exponeringen.",
+            "Genomför en felövning: simulera en partiell skrivning, återkallade inloggningsuppgifter och ett ogiltigt schema. Bekräfta att jobbet misslyckas synligt, föregående utdata förblir intakta och känsligt innehåll inte skrivs till diagnostik. Dokumentera återställningsmål och mät verkliga återställningstider i stället för att utlova omöjliga garantier."
+          ]
+        },
+        {
+          "title": "Avslutande projekt: en reproducerbar AI-datasetpipeline",
+          "paragraphs": [
+            "Bygg ett syntetiskt kundsupportdataset från två små godkända källfiler. Behåll ett oföränderligt rålager, tillämpa ett versionshanterat schema, rensa text och etiketter, sätt ogiltiga rader i karantän och deduplicera relaterade exempel. Definiera en klassificeringsuppgift och grupperingspolicy före valet av tränings-, validerings- och testpartitioner.",
+            "Implementera en sekvens av oberoende kommandon för inläsning, validering, transformation, uppdelning och publicering. Varje kommando accepterar uttryckliga indata- och utdatasökvägar, registrerar antal och misslyckas när invarianter överträds. Releasesteget skriver ett artefaktmanifest med SHA-256-filhashar och ett datasetkort som beskriver källrättigheter och begränsningar.",
+            "Lägg till tester för saknade etiketter, dubbletter, framtida tidsstämplar, Unicode, ogiltig JSON och tillfälliga skrivfel. Bygg en enkel övervakare som jämför nya syntetiska poster med träningsfördelningen. Testa att en ändring av en artefakt får kontrollsummekontrollen att misslyckas. Håll observerade mätvärden och illustrativa mål tydligt åtskilda.",
+            "Din slutliga portföljleverans är ett körbart repository med arkitekturanteckningar, schema, källregister, testdata, tester, releasemanifest och en exempelrapport över kvaliteten. Avsluta med en checklista: auktoriserade källor, validerade poster, disjunkta partitioner, anpassning enbart på träningsdata, deterministisk ögonblicksbild, återställbar pipeline, integritetskontroller och dokumenterad modellintegration."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Läs in en CSV-fil, validera den och sätt ogiltiga rader i karantän",
+      "intro": "Bygg gränsen mellan rådata och bearbetade data med helt syntetiska CSV-testdata. Programmet läser fält inom citattecken korrekt, validerar ID:n och kategorier och kontrollerar att alla poster redovisas före publicering av JSONL.",
+      "explain": [
+        "CSV-läsaren förstår kommatecknet i det första meddelandet inom citattecken. Valideringspolicyn accepterar den första giltiga raden för ett ID. Välj och dokumentera hur konflikter avgörs i en verklig pipeline.",
+        "Avvisade poster innehåller syntetiska ID:n och orsakskoder i stället för att kopiera hela poster. Varje indatapost redovisas. Två accepterade exempel och tre avvisade exempel förväntas för dessa testdata.",
+        "Exemplet skriver ut bearbetad JSONL och en separat rapportliknande rad. I produktion, skriv poster och rapporter till separata filer, förbered utdata för atomär publicering och skydda åtkomst till begränsade belägg för avvisningar."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Bygg historiska egenskaper utan att använda framtida information",
+      "intro": "Använd en SQLite-databas i minnet och syntetiska heltalstidsstämplar för att hämta egenskaper som var tillgängliga före en prediktion. Tidsgränserna för både händelse och tillgänglighet spelar roll.",
+      "explain": [
+        "Prediktionsgränsen är exklusiv. Även om händelse 2 inträffade vid tid 3 var den inte tillgänglig vid gränsen 5 och får inte räknas. Händelse 3 inträffar i framtiden relativt gränsen 5.",
+        "Left join behåller prediktioner för entiteter utan tidigare historik. COUNT(event_id) returnerar noll för rader utan matchning i stället för att räkna platshållarraden.",
+        "Använd verkliga UTC-tidsstämplar och en dokumenterad tidsstämpel för tillgänglighet i produktion. Exemplet använder små heltal för att göra gränsfallen enkla att verifiera."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normalisera, deduplicera och dela upp relaterade exempel före anpassning",
+      "intro": "Ett helt reproducerbart lokalt exempel förhindrar gruppläckage och beräknar statistik enbart från träningsrader.",
+      "explain": [
+        "Testdata behandlar avsiktligt utjämning av skiftläge (case folding) och borttagning av inledande och avslutande blanktecken som likvärdiga endast inom en relaterad grupp och vid samma poängvärde. Denna policy skulle inte vara universellt säker för uppgifter med naturligt språk.",
+        "En deterministisk hashbaserad gruppordning tilldelar tre grupper till träning och en vardera till validering och test. Den garanterar inte klassbalans; större projekt bör också granska klasstäckning.",
+        "Träningsstatistik beräknas utan åtkomst till validerings- eller testvärden. Extremvärdet som endast finns i test kan inte påverka sparat medelvärde eller skala. Lagra dessa anpassade parametrar persistent tillsammans med dataset- och modellversionerna i produktion."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Verifiera en oföränderlig ögonblicksbild av datasetet och upptäck fördelningsförskjutningar",
+      "intro": "Publicera ett litet syntetiskt dataset lokalt, registrera dess SHA-256-hash och upptäck sedan både filmanipulation och förändring i kategorifördelningen.",
+      "explain": [
+        "Manifestet identifierar en fryst bytesekvens, dess filstorlek och radantal. Verifieraren upptäcker en ändrad artefakt. Själva manifestet måste komma från en betrodd källa; annars skulle både filen och manifestet kunna ändras.",
+        "Det totala variationsavståndet mellan dessa två diskreta etikettfördelningar är 0.5. Detta är en beräknad egenskap hos syntetiska testdata, inte ett uppmätt produktionsresultat.",
+        "En larmtröskel för förändringar i fördelning måste kalibreras mot realistiska driftförhållanden och granskas. Den observerade skillnaden ensam kan inte bevisa en försämring av modellkvaliteten."
+      ]
+    }
+  ]
+}
