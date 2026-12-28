@@ -26,18 +26,20 @@ try:
             hub=panel.locator(".programming-hub")
             hub.wait_for()
             if page.locator("#guide-dismiss").is_visible():page.locator("#guide-dismiss").click()
-            assert hub.locator('[data-programming-language]:visible').count()==3
-            assert [i.get_attribute("data-programming-language") for i in hub.locator('[data-programming-language]:visible').all()]==["1","2","0"]
+            assert hub.locator('[data-programming-language]:visible').count()==6
+            assert [i.get_attribute("data-programming-language") for i in hub.locator('[data-programming-language]:visible').all()]==["1","2","0","3","4","5"]
             assert panel.locator(".knowledge-shell:visible").count()==0
             if width==393:page.screenshot(path=str(root/"Programming-Languages-iPhone.png"))
             for track in ("1","2","0","3","4","5"):
-                if int(track)>=3:
-                    hub.locator("summary").click()
                 hub.locator(f'[data-programming-language="{track}"]').click()
                 page.wait_for_function("(track)=>document.querySelector('#programming-languages-lesson').dataset.programmingTrack===track",arg=track)
                 assert panel.locator(f'h1[id="programming-languages-part-{track}"]').is_visible()
                 assert panel.locator(".knowledge-shell:visible").count()==len(by_track[track])
                 assert hub.is_hidden()
+                chapter_ids=[e["sectionId"] for e in by_track[track]]
+                assert page.locator('#section-links a').count()==1+len(chapter_ids)
+                assert page.locator('#section-links a').evaluate_all('(links)=>links.slice(1).map(a=>a.hash.slice(1))')==chapter_ids
+                assert panel.locator("h2[id]:visible").count()==len(chapter_ids)
                 for example in by_track[track]:
                     box=panel.locator(f'[data-programming-shell="{example["sectionId"]}"]')
                     assert box.locator(".ks-input").input_value()==example["code"]
@@ -73,11 +75,10 @@ try:
                         print("undeclared NumPy rejected in standard lesson",flush=True)
                 panel.locator(".programming-back").click()
                 hub.wait_for()
-                if hub.locator(".programming-other-languages").get_attribute("open") is not None:hub.locator("summary").click()
                 assert panel.locator(".knowledge-shell:visible").count()==0
-                assert hub.locator("[data-programming-language]:visible").count()==3
+                assert hub.locator("[data-programming-language]:visible").count()==6
             assert not errors, errors
-            print(f"{width}px: 3 main choices; all six tracks remain accessible; {len(examples)} real editors; responsive, inert dots, points, no overflow",flush=True)
+            print(f"{width}px: 6 direct language choices; full chapter contents; {len(examples)} real editors; responsive, inert dots, points, no overflow",flush=True)
             page.close()
         browser.close()
 finally: server.shutdown()
