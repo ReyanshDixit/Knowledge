@@ -112,3 +112,39 @@ Verify the supplements, original block invariants, direct navigation, language s
 ```bash
 python scripts/verify_worked_examples.py
 ```
+
+## Programming Languages
+
+The Programming Languages course contains 42 chapters and 168 explanations, organized into Python, Rust, Go, TypeScript/JavaScript, SQL and Bash tracks. Each starts with variables and basic syntax, progresses through functions, data structures, error handling and testing, and connects the language to AI systems. Five offline Python labs and 42 editable code examples complement the lessons. The original courses and their source hashes remain unchanged.
+
+Every chapter has an editable syntax-highlighted **Shell** with a line-number gutter, real output, a reset button and cancellation. The dark appearance follows a compact desktop terminal, while the editor and output scroll independently on small screens. The shell is an educational code runner, not access to the user's Mac terminal.
+
+Python, TypeScript/JavaScript and SQL run in an isolated browser worker. On first use, Python (Pyodide), the TypeScript compiler, and SQLite (sql.js) load version-pinned, SHA-256-verified assets from their CDN. The worker is placed in an opaque-origin iframe with a restrictive content security policy; runtime assets are passed into it, and user code stays in the local browser. TypeScript is transpiled for execution; this is not a complete type-checking project environment. SQL uses an in-memory database. Package installation, external network calls and access to host files are not supported.
+
+Rust, Go and Bash require the optional local Docker runner on the same computer as the browser. A static website, including the iPhone preview, cannot natively compile or execute these languages without an isolated execution environment. The UI reports an unavailable runtime honestly and never substitutes simulated output or unrestricted host execution.
+
+### Optional local runner
+
+On a computer with Docker installed and running, obtain the pinned official container images first:
+
+```bash
+python3 KnowledgeRunner.py --images
+```
+
+Run the displayed pull commands explicitly, then start the local service:
+
+```bash
+python3 KnowledgeRunner.py
+python3 KnowledgeLive.py
+```
+
+The second command can run in another terminal. Open the usual Knowledge preview at `http://127.0.0.1:8080/`. The runner binds only to loopback port 8787, accepts only the local Knowledge preview origin, and runs each program inside a disposable, non-root, network-disabled, read-only container with bounded tmpfs, CPU, memory, process count, output and time. No host files are mounted and no fallback interpreter runs code on the host. Stop the runner when no longer needed; do not expose it on a public network. On computers without Docker, its API fails closed. Browser-only languages remain available independently when their verified assets are accessible.
+
+Validate the course source, real browser shell behavior and local runner boundary:
+
+```bash
+python3 scripts/verify_programming_course.py
+python3 scripts/verify_catalog_courses.py
+python3 scripts/verify_programming_runner.py
+python3 scripts/verify_programming_shell.py
+```
