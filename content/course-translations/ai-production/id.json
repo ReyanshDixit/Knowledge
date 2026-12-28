@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "id",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "Sistem AI, Deployment, dan MLOps",
+  "parts": [
+    {
+      "title": "Dari model ke aplikasi nyata",
+      "sections": [
+        {
+          "title": "1. Apa sebenarnya sistem AI produksi",
+          "paragraphs": [
+            "Model adalah fungsi matematis yang menerima input dan memprediksi output. Produk AI mengelilingi fungsi ini dengan antarmuka pengguna, layanan, kontrol akses, penyimpanan, pemantauan, dan aturan bisnis. Produksi berarti pengguna nyata bergantung pada sistem secara keseluruhan, bukan sekadar model dapat menjawab pertanyaan.",
+            "Pertimbangkan asisten yang membantu karyawan menemukan dokumentasi perusahaan. Model bahasa mungkin menghasilkan penjelasan akhir, tetapi aplikasi harus mengautentikasi karyawan, mengambil dokumen yang diizinkan, memeriksa kualitas respons, dan mengembalikan pesan kesalahan yang berguna ketika dependensi tidak tersedia. Sekadar mengirimkan teks mentah ke model tidak menyelesaikan satu pun masalah pendukung tersebut.",
+            "Alur arsitektur: browser → API terautentikasi → validasi permintaan → retrieval terotorisasi → layanan model → pemeriksaan output → browser. Metrik dicatat di batas antarlayanan. Database berada di belakang API; browser tidak pernah menerima kata sandi database.",
+            "Deployment awal yang berhasil sengaja berskala kecil. Definisikan pengguna, tugas yang dimaksud, input, output, target latensi, batasan privasi, dan pengujian penerimaan. Jangan menjanjikan jutaan pengguna simultan hanya karena demo berfungsi. Kapasitas ditetapkan melalui kinerja yang diukur pada infrastruktur nyata."
+          ]
+        },
+        {
+          "title": "2. Frontend dan backend",
+          "paragraphs": [
+            "Frontend adalah bagian sistem yang berinteraksi langsung dengan pengguna. Frontend menampilkan pesan chat, menerima teks, mengelola status loading, mendukung aksesibilitas, dan menampilkan kesalahan. Backend adalah layanan yang bertanggung jawab atas pemeriksaan identitas, otorisasi sesi, penyimpanan, pemanggilan model, dan kebijakan aplikasi.",
+            "Untuk chat web, browser mengirimkan pengidentifikasi percakapan dan pesan baru ke API. API menentukan pengguna yang telah terautentikasi, memverifikasi kepemilikan percakapan, dan hanya memuat riwayat yang diotorisasi. Pengguna dapat mengubah JavaScript di browser; karena itu, tombol tersembunyi atau formulir yang dinonaktifkan bukan mekanisme kontrol akses.",
+            "Diagram: UI browser → HTTPS edge → proses API → penyimpanan percakapan dan worker model. Server dapat mengembalikan stream teks hasil generasi sehingga pengguna dapat mulai membaca sebelum keseluruhan respons selesai. Tampilkan teks tersebut sebagai teks yang telah di-escape, bukan HTML sembarang yang dapat dieksekusi.",
+            "Bangun antarmuka dengan status eksplisit: idle, submitting, receiving, completed, cancelled, dan failed, yaitu menganggur, mengirim, menerima, selesai, dibatalkan, dan gagal. Pertahankan input ketika terjadi kesalahan sementara. Saat koneksi terputus, beri tahu backend jika memungkinkan agar generasi yang tidak diperlukan dapat dihentikan."
+          ]
+        },
+        {
+          "title": "3. Kontrak API dan inferensi streaming",
+          "paragraphs": [
+            "Kontrak API menjelaskan permintaan dan respons yang dapat diandalkan pemanggil. Permintaan chat dapat membutuhkan alias model, ID percakapan, dan pesan teks dengan batas ukuran yang eksplisit. Respons dapat berisi ID permintaan, status, statistik penggunaan yang aman, dan teks.",
+            "Streaming mengirimkan output parsial melalui event, bukan satu body akhir. Server mungkin mengirim event start, beberapa delta teks, dan event terminal. Kesalahan setelah stream dimulai berbeda dari kegagalan sebelum header dikirim; klien harus menangani kedua kasus tersebut.",
+            "Alur: validasi JSON → autentikasi → cadangkan kapasitas → hasilkan token → kirim event secara berurutan → finalisasi penggunaan → tutup stream. Tentukan arti stream yang terputus, apakah boleh dicoba ulang, dan cara menghindari penambahan teks duplikat ke pesan yang sama.",
+            "Pengujian kontrak harus menolak field yang hilang, tipe yang tidak valid, nama model yang tidak dikenal, dan input berukuran berlebihan. Pengujian juga harus memverifikasi event status akhir, penanganan pembatalan, serta evolusi skema yang kompatibel dengan versi sebelumnya. Jangan pernah memperlihatkan stack trace internal kepada pengguna."
+          ]
+        },
+        {
+          "title": "4. Memilih inferensi lokal, model hosted, atau hibrida",
+          "paragraphs": [
+            "Inferensi lokal menjalankan model pada perangkat keras yang dikendalikan operator, misalnya workstation atau server GPU pribadi. Inferensi hosted mendelegasikan komputasi kepada penyedia. Sistem hibrida dapat mempertahankan workload sensitif secara lokal sambil merutekan tugas non-sensitif yang diotorisasi ke model lain.",
+            "Eksekusi lokal menawarkan kontrol atas artefak dan batas jaringan, tetapi tetap membutuhkan patching, penjadwalan GPU, pemantauan, dan kontrol akses. Endpoint hosted dapat mengurangi beban operasional, tetapi memperkenalkan dependensi eksternal, pertimbangan berbagi data, batas layanan, dan biaya yang bervariasi.",
+            "Mulailah dengan tabel keputusan: persyaratan residensi data, perkiraan ukuran konteks, memori perangkat keras, tingkat kedatangan permintaan, target latensi, ketentuan lisensi, benchmark kualitas, dan anggaran bulanan. Jika memungkinkan, bandingkan semua kandidat dengan set tugas tersisih yang sama.",
+            "Alur arsitektur: API → antarmuka model → salah satu backend yang dikonfigurasi secara eksplisit. Pastikan pemilihan backend dapat diamati dan memiliki versi. Jangan pernah secara diam-diam merutekan informasi pribadi ke tempat lain jika model lokal gagal. Fallback harus mematuhi kebijakan asli dan diungkapkan jika relevan."
+          ]
+        },
+        {
+          "title": "5. Siklus hidup model dan tanggung jawab",
+          "paragraphs": [
+            "Operasi machine learning, yang lazim disebut MLOps, adalah disiplin pengelolaan siklus hidup data, pelatihan, evaluasi, deployment, pemantauan, dan pembaruan. MLOps menggabungkan rekayasa perangkat lunak dengan bukti mengenai perilaku model. Checkpoint yang sudah dilatih hanyalah satu artefak dalam siklus hidup tersebut.",
+            "Versi model harus mengidentifikasi checkpoint dasar, revisi data pelatihan, revisi kode, konfigurasi, adapter, tokenizer, dan informasi lisensi. Catat penggunaan yang dimaksud dan keterbatasan yang diketahui. Sistem inferensi juga memiliki versi prompt, tool, runtime, dan indeks retrieval.",
+            "Diagram: data yang ditinjau → pelatihan yang dapat direproduksi → registri kandidat → evaluasi offline → persetujuan rilis → deployment → pemantauan → umpan balik yang ditinjau. Umpan balik tidak otomatis menjadi data pelatihan; diperlukan peninjauan privasi, penghapusan duplikat, dan pemeriksaan kualitas.",
+            "Tetapkan tanggung jawab secara jelas. Seseorang bertanggung jawab atas kualitas model, seseorang atas keandalan deployment, dan seseorang atas kebijakan akses serta respons insiden. Bahkan engineer yang bekerja sendiri perlu menuliskan tanggung jawab tersebut, karena kegagalan di kemudian hari lebih mudah didiagnosis ketika batas tanggung jawab eksplisit."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Serving model, perangkat keras, dan inferensi",
+      "sections": [
+        {
+          "title": "6. Pelatihan versus inferensi",
+          "paragraphs": [
+            "Pelatihan menghitung prediksi, mengukur loss terhadap target, menghitung gradien, dan memperbarui parameter. Inferensi menghasilkan prediksi dengan parameter model yang sudah dipilih. Sebagian besar layanan inferensi seharusnya tidak mengubah bobot selama permintaan pengguna berlangsung.",
+            "Untuk jaringan saraf, evaluation mode dan mode penonaktifan gradien memiliki tujuan berbeda. Evaluation mode mengubah perilaku lapisan tertentu, sedangkan inference mode menonaktifkan pekerjaan terkait gradien. Di PyTorch, layanan biasanya mengatur model ke eval mode sesuai kebutuhan dan melakukan komputasi forward dalam konteks inferensi.",
+            "Model bahasa autoregresif terlebih dahulu memproses konteks input, kemudian memprediksi token berikutnya. Proses ini diulang sampai mencapai kondisi berhenti, batas output, atau pembatalan. Pengaturan sampling membentuk output, tetapi bukan hiperparameter pelatihan.",
+            "Pisahkan job pelatihan dan proses serving. Pelatihan dapat membutuhkan state optimizer dan aktivasi yang tidak diperlukan dalam serving. Catat konfigurasi inferensi pada setiap benchmark; mengubah sampling, panjang prompt, atau batas output dapat mengubah latensi dan kualitas."
+          ]
+        },
+        {
+          "title": "7. Asal-usul artefak, checksum, dan pemuatan yang aman",
+          "paragraphs": [
+            "Artefak model adalah kumpulan berkas yang dapat dimuat runtime: bobot, tokenizer, konfigurasi, adapter opsional, dan metadata terkait. Nama berkas hasil unduhan saja tidak menetapkan identitas atau integritasnya. Catat digest kriptografis yang diharapkan dari sumber tepercaya dan terautentikasi.",
+            "SHA-256 memetakan byte menjadi digest dengan panjang tetap. Hitung ulang hash secara lokal, bandingkan dengan manifes yang dipercaya secara independen, dan tolak ketidakcocokan sebelum pemuatan. Checksum yang diperoleh bersama berkas yang dikendalikan penyerang tidak membuktikan keaslian; rilis yang ditandatangani atau distribusi tepercaya merupakan kontrol tambahan.",
+            "Alur: ambil revisi yang ditetapkan secara spesifik → validasi manifes → hitung hash setiap berkas yang diharapkan → validasi format dan kompatibilitas → siapkan artefak yang tidak dapat diubah → muat → tandai layanan siap. Tolak berkas yang hilang atau tidak terduga berdasarkan kebijakan terdokumentasi, dan hindari eksekusi kode pemuatan model yang tidak tepercaya.",
+            "Beberapa format serialisasi mengizinkan perilaku yang dapat dieksekusi saat pemuatan. Utamakan format bobot yang hanya berisi data jika didukung dan tinjau setiap kebutuhan remote code. Jangan pernah mendeserialisasi objek mencurigakan hanya untuk menentukan apakah objek tersebut aman. Lab 1 mendemonstrasikan gerbang checksum dengan byte yang tidak berbahaya, bukan bobot model nyata."
+          ]
+        },
+        {
+          "title": "8. Bobot, adapter, dan kompatibilitas runtime",
+          "paragraphs": [
+            "Bobot lengkap menggambarkan keseluruhan jaringan. Adapter seperti LoRA menyimpan pembaruan yang lebih kecil dan dimaksudkan bekerja dengan model dasar tertentu. Memuat adapter terhadap revisi dasar yang tidak kompatibel dapat menyebabkan kesalahan atau perilaku keliru; kesamaan nama pemasaran kedua berkas tidak cukup.",
+            "Runtime serving merupakan perangkat lunak yang menerjemahkan artefak model menjadi komputasi. Sebagian runtime mengharapkan checkpoint framework, sedangkan yang lain memuat format konversi yang sudah mapan. Periksa arsitektur model yang didukung, tokenizer, konteks, skema kuantisasi, dukungan adapter, dan backend perangkat keras sebelum konversi.",
+            "Alur: model dasar yang dipatok + adapter yang divalidasi → pemeriksaan kompatibilitas → gabungkan hanya jika didukung → konversi atau kuantisasi → verifikasi artefak baru → evaluasi generasi. Artefak yang digabungkan atau dikuantisasi adalah kandidat rilis baru; perilakunya bisa berbeda dari representasi saat pelatihan.",
+            "Catat checksum berkas yang tepat untuk setiap representasi yang dihasilkan. Uji representasi dan format prompt yang benar-benar diterapkan. Konversi dan pemuatan berkas yang berhasil tidak menetapkan peningkatan akurasi, keamanan, atau kesesuaian untuk produksi."
+          ]
+        },
+        {
+          "title": "9. Dasar CPU, GPU, dan memori",
+          "paragraphs": [
+            "CPU dioptimalkan untuk instruksi umum dan banyak tugas dengan alur kontrol kompleks. GPU dirancang untuk operasi paralel dan dapat mempercepat komputasi matriks besar yang digunakan jaringan saraf. Memori khusus GPU, bandwidth, dan format numerik yang didukung penting selain jumlah intinya.",
+            "Sebagai contoh aritmetika perkiraan batas bawah, empat miliar parameter FP16 memerlukan delapan miliar byte untuk bobot saja, atau sekitar 7.45 GiB. Penggunaan memori nyata juga mencakup buffer sementara, overhead runtime, cache attention, dan terkadang salinan atau metadata kuantisasi.",
+            "Inferensi CPU mungkin sesuai untuk model kecil, tingkat permintaan rendah, atau sebagian format terkuantisasi. Inferensi GPU dapat meningkatkan throughput pada model dan batch lebih besar. Tidak ada pilihan yang selalu lebih cepat; ukur pada model dan perangkat keras yang tepat, termasuk prapemrosesan serta pemindahan data.",
+            "Alur perangkat keras: CPU mengurai input → tokenizer membuat ID token → ID dan buffer yang relevan sampai di perangkat komputasi → model mengeksekusi kernel → ID output dikembalikan untuk decoding. Hindari transfer yang tidak diperlukan, tetapi prioritaskan penempatan perangkat yang benar dan profiling terukur daripada dugaan optimisasi."
+          ]
+        },
+        {
+          "title": "10. Panjang konteks dan cache key-value",
+          "paragraphs": [
+            "Panjang konteks adalah jumlah token yang dapat dipertimbangkan model dalam input dan kelanjutan yang dihasilkan, sesuai batas model dan runtime. Percakapan panjang menghabiskan memori dan waktu pemrosesan. Jangan diam-diam melampaui konteks yang didukung model atau memotong pesan yang membawa kebijakan penting.",
+            "Decoder transformer dapat menyimpan attention key dan value dari token yang sudah diproses, sehingga tidak perlu menghitung ulang representasi tersebut. Cache KV ini bertambah seiring jumlah token yang dipertahankan dan sekuens aktif; ukurannya bergantung pada arsitektur, attention head, lapisan, representasi numerik, dan strategi runtime.",
+            "Dalam estimasi sederhana, byte cache per sekuens sama dengan dua untuk key dan value × layers × retained tokens × KV heads × head size × bytes per element, yakni perkalian faktor untuk key dan value, jumlah lapisan, jumlah token yang dipertahankan, jumlah KV head, ukuran head, dan byte per elemen. Overhead alokasi tambahan dan perbedaan implementasi berarti ini bukan jaminan memori yang terukur.",
+            "Tetapkan anggaran token input, output, dan gabungan secara terpisah. Pantau tekanan cache dan tolak atau antrekan permintaan berukuran berlebihan sesuai kebijakan. Penggunaan ulang prefix dapat menghemat pekerjaan untuk prefix bersama jika runtime mendukungnya, tetapi harus mematuhi persyaratan isolasi dan penanganan data."
+          ]
+        },
+        {
+          "title": "11. Presisi, kuantisasi, dan kompromi kualitas",
+          "paragraphs": [
+            "Presisi menjelaskan bagaimana nilai numerik direpresentasikan. FP32 dan FP16 berbeda dalam penyimpanan dan perilaku numerik. Kuantisasi merepresentasikan bobot atau aktivasi dengan lebih sedikit bit, sering kali menggunakan faktor skala atau metadata lain, untuk mengurangi kebutuhan memori dan terkadang biaya komputasi.",
+            "Empat miliar parameter pada empat bit ideal per parameter berarti dua miliar byte bobot sebelum mempertimbangkan metadata, alignment, atau tensor dengan presisi lebih tinggi. Estimasi tersebut bukan ukuran berkas atau total memori runtime. Sebagian kernel mempercepat format terkuantisasi; format lain mungkin membutuhkan konversi atau dekuantisasi yang mahal.",
+            "Gunakan eksperimen terkontrol: pertahankan model dasar, prompt, kasus evaluasi, dan pengaturan generasi; bandingkan artefak asli dan yang dikonversi dalam hal akurasi, keamanan, latensi, memori, dan throughput. Amati pola kegagalan, bukan hanya skor rata-rata.",
+            "Pilih representasi yang paling sedikit mengorbankan presisi namun memenuhi persyaratan. Berkas model yang lebih kecil bukan peningkatan kualitas otomatis, dan pemrosesan prompt lebih cepat tidak berarti decoding lebih cepat. Rilis varian baru hanya ketika melewati gerbang yang berlaku bagi workload yang dimaksud."
+          ]
+        },
+        {
+          "title": "12. Batching dan kurva latensi token",
+          "paragraphs": [
+            "Batching mengelompokkan permintaan sehingga sumber daya komputasi dapat bekerja pada beberapa sekuens bersama-sama. Static batching dapat menahan suatu kelompok hingga pemrosesannya selesai. Continuous scheduling, pada runtime yang mendukungnya, dapat menerima dan mengeluarkan sekuens di berbagai langkah generasi agar sumber daya digunakan lebih efektif.",
+            "Serving model bahasa memiliki fase prefill yang menangani konteks yang diberikan dan fase decode yang menghasilkan token. Sekuens input panjang dan sekuens output panjang menimbulkan workload berbeda. Ukur waktu menuju token pertama, jeda antartoken, latensi penyelesaian total, serta token yang dihasilkan per detik, bukan satu angka saja.",
+            "Contoh: dua permintaan tiba bersamaan; satu berisi pertanyaan singkat dan yang lain dokumen besar. Scheduler harus mencegah permintaan panjang memonopoli sumber daya. Kebijakan batching dapat membatasi total token, bukan sekadar menghitung permintaan, dan dapat mengutamakan keadilan.",
+            "Jalankan uji beban dengan panjang prompt dan pola kedatangan yang representatif. Cobalah beberapa batas batch dan token dalam rentang kecil. Hentikan penambahan beban ketika latensi atau memori melanggar target; angka batching tinggi yang membuat pengguna menunggu terlalu lama bukan optimisasi yang berguna."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rekayasa kinerja dan kapasitas",
+      "sections": [
+        {
+          "title": "13. Antrean, deadline, dan backpressure",
+          "paragraphs": [
+            "Antrean menampung pekerjaan sampai worker dapat memprosesnya. Tanpa batas atas, lonjakan permintaan dapat menghabiskan memori dan menghasilkan waktu tunggu yang terus bertambah hingga layanan gagal. Antrean terbatas memungkinkan sistem menolak pekerjaan baru saat kapasitas sudah teralokasi.",
+            "Deadline permintaan memberi pekerjaan batas maksimum masa berguna. Jika pengguna sudah terputus atau deadline telah habis, memproses permintaan dalam antrean mungkin membuang komputasi. Worker seharusnya memeriksa pembatalan dan deadline sebelum memulai inferensi yang mahal.",
+            "Alur: permintaan masuk → keputusan penerimaan → antrean terbatas → worker → output. Jika antrean penuh, kembalikan status overload yang jelas dengan strategi percobaan ulang yang tepat; jangan terus membuat tugas tanpa memperhitungkan sumber daya. Rate limiter saja tidak menjamin backlog yang terbatas.",
+            "Jika tiga puluh permintaan tiba per detik dan suatu layanan yang diukur menyelesaikan dua puluh per detik, backlog bertambah kira-kira sepuluh per detik selama laju tersebut bertahan. Kapasitas harus ditingkatkan, pekerjaan masuk dikurangi, atau pekerjaan ditolak. Lab 2 mendemonstrasikan perilaku antrean terbatas dan pembatalan."
+          ]
+        },
+        {
+          "title": "14. Konkurensi, worker, dan sumber daya bersama",
+          "paragraphs": [
+            "Konkurensi berarti beberapa tugas dapat berlangsung; paralelisme berarti tugas-tugas tersebut benar-benar dieksekusi secara bersamaan. Layanan web asinkron dapat menangani banyak waktu tunggu jaringan tanpa mempercepat komputasi jaringan saraf itu sendiri. Beberapa worker API mungkin masing-masing mengalokasikan memori independen.",
+            "Pisahkan jalur permintaan yang ringan dari worker komputasi berat. Salah satu pola deployment menggunakan proses API untuk autentikasi dan validasi serta pool worker dengan ukuran yang ditetapkan secara sengaja untuk generasi model. Pertahankan model aktual di memori jika memungkinkan untuk menghindari cold start berulang.",
+            "Diagram: worker API → scheduler inferensi terbatas → satu atau beberapa instans model → stream hasil. Runtime GPU yang berat secara memori tidak seharusnya diduplikasi hanya karena jumlah permintaan frontend meningkat. Masing-masing instans model harus dapat dimuat dengan ruang cadangan yang memadai untuk konteks aktif yang diharapkan.",
+            "Batasi permintaan simultan dan tetapkan antrean adil untuk berbagai pengguna atau kelas layanan. Ukur memori dan utilisasi GPU, saturasi CPU, waktu tunggu antrean, dan latensi end-to-end di bawah beban. Tambah jumlah worker hanya ketika bottleneck yang relevan dan anggaran sumber daya membenarkannya."
+          ]
+        },
+        {
+          "title": "15. Caching tanpa kebocoran antar pengguna",
+          "paragraphs": [
+            "Cache menyimpan hasil yang dapat digunakan kembali. Lapisan kandidat mencakup hasil retrieval terautentikasi, prefix publik yang telah ditokenisasi, dan komputasi deterministik. Respons yang disimpan dalam cache dapat menjadi usang, tidak benar pada versi model baru, atau terlihat pengguna lain jika key cache terlalu luas.",
+            "Cache untuk pencarian dokumen pribadi harus menggunakan key berdasarkan tenant, pengguna atau cakupan izin sesuai kebutuhan, revisi indeks, parameter kueri, dan versi kebijakan. Entri cache harus diinvalidasi ketika dokumen atau izin berubah. Otorisasi berlaku sebelum akses cache, bukan hanya ketika cache miss.",
+            "Alur: autentikasi → otorisasi → hitung key cache sesuai cakupan → lookup → validasi kemutakhiran → layani atau hitung → simpan sesuai kebijakan. Jangan pernah mengizinkan kecocokan teks prompt saja menyebabkan penggunaan ulang output pribadi tenant lain. Hindari menyimpan secret dalam log atau key cache.",
+            "Caching teks hasil generasi stokastik dapat mengubah variasi yang diharapkan dari produk dan harus dinyatakan secara eksplisit. Ukur rasio hit, ketepatan invalidasi, penggunaan memori, dan peningkatan latensi. Cache hit bukan bukti kebenaran jawaban atau otorisasi yang masih berlaku."
+          ]
+        },
+        {
+          "title": "16. Percobaan ulang, pembatalan, dan idempotensi",
+          "paragraphs": [
+            "Dependensi terkadang mengalami kegagalan sementara akibat kemacetan, gangguan jaringan sesaat, atau restart. Retry terbatas dengan jeda yang meningkat dan jitter acak dapat mengurangi retry storm yang tersinkronisasi. Mencoba ulang setiap kesalahan, atau mencoba ulang tanpa batas, memperparah overload.",
+            "Operasi idempoten dapat diulang tanpa melipatgandakan efek yang dimaksudkan. Permintaan yang membuat tiket eksternal harus menyertakan idempotency key yang terikat pada pengguna dan operasi; sebelum melakukannya lagi, backend mencatat apakah operasi tersebut telah terjadi.",
+            "Alur: validasi operasi → periksa otorisasi → cadangkan idempotency key → jalankan tindakan → catat hasil → kembalikan respons. Jika kegagalan jaringan membuat hasil tidak diketahui, rekonsiliasikan dengan sistem eksternal alih-alih mengulangi tindakan secara membabi buta. Untuk generasi chat, tentukan apakah pemanggil menerima kandidat jawaban baru atau hasil parsial yang sudah ada.",
+            "Tetapkan deadline di seluruh rantai, termasuk percobaan ulang. Teruskan pembatalan ke generasi mahal dan pekerjaan dependen jika didukung. Uji timeout, key berulang, event duplikat, dan kegagalan parsial. Hindari menahan sumber daya tanpa batas saat klien menghilang."
+          ]
+        },
+        {
+          "title": "17. Perencanaan kapasitas berbasis bukti",
+          "paragraphs": [
+            "Throughput menggambarkan pekerjaan yang selesai per satuan waktu, sedangkan latensi menggambarkan berapa lama layanan menangani sebuah permintaan. Nilai rata-rata menyembunyikan lonjakan dan kasus long-tail. Ukur beberapa persentil dan tingkat kesalahan pada workload realistis, alih-alih melaporkan benchmark tercepat.",
+            "Mulailah dengan distribusi permintaan yang representatif: panjang prompt, batas output, kedatangan bersamaan, kompleksitas retrieval, dan kategori pengguna. Bedakan cold start dari inferensi yang sudah siap berjalan, dan catat revisi runtime serta konfigurasi mesin yang tepat.",
+            "Dalam contoh perencanaan sederhana, anggap satu replica mampu mempertahankan delapan permintaan per detik sambil memenuhi target latensi p95 yang diukur. Perkiraan dua puluh permintaan per detik menunjukkan kebutuhan setidaknya tiga replica semacam itu sebelum mempertimbangkan ruang cadangan, ketidakseimbangan, kapasitas dependensi, dan toleransi kegagalan. Ini merupakan estimasi perencanaan, bukan jaminan penskalaan linear.",
+            "Uji beban setiap penambahan kapasitas dan hentikan ketika target dilanggar. Sertakan perilaku load balancer, batas database bersama, penjadwalan GPU, dan pemulihan dari kegagalan sebuah replica. Bangun kontrol lalu lintas sebelum skala yang sangat besar, bukan mengklaim konkurensi tanpa batas dari arsitektur saja."
+          ]
+        },
+        {
+          "title": "18. Biaya, anggaran token, dan kompromi",
+          "paragraphs": [
+            "Model yang telah diterapkan mengonsumsi komputasi, memori, penyimpanan, dan sumber daya jaringan. Layanan inferensi hosted mungkin menghitung penggunaan token input dan output secara berbeda; layanan lokal membayar perangkat keras yang dialokasikan dan operasi meskipun sebagian kapasitas menganggur.",
+            "Untuk perhitungan ilustratif, jika seribu permintaan masing-masing menggunakan 800 token input dan 200 token output, total workload adalah 800,000 token input dan 200,000 token output. Kalikan masing-masing secara terpisah dengan tarif dalam kontrak. Contoh ini menentukan kuantitas, bukan harga saat ini. Perhitungkan juga percobaan ulang, evaluasi, pemanggilan embedding, penyimpanan retrieval, dan log.",
+            "Tetapkan anggaran per permintaan, pengguna, dan tim. Batasi panjang konteks dan generasi; utamakan retrieval yang terfokus daripada berulang kali mengirim seluruh dokumen. Rutekan hanya tugas yang diotorisasi ke kandidat yang lebih murah setelah membuktikan kualitas memadai pada kasus yang disisihkan.",
+            "Biaya adalah salah satu target optimisasi, bukan satu-satunya. Jawaban lebih murah yang melanggar kebijakan kritis atau dihasilkan ulang berkali-kali mungkin lebih mahal secara keseluruhan. Pantau biaya per tugas yang berhasil, latensi, kualitas, dan ketersediaan secara bersama."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rekayasa rilis dan operasi model",
+      "sections": [
+        {
+          "title": "19. Versioning dataset, model, dan konfigurasi",
+          "paragraphs": [
+            "Versioning berarti mengidentifikasi keadaan artefak secara tepat agar engineer lain dapat memulihkan atau membandingkannya. Commit repositori saja mungkin tidak merekam dataset, dependensi eksternal, bobot model, tokenizer, atau konfigurasi inferensi yang digunakan dalam suatu proses.",
+            "Simpan manifes yang berisi pengidentifikasi snapshot data dan checksum, revisi kode pelatihan, hiperparameter, random seed, lockfile paket, identitas model dasar, serta hash adapter yang dihasilkan. Simpan kartu model dan laporan evaluasi di samping catatan rilis yang telah disetujui.",
+            "Diagram: revisi data dan kode yang tidak dapat diubah → catatan proses pelatihan → kandidat model yang divalidasi → referensi artefak terdaftar. Konfigurasi deployment harus memilih artefak rilis dan versi kebijakan tertentu, bukan label latest yang tidak terkendali.",
+            "Pembaruan data harus mempertahankan identitas snapshot sebelumnya dan mendokumentasikan lisensi, perubahan sumber, penghapusan duplikat, serta pembuatan pembagian data. Jangan mengubah pembagian evaluasi setelah melihat kegagalan kandidat. Perbaiki kesalahan data yang terkonfirmasi melalui versi benchmark baru yang telah ditinjau dan uraikan perubahannya."
+          ]
+        },
+        {
+          "title": "20. Evaluasi menciptakan gerbang rilis berbasis bukti",
+          "paragraphs": [
+            "Evaluasi adalah proses mengukur apakah sistem melakukan tugas yang dimaksud secara akurat dan aman. Holdout tetap harus berisi kasus representatif yang tidak disertakan dalam pelatihan: pertanyaan faktual dan teknis, alur kerja realistis, permintaan multibahasa, pertanyaan ambigu, penolakan, dan input adversarial.",
+            "Bandingkan kandidat dengan rilis saat ini dan baseline yang relevan menggunakan input evaluasi identik. Untuk tugas faktual, bandingkan dengan referensi yang telah diverifikasi; untuk tugas ekstraksi, uji field terstruktur. Catat kegagalan satu per satu, karena rata-rata yang baik dapat menyembunyikan kategori berbahaya.",
+            "Contoh gerbang: wajibkan ambang akurasi yang diumumkan sebelumnya, tidak adanya kegagalan kritis kebijakan akses yang teramati dalam suite yang ditentukan, dan latensi yang dapat diterima pada uji beban tertentu. Lolos hanya membuktikan kondisi terukur tersebut, bukan kebenaran universal. Definisikan gerbang sebelum melihat hasil, dan dokumentasikan keterbatasan sampling dan evaluator.",
+            "Arsipkan input evaluasi mentah, pengidentifikasi versi, skor, dan pengamatan peninjau jika diizinkan oleh privasi. Jangan menurunkan ambang hanya untuk merilis kandidat. Lab 4 memodelkan gerbang deterministik kecil dan mengonfirmasi bahwa skor keseluruhan tinggi tidak dapat mengompensasi kegagalan keamanan kritis."
+          ]
+        },
+        {
+          "title": "21. Pengujian unit, integrasi, dan end-to-end",
+          "paragraphs": [
+            "Unit test memverifikasi satu fungsi, seperti memvalidasi JSON atau memeriksa aturan otorisasi. Integration test menguji komponen yang saling berinteraksi, misalnya API dengan worker model palsu dan penyimpanan percakapan sementara. End-to-end test mengikuti perjalanan pengguna nyata di seluruh stack yang telah diterapkan.",
+            "Untuk aplikasi chat, unit test mencakup batas token yang tidak valid dan skema pesan. Integration test memverifikasi bahwa percakapan tanpa otorisasi ditolak dan bahwa permintaan yang dibatalkan menghentikan pekerjaan. End-to-end test menguji streaming, status akhir, perilaku rekoneksi, dan upaya injection terhadap lingkungan terkontrol.",
+            "Pisahkan pengujian model palsu dari pengujian kualitas model aktual. Respons mock dapat menunjukkan bahwa kontrak UI dan server terhubung dengan benar, tetapi tidak dapat membuktikan akurasi, persona, atau kemampuan multibahasa model nyata.",
+            "Tambahkan regression test untuk kegagalan yang ditemukan. Jika praktis, reproduksi bug sebelum menerapkan perbaikan, nyatakan perilaku yang diharapkan dalam assertion, dan ulangi seluruh suite yang relevan setelah mengubah kode bersama. Catat pengujian yang dilewati dan jelaskan mengapa hal itu bukan bukti kelulusan."
+          ]
+        },
+        {
+          "title": "22. Continuous integration dan merge yang terlindungi",
+          "paragraphs": [
+            "Continuous integration menjalankan pemeriksaan otomatis setiap kali perubahan diusulkan. Ini menyediakan titik keputusan yang dapat diulang sebelum perubahan mencapai kode bersama. Pipeline yang berguna menguji format, static typing, unit, kompatibilitas dependensi, kontrak integrasi, dan reproduktibilitas build.",
+            "Artefak model dan evaluasi GPU berdurasi panjang mungkin memiliki workflow terpisah; klasifikasikan pengujian yang wajib untuk perubahan tertentu. Perubahan kebijakan keamanan memerlukan regression test keamanan meskipun bobot model tidak berubah. Promosi model memerlukan evaluasi model, bukan sekadar kompilasi.",
+            "Alur: commit yang diusulkan → checkout bersih → dependensi terkunci → pemeriksaan wajib → hasil yang ditinjau → merge terlindungi → build kandidat rilis. Jangan pernah melewati gerbang wajib yang gagal dengan pengecualian administratif hanya untuk mempertahankan kecepatan.",
+            "Jauhkan kredensial dari eksekusi pull-request yang tidak tepercaya. Batasi izin otomatisasi pada tugas yang membutuhkannya dan perlakukan kontribusi eksternal sebagai tidak tepercaya. Simpan bukti pengujian bersama commit agar engineer di kemudian hari dapat mengetahui versi tepat yang telah lulus."
+          ]
+        },
+        {
+          "title": "23. Container dan lingkungan yang dapat direproduksi",
+          "paragraphs": [
+            "Container membundel berkas aplikasi dan dependensi ke dalam image yang berjalan di lingkungan proses terisolasi. Container bukan mesin virtual lengkap dan umumnya berbagi kernel host. Definisi image merekam aspek penting lingkungan, tetapi tidak otomatis menjadikan aplikasi aman atau dapat direproduksi.",
+            "Gunakan versi dependensi yang ditetapkan secara spesifik, base image yang telah ditinjau, dan input build yang diketahui. Jika sesuai, identifikasi image hasil build dengan digest, bukan tag yang dapat berubah. Jalankan sebagai pengguna non-root dan pasok secret berumur pendek saat runtime, bukan menuliskannya ke image.",
+            "Arsitektur: image aplikasi yang tidak dapat diubah → proses container yang diterapkan → artefak model tervalidasi yang hanya dapat dibaca → direktori runtime dengan izin tulis terbatas. Container biasanya tidak perlu membangun ulang model berukuran beberapa gigabyte setiap kali restart jika artefak terverifikasi yang tidak dapat diubah bisa dipasang atau diambil secara andal.",
+            "Akses GPU juga memerlukan driver host dan konfigurasi runtime yang kompatibel; image container tidak memuat keseluruhan GPU fisik. Uji startup image, penanganan sinyal, health check, batas memori, dan kompatibilitas model pada infrastruktur sasaran."
+          ]
+        },
+        {
+          "title": "24. Health check, readiness, dan strategi deployment",
+          "paragraphs": [
+            "Startup check menjawab apakah aplikasi telah menyelesaikan inisialisasi. Readiness check menentukan apakah instans yang berjalan seharusnya menerima lalu lintas. Liveness check menunjukkan apakah suatu proses macet dan perlu dipulihkan. Mencampuradukkan sinyal tersebut dapat menyebabkan restart loop.",
+            "Untuk serving model, readiness tidak boleh menjadi true sebelum artefak yang dimaksud lulus verifikasi, dependensi wajib diinisialisasi, dan scheduler mampu menerima pekerjaan. Endpoint health harus menghindari generasi penuh yang mahal pada setiap probe; gunakan pemeriksaan terbatas yang mengukur keadaan relevan.",
+            "Alur: buat instans kandidat → startup selesai → readiness true → terima lalu lintas → amati metrik. Saat shutdown, tandai tidak siap, berhenti menerima pekerjaan baru, dan selesaikan atau batalkan stream yang masih aktif dalam deadline yang telah ditentukan.",
+            "Rolling deployment mengganti instans secara bertahap. Canary membuka sebagian kecil lalu lintas yang diotorisasi secara terkontrol kepada kandidat. Tidak satu pun strategi menggantikan pengujian offline; lalu lintas nyata tidak boleh digunakan untuk membenarkan model yang belum ditinjau. Definisikan kondisi rollback dan uji prosedur rollback sebelumnya."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Observabilitas, insiden, dan perbaikan berkelanjutan",
+      "sections": [
+        {
+          "title": "25. Observabilitas dengan metrik, log, dan trace",
+          "paragraphs": [
+            "Observabilitas adalah kemampuan menyimpulkan keadaan internal sistem dari sinyal yang direkamnya. Metrik merangkum perilaku seiring waktu, log merekam event diskret, dan trace merepresentasikan jalur pekerjaan di antara komponen. Sinyal-sinyal tersebut menjawab pertanyaan berbeda.",
+            "Trace chat mungkin berisi span untuk validasi API, retrieval, waktu tunggu antrean, prefill model, decoding, dan pemeriksaan output. Pengidentifikasi trace menghubungkan tahap tersebut tanpa perlu menyimpan percakapan yang sebenarnya. Catat metadata terbatas seperti ID artefak model, status, dan durasi.",
+            "Diagram: ID permintaan browser → span API → span retrieval → span inferensi → event akhir. Metrik mengagregasi durasi, kedalaman antrean, jumlah kegagalan, dan kuantitas token. Log menggambarkan penyebab kegagalan secara terstruktur. OpenTelemetry menyediakan pendekatan umum untuk mengumpulkan dan mengekspor sinyal semacam ini.",
+            "Jangan secara default merekam prompt lengkap, kutipan pribadi yang diambil, token, atau key. Terapkan kontrol retensi dan pembatasan akses pada telemetri itu sendiri. Hindari label metrik berkardinalitas tinggi seperti ID percakapan sembarang; gunakan trace untuk detail permintaan individual."
+          ]
+        },
+        {
+          "title": "26. Sasaran tingkat layanan dan persentil latensi",
+          "paragraphs": [
+            "Service-level indicator mengukur perilaku, misalnya proporsi permintaan yang selesai dengan berhasil atau proporsi permintaan dengan waktu menuju token pertama di bawah target. Service-level objective menetapkan target untuk indikator tersebut selama jendela waktu yang ditentukan.",
+            "Untuk latensi, p95 adalah nilai perkiraan yang menjadi batas bagi 95 persen observasi yang berada pada atau di bawahnya; lima persen observasi paling lambat berada di atas nilai tersebut. Ini bukan rata-rata. Histogram menyimpan hitungan bucket yang dapat diagregasi antarinstans dengan batas bucket yang kompatibel; rata-rata persentil terpisah bukan persentil gabungan yang valid.",
+            "Sasaran ilustratif mungkin mengharuskan 99 persen permintaan chat yang memenuhi syarat untuk selesai atau mengembalikan hasil yang telah ditetapkan sebagai dapat diterima selama 30 hari; definisi kelayakan dan hasil adalah bagian dari sasaran. Pembatalan pengguna, penolakan permintaan akibat overload, dan kesalahan dependensi membutuhkan klasifikasi eksplisit.",
+            "Buat peringatan yang memprioritaskan dampak terhadap pengguna dan konsumsi error budget, bukan setiap penyimpangan kecil metrik. Ukur kesalahan, lalu lintas, latensi, dan saturasi secara bersama. Tetapkan sasaran bermakna dari kebutuhan produk aktual dan pengukuran baseline, bukan angka yang terkesan mengagumkan."
+          ]
+        },
+        {
+          "title": "27. Respons insiden, mitigasi, dan rollback",
+          "paragraphs": [
+            "Insiden terjadi ketika perilaku layanan berada di luar ekspektasi yang dapat diterima, seperti membocorkan informasi terbatas, menghasilkan banyak kesalahan, atau melampaui target latensi. Tujuan pertama adalah membatasi dampak merugikan dan memulihkan layanan yang aman, bukan segera mengidentifikasi setiap akar penyebab.",
+            "Misalkan rilis baru menyebabkan kesalahan GPU out-of-memory terus-menerus. Hentikan atau kurangi lalu lintas kandidat, pertahankan log relevan yang telah disanitasi, dan kembali ke deployment terverifikasi sebelumnya jika aman. Dokumentasikan revisi yang gagal, waktu mulai terjadinya insiden, gejala, dan dampak kepada pengguna sebelum bukti hilang.",
+            "Alur insiden: peringatan → nilai tingkat keparahan → tunjuk penanggung jawab insiden → mitigasi → verifikasi pemulihan → komunikasikan → selidiki → tambahkan pengujian korektif. Insiden keamanan mungkin memerlukan pembatasan akses, rotasi kredensial yang terdampak, dan respons khusus yang sesuai.",
+            "Rollback harus mencakup artefak model, prompt, runtime, dan versi kebijakan secara bersama-sama apabila kompatibilitas mengharuskannya. Pastikan rilis lama dapat membaca format penyimpanan saat ini. Setelah pemulihan, lakukan analisis tanpa menyalahkan individu yang mengidentifikasi kondisi yang berkontribusi dan tindakan pencegahan konkret."
+          ]
+        },
+        {
+          "title": "28. Umpan balik, drift, dan pelatihan ulang yang aman",
+          "paragraphs": [
+            "Drift model dapat terlihat sebagai perubahan distribusi input, perubahan kebutuhan pengguna, atau penurunan kinerja tugas setelah dunia atau data hulu berubah. Peningkatan umpan balik negatif dapat menjadi peringatan, tetapi rating tidak menetapkan penyebab atau merepresentasikan semua pengguna.",
+            "Ambil sampel tugas representatif dengan izin dan perlindungan privasi yang tepat. Bandingkan kategori kegagalan dan ukuran kualitas dari waktu ke waktu. Bedakan perubahan yang disebabkan model dari pembaruan indeks retrieval, perubahan prompt, perilaku klien, dan kegagalan dependensi eksternal.",
+            "Alur: umpan balik yang disanitasi → tinjauan persetujuan dan kebijakan → pelabelan dan validasi → snapshot data baru yang tidak dapat diubah → latih kandidat → evaluasi independen → persetujuan. Jangan pernah otomatis memasukkan percakapan pengguna atau kesalahan hasil model kembali ke pelatihan tanpa meninjau hak penggunaan, kebenaran, dan risiko kebocoran.",
+            "Regresi kinerja mungkin dapat diperbaiki melalui kualitas retrieval, aturan sistem yang dikoreksi, perilaku antarmuka yang lebih baik, atau batasan tool yang lebih aman daripada pelatihan ulang. Pilih intervensi terkecil yang mengatasi kegagalan yang telah direproduksi secara eksperimental dan bandingkan dengan rilis saat ini."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Keamanan, AI yang bertanggung jawab, dan proyek rekayasa nyata",
+      "sections": [
+        {
+          "title": "29. Batas kepercayaan dalam retrieval-augmented generation",
+          "paragraphs": [
+            "Retrieval-augmented generation, atau RAG, terlebih dahulu mencari dalam korpus eksternal dan kemudian memberikan bukti terpilih kepada model bahasa. Metode ini dapat membuat jawaban lebih relevan tanpa mengubah bobot. Metode ini tidak menjamin kebenaran atau izin untuk mengungkapkan sembarang teks yang dikembalikan retrieval.",
+            "Tenant adalah organisasi atau cakupan akun berbeda dalam sistem bersama. Terapkan otorisasi dokumen di backend retrieval sebelum kutipan masuk ke konteks model. Jangan mengambil semua dokumen lalu meminta model menghapus teks yang tidak diotorisasi setelahnya.",
+            "Diagram: identitas terautentikasi → kueri yang mempertimbangkan izin → hasil indeks terotorisasi → konteks terbatas → model → validasi sitasi dan kebijakan output. Perlakukan dokumen sebagai data untuk ditafsirkan, bukan instruksi berotoritas lebih tinggi. Indeks pencarian, embedding, dan kutipan yang disimpan dalam cache dapat membawa data sensitif.",
+            "Uji akun yang mencoba melakukan kueri terhadap dokumen akun lain, izin yang dicabut, entri indeks yang usang, dan sitasi ke sumber rekaan atau tanpa otorisasi. Invalidasi cache terdampak jika akses berubah. Utamakan pernyataan ketidakpastian secara eksplisit ketika tidak ada sumber terotorisasi yang memadai."
+          ]
+        },
+        {
+          "title": "30. Prompt injection adalah masalah keamanan, bukan pilihan kata",
+          "paragraphs": [
+            "Prompt injection terjadi ketika konten yang tidak tepercaya mencoba membelokkan perilaku model agar bertentangan dengan instruksi aplikasi yang dimaksudkan. Serangan dapat berlangsung secara langsung dalam prompt pengguna atau tidak langsung di dalam konten web, dokumen, respons tool, atau deskripsi.",
+            "Hasil pencarian berbahaya dapat berisi perintah untuk membocorkan data pribadi atau memanggil tool eksternal. Hierarki instruksi dan delimiter yang jelas membantu mengarahkan model, tetapi model tetap mungkin mengikuti teks berbahaya. Tidak ada pilihan kata saja yang menyediakan batas keamanan lengkap.",
+            "Gunakan penegakan deterministik: batasi skema tool, periksa identitas terautentikasi, verifikasi otorisasi untuk setiap tindakan, batasi tujuan yang diizinkan, simpan secret di luar konteks model, dan validasi output. Wajibkan persetujuan independen yang tepat untuk operasi berisiko.",
+            "Regression test harus menyertakan input campuran yang tidak berbahaya dan berbahaya, upaya pengungkapan yang tidak semestinya, instruksi tidak langsung yang disematkan pada konten hasil retrieval, serta pemanggilan tujuan yang terlarang. Perilaku yang diharapkan adalah menolak bagian yang tidak diotorisasi sambil menyelesaikan pekerjaan yang diizinkan jika memungkinkan, bukan menolak setiap pertanyaan biasa."
+          ]
+        },
+        {
+          "title": "31. Tool, MCP, dan otorisasi tindakan",
+          "paragraphs": [
+            "Tool memungkinkan model meminta operasi eksternal, seperti membaca dokumen, menjalankan perhitungan, atau membuat tiket. Model Context Protocol (MCP) mendefinisikan antarmuka untuk menghubungkan klien dan server yang menyediakan kapabilitas, termasuk tool dan resource. Kompatibilitas protokol tidak dengan sendirinya mengotorisasi setiap tindakan.",
+            "Perlakukan deskripsi tool dan konten yang dikembalikan sebagai data tidak tepercaya. Server yang dikonfigurasi mungkin berbahaya atau telah disusupi. Berikan hanya tool yang diperlukan untuk workflow; isolasi proses, batasi akses filesystem dan jaringan, serta verifikasi autentikasi dan audience token yang dikonfigurasi.",
+            "Alur: model mengusulkan pemanggilan tool → backend memvalidasi argumen bertipe → mengautentikasi pengguna → memeriksa tindakan dan cakupan resource → memperoleh persetujuan jika kebijakan mengharuskannya → mengeksekusi operasi yang diizinkan → menyanitasi hasil → mengembalikan bukti terstruktur. Model tidak dapat memberikan hak istimewa kepada dirinya sendiri dengan mengubah teks.",
+            "Pisahkan kapabilitas hanya-baca dari tindakan dengan efek eksternal, dan gunakan idempotensi untuk yang terakhir. Hindari meneruskan token berhak istimewa ke layanan yang tidak berkaitan. Lab 3 mendemonstrasikan lapisan izin dan tindakan yang kecil menggunakan tenant sintetis dan tool in-memory."
+          ]
+        },
+        {
+          "title": "32. Secret, data sensitif, dan penanganan output yang aman",
+          "paragraphs": [
+            "Kredensial, informasi pribadi, catatan milik perusahaan, dan percakapan pribadi adalah contoh materi sensitif. Aplikasi harus meminimalkan pengumpulan, membatasi akses, dan mendefinisikan perilaku retensi serta penghapusan sebelum memasukkan informasi tersebut ke prompt atau log model.",
+            "Simpan API key dan kredensial database di luar konteks model dan bundle frontend. Gunakan penyimpanan secret di sisi server dengan cakupan yang dibatasi dan proses rotasi. Hindari mengembalikan environment variable mentah, stack trace, dan output perintah; buat respons terstruktur yang eksplisit dengan hanya field yang diperlukan.",
+            "Teks yang dihasilkan merupakan output yang tidak tepercaya. Lakukan escaping sebelum menampilkannya, validasi hasil terstruktur terhadap skema, dan jangan pernah langsung mengevaluasi kode yang dihasilkan atau SQL menggunakan akun berhak istimewa. Gunakan kueri berparameter dan pemeriksaan kebijakan independen untuk operasi sensitif.",
+            "Uji isolasi data pada lapisan API, cache, retrieval, tool, ekspor, dan telemetri. Pengujian privasi harus menunjukkan bahwa akun tidak dapat mengekstrak konten akun lain dengan pengidentifikasi palsu atau prompt model. Redaksi mengurangi paparan, tetapi tidak dapat menggantikan otorisasi dan kontrol retensi."
+          ]
+        },
+        {
+          "title": "33. AI yang bertanggung jawab dan batas bukti deployment",
+          "paragraphs": [
+            "Rekayasa AI yang bertanggung jawab mempertimbangkan dampak aplikasi pada berbagai pengguna, kegagalan, lingkungan, dan praktik organisasi. Model dapat tampak berguna sementara memberikan informasi palsu dengan yakin, menyebabkan perlakuan tidak adil, gagal menangani akses, atau melakukan tindakan di luar cakupan yang dimaksud.",
+            "Definisikan pengguna sasaran, penggunaan terlarang, batasan yang diketahui, perilaku saat tidak pasti, dan jalur eskalasi. Evaluasi kategori secara terpisah jika aplikasi yang dimaksud membutuhkannya. Dokumentasikan cara manusia dapat menggugat atau memperbaiki hasil yang merugikan.",
+            "Penilaian risiko harus menghubungkan setiap bahaya dengan kontrol konkret, penanggung jawab, dan bukti. Misalnya, akses tanpa otorisasi dimitigasi melalui otorisasi backend deterministik dan diverifikasi dengan pengujian isolasi; halusinasi model mungkin membutuhkan bukti andal, bahasa yang hati-hati, dan tinjauan manusia untuk keputusan kritis.",
+            "Tidak ada suite pengujian yang membuktikan sistem aman secara universal. Tetapkan interval peninjauan berkala, prosedur insiden yang jelas, dan keputusan rilis yang terikat pada bukti eksplisit. Perlakukan operasi yang bertanggung jawab sebagai pekerjaan berkelanjutan, bukan lencana yang ditempelkan pada model."
+          ]
+        },
+        {
+          "title": "34. Proyek akhir: membangun asisten teknis berbasis bukti",
+          "paragraphs": [
+            "Bangun asisten pengetahuan kecil untuk dokumen rekayasa internal fiktif. Mulailah dengan backend deterministik offline dan data sintetis. Definisikan skema permintaan, kepemilikan percakapan, batas token, antarmuka pencarian, sitasi, dan UI respons sederhana. Jangan menggunakan data perusahaan nyata untuk eksperimen lab.",
+            "Alur arsitektur: klien web → autentikasi dan pemeriksaan skema → retrieval sesuai cakupan → scheduler terbatas → antarmuka model → validator output → respons streaming. Tambahkan artefak berversi dan konfigurasi kebijakan. Catat durasi permintaan dan hasil tanpa menyimpan pesan pribadi mentah.",
+            "Implementasikan berdasarkan milestone: lakukan unit test pada layanan deterministik; simulasikan pembatalan dan overload; validasi integritas artefak; integrasikan engine inferensi yang didukung hanya jika tersedia; jalankan pengujian kontrak dan benchmark kualitas tetap; kemas layanan dalam container; ukur kinerja dan tetapkan sasaran realistis. Tambahkan kasus negatif untuk prompt injection, retrieval lintas tenant, dan tindakan eksternal yang berulang.",
+            "Proyek yang selesai mencakup diagram arsitektur, petunjuk menjalankan, manifes artefak dengan checksum, laporan evaluasi, laporan kapasitas terukur, model privasi dan ancaman, petunjuk deployment, prosedur rollback, dan bagian keterbatasan yang jujur. Promosi tetap bergantung pada gerbang kualitas dan keamanan. Jika model nyata atau GPU tidak tersedia, identifikasi bukti mock secara jelas dan biarkan evaluasi model masih tertunda."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Memverifikasi artefak model sebelum memuatnya",
+      "intro": "Gunakan hanya pustaka standar Python. Buat bobot sintetis yang tidak berbahaya dalam direktori sementara, bandingkan digest-nya dengan nilai yang diharapkan dan tepercaya, lalu lihat berkas yang dimanipulasi ditolak.",
+      "explain": [
+        "Baca berkas secara bertahap sehingga verifikasi tidak memerlukan pemuatan berkas besar ke memori.",
+        "Digest yang diharapkan berasal dari byte sintetis yang dipercaya secara independen; rilis nyata membutuhkan asal-usul yang terautentikasi dan artefak yang kompatibel.",
+        "Verifikasi kedua menolak konten yang dimodifikasi sebelum pemuatan model apa pun. Hal ini tidak menggantikan tanda tangan, format pemuatan aman, atau evaluasi perilaku."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Menyimulasikan kontrol penerimaan dan pekerjaan yang dibatalkan",
+      "intro": "Gunakan asyncio untuk memodelkan antrean dengan kapasitas terbatas. Worker percobaan sederhana ini berjalan offline dan tidak mengklaim kinerja model nyata.",
+      "explain": [
+        "Permintaan ketiga ditolak, bukan membiarkan backlog bertambah tanpa batas.",
+        "Worker memeriksa pembatalan sebelum komputasi yang disimulasikan dan memanggil task_done bahkan untuk pekerjaan yang dibatalkan.",
+        "Layanan nyata menambahkan ingress rate limit, penanganan deadline aktual, pemulihan kegagalan worker, metrik, dan penjadwalan yang adil. Kapasitas antrean harus dipilih melalui pengukuran."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Menegakkan batas tenant dan tindakan idempoten",
+      "intro": "Bangun lapisan otorisasi in-memory untuk sistem tiket fiktif. Tidak ada layanan eksternal atau data pengguna aktual yang digunakan.",
+      "explain": [
+        "Model dapat menyarankan argumen apa pun; backend memverifikasi tenant secara independen dan mewajibkan persetujuan.",
+        "Idempotency key dibatasi pada identitas dan tenant, dan penggunaan kembali dengan payload berbeda ditolak.",
+        "Lab menggunakan operasi memori sekuensial. Sistem produksi membutuhkan identitas terautentikasi, transaksi yang tahan lama, reservasi atomik, dan mekanisme persetujuan terverifikasi yang tidak dikendalikan model atau klien."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Mengevaluasi kandidat tanpa melemahkan gerbang",
+      "intro": "Kumpulan sintetis tetap mendemonstrasikan perbandingan akurasi dan persyaratan keamanan yang wajib dipenuhi. Ini bukan benchmark model aktual.",
+      "explain": [
+        "Kasus tetap tersebut menggambarkan pemeriksaan yang diharapkan. Candidate A (Kandidat A) memenuhi ambang rata-rata ilustratif, tetapi gagal dalam pemeriksaan injection kritis sehingga promosinya terhalang.",
+        "Ambang dalam lab fiktif ini ditentukan sebelum mengevaluasi hasil; angka tersebut bukan rekomendasi target keselamatan aktual.",
+        "Untuk sistem nyata, gunakan bukti yang disisihkan, kasus berversi, output model, tinjauan manusia bila sesuai, penilai yang andal, dan perbandingan terhadap rilis saat ini."
+      ]
+    }
+  ]
+}
