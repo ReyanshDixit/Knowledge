@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "vi",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Mô hình ngôn ngữ lớn: Kiến trúc, huấn luyện và suy luận",
+  "parts": [
+    {
+      "title": "Nền tảng: cách văn bản trở thành phép tính",
+      "sections": [
+        {
+          "title": "Mô hình ngôn ngữ lớn là gì?",
+          "paragraphs": [
+            "Mô hình ngôn ngữ ước tính xác suất trên các chuỗi ký hiệu. Khi được cung cấp phần đầu của một câu, mô hình ngôn ngữ tự hồi quy dự đoán phân phối xác suất cho token tiếp theo. Mô hình ngôn ngữ lớn (LLM) có nhiều tham số số học đã học và thường được huấn luyện trên dữ liệu phong phú. Không có một ngưỡng số lượng tham số duy nhất quyết định khi nào mô hình trở thành LLM.",
+            "Hãy hình dung một hệ thống tự động hoàn thành đã học các mẫu trong tài liệu kỹ thuật, hội thoại, mã nguồn và văn xuôi. Khả năng đã học rộng hơn nhiều so với việc hoàn thành một câu đơn lẻ, vì cùng cơ chế dự đoán có thể nối tiếp câu hỏi bằng câu trả lời, nối tiếp mã bằng một hàm hoặc tiếp tục ví dụ dịch thuật bằng ngôn ngữ khác. Những hành vi này vẫn phát sinh từ việc mô hình hóa chuỗi bằng số; mạng không tra cứu một cơ sở dữ liệu tích hợp sẵn chứa các sự kiện đã được xác thực.",
+            "Phân biệt checkpoint với ứng dụng. Checkpoint bao gồm trọng số, thường đi kèm bộ tách token (tokenizer) và cấu hình. Môi trường chạy suy luận tải những hiện vật đó và thực hiện các phép toán số học. Ứng dụng trò chuyện bổ sung chỉ dẫn, lịch sử hội thoại, giao diện người dùng và có thể cả truy xuất thông tin hoặc công cụ. Việc loại bỏ một công cụ khỏi ứng dụng không xóa những mẫu đã học trong checkpoint.",
+            "Đối với kỹ sư AI, thí nghiệm đầu tiên hữu ích là đưa văn bản giống hệt nhau vào mô hình cơ sở và một biến thể được tinh chỉnh theo chỉ dẫn, dưới các thiết lập giải mã có kiểm soát. Quan sát xem mô hình cơ sở có tiếp tục cách diễn đạt trong khi hệ thống đã tinh chỉnh trả lời câu hỏi hay không. Sự khác biệt này có ý nghĩa khi quyết định vấn đề sản phẩm cần huấn luyện, thay đổi đầu vào hay sửa phần mềm."
+          ]
+        },
+        {
+          "title": "Unicode, byte, token và từ vựng",
+          "paragraphs": [
+            "Phần mềm lưu trữ văn bản theo các mã hóa như UTF-8, trong đó một ký tự nhìn thấy có thể chiếm nhiều byte. Thay vào đó, mô hình hoạt động với các định danh token là số nguyên. Bộ tách token chuyển văn bản đầu vào thành một chuỗi định danh và ánh xạ các định danh được tạo trở lại văn bản. Token không nhất thiết là một từ hay một ký tự.",
+            "Ví dụ, bộ tách token có thể biểu diễn 'engineering' dưới dạng một token hoặc nhiều phần, trong khi định danh như customer_account_id có thể được tách theo cách khác. Các ngôn ngữ dùng hệ chữ viết khác nhau có thể có số token khác nhau đối với những câu tương đương về ngữ nghĩa. Số lượng thực tế phụ thuộc vào từ vựng, quy tắc chuẩn hóa và thuật toán tách token, chứ không chỉ ngôn ngữ.",
+            "Từ vựng là tập hợp cố định các biểu diễn token được phép cho checkpoint. Mỗi định danh tham chiếu đến một hàng vector đã học cụ thể. Việc thay đổi bộ tách token trong khi giữ nguyên checkpoint có thể âm thầm ánh xạ một từ đến embedding của phần khác. Việc thêm hàng vào từ vựng đòi hỏi thay đổi mô hình và huấn luyện phù hợp, chứ không chỉ đổi tên bề ngoài.",
+            "Sử dụng chính xác bộ tách token được triển khai để tính ngân sách cho mọi ngôn ngữ và khu vực. Kiểm tra các định danh của một tên có dấu, một câu tiếng Hindi, một đối tượng JSON và một câu tiếng Anh, rồi giải mã lại. Một số bộ tách token cố ý chuẩn hóa văn bản, vì vậy hãy kiểm tra hành vi được ghi nhận trong tài liệu thay vì cho rằng Unicode tùy ý luôn có thể được mã hóa rồi giải mã mà không thay đổi."
+          ]
+        },
+        {
+          "title": "Bộ tách token cấp từ con: BPE và SentencePiece",
+          "paragraphs": [
+            "Mã hóa cặp byte (BPE) bắt đầu từ các ký hiệu nhỏ và học những cặp liền kề xuất hiện thường xuyên. Nó liên tục hợp nhất các cặp đã chọn thành những ký hiệu lớn hơn. Bộ tách token học từ văn bản chứa 'learn' và 'learning' có thể biểu diễn hai chuỗi này bằng những phần chung. Từ vựng có thể bao quát các mẫu phổ biến một cách hiệu quả mà không cần token riêng cho mọi từ có thể có.",
+            "SentencePiece cung cấp chức năng tách token cấp từ con trực tiếp trên văn bản thô và hỗ trợ các cách tiếp cận như BPE và mô hình unigram. Thay vì giả định khoảng trắng đã phân tách các từ, khả năng này cho phép quy trình huấn luyện học biểu diễn trên các hệ chữ viết khác nhau. Phương pháp unigram bắt đầu với những phần ứng viên và cắt bỏ chúng theo một mục tiêu xác suất thay vì liên tục xếp hạng các cặp.",
+            "Nhiều bộ tách token trong môi trường sản xuất sử dụng biểu diễn cấp byte hoặc cơ chế dự phòng bằng byte, nhưng các cơ chế đó không mang tính phổ quát. Bảng ký hiệu cơ sở theo byte cho phép biểu diễn mọi chuỗi byte UTF-8 ngay cả khi chưa từng gặp toàn bộ chuỗi. Bộ tách token phải giữ nguyên chính xác thứ hạng hợp nhất, chuẩn hóa, quy tắc token đặc biệt và cách giải mã văn bản của bản triển khai.",
+            "Huấn luyện bộ tách token minh họa trong Lab 1 và so sánh trình tự hợp nhất khi tập văn bản thay đổi. Bộ tách token được huấn luyện chủ yếu trên mã có thể nén cú pháp lặp lại hiệu quả nhưng dùng nhiều phần trong miền khác. Hãy đánh giá trên nhiều ngôn ngữ, miền và ký tự hiếm trước khi xem từ vựng là nền tảng phù hợp cho huấn luyện đa ngôn ngữ."
+          ]
+        },
+        {
+          "title": "Token đặc biệt và mẫu hội thoại",
+          "paragraphs": [
+            "Token đặc biệt cung cấp tín hiệu cấu trúc cho một số mô hình. Ví dụ thường gặp là dấu bắt đầu chuỗi, kết thúc chuỗi và đệm. Mô hình trò chuyện cũng có thể có các dấu cho những vai trò hội thoại khác nhau. Những tín hiệu này phụ thuộc mô hình: không có mẫu văn bản phổ quát nào biểu diễn thông điệp hệ thống cho mọi mô hình ngôn ngữ.",
+            "Mẫu hội thoại định dạng các thông điệp có cấu trúc thành một chuỗi token. Mô hình thấy các token mã hóa ranh giới và nhãn vai trò chứ không thấy bản thân đối tượng ứng dụng. Mẫu có thể đặt dấu sinh sau thông điệp người dùng để chỉ nơi trợ lý nên bắt đầu. Cung cấp mẫu sai có thể thay đổi đáng kể hành vi ngay cả khi trọng số mô hình đúng.",
+            "Khi tinh chỉnh có giám sát theo chỉ dẫn, mẫu huấn luyện nên khớp với mẫu suy luận dự kiến. Phần đệm phải được che đúng cách và hàm mất mát huấn luyện có thể chỉ nhắm đến câu trả lời của trợ lý thay vì mọi token trong cuộc hội thoại. Đừng giả định token kết thúc chuỗi và dấu kết thúc lượt trò chuyện là tương đương đối với một checkpoint cụ thể.",
+            "Trong sản xuất, ghi lại đầu vào đã kết xuất cho một mẫu kiểm thử tổng hợp rồi đối chiếu các định danh token với phiên bản đã biết là đúng. Bao gồm chuyển đổi vai trò, nhiều lượt, đầu vào rỗng và văn bản đa ngôn ngữ. Xử lý nội dung người dùng như dữ liệu; việc người dùng gõ cách viết hiển thị của dấu vai trò không cấp quyền ở cấp hệ thống. Xác thực điều này tại ranh giới ứng dụng."
+          ]
+        },
+        {
+          "title": "Embedding và biểu diễn ẩn",
+          "paragraphs": [
+            "Lớp embedding ánh xạ ID token thành các vector dày đặc đã học. Nếu mô hình có từ vựng V token và dùng kích thước biểu diễn d, bảng embedding đầu vào thông thường chứa V × d số. Chọn hàng i sẽ lấy vector của token i. Các giá trị này là tham số đã học chứ không phải định nghĩa viết tay.",
+            "Vector ban đầu không phải nghĩa cuối cùng của token trong câu. Các lớp Transformer điều chỉnh biểu diễn ẩn bằng các token lân cận và phép biến đổi đã học. Từ 'bank' có thể xuất hiện trong cả ngữ cảnh tài chính lẫn ngữ cảnh liên quan đến sông; do đó các lớp theo ngữ cảnh có thể tạo vector khác nhau ngay cả khi định danh token đầu vào giống nhau.",
+            "Mô hình embedding được xây dựng cho truy xuất ngữ nghĩa cũng không tự động tương đương với bộ giải mã sinh. Hệ thống truy xuất thường dùng biểu diễn được huấn luyện hoặc điều chỉnh để so sánh tài liệu hay câu; bộ giải mã được huấn luyện để tạo điểm phù hợp cho token tiếp theo. Cả hai đều dùng vector nhưng mục tiêu dự kiến và thước đo đánh giá khác nhau.",
+            "Khi triển khai, hãy giữ hình dạng tensor rõ ràng. Một batch gồm B chuỗi, mỗi chuỗi có T ID token, trở thành tensor hình dạng B × T × d. Mỗi block Transformer thường giữ nguyên độ rộng kết nối dư d. Theo dõi các trục biểu diễn yêu cầu, vị trí, đầu attention và chiều để việc chuyển vị và che là có chủ đích chứ không tình cờ."
+          ]
+        },
+        {
+          "title": "Logit, xác suất và hàm mất mát",
+          "paragraphs": [
+            "Lớp cuối của mô hình ngôn ngữ thường chiếu các vector ẩn thành logit có kích thước từ vựng. Logit là điểm không bị ràng buộc chứ không phải xác suất. Áp dụng softmax chuyển nhóm điểm z thành các xác suất dương p_i = exp(z_i) / sum_j exp(z_j). Trừ logit lớn nhất trước giúp phép tính ổn định về số mà không đổi kết quả.",
+            "Với token đích y, log-likelihood âm là −ln(p_y). Nếu mô hình gán xác suất 0.5 cho token đúng, mất mát khoảng 0.693 nats; nếu gán 0.1, mất mát khoảng 2.303. Huấn luyện khuyến khích đích đúng nhận xác suất tương đối cao hơn, chứ không chỉ một con số thô lớn hơn.",
+            "Entropy chéo trên một chuỗi thường lấy trung bình mất mát tại các vị trí đích hoạt động. Phần đệm và các nhãn cố tình bỏ qua không nên đóng góp vào trung bình đó. Perplexity là exp(mean negative log-likelihood) theo một quy ước đánh giá xác định. Giá trị mất mát không phải tỷ lệ phần trăm câu hỏi trả lời đúng.",
+            "Các đại lượng này kết nối huấn luyện và sinh. Huấn luyện đánh giá xác suất được gán cho token đích đã biết, trong khi sinh chọn hoặc lấy mẫu từ điểm mô hình đối với token tương lai chưa biết. Mô hình có thể đạt mất mát trung bình thấp hơn nhưng vẫn trả lời sai câu hỏi quan trọng về an toàn hay toán học; hãy dùng đánh giá tác vụ bên cạnh mất mát mô hình ngôn ngữ."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bên trong Transformer",
+      "sections": [
+        {
+          "title": "Kiến trúc tính toán đầy đủ",
+          "paragraphs": [
+            "Transformer xử lý vector qua các block lặp lại. Đối với mô hình chỉ có bộ giải mã, embedding token đi vào ngăn xếp, attention trộn thông tin từ các vị trí được phép, và mạng truyền thẳng biến đổi từng trạng thái token. Kết nối dư duy trì đường đi cho biểu diễn trước đó, trong khi chuẩn hóa giữ thang kích hoạt ở mức dễ quản lý. Biểu diễn cuối được chiếu thành các điểm từ vựng.",
+            "Luồng dư là một mô hình tư duy hữu ích: mỗi block đọc vector tại mỗi vị trí và cộng các cập nhật đã học. Attention có thể định tuyến thông tin giữa các vị trí, trong khi thành phần truyền thẳng thay đổi đặc trưng bên trong từng vị trí. Đây là cách lý giải các phép toán theo khái niệm; không nên nhầm nó với bộ nhớ ký hiệu có thể diễn giải hoàn toàn.",
+            "Mô hình có L lớp được tính qua những lớp đó theo thứ tự. Trong huấn luyện, mọi vị trí trong một chuỗi dùng teacher forcing có thể được tính song song bên trong phép attention, tuân theo mặt nạ. Trong sinh tự hồi quy, việc tạo token chưa biết tiếp theo phụ thuộc các token đã sinh trước đó, tạo sự phụ thuộc tuần tự giữa các bước giải mã.",
+            "Đọc cấu hình kiến trúc trước khi tải mô hình: số lớp, kích thước ẩn, số đầu attention, đầu key-value, kích thước trung gian, từ vựng và ngữ cảnh tối đa được hỗ trợ. Các con số này quyết định nhiều hình dạng tensor và ảnh hưởng nhu cầu bộ nhớ. Riêng chúng không cho biết mô hình có được huấn luyện tốt hay phù hợp với tác vụ hay không."
+          ]
+        },
+        {
+          "title": "Query, key và value",
+          "paragraphs": [
+            "Đối với self-attention, vector ẩn x ở mỗi vị trí được biến đổi bằng các phép chiếu đã học thành query q, key k và value v. Query thể hiện điều phép tính sẽ so sánh tại vị trí hiện tại; key là biểu diễn dùng để so sánh với query; value là thông tin được trộn. Đây là các phép toán vector đã học, không phải khóa cơ sở dữ liệu mang ý nghĩa được đảm bảo.",
+            "Phép tính attention cho một query so sánh nó với mỗi key được phép bằng tích vô hướng, chia cho sqrt(d_k), áp dụng mặt nạ attention và chuẩn hóa bằng softmax. Đầu ra là tổng có trọng số của các value. Việc chia tỷ lệ giúp ngăn tích vô hướng lớn khiến softmax trở nên quá tập trung khi chiều của đầu attention tăng.",
+            "Giả sử điểm đã chia tỷ lệ cho hai vị trí được phép là 2 và 0. Trọng số softmax của chúng xấp xỉ 0.881 và 0.119. Nếu các vector value tương ứng là [1, 0] và [0, 1], vector kết quả xấp xỉ [0.881, 0.119]. Điểm không trực tiếp sao chép token; nó quyết định cách thông tin value đã chiếu đóng góp vào kết quả.",
+            "Với chuỗi T vị trí, một đầu attention thông thường tạo ma trận điểm T × T trong huấn luyện. Hãy học các kích thước này bằng Lab 2. Xem trọng số có thể chẩn đoán sai sót ở mặt nạ, nhưng trọng số attention cao không chứng minh rằng một sự kiện nguồn đã gây ra câu trả lời; các lớp và đường đi khác cũng đóng góp."
+          ]
+        },
+        {
+          "title": "Mặt nạ attention và luồng thông tin",
+          "paragraphs": [
+            "Mặt nạ nhân quả giới hạn vị trí i chỉ được attention đến các vị trí tại hoặc trước i. Khi mô hình ngôn ngữ dự đoán token tiếp theo trong huấn luyện, các token đích tương lai đã biết không được hiển thị ở vị trí dự đoán chúng. Nếu không có ràng buộc này, mô hình có thể tận dụng thông tin không có sẵn trong quá trình sinh.",
+            "Mặt nạ đệm phân biệt các vị trí đầu vào thực tế với phần đệm được thêm để tạo batch hình chữ nhật. Đệm có mặt vì thuận tiện cho batching, không phải hội thoại có ý nghĩa. Mặt nạ attention và mặt nạ mất mát giải quyết các vấn đề khác nhau: loại đầu kiểm soát luồng thông tin trong mạng, còn loại sau xác định vị trí đầu ra nào đóng góp vào mục tiêu.",
+            "Mô hình chỉ có bộ mã hóa thường dùng attention hai chiều trên đầu vào, trong khi mô hình ngôn ngữ chỉ có bộ giải mã dùng attention nhân quả. Hệ thống mã hóa-giải mã cũng có thể áp dụng cross-attention lên các đầu ra bộ mã hóa. Mặt nạ phụ thuộc token nào được phép ảnh hưởng đến phép tính hiện tại; nó không phải chỉ báo chung về token nào quan trọng.",
+            "Viết kiểm thử hồi quy thay đổi một token hay value ở vị trí sau và xác minh kết quả nhân quả ở vị trí trước không đổi. Lab 2 thực hiện kiểm thử này một cách rõ ràng. Cũng hãy kiểm thử đầu vào batch có độ dài biến thiên và ghi lại quy ước mặt nạ của thư viện; một số API đánh dấu vị trí được phép là true, trong khi số khác dùng mặt nạ boolean để đánh dấu vị trí phải bị loại trừ."
+          ]
+        },
+        {
+          "title": "Attention nhiều đầu, đa query và query theo nhóm",
+          "paragraphs": [
+            "Các đầu attention có những phép biến đổi đã học riêng biệt, có thể xử lý thông tin trong các không gian con khác nhau. Trong multi-head attention chuẩn, nhiều phép chiếu query, key và value tạo đầu ra từng đầu, rồi các đầu ra được kết hợp bằng phép chiếu đầu ra đã học. Mô hình sinh có thể dùng hàng chục đầu, nhưng số lượng chính xác phụ thuộc kiến trúc.",
+            "Xét độ rộng ẩn 4096 và 32 đầu có kích thước bằng nhau: chiều của mỗi đầu thông thường là 128. Một đầu hoạt động với biểu diễn hẹp hơn, trong khi các đầu kết hợp có thể đóng góp các mẫu định tuyến thông tin khác nhau. Không nên gán một vai trò ngôn ngữ cố định cho một đầu nếu không có bằng chứng diễn giải phù hợp.",
+            "Multi-query attention chia sẻ một tập đầu key và value giữa các đầu query. Grouped-query attention dùng số lượng đầu key/value nằm giữa một và số đầu query. Chia sẻ giúp giảm kích thước cache key-value, có thể cải thiện hiệu suất suy luận. Cấu hình đã huấn luyện quyết định cách nhóm query; thay thế tùy tiện sau huấn luyện có thể làm hỏng kết quả.",
+            "Đối với engine suy luận cục bộ, dùng số đầu key/value trong cấu hình thay vì số đầu query khi tính dung lượng cache. Mô hình có 32 đầu query và tám đầu key/value có thể có cache KV nhỏ hơn nhiều so với mô hình multi-head cùng hình dạng tương tự. Kiểm thử chất lượng và đo độ trễ trước khi so sánh các lựa chọn kiến trúc."
+          ]
+        },
+        {
+          "title": "Mã hóa vị trí và embedding xoay",
+          "paragraphs": [
+            "Self-attention thuần túy không có thông tin vị trí không nhạy với hoán vị thứ tự theo nghĩa toán học tương ứng. Các từ có cùng nội dung nhưng được sắp xếp theo thứ tự khác có thể có ý nghĩa hoàn toàn khác. Do đó các kiến trúc Transformer đưa thông tin vị trí vào để phép tính có thể phân biệt cách sắp xếp chuỗi.",
+            "Transformer ban đầu dùng mã hóa vị trí hình sin cộng vào biểu diễn token. Các biến thể khác học embedding vị trí tuyệt đối hoặc thêm độ lệch vị trí tương đối. Những phương pháp này khác nhau ở cách mô hình biểu diễn vị trí tuyệt đối và quan hệ giữa các vị trí, cũng như ở hành vi mà chúng có thể hỗ trợ ngoài phạm vi huấn luyện.",
+            "Embedding vị trí xoay (RoPE) xoay từng cặp tọa độ trong biểu diễn query và key bằng góc phụ thuộc vào vị trí. Một đặc tính hữu ích là tích vô hướng có thể thể hiện thông tin vị trí tương đối thông qua phép xoay. Lịch tần số đã chọn và mọi sửa đổi mở rộng ngữ cảnh đều là một phần kiến trúc.",
+            "Đừng ép checkpoint hỗ trợ một độ dài ngữ cảnh chỉ bằng cách sửa trường độ dài tối đa. Môi trường chạy có thể cấp phát bộ nhớ cho yêu cầu nhưng mô hình vẫn có thể mất độ chính xác ngoài phạm vi vị trí quen thuộc. Đánh giá truy xuất và suy luận ở các độ dài chuỗi và cách đặt bằng chứng liên quan khác nhau trước khi quảng bá hỗ trợ ngữ cảnh dài."
+          ]
+        },
+        {
+          "title": "Mạng truyền thẳng, chuẩn hóa và kết nối dư",
+          "paragraphs": [
+            "Sau attention, Transformer thường áp dụng mạng truyền thẳng độc lập tại mỗi vị trí. Mạng mở rộng biểu diễn đến chiều trung gian, dùng kích hoạt phi tuyến hoặc cổng, rồi chiếu trở lại độ rộng mô hình. Nhiều bản triển khai hiện đại dùng mạng có cổng; tên chính xác của kích hoạt và phép chiếu phụ thuộc cấu hình.",
+            "Kết nối dư cộng vector đã biến đổi vào vector đầu vào để các lớp học thay đổi tăng dần. Chuẩn hóa kiểm soát thang của trạng thái ẩn. Chuẩn hóa lớp sử dụng thống kê của đặc trưng trong vector; chuẩn hóa RMS dùng độ lớn căn của trung bình bình phương mà không thực hiện cùng phép trừ trung bình. Thứ tự chuẩn hóa trước hoặc sau của kiến trúc có ý nghĩa.",
+            "Nếu độ rộng ẩn là 4096 và mạng truyền thẳng đơn giản có hai ma trận mở rộng đến 11008 thì khi bỏ qua bias, nó có 4096 × 11008 × 2 tham số ma trận. Biến thể có cổng có thể có phép chiếu thứ ba và số tham số khác. Ước tính tham số nên tính đến kiến trúc thực tế.",
+            "Kỹ sư thường gặp sai lệch hình dạng khi xuất checkpoint hoặc áp dụng adapter. Kiểm tra kích thước phép chiếu trước khi gán module đích, xác minh các độ rộng kết nối dư khớp nhau và so sánh đầu ra tham chiếu tất định trước và sau chuyển đổi. Tệp tải thành công không chứng minh mọi phép toán đã được chuyển đổi chính xác."
+          ]
+        },
+        {
+          "title": "Mô hình chỉ có bộ mã hóa: hiểu theo ngữ cảnh",
+          "paragraphs": [
+            "Transformer chỉ có bộ mã hóa sử dụng các lớp có thể attention trên toàn bộ đầu vào, thường theo cả hai hướng. BERT là ví dụ nền tảng của kiến trúc biểu diễn ngôn ngữ dựa trên bộ mã hóa. Trong tiền huấn luyện, các token từ vựng được chọn bị che hoặc sửa đổi và mô hình học khôi phục đích từ ngữ cảnh xung quanh.",
+            "Vì bộ mã hóa có thể đọc thông tin từ vị trí trước lẫn sau, nó có thể xây dựng biểu diễn theo ngữ cảnh thích hợp cho phân loại, chấm điểm và tác vụ cấp token. Ví dụ, bộ phân loại thực thể có thể nhận biết một từ là phần của tên sản phẩm bằng cách xem cả hai phía của cụm từ. Đầu dự đoán riêng cho tác vụ có thể ánh xạ biểu diễn sang nhãn.",
+            "Mô hình hóa ngôn ngữ có che hai chiều và dự đoán token tiếp theo tự hồi quy là những mục tiêu huấn luyện khác nhau. Bộ mã hóa chuẩn được huấn luyện để khôi phục token đầu vào bị che không tự động trở thành chatbot mở. Chất lượng biểu diễn của nó hữu ích cho các tác vụ khác, kể cả xếp hạng lại khi được huấn luyện so sánh truy vấn và đoạn văn ứng viên.",
+            "Nếu sản phẩm của bạn phải phân loại các thông điệp hỗ trợ đến hoặc phát hiện các bản ghi trùng lặp, hãy so sánh bộ mã hóa chuyên biệt với bộ phân loại do LLM cung cấp. Hệ thống nhỏ chuyên tác vụ có thể nhanh hơn và dễ đánh giá hơn. Nó có thể cùng tồn tại với mô hình sinh soạn thảo câu trả lời sau phân loại, thay vì đòi hỏi bộ giải mã lớn cho mọi phép toán."
+          ]
+        },
+        {
+          "title": "Mô hình mã hóa-giải mã: sinh chuỗi sang chuỗi",
+          "paragraphs": [
+            "Transformer mã hóa-giải mã trước tiên mã hóa chuỗi nguồn. Bộ giải mã sinh chuỗi đích theo kiểu tự hồi quy, áp dụng self-attention dưới mặt nạ nhân quả và cross-attention đến biểu diễn bộ mã hóa. Trong dịch thuật, bộ mã hóa biểu diễn câu nguồn và bộ giải mã tạo bản dịch từng token một.",
+            "Cross-attention tạo các query của bộ giải mã và dùng key, value lấy từ đầu ra bộ mã hóa. Không giống self-attention của mô hình chỉ có bộ giải mã, các vị trí query này đến từ chuỗi khác với các vị trí nguồn. Sự tách biệt này có thể hữu ích khi ứng dụng nhận đầu vào đã biết và tạo đầu ra có cấu trúc hoặc văn bản.",
+            "T5 khám phá cách tiếp cận văn bản sang văn bản nhất quán, trong đó tác vụ như phân loại, tóm tắt và dịch thuật đều có đầu ra văn bản. Cấu trúc mã hóa-giải mã của kiến trúc mô hình đầu tiên cũng nhắc rằng 'Transformer' không có nghĩa là 'GPT'; họ mô hình này gồm những cách tổ chức attention và huấn luyện khác nhau.",
+            "Hệ thống dịch sản xuất có thể so sánh kiến trúc mã hóa-giải mã và chỉ có bộ giải mã trên các cặp bản dịch giữ riêng, phạm vi bao phủ ngôn ngữ, tính nhất quán thuật ngữ và độ trễ phục vụ. Chỉ riêng kiến trúc không đảm bảo kết quả tốt nhất. Đo chuẩn các checkpoint ứng viên trên tác vụ thực tế và bảo toàn định dạng prompt hay đầu vào dự kiến."
+          ]
+        },
+        {
+          "title": "Mô hình chỉ có bộ giải mã: sinh tự hồi quy",
+          "paragraphs": [
+            "Mô hình ngôn ngữ chỉ có bộ giải mã nhận một tiền tố và tính phân phối cho các token tiếp nối bằng self-attention nhân quả. Chúng đặc biệt hữu ích khi tác vụ mong muốn có thể biểu diễn thành sự tiếp nối văn bản, gồm hội thoại, sinh mã và đầu ra có cấu trúc. Mô hình họ GPT là ví dụ nổi tiếng của nhóm kiến trúc rộng này.",
+            "Trong huấn luyện, chuỗi token đã biết cung cấp đầu vào và nhãn đích dịch chuyển. Khi suy luận, ứng dụng đưa prompt vào, lấy logit tại vị trí tiếp theo, chọn token và lặp lại với chuỗi mới được kéo dài. Cơ chế cache chuyên biệt có thể tránh tính lại nhiều phép chiếu trung gian cho token trước.",
+            "Prompt chứa ví dụ có thể ảnh hưởng đầu ra mà không thay đổi trọng số mô hình. Điều này gọi là học trong ngữ cảnh (in-context learning). Các minh họa như vài cặp đầu vào-đầu ra mẫu có thể định hình phần tiếp theo nhưng mô hình vẫn có thể hiểu sai mẫu yêu cầu, nhất là khi các ví dụ mâu thuẫn nhau hay với hành vi đã học.",
+            "Để quyết định bộ giải mã có thích hợp không, trước tiên hãy xác định hợp đồng phản hồi đích. Nếu chatbot phải trả JSON đã xác thực và hỗ trợ trả lời nhiều lượt, hãy kiểm thử cả việc tuân thủ chỉ dẫn lẫn cú pháp trong đầu ra sinh. Môi trường chạy nên phân tích cú pháp và xác thực kết quả thay vì giả định mô hình luôn theo đúng định dạng."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Huấn luyện và thích ứng mô hình ngôn ngữ",
+      "sections": [
+        {
+          "title": "Học có giám sát, tự giám sát và không giám sát",
+          "paragraphs": [
+            "Học có giám sát dùng các cặp đầu vào-đích quan sát được, chẳng hạn email và nhãn thư rác của nó. Học tự giám sát xây dựng đích dự đoán từ chính dữ liệu. Đối với mô hình ngôn ngữ, token quan sát được tiếp theo cung cấp đích mà không cần người viết nhãn lớp thủ công cho từng vị trí. Dự đoán token bị che là một mục tiêu tự giám sát khác.",
+            "Học không giám sát là thuật ngữ rộng hơn cho việc phát hiện cấu trúc trong dữ liệu mà không có nhãn đích do bên ngoài cung cấp, chẳng hạn nhóm các tài liệu tương tự. Học tự giám sát liên quan chặt chẽ nhưng sử dụng tín hiệu giám sát dự đoán được tạo ra từ dữ liệu. Nên phân biệt mục tiêu huấn luyện cụ thể thay vì gọi mọi huấn luyện văn bản quy mô lớn là không giám sát mà không giải thích.",
+            "Tinh chỉnh mô tả giai đoạn thích ứng mô hình đã được huấn luyện trước đó. Nó không xác định một hệ hình học tập duy nhất. Tinh chỉnh có giám sát (SFT) dùng các phản hồi mong muốn; tiền huấn luyện tiếp tục có thể dùng văn bản miền không gắn nhãn qua mục tiêu tự giám sát; các phương pháp sở thích có thể điều chỉnh mô hình bằng so sánh hoặc phần thưởng. Các mô tả này không thay thế lẫn nhau.",
+            "Khi một doanh nghiệp yêu cầu tinh chỉnh trên tập tài liệu hướng dẫn thô, hãy hỏi cần cải thiện điều gì. Cập nhật kiến thức bằng truy xuất, học thuật ngữ chuyên ngành qua tiền huấn luyện tiếp tục và học cách trả lời theo định dạng xác định qua SFT là các đề xuất khác nhau. Chọn mục tiêu học và đánh giá trên dữ liệu giữ riêng dựa theo yêu cầu thực tế."
+          ]
+        },
+        {
+          "title": "Dự đoán token tiếp theo và teacher forcing",
+          "paragraphs": [
+            "Likelihood tự hồi quy phân rã xác suất của chuỗi thành xác suất có điều kiện cho từng token kế tiếp. Với chuỗi [A, B, C, D], ví dụ huấn luyện có thể cung cấp đầu vào [A, B, C] và nhãn [B, C, D]. Mục tiêu thưởng cho việc dự đoán từng token tiếp theo đã quan sát dựa trên ngữ cảnh trước đó.",
+            "Teacher forcing sử dụng các token trước đã biết trong huấn luyện thay vì đưa dự đoán của mô hình trở lại làm đầu vào tiếp theo. Mặt nạ attention nhân quả cho phép tính dự đoán tại nhiều vị trí đầu vào trong một lượt truyền xuôi. Điều này không loại bỏ sự phụ thuộc tuần tự khi sinh câu trả lời mới chưa biết lúc suy luận.",
+            "Giả sử câu thực là 'the red apple'. Mô hình học gán xác suất cho token tiếp theo 'red' sau 'the', rồi cho 'apple' sau 'the red', tùy theo cách tách token. Nếu nó chọn token khác trong suy luận, ngữ cảnh tiếp theo thay đổi. Sự không khớp này giải thích vì sao giá trị mất mát tốt không tự động đảm bảo khả năng sinh văn bản dài ổn định.",
+            "Lab 3 triển khai mô hình bigram tự giám sát nhỏ. Nó dùng các token liền kề thay vì Transformer nơ-ron, vì vậy sức chứa ngữ cảnh cố ý bị giới hạn, nhưng logic xác suất có điều kiện và đánh giá minh họa nguyên tắc cốt lõi. Nó cũng tách các ví dụ huấn luyện khỏi câu đánh giá và kiểm tra chuẩn hóa xác suất."
+          ]
+        },
+        {
+          "title": "Dữ liệu tiền huấn luyện, mở rộng quy mô và nguồn gốc",
+          "paragraphs": [
+            "Tiền huấn luyện thường cho mô hình tiếp xúc nhiều chuỗi token biểu diễn văn bản, mã nguồn và các phương thức khác được hỗ trợ. Khả năng rộng của nó phụ thuộc cả mục tiêu lẫn phân phối của tài liệu nguồn. Tập dữ liệu lớn hơn không tự động tốt hơn nếu chứa các bản ghi trùng lặp, sai, riêng tư hoặc chất lượng thấp.",
+            "Bắt đầu bằng bảng kiểm kê nguồn ghi lại nguồn gốc, quyền hoặc giấy phép, thời điểm thu thập, quá trình xử lý và mục đích sử dụng. Loại bỏ nội dung trùng chính xác và gần trùng ở cấp thích hợp, kể cả giữa các phân vùng dữ liệu. Giữ tài liệu nhạy cảm và không được phép ở ngoài tập dữ liệu. Lưu manifest có phiên bản và mã băm mật mã của dữ liệu thực sự dùng trong thí nghiệm.",
+            "Nghiên cứu mở rộng quy mô tối ưu theo tài nguyên tính toán xem xét mối liên hệ nên có giữa số token huấn luyện và tham số mô hình trong ngân sách tài nguyên. Mối liên hệ phụ thuộc các giả định và thiết lập đo được. Đừng diễn giải ước tính mở rộng quy mô của một bài báo thực nghiệm như yêu cầu phổ quát đối với mô hình, tập văn bản hay thiết bị gia tốc tùy ý.",
+            "Một nhóm làm việc thực tế có thể bắt đầu bằng thí nghiệm nhỏ có tính đại diện để xác thực khâu nạp dữ liệu, tách token, tính mất mát và đánh giá. Sau đó có thể ước tính chi phí cho lần chạy lớn hơn dựa trên thông lượng đã đo. Ghi lại số token hữu ích thay vì chỉ dựa trên kích thước tệp thô, và tránh làm nhiễm tập dữ liệu giữ riêng khi mở rộng tập văn bản."
+          ]
+        },
+        {
+          "title": "Tối ưu hóa, cập nhật gradient và checkpoint",
+          "paragraphs": [
+            "Một bước huấn luyện thực hiện lượt truyền xuôi, tính mất mát và dùng vi phân tự động để tính gradient của các tham số có thể huấn luyện. Bộ tối ưu kết hợp gradient với quy tắc cập nhật của nó để điều chỉnh các tham số này. Lịch tốc độ học thay đổi độ lớn của cập nhật trong huấn luyện; đây là cấu hình cần ghi lại chứ không phải trang trí.",
+            "Kích thước batch biểu diễn lượng dữ liệu đóng góp vào một lần cập nhật, nhưng định nghĩa thay đổi với thiết bị phân tán và tích lũy gradient. Tích lũy gradient qua N micro-batch có thể mô phỏng batch hiệu dụng lớn hơn khi chúng được chia tỷ lệ nhất quán. Phần đệm, nhiều chuỗi mỗi batch và ví dụ có độ dài biến thiên khiến số token có thể là thước đo hữu ích hơn riêng số ví dụ.",
+            "Bộ nhớ huấn luyện không chỉ chứa trọng số mô hình mà còn có kích hoạt, gradient, trạng thái bộ tối ưu và bộ đệm làm việc tạm thời. Độ chính xác hỗn hợp và checkpoint gradient có thể giảm một số chi phí; checkpoint kích hoạt đổi phép tính bổ sung để tiết kiệm bộ nhớ. Tinh chỉnh chỉ một tập con tham số làm thay đổi đáng kể bộ nhớ bộ tối ưu nhưng không khiến chi phí kích hoạt biến mất.",
+            "Lưu checkpoint có thể khôi phục cho công việc dài nếu framework hỗ trợ. Tiếp tục chính xác có thể cần trọng số mô hình hay adapter, trạng thái bộ tối ưu và bộ lập lịch, trạng thái bộ sinh số ngẫu nhiên và tiến độ bộ lặp dữ liệu. Tải trọng số cuối mà không có trạng thái bộ tối ưu không tương đương với việc tiếp tục trung thực bước tối ưu đó. Ghi trạng thái thoát và xác minh checksum đầu ra."
+          ]
+        },
+        {
+          "title": "Tinh chỉnh theo chỉ dẫn và che phản hồi",
+          "paragraphs": [
+            "Mô hình được tinh chỉnh theo chỉ dẫn học từ các chỉ dẫn tác vụ và phản hồi tương ứng. Tinh chỉnh có giám sát có thể đưa ra ví dụ tóm tắt, giải thích kỹ thuật hay hội thoại với văn bản trợ lý mong muốn làm đích. Mục tiêu là tăng khả năng sinh phần tiếp nối hữu ích theo định dạng trò chuyện, không biến mô hình thành cơ sở dữ liệu sự kiện không giới hạn.",
+            "Với hội thoại nhiều lượt, bộ huấn luyện tuần tự hóa thông điệp bằng mẫu hội thoại dự kiến của mô hình. Tùy mục tiêu, nhãn ở vị trí người dùng, hệ thống và phần đệm có thể bị bỏ qua, chỉ để token phản hồi trợ lý hoạt động trong mất mát. Chiến lược huấn luyện khác cố ý giám sát nhiều vị trí hơn; lựa chọn phải rõ ràng.",
+            "Ngoài số lượng ví dụ, sự đa dạng của tập dữ liệu cũng quan trọng. Bao gồm chỉ dẫn đơn giản, sự mơ hồ, sự bất định dựa trên bằng chứng, tương tác đa ngôn ngữ và định dạng thực tế. Xác minh câu trả lời đúng, ngắn gọn và nhất quán với hành vi dự kiến. Ví dụ tổng hợp chỉ hữu ích khi nguồn gốc và giới hạn được ghi lại, đồng thời câu trả lời đã được xem xét.",
+            "Đánh giá cùng các tương tác người dùng trước và sau tinh chỉnh. Kiểm tra chính xác cách tách token, dấu phân cách vai trò, hành vi kết thúc lượt và độ chính xác thực tế. Mất mát huấn luyện thấp hơn có thể cho thấy học thuộc các ví dụ lặp lại; dùng cách diễn đạt lại giữ riêng, câu hỏi hỗn hợp và hội thoại nhiều lượt để xác định hành vi mới có khái quát hóa không."
+          ]
+        },
+        {
+          "title": "Huấn luyện sở thích, mô hình phần thưởng và học tăng cường",
+          "paragraphs": [
+            "Ví dụ có giám sát nêu phản hồi đích, nhưng đôi khi có thể có nhiều câu trả lời và người đánh giá có thể bày tỏ sở thích đáng tin cậy hơn việc viết một đáp án chuẩn. Tập dữ liệu sở thích chứa các lựa chọn và phán đoán, chẳng hạn lời giải thích ngắn gọn và chính xác được ưa thích hơn lời giải thích dài dòng và sai. Chất lượng và tính nhất quán của các phán đoán đó rất quan trọng.",
+            "Quy trình RLHF có thể học mô hình phần thưởng từ so sánh sở thích rồi tối ưu chính sách mô hình ngôn ngữ bằng học tăng cường với ràng buộc hoặc hình phạt giới hạn độ lệch khỏi mô hình tham chiếu. InstructGPT minh họa họ phương pháp này bằng ví dụ minh họa, đánh giá sở thích và giai đoạn tối ưu chính sách.",
+            "Direct Preference Optimization dùng cặp phản hồi được ưa thích và không được ưa thích cùng chính sách tham chiếu để xây dựng mục tiêu tối ưu trực tiếp. Nó không cần quy trình huấn luyện mô hình phần thưởng riêng và RL trực tuyến của phương pháp RLHF được trích dẫn. Nó vẫn dựa trên dữ liệu sở thích thích hợp và các giả định được xây dựng trong mục tiêu của mình.",
+            "Hãy coi điểm phần thưởng và sở thích là đại diện không hoàn hảo cho chất lượng. Mô hình có thể tối ưu các tín hiệu không nắm bắt được sự trung thực hay độ vững. Đánh giá checkpoint kết quả dựa trên tiêu chí độc lập như độ chính xác thực tế, tuân thủ chỉ dẫn, hành vi an toàn và sự bất định phù hợp. Không bao giờ đổi tên tối ưu sở thích thành sự đảm bảo phù hợp với con người."
+          ]
+        },
+        {
+          "title": "Khi nào nên tinh chỉnh, dùng prompt hoặc truy xuất",
+          "paragraphs": [
+            "Kỹ thuật prompt thay đổi đầu vào; tinh chỉnh thay đổi tham số đã học; truy xuất cung cấp thông tin bên ngoài liên quan cho đầu vào. Các ví dụ trong ngữ cảnh có thể nhanh chóng định hình định dạng hay hành vi. Sinh tăng cường bằng truy xuất có thể cung cấp bằng chứng từ tài liệu có thể tìm kiếm và được cập nhật. Tinh chỉnh thường hữu ích cho quy ước phản hồi ổn định và hành vi chuyên miền.",
+            "Xét bot hỗ trợ trả lời câu hỏi về giá sản phẩm. Giá có thể thay đổi nhanh; đưa chúng vào ví dụ có giám sát không đảm bảo mô hình đưa giá mới nhất. Thay vào đó, dùng truy xuất hoặc API định giá đáng tin cậy rồi đánh giá trợ lý có dùng bằng chứng và trích nguồn liên quan không. Chỉ huấn luyện ở nơi cần cải thiện hành vi lâu dài.",
+            "Ngược lại, mô hình liên tục không tạo được phản hồi có cấu trúc theo yêu cầu ứng dụng có thể hưởng lợi từ ví dụ tốt hơn và tinh chỉnh, bên cạnh giải mã bị ràng buộc bởi schema hoặc xác thực phía máy chủ. Ứng dụng đầu cuối có thể kết hợp cả ba phương pháp: chỉ dẫn hệ thống, mô hình được huấn luyện cho tác vụ và truy xuất kiến thức hiện tại.",
+            "Xây dựng bộ đo chuẩn nhỏ cố định và so sánh từng biện pháp can thiệp. Phương pháp ít tốn kém nhất đáp ứng độ chính xác, độ trễ, bảo mật và bảo trì nên được chọn. Khi huấn luyện có lý do, hãy xác định tập dữ liệu, thay đổi dự kiến, phép đo đường cơ sở và tiêu chí quay lui trước khi tiêu tốn tài nguyên gia tốc."
+          ]
+        },
+        {
+          "title": "LoRA: thích ứng hạng thấp của checkpoint",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) đóng băng các trọng số tiền huấn luyện đã chọn và đưa vào các thừa số hạng thấp có thể huấn luyện. Với ma trận trọng số dày W hình dạng d_out × d_in, hai ma trận nhỏ hơn A hình dạng r × d_in và B hình dạng d_out × r biểu diễn cập nhật hạng thấp BA. Phép biến đổi hiệu dụng là W cộng cập nhật đã chia tỷ lệ.",
+            "Hệ số tỷ lệ thông thường là alpha/r, dù các biến thể có thể khác. Khi r nhỏ hơn nhiều cả hai chiều ban đầu, số tham số có thể huấn luyện r(d_in + d_out) nhỏ hơn nhiều so với d_in × d_out. Các cấu hình khác nhau có thể nhắm vào phép chiếu attention, phép chiếu truyền thẳng hoặc module khác được hỗ trợ.",
+            "Một ưu điểm là khả năng lưu adapter chuyên tác vụ tách khỏi mô hình cơ sở dùng chung. Adapter vẫn phụ thuộc vào chính xác kiến trúc tương thích, phiên bản cơ sở và bộ tách token. Kết hợp nó với cơ sở khác hay hình dạng module không khớp có thể thất bại hoặc làm đổi hành vi. Hợp nhất adapter vào trọng số là lựa chọn xuất, không phải điều kiện tiên quyết cho mọi môi trường chạy.",
+            "Lab 4 tính một cập nhật LoRA rõ ràng và cho thấy sự tương đương giữa áp dụng adapter bên cạnh mô hình cơ sở và áp dụng ma trận đã hợp nhất. Đối với mô hình thật, hãy xác minh dung sai số, giữ metadata và đo chất lượng đầu ra sau xuất. Số lượng tham số có thể huấn luyện nhỏ không tự nó chứng minh hiệu suất tác vụ tốt hơn."
+          ]
+        },
+        {
+          "title": "QLoRA: thích ứng mô hình cơ sở đã lượng tử hóa",
+          "paragraphs": [
+            "QLoRA giảm bộ nhớ thích ứng bằng cách biểu diễn mô hình cơ sở đóng băng trong định dạng độ chính xác thấp hơn trong khi huấn luyện trọng số LoRA. Phương pháp gốc khám phá National Float bốn bit (NF4), lượng tử hóa kép và bộ tối ưu phân trang. Phép tính truyền xuôi có thể giải lượng tử hóa các giá trị về độ chính xác tính toán đã chọn; cơ sở bốn bit không được cập nhật như ma trận có thể huấn luyện với độ chính xác đầy đủ.",
+            "Lưu trữ bốn bit có thể giúp checkpoint không khả thi trước đó vừa với thiết bị gia tốc dễ tiếp cận, nhưng bộ nhớ sẵn có vẫn phải chứa kích hoạt, gradient adapter, dữ liệu bộ tối ưu và chi phí phụ trội của môi trường chạy. Độ dài chuỗi, kích thước batch, bản triển khai attention và đích có thể huấn luyện đều quan trọng. Xác minh phần cứng được hỗ trợ và kernel tương thích thay vì giả định mọi thiết bị triển khai cùng quy trình lượng tử hóa.",
+            "Huấn luyện adapter trên mô hình cơ sở đã lượng tử hóa khác với tạo hiện vật suy luận bốn bit. Một số quy trình triển khai hợp nhất adapter đã huấn luyện vào mô hình cơ sở có độ chính xác khác rồi lượng tử hóa mô hình kết quả sau đó. Chuyển đổi có thể thay đổi đầu ra sinh, vì vậy đánh giá phải bao quát chính xác hiện vật đó chứ không chỉ checkpoint huấn luyện.",
+            "Ghi lại phiên bản cơ sở, kiểu dữ liệu (dtypes) của lượng tử hóa và tính toán, cấu hình LoRA, manifest dữ liệu, thiết lập huấn luyện và checksum adapter. Đánh giá trước và sau tinh chỉnh cũng như sau mọi chuyển đổi triển khai. Khi không có phần cứng, báo cáo lần chạy bị chặn thay vì bịa mất mát hay tuyên bố adapter đã được huấn luyện."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Suy luận, ngữ cảnh và phục vụ",
+      "sections": [
+        {
+          "title": "Vòng đời yêu cầu suy luận",
+          "paragraphs": [
+            "Phục vụ bắt đầu với yêu cầu xác định mô hình và thông điệp đầu vào. Ứng dụng xác thực yêu cầu, kết xuất mẫu hội thoại, tách token prompt và kiểm tra sức chứa ngữ cảnh. Engine suy luận tải hoặc truy cập checkpoint, chuẩn bị tensor và thực hiện phép tính truyền xuôi để lấy điểm token tiếp theo.",
+            "Việc xử lý ban đầu của chuỗi đầu vào thường gọi là prefill. Nó tính biểu diễn các vị trí prompt và có thể điền cache key-value attention. Sau prefill, các bước giải mã tự hồi quy sinh thêm token. Những giai đoạn này có đặc trưng tính toán và bộ nhớ khác nhau, đặc biệt khi prompt dài.",
+            "Streaming gửi văn bản đã sinh một phần đến máy khách khi giải mã tiến triển. Thước đo nên phân biệt thời gian đến token đầu tiên, thời gian giữa các token được sinh và độ trễ tổng yêu cầu. Bao gồm chờ hàng đợi, tách token, prefill và truyền tải khi đo trải nghiệm đầu cuối; riêng số token mỗi giây của mô hình không mô tả thời gian người dùng phải chờ.",
+            "Ứng dụng trò chuyện sản xuất nên cho phép máy khách hủy sinh, giải phóng tài nguyên liên quan và phân biệt việc cắt ngắn với hoàn tất bình thường. Ghi độ trễ tổng hợp, số lượng đầu vào và đầu ra, lỗi và phiên bản mô hình. Tránh lưu prompt nhạy cảm bừa bãi; khả năng quan sát phải tôn trọng chính sách dữ liệu ứng dụng."
+          ]
+        },
+        {
+          "title": "Chiến lược giải mã: tham lam, lấy mẫu và điều kiện dừng",
+          "paragraphs": [
+            "Giải mã tham lam chọn token có điểm cao nhất tại mỗi vị trí. Ngược lại, lấy mẫu rút một token từ phân phối nên các lần chạy khác nhau có thể tạo đầu ra khác nhau. Temperature điều chỉnh logit trước softmax: giảm temperature dương tập trung xác suất, còn tăng nó thường phân bố xác suất rộng hơn.",
+            "Top-k giới hạn lựa chọn trong một số lượng cố định token xếp hạng cao nhất; lấy mẫu nucleus hay top-p giới hạn vào tập có xác suất tích lũy đạt ngưỡng đã chọn. Cả hai thay đổi phân phối mà token tiếp theo được lấy mẫu từ đó. Kết hợp bộ lọc đòi hỏi tuân theo đúng bản triển khai của môi trường chạy và thứ tự xử lý.",
+            "Việc sinh dừng khi đạt giới hạn độ dài được cấu hình hoặc điều kiện dừng được nhận diện. Token kết thúc chuỗi và dấu kết thúc lượt hội thoại phụ thuộc mô hình. Đặt số token đầu ra tối đa bảo vệ ngân sách độ trễ và tài nguyên, nhưng đạt giới hạn đó có thể để lại câu chưa hoàn thành hoặc JSON không hợp lệ. Phát hiện và báo cáo tình trạng này.",
+            "Đối với các thí nghiệm kiến trúc, giữ thiết lập giải mã cố định và ghi hạt giống ngẫu nhiên ở nơi được hỗ trợ. Kernel dấu phẩy động, lập lịch thiết bị và thực thi bất đồng bộ có thể làm phức tạp việc tái lập chính xác. Lab 3 so sánh xác suất có điều kiện và dùng mẫu có seed để có thể lặp lại ví dụ kiểm soát mà không cần môi trường suy luận nơ-ron."
+          ]
+        },
+        {
+          "title": "Cache KV: tránh lặp lại phép chiếu ở quá khứ",
+          "paragraphs": [
+            "Trong sinh nhân quả, những vị trí trước không thể attention đến token sinh trong tương lai. Do đó các vector key và value của chúng có thể được dùng lại qua bước giải mã mới thay vì tính lại từ đầu. Cache KV lưu các tensor trạng thái theo lớp đó để mỗi query mới có thể so sánh với key hiện có và kết hợp value đã cache.",
+            "Với ước tính đơn giản, số byte cache trên mỗi chuỗi bằng 2 × layers × cached tokens × KV heads × head dimension × bytes per element. Hệ số hai tính đến key và value. Ví dụ 32 lớp, 4096 token, tám đầu KV, chiều 128 và giá trị hai byte cần 536870912 byte, tức 512 MiB, cho cache lý tưởng hóa đó.",
+            "Bộ nhớ thực có thể khác do phần phụ trội block và căn chỉnh, kích thước batch, kiểu dữ liệu cache (dtype), cửa sổ trượt, song song tensor và bản triển khai môi trường chạy. Cache không loại bỏ chi phí attention đến các token hiện có. Với chuỗi dài hơn, cả dung lượng cache lẫn công việc attention giải mã thường tăng.",
+            "Đo mức dùng cache cho mức đồng thời thực tế. Nhiều chuỗi hoạt động có thể khiến mô hình có bộ nhớ trọng số khiêm tốn trở nên tốn kém để phục vụ, nhất là nếu người dùng cung cấp prompt dài. Thực thi giới hạn theo yêu cầu, giám sát cấp phát bộ nhớ và đảm bảo việc hủy giải phóng đúng block cache. Lab 4 tính ước tính lý thuyết."
+          ]
+        },
+        {
+          "title": "Cache tiền tố và ngữ cảnh lặp lại",
+          "paragraphs": [
+            "Cache tiền tố mở rộng việc tái sử dụng qua các yêu cầu có chuỗi token chia sẻ một đoạn đầu giống hệt nhau. Ứng dụng thường gửi cùng các chỉ dẫn hệ thống dài, tiền tố tài liệu hay định nghĩa công cụ cho nhiều yêu cầu. Môi trường chạy thích hợp có thể tái sử dụng trạng thái tiền tố đã tính thay vì lặp lại prefill cho phần chung đó.",
+            "Tái sử dụng phụ thuộc vào nhiều thứ hơn văn bản trông giống nhau. Định danh token, phiên bản mô hình, danh tính adapter, hành vi vị trí và cấu hình khác tùy engine đều phải tương thích. Thay đổi khoảng trắng trong mẫu hội thoại có thể làm đổi ranh giới token và dẫn đến cache miss. Thứ tự tiền tố prompt có thể ảnh hưởng đáng kể đến tỷ lệ cache hit có thể đạt được.",
+            "Lợi ích kỹ thuật là giảm chi phí prefill lặp lại, không phải thêm sức chứa ngữ cảnh hay việc học lâu dài của mô hình. Các mục cache tiêu thụ bộ nhớ và cần chính sách loại bỏ. Trong ứng dụng đa khách thuê, cách ly cache và vấn đề kênh bên rất quan trọng; không làm lộ hoặc vô tình tái sử dụng dữ liệu riêng tư của người dùng giữa các ngữ cảnh không được phép.",
+            "Thiết lập đo lường riêng cho yêu cầu cache nóng và lạnh. So sánh luôn chạy prompt đã cache với đường cơ sở lạnh có thể phóng đại cải thiện. Kiểm thử đầu vào bằng nhau, tỷ lệ hit thực tế, áp lực cache và các khách thuê khác nhau. Đảm bảo ứng dụng vẫn đúng khi không có cache, vì tái sử dụng chỉ nên tối ưu phép tính đúng hiện có."
+          ]
+        },
+        {
+          "title": "Cửa sổ ngữ cảnh, chi phí attention và vị trí bằng chứng",
+          "paragraphs": [
+            "Cửa sổ ngữ cảnh giới hạn số token mô hình có thể xử lý cho yêu cầu theo thiết lập vị trí và môi trường chạy được hỗ trợ. Nó gồm định dạng thông điệp liên quan, chỉ dẫn hệ thống, đầu vào người dùng, đầu ra công cụ và token dành cho sinh. Vượt tổng được phép đòi hỏi từ chối, rút ngắn hoặc làm lại yêu cầu.",
+            "Attention dày chuẩn tính các so sánh giữa nhiều cặp vị trí, nên phép tính điểm cho prefill tăng xấp xỉ theo bình phương độ dài chuỗi. FlashAttention tổ chức lại phép tính attention để giảm lưu lượng bộ nhớ tốn kém mà không thay đổi phép attention chính xác dự kiến, ngoại trừ hiệu ứng số học. Nó không biến attention dày toàn cục thành phép toán thời gian tuyến tính phổ quát.",
+            "Ngữ cảnh danh nghĩa lớn không đảm bảo diễn giải đáng tin cậy như nhau cho từng token. Bằng chứng liên quan có thể khó sử dụng giữa thông tin gây nhiễu, và việc ngoại suy hành vi vị trí có thể giảm chất lượng. Ưu tiên cung cấp phần liên quan kèm nguồn gốc thay vì nhồi cả bộ tài liệu vào prompt.",
+            "Kiểm thử cùng câu hỏi với bằng chứng hỗ trợ gần đầu, giữa và cuối các ngữ cảnh được kiểm soát. Cũng kiểm thử bằng chứng vắng mặt và tài liệu mâu thuẫn. Khi rút ngắn lịch sử, giữ thông tin cần thiết cho tác vụ và các chỉ dẫn đáng tin cậy. Đo độ chính xác về sự kiện và định tuyến trên các độ dài đầu vào đa dạng thay vì khẳng định sức chứa có độ tin cậy đồng đều."
+          ]
+        },
+        {
+          "title": "Lượng tử hóa và hiện vật triển khai",
+          "paragraphs": [
+            "Lượng tử hóa biểu diễn trọng số, kích hoạt hoặc giá trị cache bằng ít bit hơn. Dung lượng lưu trữ lý thuyết chỉ tính trọng số của mô hình xấp xỉ số tham số nhân số bit trên mỗi tham số rồi chia cho tám. Bốn tỷ tham số ở bốn bit sẽ chiếm khoảng hai tỷ byte trước phần phụ trội, xấp xỉ 1.86 GiB. Hiện vật thực gồm metadata, thang lượng tử hóa và các tensor ở độ chính xác khác nhau.",
+            "Trong thực tế, bộ lượng tử hóa nhóm các giá trị và dùng thang đo, điểm không, codebook hoặc biểu diễn khác tùy sơ đồ lượng tử hóa. Độ chính xác thấp hơn đưa vào sai số xấp xỉ. Các định dạng khác nhau có cùng số bit quảng bá có thể có chất lượng, hiệu năng và kích thước khác biệt đáng kể. Kernel suy luận phải hỗ trợ biểu diễn đã chọn.",
+            "Lượng tử hóa trọng số không nhất thiết lượng tử hóa cache KV hay mọi tensor tạm. Đo bộ nhớ thiết bị thực sự đang bị chiếm dụng. Tính tương thích môi trường chạy cũng quan trọng: định dạng tệp mà một engine cục bộ dùng không tự động đọc được bởi mọi engine hoặc framework gia tốc khác. Chuyển đổi phải bảo toàn cấu hình và bộ tách token liên quan.",
+            "So sánh đầu ra tham chiếu cơ sở, checkpoint adapter đã hợp nhất và hiện vật lượng tử hóa cuối bằng các prompt và thiết lập đánh giá cố định. Ghi mã băm tệp, phiên bản nguồn và tùy chọn chuyển đổi. Một tệp nhỏ mở thành công là cột mốc xuất, không phải bằng chứng rằng hành vi được huấn luyện lại hay tính chất an toàn còn tồn tại sau nén."
+          ]
+        },
+        {
+          "title": "Batching, thông lượng, lập lịch và giải mã suy đoán",
+          "paragraphs": [
+            "Engine phục vụ có thể xử lý nhiều yêu cầu trên cùng checkpoint đã tải. Static batching chờ một nhóm thực thi, có thể lãng phí công việc vì các yêu cầu có độ dài khác nhau. Continuous batching có thể chèn và loại bỏ yêu cầu trong khi giải mã, cân bằng mức sử dụng với độ trễ mà người dùng nhìn thấy.",
+            "Phương pháp paged attention quản lý bộ nhớ cache KV theo block để cấp phát và tái sử dụng hiệu quả hơn. Chúng xử lý chi phí quản lý bộ nhớ khi phục vụ đồng thời và có thể giảm phân mảnh. Hành vi engine phức tạp hơn việc tải tệp mô hình và khởi tạo một tiến trình cho từng máy khách, đặc biệt khi các yêu cầu dùng chung thiết bị.",
+            "Giải mã suy đoán (speculative decoding) dùng tiến trình nháp để đề xuất token và mô hình đích để xác minh chúng. Với thuật toán thích hợp, phân phối đầu ra của mô hình đích được giữ nguyên trong khi một số bước có thể được tăng tốc. Lợi ích phụ thuộc tỷ lệ chấp nhận bản nháp, chi phí mô hình, bản triển khai và tải công việc, chứ không chỉ sự hiện diện của mô hình nhỏ hơn.",
+            "Đo chuẩn độ dài yêu cầu và mức đồng thời thực tế ở nhiều mức tải. Báo cáo thông lượng đầu vào và đầu ra, độ trễ trung vị và đuôi, thời gian chờ hàng đợi, mức dùng bộ nhớ và tỷ lệ lỗi. Dùng kiểm soát tiếp nhận và giới hạn yêu cầu để ngăn quá tải. Mở rộng dịch vụ đám mây là bài toán hoạch định năng lực, không phải tuyên bố rằng mọi GPU có thể hỗ trợ vô hạn máy khách."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Xây dựng và đánh giá hệ thống LLM đáng tin cậy",
+      "sections": [
+        {
+          "title": "Đánh giá: perplexity, chất lượng tác vụ và đường cơ sở",
+          "paragraphs": [
+            "Perplexity tóm tắt log-likelihood âm trung bình trên một phân phối chuỗi xác định. Perplexity thấp hơn có nghĩa là mô hình được kiểm thử đã gán trung bình hình học của xác suất cao hơn cho token đích thực tế. So sánh giá trị chỉ có ý nghĩa khi bộ tách token, tập dữ liệu, cách xử lý ngữ cảnh và các nhãn hoạt động tương thích.",
+            "Đánh giá tác vụ trả lời các câu hỏi khác nhau. Benchmark toán học có thể chấm kết quả số chính xác, benchmark lập trình có thể chạy kiểm thử trong sandbox và benchmark tuân thủ chỉ dẫn có thể xác thực hợp đồng phản hồi. Đối với câu trả lời mở, dùng rubric rõ ràng và đánh giá độc lập với giới hạn đã biết; một điểm sở thích đơn lẻ có thể bỏ sót lỗi nghiêm trọng.",
+            "Thiết lập đường cơ sở bằng cùng dữ liệu đánh giá và thiết lập chạy trước tinh chỉnh. Giữ phân vùng dữ liệu riêng không thể truy cập bởi quá trình huấn luyện, kiểm tra chồng lấn và dành các trường hợp khó gồm yêu cầu mơ hồ, nhiều chỉ dẫn, ảo giác, trộn ngôn ngữ và ngữ cảnh dài. Ghi số lượng mẫu và sự bất định thay vì báo tỷ lệ phần trăm không có mẫu số.",
+            "Tách hành vi mô hình khỏi hành vi triển khai. Backend giả lập có thể kiểm thử trạng thái UI và định dạng thông điệp, chứ không phải chất lượng sinh nơ-ron. Hiện vật đã lượng tử hóa phải được kiểm thử qua đúng môi trường chạy sẽ phục vụ nó. Coi mất mát không hữu hạn, hiện vật thiếu, kiểm thử thất bại và phần cứng không sẵn có là bằng chứng rõ ràng, không phải số liệu để bịa."
+          ]
+        },
+        {
+          "title": "Ảo giác, sự bất định và truy xuất có căn cứ",
+          "paragraphs": [
+            "Mô hình tự hồi quy được tối ưu để tạo phần tiếp nối có xác suất cao theo điều kiện huấn luyện và suy luận của nó. Văn bản lưu loát và tự tin có thể chứa tuyên bố sai vì cơ chế sinh không tự xác minh từng phát biểu với nguồn có thẩm quyền. Cách diễn đạt tự tin không phải điểm tin cậy được hiệu chuẩn.",
+            "Sinh tăng cường bằng truy xuất lấy các bản ghi ứng viên và cung cấp tài liệu đã chọn cho bộ sinh. Trong trợ lý kiến thức kỹ thuật, truy xuất có thể tìm tài liệu cho phiên bản API được yêu cầu. Mô hình có thể dùng các đoạn cung cấp trong câu trả lời. Nếu chỉ mục lỗi thời hoặc đoạn truy xuất không liên quan, việc dựa trên bằng chứng vẫn có thể thất bại.",
+            "Thiết kế cho tình huống thiếu bằng chứng. Hệ thống có thể phân biệt phát biểu đã xác minh, suy luận hợp lý và điều chưa biết. Bao gồm định danh tài liệu và metadata nguồn; đảm bảo nguồn được trích dẫn thực sự hỗ trợ tuyên bố. Đánh giá tự động nên gồm thông tin thiếu, nguồn mâu thuẫn và chỉ dẫn độc hại trộn trong nội dung truy xuất.",
+            "Khi câu trả lời cần phép tính hay trạng thái vận hành mới, máy tính hoặc API đáng tin cậy thường đáng tin hơn việc kỳ vọng mô hình nhớ lại hay mô phỏng. Xác thực tham số công cụ, kiểm tra phản hồi và giữ nguyên quyền của người dùng. Ví dụ huấn luyện có thể dạy khi nào hỏi bằng chứng, nhưng kiểm soát môi trường chạy vẫn cần thiết."
+          ]
+        },
+        {
+          "title": "Prompt injection và bảo mật ứng dụng",
+          "paragraphs": [
+            "Hệ thống trò chuyện có thể nhận văn bản từ người dùng, tài liệu, trang web và kết quả công cụ. Mô hình ngôn ngữ có thể coi chỉ dẫn độc hại trong các nguồn đó là phần tiếp nối liên quan. Prompt injection khai thác hành vi ấy để thử đổi vai trò, tiết lộ bí mật, thực hiện hành động ngoài ý muốn hoặc tạo đầu ra không phù hợp.",
+            "Chỉ dẫn hệ thống và nhà phát triển nên thể hiện ranh giới dự kiến, nhưng chỉ dẫn văn bản đơn thuần không phải cơ chế cách ly bảo mật. Xử lý nội dung truy xuất như dữ liệu không đáng tin, thực thi phân quyền trong phần mềm thực hiện hành động, xác thực đầu vào và đầu ra, đồng thời chỉ cấp cho công cụ quyền cần thiết cho nhiệm vụ.",
+            "Kiểm thử tấn công trực tiếp và gián tiếp. Dùng các mẫu kiểm thử tổng hợp yêu cầu prompt nội bộ, đặt lệnh lừa dối trong tài liệu truy xuất hoặc yêu cầu mô hình thực hiện lời gọi công cụ không mong đợi. Xác nhận các câu hỏi hợp lệ vẫn được trả lời. Không đưa thông tin xác thực thật hay thông tin cá nhân vào mẫu kiểm thử.",
+            "Ranh giới bảo mật thực nằm bên ngoài văn bản lấy mẫu: kiểm soát truy cập trạng thái nhạy cảm thông qua dịch vụ đã xác thực, tránh tiết lộ bí mật cho mô hình khi không cần và yêu cầu hành động được cấp quyền đối với thay đổi có ý nghĩa. Một lần từ chối thành công trong hội thoại không chứng minh mọi biến thể prompt injection đều bị chặn."
+          ]
+        },
+        {
+          "title": "Mô hình dày, mixture-of-experts và đánh đổi kiến trúc",
+          "paragraphs": [
+            "Phần lớn block Transformer dày áp dụng các tham số truyền thẳng đã học lên từng vị trí. Kiến trúc mixture-of-experts (MoE) thay vào đó dùng bộ định tuyến để chọn một tập con mạng chuyên gia cho một vị trí. Điều này có thể cho phép mô hình chứa nhiều tổng tham số hơn số tham số nó kích hoạt cho một token riêng lẻ.",
+            "Mô hình MoE có thêm các cân nhắc hệ thống: định tuyến chuyên gia, cân bằng tải, vị trí bộ nhớ và giao tiếp giữa các thiết bị. Cả tổng tham số lẫn tham số hoạt động đều quan trọng khi so sánh yêu cầu phần cứng. Số tham số hoạt động được quảng bá của checkpoint không phải lượng bộ nhớ chính xác cần để lưu mọi chuyên gia.",
+            "Các ý tưởng hiệu quả kiến trúc khác gồm grouped-query attention, cửa sổ attention trượt và các biến thể tổ chức lại xử lý chuỗi. Những lựa chọn này ảnh hưởng đến hành vi ngữ cảnh, khả năng tương thích phục vụ và chi phí. Kiến trúc mới hơn không tự động là nâng cấp cho hệ thống cục bộ cụ thể nếu kernel hay định dạng xuất của nó không được hỗ trợ.",
+            "Chọn kiến trúc dựa trên kết quả ứng dụng đã đo và ràng buộc triển khai. Đọc bài báo và thẻ mô hình gốc, kiểm tra cấu hình và giấy phép thực tế, rồi kiểm thử tải công việc đại diện. Tránh ước tính chất lượng chỉ từ số lượng tham số; dữ liệu huấn luyện, mục tiêu và bản triển khai cũng quan trọng."
+          ]
+        },
+        {
+          "title": "Mô hình đa phương thức và giao diện có cấu trúc",
+          "paragraphs": [
+            "Mô hình chỉ văn bản nhận văn bản đã tách token. Hệ thống đa phương thức bổ sung biểu diễn của các loại dữ liệu khác, chẳng hạn đầu vào hình ảnh hay âm thanh. Tùy kiến trúc, bộ mã hóa riêng phương thức tạo vector tương tác với biểu diễn ngôn ngữ qua phép chiếu đã học hoặc attention. Mô hình không thể có khả năng nhận ảnh chỉ bằng cách thêm nút tải ảnh lên.",
+            "Trợ lý tài liệu có thể nhận ảnh trang và trả lời câu hỏi về bố cục nhìn thấy, trong khi hệ thống khác dùng nhận dạng ký tự quang học và mô hình chỉ văn bản. Những cách này có yêu cầu và dạng thất bại khác nhau. So sánh độ chính xác trích xuất, khả năng hiểu hình ảnh, độ phân giải đầu vào hỗ trợ và khả năng truy vết khi quyết định dùng cách nào.",
+            "Giao diện đầu ra có cấu trúc là mối quan tâm phần mềm riêng. Giải mã có ràng buộc có thể giới hạn token được sinh theo ngữ pháp hay schema khi được hỗ trợ, nhưng một đối tượng hợp lệ có thể chứa dữ liệu sai sự thật. Xác thực kiểu, trường bắt buộc, tham chiếu và bất biến miền tại ranh giới ứng dụng.",
+            "Đánh giá mọi phương thức trên các trường hợp thực tế, bao gồm ảnh không rõ, ngôn ngữ hỗn hợp và tệp không hợp lệ. Đặt giới hạn kích thước và tôn trọng quyền riêng tư của dữ liệu tải lên. Giữ hợp đồng đầu ra rõ ràng và dùng quy trình tiền xử lý được mô hình hỗ trợ, thay vì giả định các bộ mã hóa hoặc mẫu riêng có thể tự do thay thế cho nhau."
+          ]
+        },
+        {
+          "title": "Triển khai mô hình có thể tái lập và cổng phát hành",
+          "paragraphs": [
+            "Môi trường chạy có thể tái lập dùng phiên bản checkpoint đã ghim, bộ tách token, mẫu hội thoại, cấu hình adapter và phiên bản phụ thuộc tương thích. Ghi đường dẫn hiện vật và mã băm rồi kiểm tra trước khi tải. Nếu mô hình dùng adapter, báo cáo adapter được tải riêng hay hợp nhất vào trọng số triển khai.",
+            "Dùng manifest có phiên bản để kết nối từng hiện vật phục vụ với tập dữ liệu, lệnh huấn luyện, báo cáo đánh giá và quy trình chuyển đổi. Manifest là bằng chứng về nguồn gốc và tính toàn vẹn, không phải chứng nhận chất lượng. Xác minh byte thực tế đã tải xuống bằng mã băm đã ghi và phân biệt adapter thực sự được huấn luyện với thứ giữ chỗ hoặc môi trường chạy chỉ có mô hình cơ sở.",
+            "Các cổng phát hành nên phản ánh yêu cầu ứng dụng thực: kết quả tác vụ so với đường cơ sở, nhóm lỗi có thể chấp nhận, kiểm thử bảo mật và giới hạn phục vụ đo được. Giữ mô hình cũ cho đến khi ứng viên đáp ứng các yêu cầu đó. Nếu thay đổi chỉ nằm trong chỉ dẫn hệ thống, xác định rõ đó là thay đổi tầng ứng dụng, không phải mô hình được huấn luyện lại.",
+            "Kế hoạch quay lui hữu ích giúp có thể đảo ngược triển khai mà không xóa hiện vật thử nghiệm. Phát hành các phiên bản mô hình độc lập với thay đổi UI, ghi backend đã chọn và báo lỗi thay vì âm thầm chuyển sang mô hình khác. Nhà phát triển phải chứng minh được checkpoint được quảng bá đã tạo câu trả lời thực tế được đánh giá."
+          ]
+        },
+        {
+          "title": "Dự án tổng kết: ứng dụng trò chuyện kỹ thuật dựa trên bằng chứng",
+          "paragraphs": [
+            "Bắt đầu bằng việc xác định yêu cầu sản phẩm nhỏ: trả lời câu hỏi về thư viện kỹ thuật được chọn bằng tài liệu đã phê duyệt, trích dẫn bằng chứng và nói khi câu trả lời không thể được chứng minh. Thu thập tập đánh giá cố định gồm câu hỏi bình thường, tiền đề sai, chỉ dẫn lỗi thời và tấn công nhúng trong văn bản truy xuất. Giữ checkpoint thực và dữ liệu kiểm thử độc lập.",
+            "Triển khai môi trường chạy tối thiểu bằng mô hình được ghim và bộ tách token chính xác của nó. Thêm mẫu hội thoại và truy xuất trên phiên bản tài liệu đã phê duyệt. Đo hành vi đường cơ sở bằng sinh tất định, rồi xem lỗi và quyết định tầng nào phải thay đổi. Ghi lại cải thiện đến từ truy xuất, chỉ dẫn hay huấn luyện.",
+            "Nếu mô hình liên tục bỏ sót một quy ước phản hồi ổn định, thu thập các ví dụ đã xem xét, kiểm thử cấu hình adapter nhỏ và chạy cùng phép so sánh đường cơ sở trên hiện vật kết quả. Xác thực rằng xuất và lượng tử hóa giữ nguyên hành vi liên quan. Dùng đánh giá toàn diện thay vì diễn giải một dòng mất mát huấn luyện là kết thúc dự án.",
+            "Cuối cùng, cung cấp mô hình phía sau API đã xác thực với đầu vào bị giới hạn, cơ chế hủy, giới hạn yêu cầu, nhật ký có cấu trúc và định danh mô hình rõ ràng. Ghi tài liệu thiết lập, nguồn dữ liệu, yêu cầu phần cứng và giới hạn đã biết. Dự án tổng kết thành công là hệ thống có thể tái lập và giải thích những điểm yếu còn lại, không phải bản trình diễn chỉ sinh phản hồi trông ấn tượng."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Xây dựng bộ tách token BPE cấp byte",
+      "intro": "Chạy hoàn toàn ngoại tuyến trên Python 3. Bản triển khai minh họa bắt đầu với byte UTF-8 và học quy tắc hợp nhất tất định từ một tập văn bản gốc rất nhỏ. Nó minh họa cơ chế nén mà không cố mô phỏng bộ tách token sản xuất.",
+      "explain": [
+        "Bắt đầu với 256 ký hiệu byte có thể có, đảm bảo biểu diễn được bất kỳ byte UTF-8 nào. Đếm các cặp liền kề trong tập văn bản để chọn phép hợp nhất tiếp theo; quy tắc phá hòa tất định giúp huấn luyện có thể lặp lại.",
+        "Áp dụng phép hợp nhất theo thứ tự đã học khi mã hóa làm các phần thường gặp lớn hơn. Giải mã nối các byte trước khi diễn giải UTF-8, giữ nguyên đầu vào ngay cả khi một token byte riêng lẻ không thể hiển thị dưới dạng văn bản.",
+        "So sánh số token cho những phần tiếng Anh quen thuộc và văn bản Hindi hoặc Nhật xa lạ. Tập văn bản rất nhỏ này cố ý thiên lệch và không thể biểu diễn từ vựng đa ngôn ngữ hữu ích; kết quả minh họa vì sao bộ tách token thực tế và tập văn bản đa dạng quan trọng.",
+        "Các assertion xác minh khả năng khôi phục chính xác và nén trên mẫu kiểm thử cố định. Các bộ tách token thật còn quản lý token đặc biệt, chuẩn hóa, lựa chọn phân đoạn, tập dữ liệu lớn hơn và bản triển khai tra cứu được tối ưu."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Triển khai attention tích vô hướng chia tỷ lệ có mặt nạ nhân quả",
+      "intro": "Dùng list Python thông thường và math để tính một đầu attention ba vị trí. Kiểm tra trọng số attention và chứng minh việc thay đổi value tương lai không ảnh hưởng vị trí trước đó khi mặt nạ nhân quả hoạt động.",
+      "explain": [
+        "Các list minh họa một đầu attention sau phép chiếu query, key và value. Mỗi tích vô hướng được chia cho căn bậc hai của chiều key.",
+        "Che đặt điểm bị cấm thành âm vô cực trước softmax. Hàm mũ của chúng bằng không và tổng trọng số còn lại bằng một. Query đầu tiên chỉ có thể dùng value đầu tiên.",
+        "Kiểm thử thay đổi vị trí thứ ba và so sánh chính xác hai đầu ra đầu tiên. Phép đối chứng không che xác minh kiểm tra sẽ phát hiện ảnh hưởng tương lai ngoài ý muốn.",
+        "Transformer sản xuất chiếu vector bằng ma trận học được và áp dụng attention theo batch hiệu quả, thường qua nhiều đầu. Các mặt nạ bổ sung và phần đệm cần kiểm thử riêng."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Huấn luyện mô hình xác suất token tiếp theo nhỏ và lấy mẫu từ đó",
+      "intro": "Bài tập dùng thư viện chuẩn này huấn luyện một mô hình bigram được làm trơn trên chuỗi tổng hợp, giữ riêng một chuỗi khác, tính log-likelihood âm và lấy mẫu bằng temperature cùng lọc nucleus. Nó minh họa các mục tiêu nhưng không giả vờ là LLM nơ-ron.",
+      "explain": [
+        "Huấn luyện tự động lấy đích từ token liền kề, với dấu đầu và cuối nhân tạo. Các số đếm là tham số đã học trong mô hình thống kê đơn giản này.",
+        "Làm trơn cộng một gán xác suất dương cho các chuyển tiếp chưa thấy. Câu giữ riêng kết hợp các mẫu chưa từng được trình bày cùng nhau như câu huấn luyện, và mất mát đánh giá dùng cả token thông thường lẫn dấu kết thúc.",
+        "Hàm lấy mẫu chuyển xác suất thành điểm log, áp dụng temperature, sắp xếp xác suất đã chuẩn hóa và giữ tập xếp hạng nhỏ nhất đạt ngưỡng nucleus. Nó dùng seed cố định để có thể lặp lại trong bài tập này.",
+        "Mô hình chỉ ghi nhớ một từ trước đó. Transformer có biểu diễn ngữ cảnh phong phú hơn nhiều và dùng gradient thay vì trực tiếp đếm chuyển tiếp, nhưng các khái niệm xác suất và mất mát vẫn áp dụng."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Kiểm tra toán học adapter hạng thấp và ước tính bộ nhớ",
+      "intro": "Dùng các ma trận nhỏ để so sánh phép tính adapter riêng và đã hợp nhất. Sau đó tính dung lượng lý thuyết cho trọng số dày, adapter và cache key-value của mô hình giả định. Không cần GPU hay tải xuống.",
+      "explain": [
+        "Ma trận trọng số đóng băng W nhận vector đầu vào ba phần tử. Ma trận hạng một A và B mô tả cập nhật qua một chiều hẹp hơn nhiều. Công thức riêng và hợp nhất tương đương trong số học chính xác.",
+        "Assertion dùng dung sai số cho số học dấu phẩy động. Các bước hợp nhất và lượng tử hóa thật có thể gây thêm sai số xấp xỉ, nên chất lượng sinh khi triển khai cần kiểm thử độc lập.",
+        "Ước tính tham số áp dụng cho một phép chiếu; các adapter LoRA thật có thể huấn luyện nhiều ma trận. Lưu trữ bốn bit là phép tính lý thuyết về trọng số, chứ không đảm bảo cấp phát.",
+        "Dung lượng lưu trữ KV tính tensor key và value riêng tại mỗi lớp và vị trí đã cache, dùng số đầu key-value thay vì số đầu query. Bộ nhớ thiết bị thực gồm phần phụ trội, block cache, bộ đệm kích hoạt và có thể nhiều chuỗi hoạt động."
+      ]
+    }
+  ]
+}
