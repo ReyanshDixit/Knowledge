@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "it",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Ingegneria dei dati per l’IA",
+  "parts": [
+    {
+      "title": "Fondamenti del lavoro con i dati",
+      "sections": [
+        {
+          "title": "Che cosa fa un data engineer per l’IA",
+          "paragraphs": [
+            "Un modello può apprendere solo gli schemi rappresentati nei suoi esempi di addestramento. L’ingegneria dei dati realizza i sistemi che raccolgono, organizzano, convalidano e forniscono questi esempi. Chi si occupa di scienza dei dati cerca di capire quali schemi esistono, chi lavora all’ingegneria del machine learning costruisce e distribuisce i modelli e chi si occupa di ingegneria dei dati rende affidabili gli input. Nei piccoli gruppi una sola persona può svolgere tutti e tre i ruoli.",
+            "Considera un classificatore per l’assistenza clienti. La sua fonte è un flusso di richieste di assistenza, dette ticket, la variabile obiettivo è la categoria assegnata e l’output aiuta a smistare i nuovi messaggi. Il data engineer crea una pipeline che parte dai record originali, passa per uno strato immutabile di dati grezzi, la convalida, le tabelle ripulite e i dataset etichettati e arriva a un’istantanea dei dati di addestramento con una versione identificabile. Un servizio di inferenza dovrebbe ricevere gli stessi input nella stessa forma.",
+            "Il livello dei dati va oltre il codice di preelaborazione in un notebook. Comprende gli accordi con chi produce i dati, le autorizzazioni, la pianificazione delle esecuzioni, le operazioni di scrittura recuperabili in caso di errore, i controlli di qualità, i log e le prove che un’istantanea pubblicata è riproducibile. Nemmeno una rete neurale ingegnosa può correggere un dataset in cui la variabile obiettivo deriva da un processo di etichettatura difettoso.",
+            "Inizia con un piccolo progetto locale. Carica 20 ticket sintetici, convalida gli ID e le categorie, conta le righe scartate e scrivi un file JSONL pulito. Disegna il flusso prima di aggiungere servizi cloud. Per considerare riuscito l’esperimento, una seconda esecuzione identica deve produrre record equivalenti. Non basta che lo script termini senza errori la prima volta."
+          ]
+        },
+        {
+          "title": "Basi di Python e strutture dati",
+          "paragraphs": [
+            "Una variabile è un nome associato a un oggetto. I numeri, le stringhe, i valori booleani e None rappresentano valori di base. Una lista contiene elementi ordinati, una tupla rappresenta una raccolta ordinata e immutabile, un dizionario associa chiavi a valori e un insieme contiene elementi distinti per i quali si può calcolare un hash. Un ticket può essere un dizionario e un dataset una lista di dizionari, uno per ticket.",
+            "I cicli elaborano i record, le condizioni stabiliscono se i record rispettano una regola e le funzioni raggruppano operazioni che si possono testare separatamente. Per normalizzare un ticket, ricevi un record, convalida i campi e restituisci un nuovo record, evitando di modificare in modo inatteso l’oggetto del codice chiamante. Le eccezioni dovrebbero distinguere i dati non validi dai guasti dell’infrastruttura.",
+            "Per i file grandi, evita di tenere in memoria tutte le righe se non è necessario. Gli iteratori e i generatori forniscono un record alla volta, consentendo di eseguire la convalida o l’aggregazione con un consumo di memoria proporzionale al batch in elaborazione anziché all’intero dataset. Un insieme usato per eliminare i duplicati cresce comunque con il numero di chiavi distinte, quindi su scala molto grande può servire un ordinamento esterno o un archivio persistente con accesso per chiave.",
+            "Esercitati a contare le etichette con un dizionario, a filtrare i testi vuoti con una condizione e a mantenere un insieme degli ID dei record già incontrati. Scrivi un test unitario per un record vuoto e per un ID ripetuto. Scegli nomi descrittivi e separa lettura, trasformazione e scrittura per poter diagnosticare gli errori nel punto di passaggio pertinente."
+          ]
+        },
+        {
+          "title": "CSV, JSON e JSON Lines",
+          "paragraphs": [
+            "Il formato CSV memorizza dati organizzati in righe e colonne usando campi delimitati e regole di escape per i caratteri speciali. Usa il modulo csv invece di dividere ogni riga in corrispondenza delle virgole. Un nome racchiuso tra virgolette può legittimamente contenere virgole o interruzioni di riga. Il formato CSV non codifica in modo affidabile un sistema di tipi articolato, quindi uno schema o una fase di convalida deve interpretare i valori come numeri, date o stringhe.",
+            "JSON rappresenta oggetti annidati, array e valori primitivi. Per convenzione, JSON Lines (JSONL) dispone su ogni riga un valore JSON indipendente. È utile per elaborare in streaming i record di una chat perché ogni riga può essere analizzata e convalidata separatamente. Anche un intero array JSON è un documento JSON valido, ma non costituisce un dataset organizzato per righe.",
+            "Un esempio di conversazione può contenere messaggi, un codice di lingua e area geografica, un identificatore della fonte e metadati sul consenso. Dichiara esplicitamente la codifica UTF-8 e conserva i caratteri Unicode. Cambiare la normalizzazione può alterare il testo visibile all’utente. Se elabori messaggi annidati in formato CSV, decidi esplicitamente come appiattirli per non perdere la loro gerarchia.",
+            "Prima di pubblicare un file, analizzalo dall’inizio alla fine, rifiuta gli ID duplicati, documenta i campi obbligatori e conta i record. Registra una somma di controllo calcolata sulla sequenza esatta di byte. Il conteggio delle righe non dimostra che i record siano validi e la somma di controllo non dimostra che il contenuto sia corretto o che sia lecito riutilizzarlo."
+          ]
+        },
+        {
+          "title": "Database relazionali e SQL",
+          "paragraphs": [
+            "Un database relazionale memorizza righe strutturate con campi, vincoli e relazioni. Una chiave primaria identifica una riga e una chiave esterna fa riferimento a un’altra tabella. Per esempio, un ticket fa riferimento all’ID di un cliente e una tabella separata delle etichette registra l’ID del ticket e il risultato dell’annotazione. In questo modo si evita di copiare ogni volta gli attributi del cliente in ciascun ticket.",
+            "Con SQL descrivi quali righe e colonne restituire senza dover specificare a mano come scorrere i dati. SELECT sceglie i campi, WHERE filtra le righe e ORDER BY definisce esplicitamente l’ordine dell’output. GROUP BY raggruppa le righe per applicare funzioni di aggregazione come COUNT o AVG. Un valore nullo indica un dato sconosciuto o mancante e va gestito con attenzione. COUNT(column) esclude i valori nulli, mentre COUNT(*) conta le righe.",
+            "Per specificare i valori usa query parametrizzate, evitando di concatenare stringhe non attendibili, e definisci controlli di unicità dove opportuno. Le transazioni raggruppano le modifiche affinché una sequenza di scritture possa riuscire o fallire come un’unica operazione. In una pipeline di addestramento dovresti tenere traccia delle versioni della query di selezione insieme all’istantanea dei dati di input e ai limiti del suo intervallo di date.",
+            "Inizia in locale con SQLite. Crea una tabella tickets, una tabella labels e una query che restituisca ogni esempio etichettato e approvato. Esamina il totale e i conteggi per classe, poi aggiungi di proposito un’etichetta duplicata per capire perché è importante imporre un vincolo nel database. Anche una query eseguita con successo può restituire esempi di addestramento privi di validità scientifica."
+          ]
+        },
+        {
+          "title": "Join, tempo e aggregazione",
+          "paragraphs": [
+            "Un inner join conserva le righe con chiavi corrispondenti. Un left join conserva le righe della tabella di sinistra anche quando manca una corrispondenza. Se una delle due tabelle contiene chiavi ripetute, un join può moltiplicare le righe. Prima di unire le tabelle, verifica la cardinalità della relazione. Una precauzione di base consiste nel confrontare il numero di ID di ticket distinti prima e dopo il join.",
+            "Le funzioni finestra calcolano valori su righe correlate senza necessariamente ridurle a una sola riga per gruppo. Sono utili per ordinare gli eventi in una graduatoria o calcolare caratteristiche dell’attività su finestre mobili. Le marche temporali degli eventi dovrebbero indicare esplicitamente il fuso orario e distinguere il momento in cui un evento si è verificato da quello in cui il produttore lo ha trasmesso.",
+            "In un esempio di previsione delle frodi, il numero di acquisti effettuati da un cliente prima di una transazione è una caratteristica valida se era possibile conoscerlo al momento della previsione. Contare gli acquisti successivi a quella transazione introduce indebitamente informazioni sul futuro. Definisci sempre il momento dell’osservazione e, se gli eventi possono arrivare in ritardo, poni vincoli sia sul momento in cui si verificano sia su quello in cui i dati diventano disponibili.",
+            "Esegui prove con un’entità che abbia eventi passati e futuri, una seconda entità senza dati storici e casi con marche temporali identiche. Una tabella delle caratteristiche costruita correttamente conserva tutte le righe per cui fare previsioni, rispetta il limite temporale e definisce che cosa significhi una cronologia vuota. Quando presenti i risultati o materializzi le righe, specifica l’ordinamento e risolvi le parità in modo deterministico."
+          ]
+        },
+        {
+          "title": "Archiviazione con database, data warehouse, data lake e Parquet",
+          "paragraphs": [
+            "Un database che gestisce le transazioni di un prodotto ottimizza le normali operazioni di lettura e scrittura. Un data warehouse è progettato per query analitiche su dati storici. Un data lake conserva spesso i file in un archivio a oggetti e supporta formati e motori di elaborazione diversi. Sono ruoli architetturali che non si escludono a vicenda in uno stesso prodotto.",
+            "I formati orientati alle righe sono semplici da usare per importare un record alla volta. I formati colonnari come Parquet organizzano i valori per colonna e possono consentire ai motori di leggere solo i campi pertinenti o di saltare gruppi di righe grazie ai metadati, riducendo le operazioni di I/O per le query adatte. L’efficacia della compressione dipende dalla codifica e dalla distribuzione effettiva dei dati.",
+            "Suddividere un grande dataset in partizioni per data può ridurre le letture inutili quando i processi filtrano per data. Un partizionamento eccessivo crea molti file minuscoli e aumenta il lavoro di gestione dei metadati. Uno strato immutabile di dati grezzi conserva ciò che è arrivato, uno strato di dati curati rende disponibili i record convalidati e uno strato di rilascio contiene l’istantanea per l’addestramento.",
+            "Scegli il sistema di archiviazione più semplice che soddisfi i requisiti di volume elaborato per unità di tempo, durabilità, riservatezza e ripristino. Per un prototipo locale puoi usare SQLite e JSONL. Su scala maggiore aggiungi un archivio a oggetti partizionato, metadati di catalogo e un motore di query analitiche solo quando il lavoro aggiuntivo di gestione è giustificato."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Importazione e trasformazione affidabili",
+      "sections": [
+        {
+          "title": "Raccolta dei dati e definizione dei contratti con le fonti",
+          "paragraphs": [
+            "Prima di decidere quali campi raccogliere, individua il compito a cui serviranno i dati. Un contratto con la fonte specifica chi è titolare dei dati, la struttura dei record, gli identificatori, il significato delle marche temporali, i valori accettati, la frequenza di consegna, il volume previsto e le modalità di comunicazione delle modifiche. Si riduce così il rischio che chi utilizza i dati a valle si basi su presupposti ambigui.",
+            "Per un assistente di supporto simulato, le fonti potrebbero includere documentazione di prodotto per cui è stato ottenuto il consenso all’uso, conversazioni di assistenza di esempio ed etichette sottoposte a revisione indipendente. Mantieni ogni fonte identificabile invece di mescolare tutto in un file di testo anonimo. Gli ID delle fonti consentono di indagare su un batch difettoso o di rimuovere contenuti quando cambiano i diritti di accesso.",
+            "Il componente di raccolta dovrebbe limitarsi alle fonti approvate ed evitare gli attributi non necessari che permettono di identificare le persone. Se manca l’autorizzazione o i termini di riutilizzo non sono chiari, occorre fermarsi, non intensificare l’estrazione automatica dei dati. La raccolta deve rispettare anche i limiti delle API e le condizioni operative.",
+            "Crea un registro delle fonti con ID della fonte, titolare, finalità, metodo di accesso, licenza, campi previsti, versione, regole di conservazione e contatto. Verifica la conformità di un piccolo campione al contratto, poi realizza un connettore automatico. Riesamina questi dettagli quando chi produce i dati modifica gli schemi o le condizioni di raccolta."
+          ]
+        },
+        {
+          "title": "Importazione in batch e in streaming",
+          "paragraphs": [
+            "L’importazione in batch elabora gruppi finiti di dati, come le esportazioni giornaliere. L’importazione in streaming consuma una sequenza continua di eventi con un ritardo minore. Una pipeline in batch può essere più semplice per ripetere l’addestramento ogni giorno. Lo streaming può essere utile quando un servizio online che fornisce caratteristiche al modello ha bisogno di conteggi aggiornati degli eventi. Nessuna delle due scelte garantisce l’elaborazione in tempo reale o la correttezza dei risultati.",
+            "In un’architettura di streaming è comune collocare un registro persistente degli eventi tra chi li produce e chi li consuma. I consumatori tengono traccia dell’avanzamento, per esempio registrando le posizioni raggiunte (offset). A seconda delle garanzie di consegna e del comportamento dell’applicazione, i guasti, i nuovi tentativi e la riproduzione degli eventi possono portare a elaborare più volte gli stessi dati. ID di evento persistenti e scritture idempotenti aiutano a contenere le duplicazioni.",
+            "Il tempo dell’evento corrisponde alla marca temporale associata all’attività registrata, mentre il tempo di elaborazione indica quando la pipeline l’ha gestita. Un evento arrivato in ritardo può aggiornare un dato aggregato storico. In base ai requisiti operativi dell’applicazione, decidi se attendere, ricalcolare le finestre interessate o mettere in quarantena gli eventi arrivati con un ritardo estremo.",
+            "Come primo progetto, elabora una directory di batch giornalieri in formato JSONL e salva in modo persistente gli ID dei batch completati. Simula una nuova elaborazione del batch di ieri. Poi simula l’arrivo in ritardo di un record e mostra se le caratteristiche risultanti vengono corrette o rimangono congelate. Aggiungi un’infrastruttura di streaming solo dopo aver compreso il significato di questi comportamenti."
+          ]
+        },
+        {
+          "title": "API, paginazione e idempotenza",
+          "paragraphs": [
+            "Un client di importazione tramite API trasforma i record di un fornitore in un dataset locale. Deve interpretare correttamente la paginazione. Usa il token di pagina, il cursore o l’intervallo indicato nella documentazione anziché cercare di indovinare quanti elementi ci saranno. Registra la versione della fonte e l’intervallo temporale richiesto, così da poter ripetere un recupero non riuscito.",
+            "Stabilisci tempi massimi di attesa per la connessione e la lettura, applica limiti alla frequenza delle richieste e riprova solo in caso di errori per cui abbia senso farlo. Dopo un guasto temporaneo del servizio puoi riprovare con attese progressivamente più lunghe. Credenziali non valide o violazioni dello schema richiedono in genere una correzione, anziché tentativi senza fine. Non registrare nei log i token API o le risposte complete contenenti dati sensibili.",
+            "Idempotenza significa che ripetere un’operazione di importazione logicamente identica non produce effetti aggiuntivi. Usa ID di evento stabili, una regola di inserimento o aggiornamento (upsert) quando consentito oppure nomi di partizione immutabili associati a manifest di completamento. Scrivi l’output con un’operazione atomica e aggiorna l’indicatore di avanzamento (watermark) solo quando tutti i record previsti sono stati accettati o ne è stato registrato l’esito.",
+            "Prova download interrotti, pagine ripetute, pagine vuote e risposte inattese. Salva le informazioni necessarie per riprendere dal punto di controllo senza includervi le credenziali. Un connettore resistente ai guasti segnala il motivo per cui il lavoro è incompleto, conserva le istantanee valide precedenti e non segnala mai come completo un dataset parziale omettendo di avvertire che mancano dati."
+          ]
+        },
+        {
+          "title": "ETL, ELT e architettura delle pipeline",
+          "paragraphs": [
+            "Nel processo di estrazione, trasformazione e caricamento (ETL), i dati in arrivo vengono modificati prima di entrare nel sistema di destinazione. Nel processo di estrazione, caricamento e trasformazione (ELT), i dati vengono prima trasferiti nell’ambiente di archiviazione o di calcolo di destinazione e poi trasformati al suo interno. Entrambi i metodi possono essere corretti. I costi, la sensibilità dei dati e la capacità di calcolo disponibile determinano l’architettura più adatta.",
+            "Uno schema comune è fonte → importazione → archivio di dati grezzi ad accesso limitato → convalida e quarantena → tabelle curate → dataset con versione per il modello. Un database di dati curati è a disposizione degli analisti, mentre gli artefatti del modello mantengono i propri manifest di rilascio. Impedisci l’accesso ai dati grezzi intermedi a chi non ha una valida necessità di usarli.",
+            "Con ETL puoi evitare di caricare campi sensibili superflui in archivi accessibili a molti utenti. Con ELT puoi ripetere le trasformazioni sugli input storici e sfruttare la capacità di calcolo del data warehouse. Nessuno dei due metodi elimina l’obbligo di applicare i controlli di accesso e le regole di conservazione. L’archivio dei dati grezzi non dovrebbe diventare un deposito senza limiti di dati privati.",
+            "Rendi verificabile ogni passaggio. Controlla i conteggi alla fonte, la validità dello schema, la corrispondenza tra il totale dei record accettati e scartati e gli input, i conteggi a destinazione e l’integrità degli artefatti. Progetta la pipeline in modo da poter rielaborare una partizione senza ricostruirle tutte. Documenta quali trasformazioni sono distruttive e come recuperare l’input originale quando le regole di conservazione lo consentono."
+          ]
+        },
+        {
+          "title": "Schemi, contratti e loro evoluzione",
+          "paragraphs": [
+            "Uno schema descrive i nomi dei campi e la struttura e i tipi ammessi in un record. JSON Schema permette di rendere obbligatorie alcune proprietà, limitare i valori e specificare oggetti annidati. Un contratto può includere anche significati che è impossibile esprimere con i soli tipi di base, per esempio il fatto che una marca temporale rappresenti il momento di un evento anziché quello del suo caricamento.",
+            "Supponi che i record dei ticket contengano al momento id, text e category. L’aggiunta di un campo facoltativo locale può essere compatibile con i programmi che tollerano campi sconosciuti. Rinominare category in label o cambiarne il tipo può invece compromettere le trasformazioni esistenti. La compatibilità dipende dal contratto tra chi legge e chi scrive, non solo dal nuovo schema.",
+            "Convalida le versioni dello schema all’ingresso e usa migrazioni esplicite quando occorre trasformare i vecchi record. Non supporre mai che una variabile obiettivo mancante debba essere sostituita da un’etichetta arbitraria. A seconda del contratto, i campi sconosciuti possono essere ignorati o rifiutati, ma uno schema non dovrebbe cancellare senza avviso metadati essenziali sulla provenienza o sul consenso.",
+            "Prepara dati di prova con record validi, tipi errati, valori obbligatori mancanti, categorie inattese e array annidati. Esegui queste prove nell’integrazione continua (CI) e su piccoli batch di dati reali in arrivo. La verifica dello schema controlla la sintassi e le aspettative sulla struttura. Restano necessari i controlli semantici e statistici."
+          ]
+        },
+        {
+          "title": "Controlli di qualità, quarantena e criteri di rilascio",
+          "paragraphs": [
+            "La qualità dei dati comprende completezza, validità, unicità, coerenza, tempestività e accuratezza. Una marca temporale apparentemente valida potrebbe comunque essere sbagliata. Verifica sia i vincoli sui singoli record sia le proprietà dell’intero dataset, come la distribuzione delle etichette, la percentuale di duplicati, il numero di righe e la cadenza di arrivo.",
+            "Metti in quarantena i record che non puoi accettare in sicurezza, collocandoli in un’area ad accesso limitato con un codice essenziale che indichi il motivo e un riferimento al record originale. Conserva elementi sufficienti per la correzione evitando di duplicare dati sensibili. Distingui gli scarti previsti dai guasti dell’infrastruttura. Una scrittura non riuscita non va conteggiata come esempio difettoso.",
+            "Prima dell’addestramento, definisci criteri di qualità misurabili e sottoponili a revisione. Per esempio, ogni record approvato per la classificazione deve avere un’etichetta nota, ogni ID pubblicato deve essere univoco e la somma dei record accettati e scartati deve rendere conto di ogni riga di input analizzata con successo. Le tolleranze numeriche devono derivare da requisiti reali, non da una soglia arbitraria scelta per fare bella figura.",
+            "Crea un rapporto esplicito sulla qualità che includa i controlli, gli esiti, i conteggi e la versione dell’input. Blocca il rilascio se viene violata una condizione che deve sempre essere rispettata e conserva il dataset precedente di cui è stata verificata la validità. Per gli avvisi relativi a problemi risolvibili, assegna la responsabilità di intervenire e indaga sulle ricorrenze invece di rendere permanenti le eccezioni."
+          ]
+        },
+        {
+          "title": "Orchestrazione, nuovi tentativi e rielaborazione dei dati storici",
+          "paragraphs": [
+            "Un orchestratore pianifica i lavori, tiene traccia delle dipendenze e registra gli stati di esecuzione. Un DAG è un grafo diretto aciclico i cui archi indicano dipendenze. In un lavoro di preparazione del dataset per un modello, l’importazione dalle fonti deve terminare prima della convalida e la convalida deve riuscire prima che si possa pubblicare l’artefatto di addestramento.",
+            "Un’attività dovrebbe elaborare l’intervallo dichiarato, senza usare implicitamente il giorno corrente ogni volta che parte un nuovo tentativo. Per un lavoro giornaliero usa la data della partizione fornita dal sistema di pianificazione. Scrivi gli output dell’attività in posizioni stabili o in percorsi temporanei di preparazione, poi rendili definitivi dopo la convalida.",
+            "La rielaborazione retroattiva (backfill) ricostruisce intervalli storici, per esempio dopo la correzione di un parser o l’aggiunta di una colonna. Limita la concorrenza per proteggere i sistemi di origine. Quando serve una riproduzione storica esatta, fissa le versioni del codice, dello schema e dell’istantanea della fonte. Eseguire il codice di oggi su fonti soggette a modifiche non garantisce di ricreare il risultato precedente.",
+            "Predisponi la registrazione della durata delle attività, del numero di tentativi ripetuti, dei record scartati e degli ID degli artefatti pubblicati. Simula un errore subito prima della pubblicazione e rielabora lo stesso intervallo. Un flusso di lavoro ben progettato consente di rimediare al fallimento di una singola attività senza danneggiare le partizioni già completate né pubblicare a valle artefatti basati su input obsoleti."
+          ]
+        },
+        {
+          "title": "Scalabilità, partizionamento e costi di elaborazione",
+          "paragraphs": [
+            "Spesso la memoria e le operazioni di I/O incidono più di ogni altra cosa sui tempi di esecuzione delle pipeline di dati. Stima le dimensioni del dataset, lo spazio occupato da ogni riga e la compressione e valuta se le operazioni richiedano una ridistribuzione globale dei dati (shuffle). Una trasformazione map in streaming può elaborare batch di dimensioni limitate, mentre individuare esattamente tutti i record distinti nell’intero dataset può richiedere memoria proporzionale al loro numero, a meno di usare un archivio esterno.",
+            "Crea le partizioni in base a chiavi significative, come la data di importazione o intervalli stabili di identificatori delle entità. Più processi possono elaborare in parallelo partizioni indipendenti, ma se le chiavi hanno frequenze molto diverse il carico si sbilancia e un solo processo finisce per svolgere gran parte del lavoro. Misura le dimensioni delle partizioni e il carico prima di aumentare il numero di processi.",
+            "Quando opportuno, seleziona solo le colonne necessarie ed escludi dalla lettura le partizioni irrilevanti. Accorpa i file molto piccoli ed evita di rileggere i dati rimasti invariati. Distingui gli errori di calcolo dagli errori di convalida e registra ogni partizione scartata o rielaborata. I sistemi distribuiti amplificano gli effetti dei presupposti errati invece di correggerli automaticamente.",
+            "Esegui prove comparative con dati di input riproducibili e riporta i tempi effettivi di esecuzione, il picco di memoria e l’equivalenza degli output. Mantieni semplice il prototipo e aumenta la scala quando le misurazioni rivelano un collo di bottiglia. Aggiungi strumenti distribuiti solo quando il volume dei dati o i requisiti di latenza giustificano la complessità aggiuntiva."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Come costruire dataset di addestramento in modo responsabile",
+      "sections": [
+        {
+          "title": "Formati per l’apprendimento e modalità dei dataset",
+          "paragraphs": [
+            "I dataset per il machine learning variano per modalità e per compito. Gli esempi tabellari contengono caratteristiche strutturate, i dataset testuali contengono documenti o conversazioni, quelli di immagini contengono pixel ed etichette e quelli audio contengono forme d’onda o rappresentazioni correlate. La pipeline di elaborazione deve preservare il significato dei dati in ciascuna modalità.",
+            "I dati per l’apprendimento supervisionato associano agli input etichette o risposte obiettivo. L’apprendimento non supervisionato cerca schemi senza etichette esplicite per il compito. Nella modellazione linguistica autosupervisionata, gli obiettivi si ricavano dall’input stesso, per esempio quando si predice un token successivo. I dati sulle preferenze possono associare alle risposte una preferenza espressa da una persona o da un sistema approvato. Questi formati richiedono regole di qualità diverse.",
+            "Un esempio per il fine-tuning conversazionale dovrebbe conservare l’ordine dei messaggi e il ruolo associato a ciascuno. Una riga etichettata per la classificazione richiede un vocabolario documentato delle classi. Per le immagini, le trasformazioni dovrebbero mantenere valide le etichette significative. Ribaltare orizzontalmente una fotografia può essere accettabile per alcuni compiti, ma rischioso quando l’orientamento ne determina il significato.",
+            "Prima di raccogliere grandi quantità di dati, decidi il compito da svolgere, lo schema di input, le fonti accettabili, la lingua e il comportamento desiderato. Prepara dieci esempi verificati a mano per ciascun formato previsto. Non trasformare mai dati senza etichette in esempi supervisionati inventando valori di riferimento senza registrare esplicitamente come sono state generate le etichette e quali sono i limiti del metodo."
+          ]
+        },
+        {
+          "title": "Licenze, consenso, privacy e registro delle fonti",
+          "paragraphs": [
+            "Il fatto che i dati siano visibili su Internet non significa che una licenza ne consenta ogni forma di riutilizzo. Controlla le condizioni effettive della fonte, il testo della licenza, la titolarità dei diritti e tutte le condizioni pertinenti all’uso previsto. Documenta i casi irrisolti e richiedi una verifica adeguata anziché affidarti al nome di un file o alle dichiarazioni di terzi.",
+            "Le licenze Creative Commons prevedono requisiti diversi. Gli obblighi di attribuzione, le restrizioni all’uso commerciale o alle opere derivate e le condizioni di condivisione con la stessa licenza variano da una licenza all’altra. Un dataset può contenere componenti soggetti a condizioni distinte e la licenza della raccolta non conferisce necessariamente diritti su ciascun componente.",
+            "La privacy è una questione distinta dalle autorizzazioni relative al diritto d’autore. Raccogli solo i campi necessari, ottieni il consenso o l’autorizzazione richiesti e stabilisci controlli sull’accesso, l’eliminazione e la conservazione. Eliminare un nome facilmente riconoscibile non garantisce l’anonimato di un record, perché una combinazione di dettagli può ancora consentire di identificare una persona.",
+            "Mantieni un registro delle fonti con l’URL esatto della fonte o l’identificatore interno approvato, la versione della licenza rilevata, la data di raccolta, le restrizioni applicabili e il titolare responsabile. Rifiuta i record di provenienza non verificata. Per i progetti dimostrativi pubblici privilegia dati di prova sintetici e fonti il cui uso sia esplicitamente consentito. Non pubblicare mai conversazioni di produzione o credenziali."
+          ]
+        },
+        {
+          "title": "Campionamento e rappresentatività",
+          "paragraphs": [
+            "Un dataset è un campione di una popolazione più ampia o dei casi d’uso previsti. Un processo di campionamento distorto può produrre punteggi medi ingannevolmente buoni ed escludere al tempo stesso lingue importanti, gruppi di utenti o input difficili. Aggiungere righe non rende automaticamente il campione più rappresentativo.",
+            "Per un assistente multilingue, classifica gli esempi per lingua, compito, complessità, fonte e settore di riferimento. Esamina le tabelle a doppia entrata senza limitarti ai conteggi complessivi. Assicurati di prendere espressamente in considerazione scenari rari, come query ambigue, passaggi da una lingua all’altra in contesti tecnici e terminologia ambigua, senza inventare dati sulla distribuzione reale degli utenti.",
+            "Il campionamento casuale è utile quando tutti i record hanno probabilità simili di essere inclusi. Il campionamento stratificato mantiene o modifica intenzionalmente la copertura dei sottogruppi, mentre quello per gruppi tiene conto delle correlazioni tra esempi che provengono dalla stessa fonte o riguardano la stessa entità. Distingui le frequenze realistiche usate per la valutazione dal bilanciamento intenzionale degli esempi di addestramento.",
+            "Prima di estrarre il campione, metti per iscritto la copertura desiderata e la strategia di campionamento. Dopo ogni filtro riporta i conteggi effettivi, compresi gli esempi scartati, e documenta le lacune. Se manca una popolazione, raccogli esempi rappresentativi autorizzati o dichiara il limite, senza presumere che le prestazioni si estendano a quel gruppo."
+          ]
+        },
+        {
+          "title": "Flusso di annotazione e qualità delle etichette",
+          "paragraphs": [
+            "L’annotazione assegna etichette o crea risposte obiettivo che rappresentano il compito previsto. Prima di procedere su larga scala, scrivi linee guida che definiscano le categorie, gli esempi positivi e negativi, i casi limite e come astenersi quando non si può determinare un’etichetta. Definizioni ambigue delle etichette portano a disaccordi anche tra annotatori scrupolosi.",
+            "Nei ticket di assistenza, i problemi di fatturazione e quelli di accesso all’account possono sovrapporsi. Le linee guida possono indicare di usare come etichetta la richiesta principale e di inviare i casi incerti alla revisione. Per le conversazioni con l’assistente, controlla l’accuratezza dei fatti, l’adeguatezza, la lingua, la formattazione e l’eventuale presenza involontaria di informazioni private nella risposta fornita.",
+            "Sottoponi un campione significativo ad annotazione o revisione indipendente, raccogli i motivi dei disaccordi e risolvi i casi ambigui con una decisione finale. La concordanza è un indizio di coerenza, ma non dimostra la correttezza. Prima di affidarti alle etichette di un valutatore automatico o di un generatore di dati sintetici, devi documentarne l’uso, verificarne il funzionamento e confrontarne i risultati con quelli di revisori fidati.",
+            "Tieni traccia, per ogni versione, delle regole di annotazione, del ruolo del revisore, della data della decisione e, se opportuno, del grado di fiducia. Mantieni ben separato un insieme di riferimento per la valutazione che non sia stato usato per creare le etichette di addestramento. La revisione finale della qualità dovrebbe prendere in esame un campione di ogni sottogruppo importante e controllare sia i casi facili sia quelli difficili."
+          ]
+        },
+        {
+          "title": "Pulizia, valori mancanti e record non validi",
+          "paragraphs": [
+            "La pulizia corregge problemi definiti in precedenza, come tipi errati, codifiche danneggiate, campi malformati e incoerenze nei nomi canonici delle categorie. Nel rendere un esempio più facile da analizzare, evita di alterarne il significato originario. Conserva i riferimenti ai dati grezzi per poter esaminare ogni trasformazione distruttiva.",
+            "Un campo mancante può indicare che il dato è sconosciuto, non applicabile, omesso o che la raccolta non è riuscita. Sono significati diversi. Scartare ogni record privo di un campo facoltativo può distorcere il campione, mentre stimare i valori mancanti tramite imputazione può introdurre ipotesi. Se manca un valore obiettivo obbligatorio, spesso l’esempio supervisionato è inutilizzabile finché non si corregge il problema.",
+            "Per le caratteristiche numeriche si può usare la mediana ricavata dai dati di addestramento, un indicatore dell’assenza del dato o un modello che gestisca i valori mancanti. Per i testi si possono rifiutare i contenuti vuoti e le sequenze di ruoli che non si riescono ad analizzare. Non dedurre mai la correttezza di un’etichetta da campi estranei senza una procedura di etichettatura esplicita e sottoposta a revisione.",
+            "Scrivi test specifici per ogni trasformazione che coprano i valori limite, Unicode, le stringhe composte solo da spazi bianchi e gli intervalli impossibili. Riporta il numero esatto di record accettati, corretti o rimossi e i motivi. Confronta i conteggi dei sottogruppi prima e dopo la pulizia per evitare che una modifica al parser elimini intere lingue senza che nessuno se ne accorga."
+          ]
+        },
+        {
+          "title": "Eliminazione dei duplicati, quasi duplicati e contenuti sensibili",
+          "paragraphs": [
+            "Puoi individuare un duplicato esatto usando ID stabili o l’hash di una rappresentazione canonica definita con cura. Entrambi i metodi dipendono da che cosa si considera equivalente. Lo stesso testo con etichette diverse può indicare un conflitto e non una semplice ridondanza. Conserva il conflitto per la revisione invece di risolverlo a caso.",
+            "I quasi duplicati sono molto simili, ma non identici byte per byte. La similarità tra n-grammi di caratteri, la sovrapposizione dei token o la similarità tra embedding possono suggerire coppie da esaminare. Le soglie richiedono una calibrazione empirica. Un’eliminazione troppo aggressiva dei duplicati può cancellare differenze di significato reali, soprattutto nei testi brevi o multilingue.",
+            "Quando la somiglianza rischia di far trapelare le risposte, mantieni ogni gruppo di esempi correlati nella stessa partizione, di addestramento o di valutazione. Rimuovi i segreti e i dati personali vietati nella prima fase in cui sia opportuno farlo. Il riconoscimento di schemi aiuta a individuare le forme comuni, ma non può dimostrare che tutti i dati privati siano stati rimossi. Combina i controlli automatici con la revisione e la limitazione degli accessi.",
+            "Produci un rapporto sui duplicati che indichi le dimensioni dei gruppi, i record scelti da conservare, le etichette in conflitto e la versione della procedura di riduzione alla forma canonica, senza esporre campioni grezzi sensibili. Esegui prove con duplicati intenzionali e con esempi simili ma distinti. Registra il motivo di ogni regola e misurane l’effetto sulle classi minoritarie e sulle dimensioni del dataset."
+          ]
+        },
+        {
+          "title": "Preelaborazione dei dati per il modello senza contaminazione informativa",
+          "paragraphs": [
+            "La preelaborazione trasforma i dati in rappresentazioni numeriche o strutturate adatte al modello. Ne sono esempi la gestione dei valori mancanti, la standardizzazione delle colonne, la codifica delle categorie, il ridimensionamento delle immagini e la conversione del testo in ID di token. Stima i parametri di ogni trasformazione appresa usando solo i dati di addestramento, poi applica la trasformazione senza modificarla ai dati di convalida, test e inferenza.",
+            "La standardizzazione sottrae una media ricavata dai dati di addestramento e divide il risultato per un fattore di scala come la deviazione standard. Se tutti i valori di addestramento sono uguali, definisci una regola sicura per gestire la caratteristica costante. Calcolare queste statistiche usando la partizione di test introduce informazioni provenienti dalla valutazione, anche se non si usano direttamente le etichette obiettivo.",
+            "La codifica one-hot converte i valori categorici in caratteristiche indicatrici. Per le categorie mai incontrate prima che compaiono durante l’inferenza serve una regola esplicita. Per i modelli che dispongono già di un tokenizzatore, usa il vocabolario e il modello di formattazione della versione fissata del tokenizzatore. La pipeline di preelaborazione deve salvare lo stato appreso e la versione del codice per poter riprodurre durante l’erogazione del servizio la trasformazione usata nell’addestramento.",
+            "Usa semplici dati di prova suddivisi in addestramento e test, inserendo di proposito un valore estremo solo nel test. Verifica che modificando quel valore non cambino i parametri stimati sui dati di addestramento. Aggiungi la convalida dello schema al momento della previsione e gestisci esplicitamente le categorie sconosciute invece di generare senza avviso caratteristiche incompatibili."
+          ]
+        },
+        {
+          "title": "Tokenizzazione, lunghezza del contesto e raggruppamento degli esempi",
+          "paragraphs": [
+            "Un tokenizzatore associa al testo ID di token interi usando un vocabolario e un metodo di segmentazione. Può suddividere in modi diversi parole note, parole sconosciute, punteggiatura e testo multilingue. Il numero di token non equivale al numero di caratteri o di parole. Misuralo usando esattamente il tokenizzatore scelto per il modello preaddestrato.",
+            "Per il fine-tuning di una chat, la serializzazione include i marcatori di ruolo, i separatori e i token speciali previsti dal template di chat richiesto. Decidi su quali posizioni calcolare la perdita in base all’implementazione dell’addestramento. Il riempimento (padding) crea array della stessa lunghezza per formare i batch. Quando sono supportate, le maschere di attenzione distinguono le posizioni utili da quelle di riempimento.",
+            "Il limite di contesto vincola il numero di token che un modello può elaborare. Troncare un dialogo può eliminare la risposta, parti essenziali della cronologia o i confini tra ruoli. Registra le distribuzioni delle lunghezze e le decisioni di troncamento ed evita che una lingua o un tipo di esempio subisca troncamenti sproporzionati. Raggruppare esempi brevi nella stessa sequenza (packing) può ridurre il riempimento sprecato, ma occorre preservare i confini tra gli esempi secondo l’implementazione del modello e del programma di addestramento.",
+            "Fissa le revisioni del tokenizzatore e del modello di base, esamina esempi serializzati rappresentativi e prova batch di lunghezza massima. Verifica che la formattazione conservi i token obiettivo dell’apprendimento supervisionato e che il riempimento e i separatori siano gestiti correttamente. Non dare per scontato che una stima basata sul conteggio delle parole sia un sostituto affidabile del tokenizzatore del modello."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Valutazione, tracciabilità e architettura delle caratteristiche",
+      "sections": [
+        {
+          "title": "Insiemi di addestramento, convalida e test indipendente",
+          "paragraphs": [
+            "L’insieme di addestramento serve ad aggiornare i parametri del modello. La convalida orienta scelte come quella degli iperparametri o del checkpoint. L’insieme di test tenuto da parte serve a stimare la qualità dopo aver compiuto queste scelte. Se lo usi ripetutamente per mettere a punto il modello, lo trasformi di fatto in un altro insieme di convalida.",
+            "Suddividi un dataset di classificazione tenendo conto della copertura delle classi e delle entità condivise. Per le previsioni che dipendono dal tempo, riserva i periodi successivi alla valutazione. Per i dati di chat, raggruppa conversazioni correlate, documenti di origine, parafrasi e domande ripetute per evitare che esempi strettamente collegati finiscano in partizioni diverse.",
+            "Scegli le dimensioni delle partizioni in base agli esempi disponibili e alla precisione richiesta per le metriche, senza affidarti a una percentuale universale. Per le categorie poco numerose può essere necessario pianificare la copertura o segnalare chiaramente i limiti. Conserva il manifest della suddivisione, il seme del generatore di numeri casuali, la regola di raggruppamento e la versione della fonte per rendere riproducibile la valutazione.",
+            "Prima dell’addestramento, verifica con asserzioni che gli insiemi degli ID di addestramento, convalida e test siano disgiunti. Controlla anche che non ci siano sovrapposizioni tra le partizioni per i gruppi di entità e per i gruppi di duplicati. Congela la partizione riservata al test e le definizioni delle sue metriche. Pubblica solo l’artefatto autorizzato e non distribuire inutilmente esempi di test privati."
+          ]
+        },
+        {
+          "title": "Contaminazione informativa legata all’obiettivo, al tempo, ai gruppi e alla preelaborazione",
+          "paragraphs": [
+            "Si ha contaminazione informativa (data leakage) quando l’addestramento o la valutazione beneficiano di informazioni non disponibili nel contesto in cui si intende fare la previsione. Le informazioni sull’obiettivo possono trapelare quando una caratteristica viene creata dopo che l’esito è già noto, come la marca temporale di completamento di un rimborso in un modello che deve decidere prima del rimborso.",
+            "La contaminazione temporale si verifica quando una caratteristica usa un evento futuro oppure quando la suddivisione include nell’addestramento osservazioni successive agli eventi usati per la valutazione. La contaminazione tra gruppi si verifica quando documenti duplicati o osservazioni ripetute della stessa entità permettono al modello di memorizzare esempi che ritroverà durante la valutazione.",
+            "La preelaborazione può introdurre contaminazione anche se gli ID delle righe sono disgiunti. Ricavare i vocabolari o le statistiche per l’imputazione o il ridimensionamento dall’intero dataset significa usare informazioni di convalida o di test. Per prevenirlo, definisci il limite temporale della previsione, suddividi i dati prima di stimare i parametri e verifica ogni trasformazione appresa.",
+            "Prepara una verifica che cerchi attivamente di scoprire possibili contaminazioni. Elenca ogni caratteristica, la sua marca temporale, la disponibilità, il modo in cui è stata ricavata e il rapporto con l’obiettivo. Esegui una prova con dati che includano un evento futuro e con un gruppo duplicato. Indaga sulle prestazioni insolitamente elevate invece di considerarle una prova della superiorità di un modello."
+          ]
+        },
+        {
+          "title": "Provenienza, tracciabilità del flusso dei dati e somme di controllo",
+          "paragraphs": [
+            "La provenienza indica da dove ha origine un determinato artefatto o record. La tracciabilità del flusso dei dati (data lineage) ricostruisce le relazioni tra dataset di input, processi di elaborazione e output. Insieme permettono di capire quali dati abbiano contribuito a un rilascio, quale codice li abbia trasformati e che cosa potrebbe risentire della correzione o della rimozione di una fonte.",
+            "Un’istantanea riproducibile dovrebbe identificare le versioni delle fonti, le regole di selezione, la versione dello schema, la revisione del codice di trasformazione, l’assegnazione alle partizioni e gli hash esatti degli output. SHA-256 è utile per verificare l’integrità a livello di byte. Un hash corrispondente permette di verificare una specifica sequenza di byte rispetto a un riferimento attendibile. Non dimostra il rispetto della licenza né garantisce la correttezza semantica.",
+            "OpenLineage rappresenta il percorso dei dati mediante eventi e metadati associati ai lavori, alle singole esecuzioni e ai dataset. In un piccolo progetto puoi iniziare con un manifest JSON locale ed estendere il tracciamento man mano che aumentano le pipeline. Evita di inserire record riservati o credenziali nei metadati di tracciabilità.",
+            "Esegui la stessa trasformazione sugli stessi input immutabili con una revisione del codice fissata e un ordinamento deterministico. Confronta gli hash e i conteggi. Se gli output differiscono, esamina le versioni degli input, le elaborazioni non deterministiche e i cambiamenti di formattazione. Quando possibile, conserva il manifest pubblicato separatamente dagli input provenienti da fonti non attendibili."
+          ]
+        },
+        {
+          "title": "Schede dei dataset, versioni e pubblicazione degli artefatti",
+          "paragraphs": [
+            "La scheda di un dataset descrive i compiti previsti, le fonti, le licenze, le lingue, i metodi di preparazione e i limiti. Aiuta chi usa i dati a stabilire se un dataset sia adatto, ma deve riflettere riscontri reali. Indica esplicitamente quali proprietà sono sconosciute invece di colmare le lacune con statistiche inventate.",
+            "Assegna una versione a ogni rilascio. Correggere etichette, eliminare gruppi di duplicati o cambiare la suddivisione modifica il dataset anche se i nomi dei file rimangono gli stessi. Il manifest degli artefatti dovrebbe elencare i percorsi effettivi dei file, le dimensioni in byte e le somme di controllo. Nei log di addestramento registra l’identificatore del rilascio del dataset, non semplicemente il percorso di una directory il cui contenuto può cambiare.",
+            "Per il dataset di un assistente, includi la struttura degli esempi, il metodo di produzione delle risposte sintetiche, i criteri di revisione, le ipotesi sulla tokenizzazione, i controlli sulla privacy e le lacune note. Documenta se gli insiemi di convalida e test sono stati curati in modo indipendente e se qualche fonte potrebbe essere presente anche in un’altra partizione.",
+            "Pubblica solo dopo il superamento delle verifiche sui diritti, sulla qualità dei dati e sulla tracciabilità. Conserva le versioni precedenti nei limiti consentiti dalle regole e permetti di effettuare correzioni o eliminazioni quando richiesto. Aggiungi un breve script per la riproducibilità che verifichi le somme di controllo, lo schema e i conteggi prima che inizi l’addestramento."
+          ]
+        },
+        {
+          "title": "Archivi delle caratteristiche e correttezza rispetto all’istante di osservazione",
+          "paragraphs": [
+            "Una caratteristica (feature) è una rappresentazione di input usata da un modello, come il numero di interazioni con un cliente nei sette giorni precedenti. Un archivio delle caratteristiche (feature store) aiuta a organizzare le definizioni riutilizzabili, il recupero dei valori storici e l’accesso online. Non risolve automaticamente i problemi di una progettazione inadeguata delle caratteristiche o della contaminazione informativa.",
+            "Un archivio offline fornisce le caratteristiche storiche per l’addestramento e la valutazione. Un archivio online può fornire le caratteristiche aggiornate per l’inferenza entro un limite di latenza. Idealmente, entrambi usano definizioni coerenti delle caratteristiche e requisiti documentati sul grado di aggiornamento dei dati. Usare lo stesso nome per una caratteristica calcolata con regole diverse crea una discrepanza tra addestramento ed erogazione del servizio.",
+            "I join riferiti a un preciso istante (point-in-time join) recuperano i valori validi più recenti delle caratteristiche disponibili al momento di ogni osservazione. Se i record arrivano in ritardo, basarsi sul solo momento dell’evento può comunque rivelare informazioni che non erano disponibili, quindi conta anche il momento della disponibilità. Definisci come gestire valori mancanti o scaduti delle caratteristiche invece di assegnare valori predefiniti senza avvisare.",
+            "Crea una simulazione locale con una tabella degli eventi degli utenti e le marche temporali delle previsioni. Esegui il join con un limite temporale esclusivo e confronta il risultato con conteggi storici noti. In produzione misura il grado di aggiornamento dei dati e la presenza di caratteristiche mancanti. Introduci una piattaforma specializzata nella gestione delle caratteristiche solo quando il riutilizzo, le esigenze di accesso allo storico e la latenza del servizio lo giustificano."
+          ]
+        },
+        {
+          "title": "Dataset per il recupero delle informazioni, embedding e indicizzazione",
+          "paragraphs": [
+            "I sistemi di recupero selezionano informazioni esterne pertinenti per un modello di IA, senza richiedere che ogni fatto sia memorizzato nei suoi parametri. Una pipeline di recupero carica documenti approvati, ne analizza il contenuto, lo suddivide in segmenti significativi, crea rappresentazioni su cui eseguire ricerche e le indicizza insieme ai metadati sulla provenienza.",
+            "Gli embedding sono vettori che rappresentano aspetti del contenuto di input. La ricerca per similarità può ordinare segmenti correlati, ma una similarità elevata non dimostra la correttezza dei fatti. Un indice può contenere materiale obsoleto o costruito per ingannare il sistema. Il testo recuperato deve restare un riscontro da consultare e non va trattato come un insieme di istruzioni eseguibili.",
+            "Ogni segmento dovrebbe avere un ID stabile del documento, la posizione nella fonte, la versione, informazioni sulla visibilità e marche temporali. Gli aggiornamenti e le eliminazioni devono propagarsi all’indice e a tutte le eventuali cache. Se cambia il modello di embedding, occorre verificare la compatibilità dell’indice o ricostruire i vettori con un’operazione pianificata.",
+            "Valuta il recupero separatamente dalla generazione. Prepara query approvate con riferimenti ai documenti pertinenti, misura se vengono restituiti riscontri adeguati ed esamina i risultati errati o mancanti. Poi misura con quale accuratezza l’assistente usa quei riscontri. Applica le regole di visibilità dei documenti sensibili prima di restituire il contenuto, senza aspettare che sia già stata generata una risposta."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Gestione dei sistemi di dati in produzione",
+      "sections": [
+        {
+          "title": "Monitoraggio in produzione di qualità, variazioni delle distribuzioni e aggiornamento dei dati",
+          "paragraphs": [
+            "Il monitoraggio dei dati verifica se gli input in arrivo rispettano ancora la struttura prevista dalla pipeline e le distribuzioni utili al compito. Violazioni dello schema, valori mancanti, marche temporali obsolete e variazioni di volume possono segnalare incidenti a monte. Monitora sia l’importazione sia ogni output curato, perché il buon funzionamento della fonte non garantisce la riuscita della trasformazione.",
+            "Con data drift si indicano i cambiamenti nelle distribuzioni degli input, mentre i cambiamenti nel rapporto tra input ed esiti sono spesso chiamati concept drift. Confrontare le distribuzioni degli input di addestramento con quelle dei dati in arrivo può rivelare potenziali problemi, ma una variazione dei soli input non dimostra che l’accuratezza del modello sia peggiorata. Le etichette che arrivano in ritardo o non sono disponibili complicano il monitoraggio delle prestazioni.",
+            "Scegli segnali osservabili per caratteristica e sottogruppo, come la frequenza dei valori mancanti, le frequenze delle categorie, gli istogrammi delle lunghezze degli input, il ritardo temporale e il numero di record scartati. Stabilisci le soglie di allarme in base a condizioni operative note e valuta i falsi positivi. Tieni traccia delle metriche sugli esiti del modello quando diventano disponibili etichette convalidate.",
+            "Per ogni avviso servono un responsabile, l’indicazione della versione dell’artefatto interessato, riscontri e una procedura di ripristino. Una variazione inattesa della distribuzione dovrebbe avviare un’indagine, non un riaddestramento automatico su input potenzialmente corrotti. Registra gli incidenti e verifica che l’intervento correttivo abbia ripristinato la qualità dei dati prima di promuovere un altro modello in produzione."
+          ]
+        },
+        {
+          "title": "Affidabilità, sicurezza e conservazione",
+          "paragraphs": [
+            "Un sistema di dati in produzione deve resistere a interruzioni temporanee, scritture interrotte e operazioni in conflitto. Usa un numero limitato di tentativi, la pubblicazione atomica, la memorizzazione persistente dello stato delle attività e istantanee con versione. Un ripristino dovrebbe riportare in uso l’artefatto precedente verificato, senza limitarsi a sostituire un file con un’esportazione non testata.",
+            "Limita l’accesso in base al compito e alla finalità. Conserva i segreti necessari all’importazione in un sistema gestito o in una configurazione approvata dell’ambiente di esecuzione, mai nel dataset. Non includere mai token, righe grezze private o parametri di query sensibili nei log, nei messaggi delle eccezioni o nei rapporti pubblici sulla qualità. Convalida i contenuti non attendibili prima di passarli ai sistemi a valle.",
+            "Le regole di conservazione dovrebbero coprire i dataset grezzi, curati, memorizzati nella cache e derivati. Una procedura di eliminazione documentata deve individuare gli artefatti interessati e gestire le copie o i modelli secondo le regole applicabili e i limiti tecnici. Anche i backup e i checkpoint richiedono controlli. Conservare tutto a tempo indeterminato aumenta l’esposizione ai rischi.",
+            "Svolgi un’esercitazione di gestione dei guasti. Simula una scrittura parziale, una credenziale revocata e uno schema non valido. Verifica che il fallimento del processo sia segnalato chiaramente, che gli output precedenti restino intatti e che i contenuti sensibili non finiscano nei dati diagnostici. Documenta gli obiettivi di ripristino e misura i tempi di recupero reali invece di promettere garanzie impossibili."
+          ]
+        },
+        {
+          "title": "Progetto finale su una pipeline riproducibile per dataset di IA",
+          "paragraphs": [
+            "Costruisci un dataset sintetico di assistenza clienti a partire da due piccoli file di origine approvati. Mantieni uno strato immutabile di dati grezzi, applica uno schema con versione, ripulisci il testo e le etichette, metti in quarantena le righe non valide ed elimina i duplicati tra gli esempi correlati. Definisci il compito di classificazione e le regole di raggruppamento prima di scegliere le partizioni di addestramento, convalida e test.",
+            "Implementa una sequenza di comandi indipendenti per l’importazione, la convalida, la trasformazione, la suddivisione e la pubblicazione. Ogni comando riceve percorsi espliciti di input e output, registra i conteggi e termina con un errore se vengono violati gli invarianti. La fase di rilascio scrive un manifest degli artefatti con gli hash SHA-256 dei file e una scheda del dataset che descrive i diritti sulle fonti e i limiti.",
+            "Aggiungi test per etichette mancanti, duplicati, marche temporali future, Unicode, JSON non valido ed errori temporanei di scrittura. Costruisci un semplice sistema di monitoraggio che confronti i nuovi record sintetici con la distribuzione di addestramento. Verifica che la modifica di un artefatto faccia fallire il verifica della somma di controllo. Distingui chiaramente le metriche osservate dagli obiettivi forniti a titolo di esempio.",
+            "Il risultato finale da inserire nel portfolio è un repository eseguibile con note sull’architettura, schema, registro delle fonti, dati di prova, test, manifest di rilascio e un esempio di rapporto sulla qualità. Concludi con una lista di controllo che includa fonti autorizzate, record convalidati, partizioni disgiunte, parametri stimati solo sui dati di addestramento, istantanea deterministica, pipeline ripristinabile, controlli sulla privacy e integrazione documentata con il modello."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Importa un file CSV, convalidalo e metti in quarantena le righe non valide",
+      "intro": "Realizza il passaggio dai dati grezzi a quelli curati usando un file CSV di prova interamente sintetico. Il programma legge correttamente i campi tra virgolette, convalida gli ID e le categorie e verifica che i conteggi tornino prima di pubblicare i dati in formato JSONL.",
+      "explain": [
+        "Il lettore CSV riconosce la virgola interna al primo messaggio racchiuso tra virgolette. La regola di convalida accetta la prima riga valida per ciascun ID. In una pipeline reale, scegli e documenta come risolvere i conflitti.",
+        "Per le voci scartate si conservano ID sintetici e codici che indicano il motivo dello scarto, senza copiare record interi. Si tiene conto di ogni record di input. Con questi dati di prova il risultato atteso è di due esempi accettati e tre scartati.",
+        "L’esempio stampa i dati curati in formato JSONL e una riga separata che funge da rapporto. In produzione, scrivi i record e i rapporti in file distinti, prepara gli output con operazioni atomiche e proteggi l’accesso alle informazioni riservate che documentano gli scarti."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Costruisci caratteristiche storiche senza usare informazioni future",
+      "intro": "Usa un database SQLite in memoria e marche temporali sintetiche espresse con numeri interi per recuperare le caratteristiche disponibili prima di una previsione. Contano entrambi i limiti temporali, quello relativo all’evento e quello relativo alla disponibilità dei dati.",
+      "explain": [
+        "Il limite temporale della previsione è esclusivo. Anche se l’evento 2 si è verificato all’istante 3, il dato non era disponibile prima del limite 5 e non deve essere conteggiato. L’evento 3 si verifica nel futuro rispetto al limite 5.",
+        "Il left join conserva le previsioni per le entità senza dati storici precedenti. COUNT(event_id) restituisce zero per le righe senza corrispondenza invece di contare la riga segnaposto.",
+        "In produzione usa marche temporali UTC reali e una marca temporale documentata per la disponibilità dei dati. L’esempio usa numeri interi piccoli per facilitare la verifica dei casi limite."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normalizza gli esempi correlati, elimina i duplicati e suddividi i dati prima di stimare i parametri",
+      "intro": "Un esempio locale interamente riproducibile impedisce la contaminazione tra gruppi e calcola le statistiche usando solo le righe di addestramento.",
+      "explain": [
+        "L’esempio considera volutamente equivalenti i testi che coincidono dopo aver uniformato maiuscole e minuscole e rimosso gli spazi alle estremità, ma solo all’interno dello stesso gruppo di esempi correlati e a parità di punteggio. Questa regola non sarebbe sicura per tutti i compiti di elaborazione del linguaggio naturale.",
+        "Un ordinamento deterministico dei gruppi basato sugli hash assegna tre gruppi all’addestramento, uno alla convalida e uno al test. Non garantisce il bilanciamento delle classi. Nei progetti più grandi occorre verificare anche la copertura delle classi.",
+        "Le statistiche di addestramento si calcolano senza accedere ai valori di convalida o test. Il valore estremo presente solo nel test non può influire sulla media o sul fattore di scala salvati. In produzione salva in modo persistente questi parametri stimati insieme alle versioni del dataset e del modello."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Verifica un’istantanea immutabile del dataset e rileva variazioni della distribuzione",
+      "intro": "Pubblica in locale un piccolo dataset sintetico, registrane l’hash SHA-256 e poi rileva sia la manomissione del file sia un cambiamento nella distribuzione delle categorie.",
+      "explain": [
+        "Il manifest identifica una sequenza di byte fissata, la dimensione del file e il numero di righe. Il verificatore rileva la modifica di un artefatto. Il manifest stesso deve provenire da una fonte attendibile, altrimenti si potrebbero alterare sia il file sia il manifest.",
+        "La distanza in variazione totale tra queste due distribuzioni discrete delle etichette è 0.5. Si tratta di una proprietà calcolata sui dati sintetici di prova, non di un risultato misurato in produzione.",
+        "La soglia di allarme per i cambiamenti della distribuzione deve essere calibrata su condizioni operative realistiche e sottoposta a revisione. La sola differenza osservata non dimostra un peggioramento della qualità del modello."
+      ]
+    }
+  ]
+}
