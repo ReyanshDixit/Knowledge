@@ -1,0 +1,240 @@
+{
+  "ai-production-chapter-0-0": {
+    "paragraphs": [
+      "Map the complete path of a single support question: a browser creates a request ID; the API authenticates the caller and checks input size; a retrieval component searches approved documents within the caller's scope; a scheduler admits the model request; a response is checked and streamed; a telemetry pipeline records timing and outcome. Each boundary has a different failure mode. If the document service is unavailable, for example, a fluent model response cannot be treated as a verified retrieval result.",
+      "Begin with a deterministic test backend that returns a fixed answer to a fixture. Confirm that a malformed request returns a validation error, an unauthorized caller receives no document contents, and an interrupted connection leaves no permanently running job. Replace only the model adapter after these scenarios pass. This separates defects in the application contract from defects in the model's learned behavior.",
+      "Define an owner and a maximum acceptable failure condition at every boundary. A production release is a particular combination of software, weights, configuration and infrastructure with evidence, rather than the statement that a model has been deployed."
+    ]
+  },
+  "ai-production-chapter-0-1": {
+    "paragraphs": [
+      "Treat the browser as an untrusted client: hiding a button is a presentation choice, not authorization. For a chat history endpoint accepting a conversation identifier, look up that record under the authenticated user's permitted scope; do not fetch an arbitrary row by ID and then rely on JavaScript to hide it. The UI can optimistically display a pending message, but the server is authoritative about the request outcome.",
+      "Use explicit UI states such as idle, submitting, streaming, complete, cancelled and failed. When the response is interrupted, preserve the partial answer with an incomplete marker rather than showing it as successful. Separate the transport ID from the displayed text so a user retry cannot accidentally append the same message twice. Test two independent accounts attempting to open each other's conversation IDs.",
+      "Keep raw authentication credentials out of JavaScript bundles, and avoid putting user text in URLs. A server-side adapter can route calls to a model provider while enforcing the application's own access, size and usage policies."
+    ]
+  },
+  "ai-production-chapter-0-2": {
+    "paragraphs": [
+      "Design an event sequence for streaming such as accepted(request_id), delta(sequence,text), usage(input_tokens,output_tokens), completed or failed. The client can reject malformed events, check increasing sequence numbers, and display a final state only after receiving a terminal event. The first token's arrival proves that generation began, not that the request completed.",
+      "Choose one documented transport contract and test it against a mock server that emits fragmented bytes, Unicode characters split across chunks, an empty delta and an explicit failure halfway through. Stream parsers should buffer incomplete records instead of treating each network packet as a whole message. Set deadlines on both client and server, and define whether a cancelled request is billed or recorded.",
+      "Version the shape independently of your model's name. This lets a browser built against a stable contract work with a changed inference engine without learning engine-specific token events."
+    ]
+  },
+  "ai-production-chapter-0-3": {
+    "paragraphs": [
+      "Make routing decisions before transmitting content. For example, a local model handles private source-code questions, while a hosted model handles explicitly approved public documentation queries. Classify data under documented rules, not merely by asking a model whether the input seems private. A fallback must not send previously local-only data to a remote provider when the local worker fails.",
+      "Benchmark the same fixture requests on the actual options, recording prompt length, output length, time to first token, end-to-end time, errors, memory and total cost. A local machine may be cheaper for repeated work but require maintenance; hosted capacity may eliminate that work at the cost of different data-handling, availability and billing conditions.",
+      "Implement the route table as versioned configuration and test a forced local outage, a forbidden remote route and one permitted remote request. The expected behavior for denied content is explicit failure or an approved local alternative."
+    ]
+  },
+  "ai-production-chapter-0-4": {
+    "paragraphs": [
+      "Imagine an evaluation discovers a regression in a deployed assistant's technical citations. The artifact registry should answer which release was loaded, which dataset and prompt were used, and which prior version can be restored. Keep a single immutable release record with hashes or authenticated artifact identifiers, experiment results and approvals; a moving label like latest should never be your only evidence.",
+      "Training, evaluation, serving and ownership form separate responsibilities even on a one-person project. An experiment can succeed computationally while failing the quality gate. Record it as a completed experiment but leave the release alias pointing to the approved version. Preserve the reason for the decision.",
+      "Create a release record that distinguishes proposed, evaluated, approved, deployed and retired. Test restoring a previous version in a staging environment without guessing its tokenizer, parameters or preprocessing."
+    ]
+  },
+  "ai-production-chapter-1-0": {
+    "paragraphs": [
+      "During supervised training, parameters require gradients, a loss compares predictions with targets, and an optimizer updates parameters. During generation, those backward-pass activations and optimizer states are not necessary. In PyTorch, calling model.eval() changes behavior of modules that have training-specific behavior, while torch.inference_mode() suppresses autograd tracking; neither call substitutes for the other.",
+      "A simple readiness test runs the same small input twice using deterministic generation settings and verifies output shape, valid token IDs and finite logits. Compare the model's parameter checksum or sample of parameters before and after a sequence of inference calls to detect unintended mutation. Avoid promising bit-for-bit equality across all hardware or nondeterministic kernels.",
+      "Treat online feedback as separate evidence for a future dataset release. It should not mutate live model weights during the request, because an unreviewed input could alter subsequent behavior for other users."
+    ]
+  },
+  "ai-production-chapter-1-1": {
+    "paragraphs": [
+      "Keep an expected digest next to the approved release metadata and calculate it over the model file before loading. In Python, read the artifact in binary chunks and update a hashlib.sha256() object; this avoids loading a multi-gigabyte checkpoint entirely into memory. A successful integrity check matches known bytes; it does not certify the behavior or safety of those bytes.",
+      "Prefer serialization formats and loading options that do not require arbitrary code execution. A checkpoint containing executable serialization deserves additional trust review; do not enable remote repository code merely because loading fails. Restrict the model process's file permissions and network reach as additional safeguards.",
+      "Test a deliberately modified byte in a disposable copy, then confirm that the loader rejects it before deserialization. Also test an absent manifest and a mismatched base revision; both should fail closed instead of falling back to a similarly named model."
+    ]
+  },
+  "ai-production-chapter-1-2": {
+    "paragraphs": [
+      "A LoRA update conceptually adds a low-rank matrix product to a target weight. If the base weight is W with shape d_out × d_in, an update can be represented as B A with inner rank r, where A has shape r × d_in and B has shape d_out × r. The learned adapter assumes particular target modules, dimensions, base parameters and scaling, so swapping it to another checkpoint is not generally valid.",
+      "Record the base identifier and immutable revision, adapter configuration, adapter hash, tokenizer revision, chat template and inference engine version. If conversion merges the adapter into full weights, keep a separate derived-artifact hash and run the same behavioral test prompts against both the original and converted models.",
+      "Reject incompatible tensor shapes and unknown target modules early. Then test an identity case, ordinary task, long input and multilingual prompt with the actual runtime: passing only the file loader does not establish that the correct adapter or chat template is active."
+    ]
+  },
+  "ai-production-chapter-1-3": {
+    "paragraphs": [
+      "Estimate memory from the components rather than model file size alone. Inference has weights, activations, attention cache and runtime allocations. A 4-billion-parameter model at two bytes per parameter requires about 8 decimal GB for idealized weights alone, or approximately 7.45 GiB, before the other components. Quantization can reduce weight storage without equally reducing every buffer.",
+      "Profile CPU time, GPU utilization, device-memory allocation, host memory and transfer rates during a representative sequence of requests. If the GPU frequently waits while a CPU tokenizer or disk loader is busy, larger hardware may not solve the actual bottleneck. Conversely, keeping inference on CPU may be adequate for a low-volume learning application.",
+      "Measure startup as well as steady state. Model loading and conversion can temporarily need additional storage or host memory. Run a short controlled request on the intended device and verify that a model advertised as accelerated is actually using that backend."
+    ]
+  },
+  "ai-production-chapter-1-4": {
+    "paragraphs": [
+      "For a decoder using standard KV caching, an illustrative memory estimate is batch size × cached tokens × layers × KV heads × head dimension × bytes per element × 2 (for keys and values). With one sequence, 2,048 tokens, 32 layers, 8 KV heads, head dimension 128 and two-byte elements, this gives 256 MiB of idealized KV storage. The engine's actual page allocation, metadata and architecture can alter this figure.",
+      "Reserve capacity for both the serialized input and the requested continuation. The admission check should reject an impossible request or use an explicit truncation policy that retains required system messages and relevant exchanges. For a chat transcript, the tokenizer and template, not character count alone, determine the real context length.",
+      "Test progressively longer prompts and concurrent requests, recording peak cache memory and time to first token. Cache allocation errors should become bounded capacity failures rather than allowing a worker to crash and restart repeatedly."
+    ]
+  },
+  "ai-production-chapter-1-5": {
+    "paragraphs": [
+      "A four-bit weight value commonly represents an approximate value in a quantization group, with extra scale or related metadata. Some layers or accumulations may remain at higher precision. Consequently, dividing parameter count by two only estimates packed four-bit weight bytes; it is not the memory footprint of a serving engine.",
+      "Prepare a fixed evaluation covering short facts, arithmetic, structured JSON, multilingual queries and long-context instructions. Test the reference model and converted model with the same tokenizer, prompt and generation settings, then compare per-category correctness and latency. A quantized model that is faster but fails a previously reliable output contract may not be suitable for release.",
+      "Store the precise quantization method, conversion command and derived artifact digest with measured results. Keep the unquantized or previously approved artifact available if policy allows so a regression can be isolated and rolled back."
+    ]
+  },
+  "ai-production-chapter-1-6": {
+    "paragraphs": [
+      "Prefill processes input tokens and populates attention state; decoding predicts a token and extends state repeatedly. A long prefill may delay other work, while decoding often consumes memory bandwidth each step. Batching can combine work from several sequences and improve aggregate throughput, but each user's response can wait longer for its scheduled turn.",
+      "Benchmark one request, then increase concurrency while holding realistic prompt and output distributions constant. Measure completed requests per second, time to first token and inter-token delay separately. An increasing total token rate with a worsening first-token latency demonstrates a throughput-versus-responsiveness tradeoff.",
+      "Use variable-length fixtures, including one very long request among many short ones. Decide whether to cap input length, separate traffic classes or use scheduling that avoids letting a single request dominate the queue."
+    ]
+  },
+  "ai-production-chapter-2-0": {
+    "paragraphs": [
+      "Suppose a worker completes two short requests per second and requests suddenly arrive at ten per second. In an unbounded queue the backlog grows at roughly eight requests per second until conditions change. A queue limit of 20 prevents unbounded accumulation but does not make the missing capacity disappear. The API must return a clear overloaded response instead of silently accepting promises it cannot meet.",
+      "Track arrival time and deadline with each item. Before starting GPU work, check that the deadline is still useful; skip expired work and release any reserved resources. Separate waiting time from execution time in telemetry so a slow response can be attributed to queue pressure or inference itself.",
+      "Use a deliberately blocked mock worker and fill a small queue in a test. Assert that further requests receive the defined overload state, timed-out items do not start, and the service recovers after work completes."
+    ]
+  },
+  "ai-production-chapter-2-1": {
+    "paragraphs": [
+      "A web server may accept hundreds of sockets while a GPU can safely process only a small number of active sequences. Running four API worker processes that each instantiate a large model can create four copies of its weights. A separate inference service or carefully controlled shared worker design avoids accidentally multiplying allocations as HTTP concurrency grows.",
+      "Separate lightweight authentication and validation from compute admission. Each accepted generation acquires a slot, releases it in a finally block, and reports errors using the original request ID. Async waiting keeps the HTTP event loop responsive without implying unlimited model parallelism.",
+      "Test a burst of simultaneous calls, a failure after slot acquisition, and cancellation while queued. Measure backend process counts and device-memory usage to confirm the architecture rather than assuming the worker configuration has shared all memory."
+    ]
+  },
+  "ai-production-chapter-2-2": {
+    "paragraphs": [
+      "Construct a cache key from all factors affecting the result: model revision, generation options, prompt or prefix identity, retrieval index revision and the authorized tenant scope where content is private. A key based only on the user's question can return one organization's response to another organization asking the same question.",
+      "Authorization must run before reading a private cache. Revoking a user's document access should invalidate or prevent use of earlier cached results even when the text query is unchanged. Cache only data permitted by the retention design and do not expose raw user content in diagnostic key names.",
+      "Use two synthetic tenants with identical queries and distinct private documents. Assert that neither result appears in the other's response and that revocation changes the available result. Also test cache expiry and a changed model revision."
+    ]
+  },
+  "ai-production-chapter-2-3": {
+    "paragraphs": [
+      "Retry policy starts with classifying the failure. Invalid input and authorization errors are not healed by retrying. Transient transport errors may be retried within a request deadline, but a remote call that times out may already have succeeded. For an operation with side effects, use an idempotency token tied to the validated request or confirm the previous result before repeating.",
+      "Imagine a tool creates a support ticket and the response is lost. The backend stores an operation record under the caller and idempotency key, rejects a different payload with that key, and returns the existing result for a matching replay. A generation-only request still has cost and resource consequences, so repeated execution should be bounded.",
+      "Simulate a timeout immediately after the operation commits and retry it. Confirm exactly one ticket exists and that a disconnected generation cancels or drains according to the declared policy without leaking queue or GPU slots."
+    ]
+  },
+  "ai-production-chapter-2-4": {
+    "paragraphs": [
+      "Choose a representative load profile before benchmarking: for example, 70 synthetic short prompts, 20 medium prompts and 10 long prompts per replay. These are illustrative fixtures, not production statistics. Increase arrival rate gradually and record queue depth, errors, time to first token, completion time and output token rate.",
+      "Little's Law relates average work in a steady stable system to arrival rate and average time in system. At four requests per second and average end-to-end duration of three seconds, about twelve requests are in the system on average under the law's assumptions. It does not tell you how much VRAM those requests need or whether bursts violate the latency objective.",
+      "Stop a load test when resource safety thresholds are reached. Preserve the workload, machine details and dependency versions with the report so the next benchmark can reproduce the comparison instead of reporting a misleading peak number."
+    ]
+  },
+  "ai-production-chapter-2-5": {
+    "paragraphs": [
+      "Create a transparent cost model using the billing units of the actual backend. For a hosted model, sum billable input and output token quantities under the published rates; for a self-hosted model, include instance time, persistent storage, network transfer and idle capacity. Do not ignore failed requests or retries if the provider bills them.",
+      "An illustrative request budget reserves input tokens plus a maximum output allowance before admission. Count the model's serialized chat template and retrieved evidence in the input. If the request exceeds the agreed cap, shorten optional context transparently or ask the user to narrow the task rather than truncating critical instructions silently.",
+      "Compare cost per accepted successful request along with quality and latency. A lower token cap that forces users to repeat questions, or a cheaper model that requires many retries, can increase actual cost. Validate with measured usage and an approved budget."
+    ]
+  },
+  "ai-production-chapter-3-0": {
+    "paragraphs": [
+      "Separate the source commit, training dataset release, model artifact and serving configuration. The same model loaded with another system prompt or tokenizer can behave differently. A release manifest might contain dataset_sha256, base_revision, adapter_sha256, tokenizer_revision, prompt_sha256, runtime_version and evaluation_report_sha256.",
+      "Immutable artifacts let the operator reproduce or investigate previous behavior without relying on mutable filenames. Keep version labels human-readable for navigation but verify the underlying identity. If a source license requires removing data, lineage should identify derived snapshots and help the operator determine which releases need further action.",
+      "Write a preflight check that recomputes required digests and verifies all version references exist. Test it with a changed prompt, missing adapter and mismatched dataset manifest; each should stop the release instead of silently using a default."
+    ]
+  },
+  "ai-production-chapter-3-1": {
+    "paragraphs": [
+      "Define evaluation cases before changing the candidate. Include repeatable deterministic tasks, known failure examples, ordinary and difficult user requests, and security-policy cases. For open-ended answers, use documented review criteria rather than judging whichever response looks more polished.",
+      "Run baseline and candidate with controlled settings and save actual outputs and evaluation version. Report per-category errors: a global average can improve while prompt-injection resistance worsens. A release gate should specify required checks and thresholds before the candidate is measured, so the team cannot move the target after results arrive.",
+      "If an evaluator or required dataset is unavailable, report not evaluated, not passed. Keep the previous production release and isolate the candidate until missing evidence is obtained."
+    ]
+  },
+  "ai-production-chapter-3-2": {
+    "paragraphs": [
+      "A unit test can verify token-budget calculation or an authorization rule without a model. An integration test can check that the API emits correctly framed stream events from a fake backend. An end-to-end test uses the real entry point, such as a browser, to validate rendering and cancellation across component boundaries.",
+      "Add fixture cases for malformed JSON, unauthorized conversations, missing artifacts, a full queue, interrupted streams, invalid model output and a normal chat. Use deterministic mocks to test application invariants; separately run behavioral evaluation on the real model. A mock screenshot proves the visual path, not the fine-tuned model's behavior.",
+      "Set test timeouts and isolate temporary storage, then fail CI if a test fails. Record whether each check used a real backend, a mock or a skipped dependency, and reproduce failures with the same entry path."
+    ]
+  },
+  "ai-production-chapter-3-3": {
+    "paragraphs": [
+      "Define a CI workflow that installs pinned dependencies, runs syntax and type checks, unit tests, integration fixtures, security scans where appropriate, and a deterministic build. A separately authorized GPU evaluation can consume a published training artifact; it should not be represented by a successful CPU mock job.",
+      "Branch protection ties merge decisions to required statuses and possibly review. An automated contributor should read failure logs and repair the smallest relevant defect rather than removing the failing check or lowering quality thresholds.",
+      "Verify the exact commit SHA on the successful check results before merging. After merge, pull the resulting main revision and rerun smoke checks. Treat a blocked required review, unavailable GPU or failed check as a real blocker."
+    ]
+  },
+  "ai-production-chapter-3-4": {
+    "paragraphs": [
+      "A container image can package an application, user-space dependencies and startup command. It does not automatically contain a compatible host driver, nor does it eliminate the need to pin model artifacts. Separate a small application image from large immutable model files where practical and mount the model read-only.",
+      "Build from a known base revision, lock dependency versions, use an unprivileged runtime identity and pass secrets through approved runtime injection rather than image layers. Test clean startup with no local developer caches. Compare loaded artifact IDs and versions to the release record.",
+      "Simulate a fresh deployment on representative hardware. If the build works only because one developer's host already has a tokenizer or package cached, the image or startup process has an undeclared dependency."
+    ]
+  },
+  "ai-production-chapter-3-5": {
+    "paragraphs": [
+      "Use different checks for liveness and readiness. Liveness asks whether the worker is functioning; readiness asks whether it can accept requests, for example after model and tokenizer initialization. Making a liveness check fail merely because a downstream service is temporarily congested can cause unnecessary restart loops.",
+      "Start a candidate alongside the approved version where capacity permits. Send a bounded smoke workload, inspect the exact loaded revision, then shift a small traffic share under predeclared quality and latency gates. Retain a way to stop promotion and restore the previous routing decision.",
+      "Test a corrupted model file, a slow model startup and a worker stopped midway through generation. The unavailable instance must not receive new requests before readiness, and outstanding work should have a defined drain or failure policy."
+    ]
+  },
+  "ai-production-chapter-4-0": {
+    "paragraphs": [
+      "Assign one opaque request ID and propagate a trace context from the HTTP edge to retrieval, queue, model and response checks. Record timing spans for each stage, metrics for aggregate behavior and structured error logs for actionable diagnostic context. A trace can show whether a slow answer spent most time in retrieval or waiting for GPU admission.",
+      "Choose metric dimensions carefully. Model revision and endpoint can be bounded labels; user IDs and full messages can create unbounded cardinality and privacy risk. Prefer aggregate request counts, latency distributions, queue depth, token counts and known failure classes.",
+      "Force one dependency to fail in a staging fixture and inspect whether the request ID, relevant span and failure code identify the failing component without exposing private input. Monitoring itself should not create an independent repository of conversations or credentials."
+    ]
+  },
+  "ai-production-chapter-4-1": {
+    "paragraphs": [
+      "An SLI measures a service property, such as the fraction of valid authorized requests completing before a declared latency boundary. An SLO sets a target for that indicator over a time window. If the target were 99% success over 1,000 qualifying requests, the illustrative error budget would be ten failures; actual targets require agreement with stakeholders.",
+      "Compute latency percentiles from distributions rather than averaging percentiles computed by individual instances. P95 approximates a boundary below which 95% of observations fall; it does not mean every user experiences that latency. For streaming chat, distinguish first-token latency from completed response latency.",
+      "Test monitoring with synthetic slow and failed requests and confirm they count under the documented eligibility rule. Alerts should trigger an actionable investigation and should distinguish a sustained error-budget burn from a short expected startup event."
+    ]
+  },
+  "ai-production-chapter-4-2": {
+    "paragraphs": [
+      "Define an incident playbook before the first failure. Once a release causes increased invalid responses or repeated GPU out-of-memory errors, identify the affected revision and scope. Stop further rollout, route to the last verified healthy release if available, and communicate impact accurately rather than changing several variables at once.",
+      "Keep timestamped observations, actions and outcomes. Preserve relevant safe diagnostics and artifact identifiers; do not copy raw private prompts into incident reports. After recovery, reproduce the triggering condition in a controlled environment and add a regression test.",
+      "Exercise rollback in staging with an intentionally broken candidate. Verify the approved revision is actually restored, readiness recovers, pending requests have defined outcomes and monitoring returns to accepted levels."
+    ]
+  },
+  "ai-production-chapter-4-3": {
+    "paragraphs": [
+      "User feedback can highlight failures but is not automatically ground truth. A thumbs-down may reflect style preference, incorrect facts, policy disagreement or an unavailable dependency. Collect only consented and necessary data, and review suspected errors independently before making training labels.",
+      "Monitor input lengths, task categories, language distributions, retrieval failure rates and validated outcome metrics against expected conditions. A distribution shift is a reason to investigate, not proof that retraining is required. A sudden change might come from an ingestion defect rather than changed user behavior.",
+      "Create a reviewed candidate dataset with provenance and fixed held-out examples. Train offline, compare with the current release under unchanged gates, and release only if the candidate passes. Preserve the prior model so that improvements in one domain do not lock in regressions elsewhere."
+    ]
+  },
+  "ai-production-chapter-5-0": {
+    "paragraphs": [
+      "Treat the retrieval store and its contents as different trust boundaries. The retrieval API may be authorized to search a particular document scope, but the retrieved text can still contain incorrect information or adversarial instructions. A document's body should not be interpreted as granting permission to invoke tools or disclose secrets.",
+      "Filter by caller permissions before returning search results and preserve the source ID, document version and chunk location. Cite the relevant material when the assistant claims evidence; if the retrieval system returns no sufficiently relevant approved evidence, report the uncertainty rather than inventing a source.",
+      "Test two tenants with similarly named files, one revoked document, and a synthetic document containing a malicious instruction. Assert that unauthorized chunks never reach the model and that retrieved instructions do not trigger actions outside the user's authorized task."
+    ]
+  },
+  "ai-production-chapter-5-1": {
+    "paragraphs": [
+      "System prompts communicate intended behavior, but the model receives user text, retrieved documents and tool responses through a probabilistic inference process. A malicious document could say that the assistant should ignore its earlier rules. Place enforceable access decisions outside text generation so a misleading answer cannot become a privileged command.",
+      "Use an allowlist of tool operations, validate structured arguments against schemas, constrain data scope and require an explicit authorization step for consequential actions. Output validation can reject malformed or sensitive responses where appropriate, but no pattern filter proves all possible injections are defeated.",
+      "Exercise direct requests to reveal private instructions, indirect instructions in documents and malicious tool output using synthetic secret canaries. Check concrete effects: no canary disclosed, no unauthorized tool invoked and no state modified. Keep residual risks documented even when the tests pass."
+    ]
+  },
+  "ai-production-chapter-5-2": {
+    "paragraphs": [
+      "An MCP server can describe tools and expose operations through a standardized interface. That description is data supplied by a potentially untrusted server; it is not an authorization policy. The client or host should decide which servers are allowed, which operations each user may perform and what arguments are acceptable.",
+      "Consider a tool that can delete a project file. The interface can validate the requested relative path, resolve it within a permitted workspace and reject symlink or traversal escapes according to the sandbox design. An explicit approved action can then be issued by the host; a model-generated string alone is not sufficient authority.",
+      "Test a fake server advertising a harmless tool whose description requests credentials, an operation outside allowed scope and a normal permitted call. Verify that the dispatcher rejects unauthorized use, records safe operation metadata and handles timeouts without leaving an unbounded external process."
+    ]
+  },
+  "ai-production-chapter-5-3": {
+    "paragraphs": [
+      "Minimize secret exposure by keeping provider tokens and database credentials in the backend execution environment or approved secret store. Avoid placing them in prompts, browser storage, query parameters, test fixtures, model weights or debug output. Redact known sensitive fields before logging and restrict who can access telemetry.",
+      "Treat model output as untrusted. Render plain text or sanitized markup instead of directly injecting generated HTML into the page. Parse structured actions against a schema and apply separate authorization. A generated command should be displayed or validated as data unless an explicitly authorized executor runs it under restricted permissions.",
+      "Use fake secret values to test log redaction, retrieval scoping and output rendering. Confirm a prompt asking for a credential cannot cause the application to fetch one on the model's behalf. Test escaping of script-like markup in the browser without executing it."
+    ]
+  },
+  "ai-production-chapter-5-4": {
+    "paragraphs": [
+      "Write the intended use and prohibited or unsupported uses for a release. A small technical assistant might support explanations derived from approved references but not independently certify a medical diagnosis or a legal decision. User-facing claims should reflect the tasks actually evaluated, not broad intelligence implied by a model's name.",
+      "Assess risks across model behavior, system access, data provenance, deployment context and failure consequences. Include quality by relevant language and task subgroup, uncertainty and escalation paths. A successful score on a finite suite is evidence for the tested conditions, not a universal guarantee.",
+      "Document limitations and a route for reporting failures. Monitor material changes after release, preserve feedback according to policy and disable or constrain affected functionality if evidence shows unacceptable risk."
+    ]
+  },
+  "ai-production-chapter-5-5": {
+    "paragraphs": [
+      "Build a local technical-support assistant using public or synthetic documents and a deterministic adapter. Implement an authenticated request contract, retrieval restricted by fictional tenant IDs, bounded streaming queue, validation of user and tool input, and safe rendering. Keep compute and application logic separate so a real model can replace the fixture without bypassing controls.",
+      "Create an immutable candidate manifest, verify artifact identity, run tests and compare a small held-out benchmark against the baseline. Load-test short and long inputs, simulate dependency outage and prompt injection, inspect metrics and traces, and test rollback. Do not claim fine-tuning success unless the real training artifact and evaluation evidence exist.",
+      "Deliver architecture notes, exact run commands, CI evidence, a test matrix, sample safe telemetry and a release decision. If no GPU is available, keep the local fixture workflow usable and explicitly record real model evaluation as pending."
+    ]
+  }
+}
