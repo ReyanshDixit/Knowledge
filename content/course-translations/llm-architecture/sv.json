@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "sv",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Stora språkmodeller: arkitektur, träning och inferens",
+  "parts": [
+    {
+      "title": "Grunder: hur text blir beräkningar",
+      "sections": [
+        {
+          "title": "Vad är en stor språkmodell?",
+          "paragraphs": [
+            "En språkmodell uppskattar sannolikheter för sekvenser av symboler. Givet början på en mening förutsäger en autoregressiv språkmodell en sannolikhetsfördelning för nästa token. En stor språkmodell (LLM) har många inlärda numeriska parametrar och har i allmänhet tränats på omfattande data. Det finns ingen fast parametergräns där en modell blir en LLM.",
+            "Föreställ dig en automatisk textkomplettering som har lärt sig mönster från tekniska handböcker, dialoger, kod och löptext. Den inlärda förmågan sträcker sig långt bortom att slutföra en enskild mening, eftersom samma prediktionsmekanism kan fortsätta en fråga med ett svar, kod med en funktion eller ett översättningsexempel på ett annat språk. Dessa beteenden uppstår fortfarande genom numerisk sekvensmodellering; nätverket konsulterar inte en inbyggd databas med verifierade fakta.",
+            "Skilj checkpointen från applikationen. Checkpointen innehåller vikterna, vanligtvis tillsammans med en tokenizer och konfiguration. En inferensmiljö laddar in dessa artefakter och utför numeriska operationer. En chattapplikation lägger till instruktioner, konversationshistorik, ett användargränssnitt och eventuellt informationshämtning eller verktyg. Att ta bort ett verktyg från applikationen raderar inte mönster som lärts in i checkpointen.",
+            "För en AI-ingenjör är ett användbart första experiment att mata in identisk text till en basmodell och en variant som finjusterats för instruktioner, med kontrollerade avkodningsinställningar. Observera om basmodellen fortsätter formuleringen medan den finjusterade modellen besvarar frågan. Skillnaden är viktig när man avgör om ett produktproblem kräver träning, ändringar i indata eller en programvarukorrigering."
+          ]
+        },
+        {
+          "title": "Unicode, byte, token och vokabulär",
+          "paragraphs": [
+            "Programvara lagrar text i kodningar som UTF-8, där ett synligt tecken kan uppta flera byte. Modeller arbetar däremot med heltalsidentifierare för token. En tokenizer omvandlar inmatad text till en sekvens identifierare och mappar genererade identifierare tillbaka till text. En token är varken garanterat ett ord eller ett tecken.",
+            "En tokenizer kan till exempel representera 'engineering' som en enda token eller flera delar, medan en identifierare som customer_account_id kan delas upp på annat sätt. Språk med olika skriftsystem kan ha olika tokenantal för semantiskt jämförbara meningar. Det faktiska antalet beror på vokabulären, normaliseringsreglerna och tokeniseringsalgoritmen, inte bara på språket.",
+            "Vokabulären är en fast samling tillåtna tokenrepresentationer för en checkpoint. En identifierare hänvisar till en specifik rad av inlärda vektorer. Att ändra tokenizern medan checkpointen förblir oförändrad kan obemärkt koppla ett ord till embeddingvektorn för en annan del. Att lägga till rader i vokabulären kräver lämpliga modelländringar och träning, inte ett kosmetiskt namnbyte.",
+            "Använd exakt den driftsatta tokenizern för att beräkna budgetar för varje språkvariant. Inspektera identifierarna för ett namn med accent, en mening på hindi, ett JSON-objekt och en engelsk mening, och avkoda dem sedan igen. Vissa tokenizers normaliserar text avsiktligt; testa därför det dokumenterade beteendet i stället för att anta att godtycklig Unicode-text återställs oförändrad efter kodning och avkodning."
+          ]
+        },
+        {
+          "title": "Delordstokenizers: BPE och SentencePiece",
+          "paragraphs": [
+            "Byte Pair Encoding (BPE) börjar med små symboler och lär sig vilka angränsande par som förekommer ofta. Algoritmen slår upprepade gånger samman utvalda par till större symboler. En tokenizer som tränats på text med 'learn' och 'learning' kan representera dessa strängar med gemensamma delar. Vokabulären kan effektivt täcka vanliga mönster utan att behöva en separat token för varje tänkbart ord.",
+            "SentencePiece erbjuder delordstokenisering direkt på råtext och stöder metoder som BPE och unigrammodellering. I stället för att anta att blanksteg redan skiljer ord åt gör detta det möjligt för träningspipelinen att lära sig representationer för olika skriftsystem. Unigrammetoden börjar med kandidater och gallrar delar enligt ett probabilistiskt mål i stället för att upprepade gånger rangordna par.",
+            "Många tokenizers i produktion använder representationer på bytenivå eller en reservmekanism baserad på byte (byte fallback), men dessa mekanismer är inte universella. Ett bytebaserat grundalfabet gör det möjligt att representera godtyckliga sekvenser av UTF-8-byte även när hela strängen inte har setts tidigare. Tokenizern måste bevara implementationens exakta prioritering av sammanslagningar, normalisering, regler för specialtoken och textavkodning.",
+            "Träna den förenklade tokenizern i Labb 1 och jämför sammanslagningssekvenser när korpusen ändras. En tokenizer som huvudsakligen tränats på kod kan effektivt komprimera återkommande syntax men använda många delar för en annan domän. Utvärdera olika språk, domäner och sällsynta tecken innan du betraktar en vokabulär som en lämplig grund för flerspråkig träning."
+          ]
+        },
+        {
+          "title": "Specialtoken och chattmallar",
+          "paragraphs": [
+            "Specialtoken ger strukturella signaler för vissa modeller. Vanliga exempel är markörer för sekvensens början och slut samt utfyllnad (padding). En chattmodell kan också ha markörer för olika samtalsroller. Dessa signaler är modellspecifika: det finns inget universellt textmönster som representerar ett systemmeddelande i alla språkmodeller.",
+            "En chattmall formaterar strukturerade meddelanden till en enda tokensekvens. Modellen ser token som kodar gränser och rolletiketter, inte applikationsobjekten själva. En mall kan placera en genereringsmarkör efter användarmeddelandet för att ange var assistenten ska börja. Fel mall kan ändra beteendet avsevärt även om modellvikterna är korrekta.",
+            "Under övervakad instruktionsfinjustering bör träningsmallen motsvara den förväntade inferensmallen. Utfyllnad måste maskeras korrekt, och träningsförlusten kan riktas enbart mot assistentens svar i stället för varje token i konversationen. Anta inte att token för sekvensslut och markören för slutet på en chatt-tur är likvärdiga för en viss checkpoint.",
+            "Registrera i produktion den renderade indata för ett syntetiskt testfall och jämför tokenidentifierarna med en version som är känd att fungera korrekt. Ta med rollövergångar, flera konversationsturer, tomma indata och flerspråkig text. Behandla användarinnehåll som data; en användare som skriver en rollmarkörs synliga stavning får inte systembehörighet. Validera detta vid applikationsgränsen."
+          ]
+        },
+        {
+          "title": "Embeddingvektorer och dolda representationer",
+          "paragraphs": [
+            "Ett embeddinglager mappar token-ID:n till inlärda täta vektorer. Om en modell innehåller en vokabulär med V token och använder representationsstorleken d, innehåller tabellen för indataembedding normalt V × d tal. Val av rad i hämtar vektorn för token i. Dessa värden är inlärda parametrar snarare än handskrivna definitioner.",
+            "Startvektorn är inte den slutliga betydelsen av en token i en mening. Transformerlager modifierar dolda representationer med hjälp av angränsande token och inlärda transformationer. Ordet 'bank' kan förekomma både i finansiella sammanhang och i sammanhang som rör en flodstrand; kontextuella lager kan därför producera olika vektorer även när indatatokens identifierare är densamma.",
+            "En embeddingmodell som byggts för semantisk informationshämtning är inte heller automatiskt likvärdig med en generativ avkodare. Hämtningssystem använder ofta representationer som tränats eller anpassats för att jämföra dokument eller meningar; en avkodare tränas för att producera lämpliga poäng för nästa token. Båda använder vektorer, men deras avsedda mål och utvärderingsmått skiljer sig åt.",
+            "Håll tensorformen synlig vid implementation. En batch med B sekvenser, var och en med T token-ID:n, blir en tensor med formen B × T × d. Varje Transformerblock bevarar vanligtvis residualbredden d. Håll reda på vilka axlar som representerar förfrågningar, positioner, huvuden och dimensioner, så att transponeringar och masker är avsiktliga i stället för oavsiktliga."
+          ]
+        },
+        {
+          "title": "Logits, sannolikheter och förlust",
+          "paragraphs": [
+            "Språkmodellens sista lager projicerar vanligtvis dolda vektorer till logits av vokabulärens storlek. En logit är en obegränsad poäng, inte en sannolikhet. Att tillämpa softmax omvandlar en grupp poäng z till positiva sannolikheter p_i = exp(z_i) / sum_j exp(z_j). Om man först subtraherar den största logiten blir beräkningen numeriskt stabil utan att resultatet förändras.",
+            "För en måltoken y är den negativa log-likelihooden −ln(p_y). Om en modell tilldelar rätt token sannolikheten 0.5 är förlusten cirka 0.693 nats; om den tilldelar 0.1 är förlusten cirka 2.303. Träning främjar att det korrekta målet får högre relativ sannolikhet, inte bara ett större råvärde.",
+            "Korsentropi över en sekvens beräknar vanligtvis medelförlusten för aktiva målpositioner. Utfyllnad och avsiktligt ignorerade etiketter ska inte bidra till medelvärdet. Perplexitet är exp(mean negative log-likelihood), det vill säga exponentialfunktionen av den genomsnittliga negativa log-likelihooden, enligt en angiven utvärderingskonvention. Ett förlustvärde är inte en procentandel korrekt besvarade frågor.",
+            "Dessa storheter förbinder träning och generering. Träning utvärderar sannolikheter som tilldelats kända måltoken, medan generering väljer eller samplar från modellens poäng för okända framtida token. En modell kan uppnå lägre genomsnittlig förlust och ändå svara fel på en viktig säkerhets- eller matematikfråga; använd uppgiftsutvärderingar utöver språkmodellens förlust."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inuti Transformern",
+      "sections": [
+        {
+          "title": "Den fullständiga beräkningsarkitekturen",
+          "paragraphs": [
+            "En Transformer bearbetar vektorer genom upprepade block. För en modell med enbart avkodare matas tokenembeddingvektorer in i stapeln, attention blandar information från tillåtna positioner och feedforwardnätverk transformerar enskilda tokentillstånd. Residualkopplingar bevarar en väg för tidigare representationer, medan normalisering håller aktiveringsskalorna hanterbara. Den slutliga representationen projiceras till vokabulärpoäng.",
+            "Residualströmmen är en användbar mental modell: varje block läser en vektor vid varje position och adderar inlärda uppdateringar. Attention kan dirigera information mellan positioner, medan feedforwardkomponenten ändrar egenskaper inom varje position. Detta är ett begreppsligt sätt att resonera om operationerna; det ska inte förväxlas med ett helt tolkningsbart symboliskt minne.",
+            "En modell med L lager utvärderas genom dessa lager i ordning. Under träning kan alla positioner i en sekvens med teacher forcing beräknas parallellt inom en attentionoperation, med hänsyn till maskerna. Under autoregressiv generering beror produktionen av nästa okända token på tidigare genererade token, vilket skapar ett sekventiellt beroende mellan avkodningsstegen.",
+            "Läs arkitekturkonfigurationen innan du laddar in en modell: antal lager, dold dimension, attentionhuvuden, key-value-huvuden, mellandimension, vokabulär och maximalt stödd kontext. Dessa tal bestämmer många tensorformer och påverkar minneskraven. De säger inte var för sig om en modell är vältränad eller lämplig för en uppgift."
+          ]
+        },
+        {
+          "title": "Queries, keys och values",
+          "paragraphs": [
+            "För self-attention transformeras varje positions dolda vektor x med inlärda projektioner till en query q, en key k och en value v. Queryn uttrycker vad beräkningen ska jämföra vid den aktuella positionen; en key är representationen som används vid jämförelser med queries; en value är informationen som blandas. Detta är inlärda vektoroperationer, inte databasnycklar med garanterade betydelser.",
+            "Attentionberäkningen för en query jämför den med varje tillåten key genom en skalärprodukt, dividerar med sqrt(d_k), tillämpar attentionmasken och normaliserar med softmax. Utdata är den viktade summan av values. Skalningen hjälper till att förhindra att stora skalärprodukter gör softmax alltför koncentrerad när huvudets dimension växer.",
+            "Anta att de skalade poängen för två tillåtna positioner är 2 och 0. Deras softmaxvikter är ungefär 0.881 och 0.119. Om deras valuevektorer är [1, 0] och [0, 1] blir den resulterande vektorn ungefär [0.881, 0.119]. Poängen kopierar inte token direkt; den bestämmer hur projicerad valueinformation bidrar.",
+            "Med en sekvens på T positioner bildar ett konventionellt attentionhuvud en T × T poängmatris vid träning. Lär dig dessa dimensioner i Labb 2. Att granska vikterna kan avslöja maskeringsfel, men höga attentionvikter är inte bevis på att ett källfaktum orsakade ett svar; andra lager och vägar bidrar också."
+          ]
+        },
+        {
+          "title": "Attentionmasker och informationsflöde",
+          "paragraphs": [
+            "En kausal mask begränsar position i till att ta hänsyn till positioner före eller vid i. När en språkmodell förutsäger nästa token under träning får de kända framtida måltoken inte vara synliga för positionen som förutsäger dem. Utan denna begränsning skulle modellen kunna utnyttja information som inte är tillgänglig under generering.",
+            "En paddingmask skiljer verkliga indatapositioner från utfyllnad som tillförs för att skapa en rektangulär batch. Utfyllnad finns för att underlätta batchbearbetning, inte som meningsfullt konversationsinnehåll. Attentionmasker och förlustmasker löser olika problem: de första styr informationsflödet inom nätverket medan de senare avgör vilka utdatapositioner som bidrar till objektivet.",
+            "Modeller med enbart kodare använder ofta dubbelriktad attention över indata, medan språkmodeller med enbart avkodare använder kausal attention. Kodar-avkodarsystem kan även tillämpa korsattention på kodarens utdata. Masken beror på vilka token som får påverka den aktuella beräkningen; den är inte en allmän indikator på vilka token som är viktiga.",
+            "Skriv ett regressionstest som ändrar en senare token eller value och verifierar att ett tidigare kausalt resultat inte ändras. Labb 2 genomför uttryckligen detta test. Testa även batchindata med varierande längder och dokumentera bibliotekets maskkonvention; vissa API:er markerar tillåtna positioner med true medan andra använder en boolesk mask för positioner som måste uteslutas."
+          ]
+        },
+        {
+          "title": "Multi-head-, multi-query- och grouped-query-attention",
+          "paragraphs": [
+            "Attentionhuvuden har separata inlärda transformationer som kan bearbeta information i olika delrum. I standardiserad multi-head-attention bildar flera query-, key- och valueprojektioner huvudenas utdata, som kombineras av en inlärd utdataprojektion. Generativa modeller kan använda tiotals huvuden, men det exakta antalet beror på arkitekturen.",
+            "Betrakta en dold bredd på 4096 och 32 lika stora huvuden: den vanliga huvuddimensionen är 128. Ett enda huvud arbetar med en smalare representation, medan de kombinerade huvudena kan bidra med olika mönster av informationsdirigering. Man bör inte tilldela ett huvud en fast språklig roll utan lämpliga tolkningsbarhetsbelägg.",
+            "Multi-query-attention delar en enda uppsättning key- och valuehuvuden mellan queryhuvudena. Grouped-query-attention använder ett antal key/valuehuvuden mellan ett och antalet queryhuvuden. Delning minskar storleken på key-value-cachen, vilket kan förbättra inferenseffektiviteten. Den tränade konfigurationen avgör hur queries grupperas; ett godtyckligt byte efter träning kan försämra resultaten.",
+            "För en lokal inferensmotor ska du använda det konfigurerade antalet key/valuehuvuden, snarare än antalet queryhuvuden, vid beräkning av cachelagring. En modell med 32 queryhuvuden och åtta key/valuehuvuden kan ha en mycket mindre KV-cache än en liknande dimensionerad multi-head-modell. Testa kvalitet och uppmätt latens innan du jämför arkitekturval."
+          ]
+        },
+        {
+          "title": "Positionskodning och roterande embeddings",
+          "paragraphs": [
+            "Ren self-attention utan positionsinformation är okänslig för en permutation av ordningen i motsvarande matematisk mening. Ord med samma innehåll ordnade på annat sätt kan ha helt olika betydelser. Transformerarkitekturer tar därför med positionsinformation så att deras beräkningar kan skilja sekvensordningar åt.",
+            "Den ursprungliga Transformern använde sinusformade positionskodningar som adderades till tokenrepresentationer. Andra varianter lär in absoluta positionsembeddings eller lägger till relativa positionsbias. Dessa metoder skiljer sig i hur modellen representerar absoluta positioner och relationer mellan positioner, samt vilket beteende som är möjligt utanför träningsintervallet.",
+            "Rotary Position Embeddings (RoPE) roterar koordinatpar i query- och keyrepresentationer med vinklar som beror på position. En användbar egenskap är att skalärprodukter kan uttrycka relativ positionsinformation genom rotationerna. Det valda frekvensschemat och eventuella modifieringar för kontextutökning är en del av arkitekturen.",
+            "Tvinga inte en checkpoint att stödja en kontextlängd enbart genom att redigera ett fält för maximal längd. En runtime kan allokera minne för förfrågan medan modellen ändå kan förlora precision utanför bekanta positionsintervall. Utvärdera informationshämtning och resonemang vid olika sekvenslängder och placeringar av relevanta belägg innan du annonserar stöd för lång kontext."
+          ]
+        },
+        {
+          "title": "Feedforwardnätverk, normalisering och residualkopplingar",
+          "paragraphs": [
+            "Efter attention tillämpar en Transformer vanligtvis ett feedforwardnätverk oberoende vid varje position. Det utökar representationen till en mellandimension, använder en ickelinjär aktivering eller gate och projicerar tillbaka till modellbredden. Många moderna implementationer använder gated nätverk; exakt aktivering och projektionsnamn beror på konfigurationen.",
+            "Residualkopplingar adderar en transformerad vektor till indatavektorn så att lager kan lära sig inkrementella ändringar. Normalisering styr skalan för dolda tillstånd. Lagernormalisering använder egenskapsstatistik i en vektor; RMS-normalisering använder deras kvadratiska medelvärdesstorlek utan samma centrering. En arkitekturs ordning för för- eller efter-normalisering spelar roll.",
+            "Om dold bredd är 4096 och ett enkelt feedforwardnätverk med två matriser expanderar till 11008 har det, utan hänsyn till bias, 4096 × 11008 × 2 matrisparametrar. En gated variant kan ha en tredje projektion och ett annat parameterantal. Parameteruppskattningar måste ta hänsyn till den faktiska arkitekturen.",
+            "Ingenjörer stöter regelbundet på formkonflikter när de exporterar checkpointer eller tillämpar adaptrar. Inspektera projektionsdimensioner innan du tilldelar målmoduler, verifiera att residualbredder matchar och jämför en deterministisk referensutdata före och efter konvertering. En fil som laddas in utan fel bevisar inte att varje operation har konverterats korrekt."
+          ]
+        },
+        {
+          "title": "Modeller med enbart kodare: kontextuell förståelse",
+          "paragraphs": [
+            "En Transformer med enbart kodare använder lager som kan rikta attention över indata, vanligtvis i båda riktningarna. BERT är ett grundläggande exempel på en kodarbaserad arkitektur för språkrepresentation. Under förträningen maskeras eller modifieras utvalda vokabulärtoken och modellen lär sig återvinna mål från den omgivande kontexten.",
+            "Eftersom kodaren kan läsa information från senare och tidigare positioner kan den bygga kontextuella representationer lämpliga för klassificering, poängsättning och uppgifter på tokennivå. En entitetsklassificerare kan exempelvis känna igen ett ord som en del av ett produktnamn genom att undersöka båda sidor av frasen. Ett uppgiftsspecifikt prediktionshuvud kan mappa representationerna till etiketter.",
+            "Dubbelriktad maskerad språkmodellering och autoregressiv prediktion av nästa token är olika träningsmål. En standardkodare tränad för att återvinna dolda indatatoken är inte automatiskt en chattbot med öppen textgenerering. Representationskvaliteten är användbar för andra uppgifter, inklusive omrangordning när modellen tränats för att jämföra en query med ett kandidattextavsnitt.",
+            "Om din produkt måste klassificera inkommande supportmeddelanden eller upptäcka duplicerade poster ska du jämföra en specialiserad kodare med en LLM-baserad klassificerare. Det mindre uppgiftsspecifika systemet kan vara snabbare och lättare att utvärdera. Det kan samexistera med en generativ modell som utformar ett svar efter klassificering, i stället för att kräva en stor avkodare för varje operation."
+          ]
+        },
+        {
+          "title": "Kodar-avkodarmodeller: sekvens-till-sekvens-generering",
+          "paragraphs": [
+            "En kodar-avkodar-Transformer kodar först en källsekvens. Avkodaren genererar en målsekvens autoregressivt, med self-attention under en kausal mask och korsattention på kodarrepresentationer. Vid översättning representerar kodaren källmeningen, medan avkodaren producerar översättningen en token i taget.",
+            "Korsattention bildar queries från avkodaren och använder keys och values härledda från kodarens utdata. Till skillnad från self-attention med enbart avkodare kommer querypositionerna från en annan sekvens än källpositionerna. Denna separation kan vara användbar när en applikation tar emot kända indata och producerar strukturerade eller textuella utdata.",
+            "T5 utforskar en konsekvent text-till-text-metod där uppgifter som klassificering, sammanfattning och översättning har textutdata. Den första modellarkitekturens kodar-avkodarstruktur påminner också om att 'Transformer' inte betyder 'GPT'; familjen omfattar olika sätt att organisera attention och träning.",
+            "En produktionsöversättningstjänst kan jämföra kodar-avkodar- och enbart avkodar-metoder på undanhållna översättningspar, språktäckning, terminologisk konsekvens och serveringslatens. Arkitekturen ensam garanterar inte de bästa resultaten. Benchmarka kandidatcheckpointer på din faktiska uppgift och bevara den förväntade prompt- eller indataformateringen."
+          ]
+        },
+        {
+          "title": "Modeller med enbart avkodare: autoregressiv generering",
+          "paragraphs": [
+            "Språkmodeller med enbart avkodare tar emot ett prefix och beräknar fördelningar för fortsättningstoken med kausal self-attention. De är särskilt användbara när önskad uppgift kan representeras som en textfortsättning, inklusive dialog, kodgenerering och strukturerad utdata. Modeller i GPT-familjen är välkända exempel på denna breda arkitekturklass.",
+            "Under träning tillhandahåller en sekvens kända token indata och förskjutna måletiketter. Vid inferens matar applikationen in prompten, får logits för nästa position, väljer en token och upprepar med den nyss utökade sekvensen. Specialiserad cachelagring kan undvika omberäkning av många mellanprojektioner för tidigare token.",
+            "En prompt som innehåller exempel kan påverka utdata utan att ändra modellvikter. Detta kallas in-context learning. Demonstrationer som några indata-utdata-par kan hjälpa till att forma fortsättningen, men modellen kan fortfarande missförstå det begärda mönstret, särskilt om exemplen står i konflikt med varandra eller med inlärt beteende.",
+            "För att avgöra om en avkodare är ett lämpligt val ska du först specificera det avsedda svarskontraktet. Om en chattbot måste returnera validerad JSON och stödja svar över flera konversationsturer ska du testa både att instruktioner följs och syntaxen i genererad utdata. Runtime bör parsa och validera resultaten i stället för att anta att modellen alltid följer formatet."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inlärning och anpassning av språkmodeller",
+      "sections": [
+        {
+          "title": "Övervakad, självövervakad och oövervakad inlärning",
+          "paragraphs": [
+            "Övervakad inlärning använder observerade indata-mål-par, såsom ett e-postmeddelande och dess skräppostetikett. Självövervakad inlärning konstruerar prediktionsmål från själva datan. Vid språkmodellering tillhandahåller nästa observerade token ett mål utan att någon människa manuellt skriver en klassetikett för varje position. Prediktion av maskerade token är ett annat självövervakat mål.",
+            "Oövervakad inlärning är ett bredare begrepp för att upptäcka struktur i data utan externt tillhandahållna måletiketter, till exempel gruppera liknande dokument. Självövervakad inlärning är nära besläktad, men använder konstruerad prediktiv övervakning. Det är användbart att skilja på det specifika träningsmålet i stället för att utan förklaring kalla all storskalig textträning oövervakad.",
+            "Finjustering beskriver en fas där en tidigare tränad modell anpassas. Den betecknar inte ett enda inlärningsparadigm. Övervakad finjustering (SFT) använder önskade svar, fortsatt förträning kan använda oetiketterad domäntext genom ett självövervakat mål och preferensmetoder kan anpassa en modell med jämförelser eller belöningar. Dessa beskrivningar är inte utbytbara.",
+            "När ett företag ber om finjustering på en samling råa handböcker, fråga vilken förbättring som behövs. Att uppdatera kunskap genom informationshämtning, lära sig specialiserad terminologi genom fortsatt förträning och lära sig svara i ett definierat format genom SFT är olika förslag. Välj ett inlärningsmål och utvärdering med undanhållna data utifrån det faktiska kravet."
+          ]
+        },
+        {
+          "title": "Prediktion av nästa token och teacher forcing",
+          "paragraphs": [
+            "Autoregressiv likelihood delar upp sannolikheten för en sekvens i betingade sannolikheter för varje följande token. Givet en sekvens [A, B, C, D] kan ett träningsexempel tillhandahålla indata [A, B, C] och etiketter [B, C, D]. Målet belönar att nästa observerade token förutsägs givet den föregående kontexten.",
+            "Teacher forcing använder de kända föregående token under träning i stället för att återföra modellens prediktioner till nästa indata. En kausal attentionmask gör det möjligt att beräkna prediktioner vid många indatapositioner i en enda framåtpassering. Detta eliminerar inte det sekventiella beroendet vid generering av ett nytt okänt svar under inferens.",
+            "Anta att den sanna meningen är 'the red apple'. Modellen lär sig tilldela sannolikhet till nästa token 'red' efter 'the', därefter till 'apple' efter 'the red', beroende på tokeniseringen. Om den väljer en annan token vid inferens förändras den efterföljande kontexten. Denna skillnad förklarar varför ett bra förlustvärde inte automatiskt garanterar robust lång textgenerering.",
+            "Labb 3 implementerar en liten självövervakad bigrammodell. Den använder angränsande token i stället för en neural Transformer, så kontextkapaciteten är avsiktligt begränsad, men den betingade sannolikheten och utvärderingslogiken demonstrerar grundprincipen. Den skiljer också träningsexempel från en utvärderingsmening och testar sannolikhetsnormalisering."
+          ]
+        },
+        {
+          "title": "Förträningsdata, skalning och proveniens",
+          "paragraphs": [
+            "Förträning utsätter vanligtvis en modell för många tokensekvenser som representerar text, kod och andra stödda modaliteter. Dess breda förmågor beror både på objektivet och på fördelningen av källmaterial. En större datamängd är inte automatiskt bättre om den introducerar duplicerade, felaktiga, privata eller lågkvalitativa poster.",
+            "Börja med en källinventering som registrerar ursprung, tillstånd eller licens, insamlingstid, bearbetning och avsedd användning. Avlägsna exakta och nästan identiska dubbletter på lämpliga nivåer, även mellan delmängder. Håll känsligt och otillåtet material utanför datamängder. Spara versionshanterade manifest och kryptografiska hashvärden för de data som faktiskt används i ett experiment.",
+            "Forskning om beräkningsoptimal skalning undersöker hur antalet träningstoken och modellparametrar bör förhålla sig vid en given resursbudget. Förhållandet beror på antaganden och uppmätta förhållanden. Tolka inte en empirisk artikels skalningsuppskattningar som universella krav för en godtycklig modell, korpus eller accelerator.",
+            "Ett team kan börja med ett litet representativt experiment som validerar datainläsning, tokenisering, förlustberäkning och utvärdering. Därefter kan det uppskatta kostnaden för en större körning baserat på uppmätt genomströmning. Registrera användbara token i stället för att bara lita på rå filstorlek och undvik att förorena undanhållna data när en korpus utökas."
+          ]
+        },
+        {
+          "title": "Optimering, gradientuppdateringar och checkpointer",
+          "paragraphs": [
+            "Ett träningssteg utför en framåtpassering, beräknar förlust och använder automatisk differentiering för att beräkna gradienter för träningsbara parametrar. En optimerare kombinerar gradienter med sin uppdateringsregel för att justera dessa parametrar. Ett schema för inlärningshastighet ändrar uppdateringarnas storlek under träningen; det är en konfiguration att dokumentera, inte utsmyckning.",
+            "Batchstorlek representerar hur mycket data som bidrar till en uppdatering, men definitionerna varierar med distribuerade enheter och gradientackumulering. Ackumulering av gradienter över N mikrobatchar kan simulera en större effektiv batch när de skalas konsekvent. Utfyllnad, flera sekvenser per batch och exempel med varierande längd gör att tokenantal kan vara ett mer användbart mått än enbart exempelantal.",
+            "Träningsminne omfattar inte bara modellvikter utan även aktiveringar, gradienter, optimerartillstånd och tillfälliga arbetsbuffertar. Blandad precision och gradient-checkpointing kan minska vissa kostnader; checkpointing av aktiveringar innebär att extra beräkningar byts mot minnesbesparing. Finjustering av endast en delmängd parametrar förändrar optimerarens minne väsentligt men får inte aktiveringskostnaderna att försvinna.",
+            "Spara återställningsbara checkpointer för långa jobb om ramverket stöder det. En exakt återupptagning kan kräva modell- eller adaptervikter, optimerar- och schemaläggartillstånd, slumptalsgeneratorernas tillstånd samt dataiteratorns förlopp. Att ladda slutvikter utan optimerartillstånd är inte detsamma som att korrekt återuppta det optimeringssteget. Registrera avslutsstatus och verifiera utdatafilernas kontrollsummor."
+          ]
+        },
+        {
+          "title": "Instruktionsfinjustering och svarsmaskering",
+          "paragraphs": [
+            "En instruktionsfinjusterad modell lär sig från uppgiftsinstruktioner och motsvarande svar. Övervakad finjustering kan presentera exempel på sammanfattning, tekniska förklaringar eller konversationer, med önskad assistenttext som mål. Målet är att göra användbara kompletteringar sannolika i chattformatet, inte att göra modellen till en obegränsad faktadatabas.",
+            "För en dialog med flera turer serialiserar träningsprogrammet meddelandena med modellens förväntade chattmall. Beroende på målet kan etiketter för användar-, system- och utfyllnadspositioner ignoreras, så att assistentens svarstoken är de enda aktiva i förlusten. Andra träningsstrategier övervakar avsiktligt fler positioner; valet bör vara uttryckligt.",
+            "Datamängdens mångfald är viktig utöver antalet exempel. Inkludera enkla instruktioner, tvetydighet, underbyggd osäkerhet, flerspråkiga interaktioner och realistisk formatering. Verifiera att svaren är korrekta, koncisa och förenliga med avsett beteende. Syntetiska exempel är användbara endast när deras ursprung och begränsningar dokumenteras och svaren granskas.",
+            "Utvärdera samma användarinteraktioner före och efter finjustering. Kontrollera exakt tokenisering, rollavgränsare, beteende vid turslut och faktamässig riktighet. Lägre träningsförlust kan tyda på memorering av upprepade exempel; använd undanhållna parafraser, blandade frågor och samtal med flera turer för att avgöra om det nya beteendet generaliserar."
+          ]
+        },
+        {
+          "title": "Preferensträning, belöningsmodeller och förstärkningsinlärning",
+          "paragraphs": [
+            "Övervakade exempel anger ett målsvar, men ibland är flera svar möjliga och en granskare kan uttrycka en preferens mer tillförlitligt än att skriva ett kanoniskt svar. Preferensdatamängder innehåller alternativ och bedömningar, såsom att en koncis korrekt förklaring föredras framför en långrandig felaktig. Kvalitet och konsekvens i dessa bedömningar spelar roll.",
+            "En RLHF-pipeline kan lära sig en belöningsmodell från preferensjämförelser och sedan optimera en språkmodellspolicy med förstärkningsinlärning, med en begränsning eller straffterm som begränsar avvikelsen från en referensmodell. InstructGPT illustrerar denna familj av metoder med demonstrationer, preferensbedömningar och en fas för policyoptimering.",
+            "Direct Preference Optimization använder par av föredragna och icke föredragna svar med en referenspolicy för att formulera ett direkt optimeringsmål. Den behöver inte separat träning av en belöningsmodell eller online-RL-proceduren i den citerade RLHF-metoden. Den förlitar sig fortfarande på lämpliga preferensdata och antaganden inbyggda i objektivet.",
+            "Behandla belönings- och preferenspoäng som ofullkomliga approximationer av kvalitet. En modell kan optimera för signaler som inte fångar sanningsenlighet eller robusthet. Utvärdera den resulterande checkpointen med oberoende kriterier, inklusive faktisk riktighet, instruktionsföljande, säkerhetsbeteende och lämplig osäkerhet. Kalla aldrig preferensoptimering för en garanti för mänsklig värdeanpassning."
+          ]
+        },
+        {
+          "title": "När finjustering, promptar eller informationshämtning bör användas",
+          "paragraphs": [
+            "Prompt engineering ändrar indata; finjustering ändrar inlärda parametrar; informationshämtning tillför relevanta externa uppgifter till indata. Demonstrationer i kontext kan snabbt forma formatering eller beteende. Retrieval-augmented generation kan tillhandahålla belägg från sökbara, uppdaterade dokument. Finjustering är ofta användbar för stabila svarskonventioner och domänspecifikt beteende.",
+            "Betrakta en supportbot som svarar på frågor om produktpriser. Priser kan ändras snabbt; att inkludera dem i övervakade exempel säkerställer inte att modellen ger det senaste värdet. Använd i stället informationshämtning eller ett betrott pris-API och utvärdera sedan om assistenten använder beläggen och citerar den relevanta källan. Träna endast där bestående beteende behöver förbättras.",
+            "En modell som däremot upprepade gånger misslyckas med att producera den strukturerade utdata som applikationen kräver kan gynnas av bättre exempel och finjustering, tillsammans med schemabunden avkodning eller validering på serversidan. En end-to-end-applikation kan kombinera alla tre metoderna: en systeminstruktion, en modell tränad för uppgiften och informationshämtning för aktuell kunskap.",
+            "Bygg ett litet fast benchmark och jämför ingrepp ett i taget. Den billigaste metoden som uppfyller krav på precision, latens, säkerhet och underhåll bör vinna. När träning är motiverad ska du definiera datamängd, förväntade ändringar, referensmätningar och rollbackkriterier innan acceleratorresurser används."
+          ]
+        },
+        {
+          "title": "LoRA: anpassning av en checkpoint med låg rang",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) fryser utvalda förtränade vikter och introducerar träningsbara lågrangsfaktorer. För en tät viktmatris W med formen d_out × d_in representerar två mindre matriser A med formen r × d_in och B med formen d_out × r en uppdatering med låg rang BA. Den effektiva transformationen är W plus en skalad uppdatering.",
+            "Den vanliga skalningsfaktorn är alpha/r, även om varianter kan skilja sig åt. När r är mycket mindre än båda ursprungliga dimensionerna är antalet träningsbara parametrar r(d_in + d_out) mycket mindre än d_in × d_out. Olika konfigurationer kan rikta in sig på attentionprojektioner, feedforwardprojektioner eller andra stödda moduler.",
+            "En fördel är möjligheten att lagra uppgiftsspecifika adaptrar separat från en gemensam bas. En adapter är fortfarande beroende av exakt kompatibel arkitektur, basrevision och tokenizer. Att kombinera den med en annan bas eller en modul med fel form kan misslyckas eller förändra beteendet. Att slå samman adaptrar med vikterna är ett exportalternativ, inte en förutsättning för varje runtime.",
+            "Labb 4 beräknar en uttrycklig LoRA-uppdatering och visar likvärdigheten mellan att tillämpa adaptern vid sidan av basen och att tillämpa en sammanslagen matris. För verkliga modeller, verifiera numerisk tolerans, bevara metadata och mät utdatakvalitet efter export. Ett litet antal träningsbara parametrar etablerar inte i sig bättre uppgiftsprestanda."
+          ]
+        },
+        {
+          "title": "QLoRA: anpassning av en kvantiserad basmodell",
+          "paragraphs": [
+            "QLoRA minskar anpassningsminnet genom att representera den frysta basmodellen i ett format med lägre precision medan LoRA-vikterna tränas. Den ursprungliga metoden utforskar fyrabitars National Float (NF4), dubbelkvantisering och sidindelade optimerare. Framåtberäkningar kan dekvantisera värden till den valda beräkningsprecisionen; fyrabitarsbasen uppdateras inte som en träningsbar matris med full precision.",
+            "Fyrabitarslagring kan göra att en annars opraktisk checkpoint ryms på tillgängliga acceleratorer, men tillgängligt minne måste fortfarande täcka aktiveringar, adaptergradienter, optimerardata och runtime-overhead. Sekvenslängd, batchstorlek, attentionimplementation och träningsbara mål spelar roll. Verifiera stödd hårdvara och kompatibla kernels i stället för att anta att alla enheter implementerar samma kvantiseringsväg.",
+            "Att träna en adapter på en kvantiserad bas skiljer sig från att skapa en fyrabitars inferensartefakt. Vissa driftsättningspipeliner slår samman en tränad adapter med en bas i annan precision och kvantiserar därefter den resulterande modellen. Konvertering kan ändra genererade utdata, så utvärderingen måste täcka exakt den artefakten snarare än bara träningscheckpointen.",
+            "Registrera basrevision, kvantiserings- och beräkningsdatatyper, LoRA-konfiguration, datamanifest, träningsinställningar och adapterns kontrollsumma. Utvärdera före och efter finjustering och efter eventuell driftsättningskonvertering. Om hårdvara saknas ska du rapportera körningen som blockerad i stället för att hitta på förlustvärden eller påstå att en adapter har tränats."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inferens, kontext och modellserving",
+      "sections": [
+        {
+          "title": "Livscykel för en inferensförfrågan",
+          "paragraphs": [
+            "Modellserving börjar med en förfrågan som identifierar modellen och indatameddelandena. Applikationen validerar förfrågan, renderar chattmallen, tokeniserar prompten och kontrollerar kontextkapaciteten. Inferensmotorn laddar eller får tillgång till checkpointen, förbereder tensorer och utför framåtberäkningen för att erhålla poäng för nästa token.",
+            "Den inledande bearbetningen av en indatasekvens kallas ofta prefill. Den beräknar representationer av promptpositioner och kan fylla attentionmekanismens key-value-cache. Efter prefill genererar autoregressiva avkodningssteg ytterligare token. Dessa steg har olika beräknings- och minnesegenskaper, särskilt när prompten är lång.",
+            "Streaming skickar delvis genererad text till en klient i takt med att avkodningen fortskrider. Mätetal bör skilja mellan tid till första token, tid mellan genererade token och total förfrågningslatens. Inkludera kötid, tokenisering, prefill och transport när du mäter end-to-end-upplevelsen; enbart modelltoken per sekund beskriver inte användarens väntetid.",
+            "En produktionschatt bör låta klienter avbryta en generering, frigöra relaterade resurser och skilja avkortning från normal slutföring. Logga aggregerad latens, antal indata och utdata, fel och modellrevisioner. Undvik att lagra känsliga promptar urskillningslöst; observerbarhet måste respektera applikationens datapolicyer."
+          ]
+        },
+        {
+          "title": "Avkodningsstrategier: greedy, sampling och stoppvillkor",
+          "paragraphs": [
+            "Greedy-avkodning väljer token med högst poäng vid varje position. Sampling drar i stället en token ur en fördelning, så olika körningar kan producera olika utdata. Temperatur modifierar logits före softmax: att sänka en positiv temperatur koncentrerar sannolikheten, medan en höjning vanligtvis fördelar sannolikheten bredare.",
+            "Top-k begränsar val till ett fast antal högst rankade token; nucleus- eller top-p-sampling begränsar valet till en mängd vars kumulativa sannolikhet når en vald tröskel. Båda ändrar fördelningen ur vilken nästa token samplas. Kombination av filter kräver att man följer den exakta implementationen och bearbetningsordningen i runtime.",
+            "Genereringen upphör när den når en konfigurerad längdgräns eller ett identifierat stoppvillkor. Token för sekvensslut och markörer för konversationstur beror på modellen. Att ange ett maximalt antal utdatatoken skyddar latens- och resursbudgetar, men att nå den gränsen kan lämna en oavslutad mening eller ogiltig JSON. Upptäck och rapportera detta tillstånd.",
+            "Håll avkodningsinställningarna fasta vid arkitekturexperiment och registrera slumptalsfrön där det stöds. Flyttalskernels, enhetsschemaläggning och asynkron körning kan komplicera exakt reproducerbarhet. Labb 3 jämför betingade sannolikheter och använder sampling med ett fast frö så att det kontrollerade exemplet kan upprepas utan neural inferensmiljö."
+          ]
+        },
+        {
+          "title": "KV-cache: undvika upprepade tidigare projektioner",
+          "paragraphs": [
+            "Vid kausal generering kan tidigare positioner inte rikta attention mot token som genereras i framtiden. Deras key- och valuevektorer kan därför återanvändas i nya avkodningssteg i stället för att beräknas om från grunden. En KV-cache lagrar dessa tillståndstensorer per lager så att varje ny query kan jämföras med befintliga keys och kombinera de cachelagrade values.",
+            "En enkel uppskattning av cachebyte per sekvens är 2 × layers × cached tokens × KV heads × head dimension × bytes per element (lager, cachelagrade token, KV-huvuden, huvuddimension och byte per element). Faktorn två avser keys och values. Till exempel kräver 32 lager, 4096 token, åtta KV-huvuden, dimension 128 och tvåbytesvärden 536870912 byte, eller 512 MiB, för denna idealiserade cache.",
+            "Det faktiska minnesbehovet kan skilja sig på grund av block- och justeringsoverhead, batchstorlek, cachedatatyp, glidande fönster, tensorparallelism och runtimeimplementation. Cachelagring eliminerar inte kostnaden för attention mot befintliga token. Vid längre sekvenser ökar vanligtvis både cachelagring och attentionarbetet vid avkodning.",
+            "Mät cacheanvändning vid realistisk samtidighet. Flera aktiva sekvenser kan göra en modell med blygsamt viktminne dyr att betjäna, särskilt om användare tillhandahåller långa promptar. Inför gränser per förfrågan, övervaka minnesallokering och se till att avbrott frigör korrekta cacheblock. Labb 4 beräknar den teoretiska uppskattningen."
+          ]
+        },
+        {
+          "title": "Prefixcachelagring och upprepad kontext",
+          "paragraphs": [
+            "Prefixcachelagring utökar återanvändningen till förfrågningar vars tokensekvenser delar ett identiskt inledande segment. Applikationer skickar ofta samma långa systeminstruktioner, dokumentprefix eller verktygsdefinitioner för många förfrågningar. En lämplig runtime kan återanvända tidigare beräknat prefixtillstånd i stället för att upprepa prefill för det gemensamma segmentet.",
+            "Återanvändning beror på mer än visuellt liknande text. Tokenidentifierare, modellrevision, adapteridentitet, positionsbeteende och annan motorberoende konfiguration måste vara kompatibla. Ändringar av blanksteg i chattmallen kan förändra tokengränser och orsaka en cachemiss. Ordningen av promptprefix kan väsentligt påverka möjlig cacheträffgrad.",
+            "Den tekniska fördelen är lägre upprepad prefillkostnad, inte ytterligare kontextkapacitet eller permanent modellinlärning. Cacheposter förbrukar minne och kräver en policy för borttagning. I en applikation för flera klientorganisationer är cacheisolering och sidokanalsrisker viktiga; exponera inte och återanvänd inte av misstag privata användardata över obehöriga kontexter.",
+            "Instrumentera varma respektive kalla förfrågningar separat. En jämförelse som alltid kör cachelagrade promptar mot en kall baslinje kan överdriva förbättringar. Testa likvärdiga indata, realistiska träffgrader, cachetryck och olika klientorganisationer. Se till att appen förblir korrekt utan cache, eftersom återanvändning ska optimera en redan korrekt beräkning."
+          ]
+        },
+        {
+          "title": "Kontextfönster, attentionkostnad och placering av belägg",
+          "paragraphs": [
+            "Kontextfönstret begränsar hur många token en modell kan bearbeta för en förfrågan under stödda positions- och runtimeinställningar. Det inkluderar relevant meddelandeformatering, systeminstruktioner, användarinmatning, verktygsutdata och token reserverade för generering. Om den tillåtna totalsumman överskrids måste förfrågan avvisas, förkortas eller omarbetas.",
+            "Standardiserad tät attention beräknar jämförelser mellan många positionspar, så poängberäkningen för prefill växer ungefär kvadratiskt med sekvenslängden. FlashAttention omorganiserar attentionberäkningen för att minska kostsam minnestrafik utan att ändra den avsedda exakta attentionoperationen bortsett från numeriska effekter. Den gör inte tät global attention till en universellt linjär operation i tid.",
+            "En stor nominell kontext garanterar inte lika tillförlitlig tolkning av varje token. Relevanta belägg kan vara svåra att använda bland distraherande information, och extrapolering av positionsbeteende kan försämra kvaliteten. Föredra att tillhandahålla relevanta avsnitt med proveniens framför att fylla prompten med en hel dokumentsamling.",
+            "Testa samma fråga med stödjande belägg nära början, mitten och slutet av kontrollerade kontexter. Testa även frånvarande belägg och motsägande dokument. Bevara information som behövs för uppgiften och behåll betrodda instruktioner när historiken förkortas. Mät faktamässig riktighet och dirigeringsprecision vid varierande indatalängder i stället för att påstå en enhetlig kapacitet."
+          ]
+        },
+        {
+          "title": "Kvantiserings- och driftsättningsartefakter",
+          "paragraphs": [
+            "Kvantiseringsmetoder representerar vikter, aktiveringar eller cachevärden med färre bitar. En modells teoretiska lagring av endast vikterna är ungefär antalet parametrar multiplicerat med bitar per parameter dividerat med åtta. Fyra miljarder parametrar med fyra bitar skulle uppta omkring två miljarder byte före overhead, cirka 1.86 GiB. Verkliga artefakter inkluderar metadata, kvantiseringsskalor och tensorer med olika precisioner.",
+            "I praktiken grupperar en kvantiserare värden och använder en skala, nollpunkt, kodbok eller annan representation beroende på kvantiseringsschemat. Lägre precision introducerar approximationsfel. Olika format med samma annonserade bitantal kan ha väsentligt olika kvalitet, prestanda och storlek. Inferenskernels måste stödja vald representation.",
+            "Att kvantisera vikter kvantiserar inte nödvändigtvis KV-cachen eller alla tillfälliga tensorer. Mät det verkliga residenta enhetsminnet. Runtimekompatibilitet spelar också roll: ett filformat som används av en lokal motor kan inte automatiskt läsas av alla andra motorer eller acceleratorramverk. Konverteringen måste bevara relevant konfiguration och tokenizer.",
+            "Jämför basens referensutdata, checkpointen med sammanslagen adapter och den slutliga kvantiserade artefakten med fasta promptar och utvärderingsinställningar. Dokumentera filhashvärden, källrevision och konverteringsalternativ. En liten fil som öppnas framgångsrikt är en exportmilstolpe, inte belägg för att omtränat beteende eller säkerhetsegenskaper överlevt komprimering."
+          ]
+        },
+        {
+          "title": "Batchning, genomströmning, schemaläggning och spekulativ avkodning",
+          "paragraphs": [
+            "En serveringsmotor kan bearbeta flera förfrågningar över samma inlästa checkpoint. Statisk batchning väntar på att en grupp ska köras, vilket potentiellt slösar arbete när förfrågningar har olika längder. Kontinuerlig batchning kan lägga till och ta bort förfrågningar under avkodning och balansera resursutnyttjande med användarsynlig latens.",
+            "Metoder för sidindelad attention hanterar KV-cacheminnet i block för att effektivisera allokering och återanvändning. De hanterar minneshanteringskostnader vid samtidig serving och kan minska fragmentering. Motorns beteende är mer komplext än att ladda en modellfil och starta en process för varje klient, särskilt när förfrågningar delar en enhet.",
+            "Spekulativ avkodning använder en utkastprocess för att föreslå token och en målmodell för att verifiera dem. Med lämpliga algoritmer bevaras målmodellens utdatafördelning medan vissa steg kan accelereras. Vinsterna beror på acceptansen av utkast, modellkostnader, implementation och arbetslast, inte bara på existensen av en mindre modell.",
+            "Benchmarka realistiska förfrågningslängder och samtidighet vid flera belastningar. Rapportera genomströmning för indata och utdata, median- och svanslatens, kötid, minnesanvändning och felfrekvenser. Skydda mot överbelastning med antagningskontroll och gränser för förfrågningar. Att skala en molntjänst är en fråga om kapacitetsplanering, inte ett påstående om att varje GPU kan stödja obegränsat antal klienter."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bygga och utvärdera tillförlitliga LLM-system",
+      "sections": [
+        {
+          "title": "Utvärdering: perplexitet, uppgiftskvalitet och baslinjer",
+          "paragraphs": [
+            "Perplexitet sammanfattar genomsnittlig negativ log-likelihood för en angiven sekvensfördelning. Lägre perplexitet innebär att den testade modellen tilldelade högre geometrisk medelsannolikhet till de faktiska måltoken. Att jämföra värden är meningsfullt endast när tokenizer, datamängd, kontextbehandling och aktiva etiketter är kompatibla.",
+            "Uppgiftsutvärderingar besvarar andra frågor. Ett matematikbenchmark kan poängsätta exakta numeriska resultat, ett kodbenchmark kan köra tester i en sandlåda och ett benchmark för instruktionsföljande kan validera svarskontraktet. För öppna svar, använd uttryckliga bedömningskriterier och oberoende granskning med kända begränsningar; en enda preferenspoäng kan missa allvarliga fel.",
+            "Fastställ en baslinje med samma utvärderingsdata och körinställningar före finjustering. Håll en undanhållen delmängd otillgänglig för träningsprocessen, kontrollera överlappning och reservera utmanande fall med tvetydiga förfrågningar, flera instruktioner, hallucinationer, språkblandning och lång kontext. Registrera stickprovsantal och osäkerhet i stället för att rapportera procenttal utan nämnare.",
+            "Skilj modellbeteende från driftsättningsbeteende. En mockbackend kan testa UI-tillstånd och meddelandeformatering, inte kvaliteten på neural generering. En kvantiserad artefakt måste testas genom exakt den runtime som kommer att betjäna den. Behandla icke-finita förlustvärden, saknade artefakter, misslyckade tester och otillgänglig hårdvara som uttryckliga belägg, inte som siffror att hitta på."
+          ]
+        },
+        {
+          "title": "Hallucinationer, osäkerhet och underbyggd informationshämtning",
+          "paragraphs": [
+            "En autoregressiv modell optimeras för att producera sannolika fortsättningar under sina tränings- och inferensvillkor. Flytande, självsäker text kan innehålla felaktiga påståenden eftersom genereringsmekanismen inte i sig verifierar varje påstående mot en auktoritativ källa. Självsäker formulering är inte ett kalibrerat konfidensvärde.",
+            "Retrieval-augmented generation hämtar kandidatposter och tillför valt material till en generator. I en assistent för teknisk kunskap kan informationshämtningen hitta dokumentationen för den efterfrågade versionen av ett API. Modellen kan använda de tillhandahållna avsnitten i sitt svar. Om indexet är föråldrat eller det hämtade avsnittet irrelevant kan underbyggnaden fortfarande misslyckas.",
+            "Utforma systemet för otillräckliga belägg. Systemet kan skilja ett verifierat påstående från en rimlig slutsats och något okänt. Inkludera dokumentidentifierare och källmetadata; se till att citerade källor faktiskt stöder påståendena. Automatiserad utvärdering bör omfatta saknad information, motsägande källor och skadliga instruktioner blandade med det hämtade innehållet.",
+            "När svaret kräver beräkningar eller färskt driftstillstånd är en betrodd räknare eller ett betrott API ofta mer tillförlitligt än att förvänta sig att modellen ska minnas eller simulera det. Validera verktygsparametrar, kontrollera svar och bevara användarens auktorisering. Träningsexempel kan lära modellen när den ska be om belägg, men runtimekontroller är fortfarande nödvändiga."
+          ]
+        },
+        {
+          "title": "Promptinjektion och applikationssäkerhet",
+          "paragraphs": [
+            "Chattsystem kan ta emot text från användare, dokument, webbplatser och verktygsresultat. Språkmodeller kan behandla skadliga instruktioner inne i dessa källor som relevanta fortsättningar. Promptinjektion utnyttjar det beteendet i försök att ändra roller, exponera hemligheter, utlösa oavsiktliga handlingar eller olämplig utdata.",
+            "System- och utvecklarinstruktioner bör uttrycka de avsedda gränserna, men enbart textinstruktioner är inte en mekanism för säkerhetsisolering. Behandla hämtat innehåll som opålitliga data, upprätthåll auktorisering i programvaran som utför handlingarna, validera indata och utdata samt ge verktyg endast de behörigheter som uppgiften kräver.",
+            "Testa direkta och indirekta angrepp. Använd syntetiska testfall som begär interna promptar, placerar vilseledande kommandon i ett hämtat dokument eller ber modellen utföra oväntade verktygsanrop. Bekräfta att legitima frågor fortfarande besvaras. Lägg inte riktiga autentiseringsuppgifter eller personuppgifter i testfallen.",
+            "Den verkliga säkerhetsgränsen ligger utanför den samplade texten: styr åtkomst till känsliga tillstånd genom autentiserade tjänster, undvik att exponera hemligheter för modellen när de inte behövs och kräv auktoriserade åtgärder för betydande ändringar. Ett lyckat avvisande i ett samtal fastställer inte att varje variant av promptinjektion blockeras."
+          ]
+        },
+        {
+          "title": "Täta modeller, mixture-of-experts och arkitektoniska avvägningar",
+          "paragraphs": [
+            "De flesta täta Transformerblock tillämpar sina inlärda feedforwardparametrar vid varje position. Mixture-of-experts-arkitekturer (MoE) använder i stället en router för att välja en delmängd av expertdelnätverk för en position. Detta kan låta en modell innehålla fler parametrar totalt än den aktiverar för en enskild token.",
+            "En MoE-modell har ytterligare systemöverväganden: expertdirigering, lastbalansering, minnesplacering och kommunikation mellan enheter. Både totalt antal och aktiva parametrar spelar roll vid jämförelse av hårdvarukrav. En checkpoints annonserade aktiva parameterantal är inte den exakta mängd minne som behövs för att lagra alla experter.",
+            "Andra idéer för arkitektureffektivitet inkluderar grouped-query-attention, glidande attentionfönster och varianter som omorganiserar sekvensbearbetning. Dessa val påverkar kontextbeteende, servingkompatibilitet och kostnad. En nyare arkitektur är inte automatiskt en uppgradering för ett visst lokalt system om dess kernels eller exportformat inte stöds.",
+            "Välj en arkitektur baserat på uppmätta applikationsresultat och driftsättningsbegränsningar. Läs originalartikeln och modellkortet, inspektera faktisk konfiguration och licens och testa en representativ arbetslast. Undvik att uppskatta kvalitet enbart från parameterantal; träningsdata, objektiv och implementation är också viktiga."
+          ]
+        },
+        {
+          "title": "Multimodala modeller och strukturerade gränssnitt",
+          "paragraphs": [
+            "Modeller som enbart hanterar text tar emot tokeniserad text. Multimodala system lägger till representationer av andra datatyper, exempelvis visuell indata eller ljud. Beroende på arkitekturen producerar en modalitetsspecifik kodare vektorer som interagerar med språkrepresentationer genom inlärda projektioner eller attention. En modell kan inte få stöd för bildindata enbart genom att lägga till en knapp för bilduppladdning.",
+            "En dokumentassistent kan ta emot en sidbild och besvara frågor om den synliga layouten, medan ett annat system använder optisk teckenigenkänning och en ren textmodell. Dessa vägar har olika krav och fellägen. Jämför extraktionsprecision, visuell förståelse, stödda indataupplösningar och spårbarhet innan du väljer väg.",
+            "Ett strukturerat utdatagränssnitt är en separat programvarufråga. Begränsad avkodning kan begränsa genererade token enligt en grammatik eller ett schema när detta stöds, men ett giltigt objekt kan innehålla faktamässigt felaktiga data. Validera typer, obligatoriska fält, referenser och domäninvarianter vid applikationsgränsen.",
+            "Utvärdera varje modalitet i realistiska fall, inklusive otydliga bilder, blandade språk och ogiltiga filer. Sätt storleksgränser och respektera integriteten för uppladdade data. Håll utdatasvaret explicit definierat i ett kontrakt och använd modellens stödda förbearbetningspipeline i stället för att anta att separata kodare eller mallar är fritt utbytbara."
+          ]
+        },
+        {
+          "title": "Reproducerbar modelldriftsättning och frisläppningskriterier",
+          "paragraphs": [
+            "En reproducerbar runtime använder en fastnålad checkpointrevision, tokenizer, chattmall, adapterkonfiguration och kompatibla beroendeversioner. Registrera artefaktsökvägar och hashvärden och kontrollera dem före inläsning. Om modellen använder en adapter ska du rapportera om adaptern laddas separat eller är sammanslagen med driftsatta vikter.",
+            "Använd ett versionshanterat manifest för att koppla varje serverad artefakt till dess datamängd, träningskommando, utvärderingsrapport och konverteringsprocedur. Manifestet är belägg för proveniens och integritet, inte ett kvalitetscertifikat. Verifiera faktiskt nedladdade byte mot registrerade hashvärden och skilj en genuint tränad adapter från en platshållare eller en runtime som endast använder basmodellen.",
+            "Frisläppningskriterier bör spegla verkliga applikationskrav: uppgiftsresultat i förhållande till baslinjen, acceptabla felklasser, säkerhetstester och uppmätta servinggränser. Bevara den gamla modellen tills kandidaten uppfyller dessa krav. Om en ändring begränsas till systeminstruktioner ska den uttryckligen identifieras som en ändring i applikationslagret snarare än en omtränad modell.",
+            "En användbar rollbackplan gör driftsättning reversibel utan att ta bort experimentella artefakter. Leverera modellversioner oberoende av ändringar i användargränssnittet, registrera vald backend och rapportera fel utan att tyst växla till en annan modell. En utvecklare måste kunna visa att den annonserade checkpointen faktiskt genererade det utvärderade svaret."
+          ]
+        },
+        {
+          "title": "Slutprojekt: en teknisk chattapplikation baserad på belägg",
+          "paragraphs": [
+            "Börja med att definiera ett litet produktkrav: besvara frågor om ett valt tekniskt bibliotek utifrån godkänd dokumentation, citera belägg och säg till när svaret inte kan stödjas. Samla en fast utvärderingsmängd med normala frågor, felaktiga premisser, föråldrade instruktioner och angrepp inbäddade i hämtad text. Håll de faktiska checkpointer och testdata oberoende.",
+            "Implementera en minimal runtime med en modell med fastnålad revision och dess korrekta tokenizer. Lägg till en chattmall och informationshämtning över en godkänd dokumentversion. Mät baslinjebeteende med deterministisk generering och undersök sedan fel för att avgöra vilket lager som bör ändras. Registrera om förbättringar kom från informationshämtning, instruktioner eller träning.",
+            "Om modellen konsekvent missar en stabil svarskonvention, samla granskade exempel, testa en liten adapterkonfiguration och utför samma baslinjejämförelse för den resulterande artefakten. Validera att export och kvantisering bevarar relevant beteende. Använd omfattande utvärdering i stället för att tolka en enda rad med träningsförlust som projektets slutpunkt.",
+            "Exponera slutligen modellen bakom ett validerat API med begränsad indata, avbrott, förfrågningsgränser, strukturerade loggar och uttrycklig modellidentitet. Dokumentera konfiguration, dataproveniens, hårdvarukrav och kända begränsningar. Ett framgångsrikt slutprojekt är ett reproducerbart system som kan förklara sina återstående svagheter, inte en demonstration som bara genererar imponerande svar."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Bygg en BPE-tokenizer på bytenivå",
+      "intro": "Kör detta helt offline med Python 3. Den förenklade implementationen börjar med UTF-8-byte och lär sig en deterministisk sammanslagningsregel från en liten ursprunglig korpus. Den demonstrerar komprimeringsmekanismen utan att försöka återskapa en produktionstokenizer.",
+      "explain": [
+        "Börja med 256 möjliga bytesymboler, vilket garanterar att en godtycklig UTF-8-byte kan representeras. Att räkna angränsande par i hela korpusen väljer nästa sammanslagning; en deterministisk regel vid lika resultat gör träningen upprepningsbar.",
+        "Att tillämpa sammanslagningar i inlärd ordning vid kodning gör vanliga delar större. Avkodning sammanfogar byte innan UTF-8 tolkas, vilket bevarar indata även om en enskild bytetoken inte kan visas som text.",
+        "Jämför tokenantal för välbekanta engelska delar och obekant hindi- eller japansk text. Den lilla korpusen är avsiktligt snedvriden och kan inte representera en användbar flerspråkig vokabulär; resultaten illustrerar varför verkliga tokenizers och varierade korpusar är viktiga.",
+        "Assertions verifierar exakt rekonstruktion och komprimering på ett fast testfall. Verkliga tokenizers hanterar också specialtoken, normalisering, segmenteringsval, större datamängder och optimerade sökimplementationer."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implementera kausal skalad skalärproduktattention",
+      "intro": "Använd vanliga Pythonlistor och matematik för att beräkna ett huvud med tre positioner. Granska attentionvikter och bevisa att ändring av en framtida value inte påverkar tidigare positioner när den kausala masken är aktiv.",
+      "explain": [
+        "Listorna illustrerar ett enda huvud efter query-, key- och valueprojektion. Varje skalärprodukt divideras med kvadratroten av keydimensionen.",
+        "Maskering sätter förbjudna poäng till negativ oändlighet före softmax. Deras exponentialvärden blir noll och de återstående vikterna summerar till ett. Den första queryn kan endast använda den första valuen.",
+        "Testet ändrar den tredje positionen och jämför de första två utdata exakt. En omaskerad kontroll verifierar att testet skulle upptäcka oönskad framtida påverkan.",
+        "Produktionstransformers projicerar vektorer med inlärda matriser och tillämpar effektiv, batchad attention, ofta över flera huvuden. Ytterligare masker och utfyllnad kräver egna tester."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Träna en liten sannolikhetsmodell för nästa token och sampla från den",
+      "intro": "Denna övning med standardbiblioteket tränar en utjämnad bigrammodell på syntetiska sekvenser, håller undan en annan sekvens, beräknar negativ log-likelihood och samplar med temperatur och nucleusfiltrering. Den demonstrerar objektiv men låtsas inte vara en neural LLM.",
+      "explain": [
+        "Träningen härleder mål från angränsande token automatiskt, med konstgjorda start- och slutmarkörer. Antalen är de inlärda parametrarna i denna enkla statistiska modell.",
+        "Add-one-utjämning ger osedda övergångar positiv sannolikhet. Den undanhållna meningen kombinerar mönster som inte presenterats tillsammans som en träningsmening, och utvärderingsförlusten använder både vanliga token och slutmarkören.",
+        "Samplingfunktionen omvandlar sannolikheter till logaritmiska poäng, tillämpar temperatur, sorterar normaliserade sannolikheter och behåller den minsta rangordnade mängd som når nucleuströskeln. Den använder ett fast slumptalsfrö för upprepningsbarhet i denna övning.",
+        "Modellen minns endast ett föregående ord. Transformers har mycket rikare kontextuella representationer och använder gradienter i stället för att direkt räkna övergångar, men begreppen sannolikhet och förlust gäller fortfarande."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Granska matematiken för lågrangsadaptrar och uppskatta minnet",
+      "intro": "Använd små matriser för att jämföra separata och sammanslagna adapterberäkningar. Beräkna sedan teoretisk lagring för täta vikter, adaptrar och key-value-cache hos en hypotetisk modell. Inga GPU:er eller nedladdningar behövs.",
+      "explain": [
+        "Den frysta viktmatrisen W tar emot en indatavektor med tre element. Rang-ett-matriserna A och B beskriver en uppdatering genom en mycket smalare dimension. De separata och sammanslagna formlerna är likvärdiga i exakt aritmetik.",
+        "Assertionen använder en numerisk tolerans för flyttalsaritmetik. Verkliga sammanslagnings- och kvantiseringssteg kan introducera ytterligare approximationer, så kvaliteten på driftsatt generering kräver oberoende tester.",
+        "Parameteruppskattningen gäller en projektion; verkliga LoRA-adaptrar kan träna många matriser. Fyrabitarslagring är en teoretisk viktberäkning, inte en allokeringsgaranti.",
+        "KV-lagring räknar separata key- och valuetensorer vid varje lager och cachelagrad position, med antalet key-value-huvuden i stället för antalet queryhuvuden. Det faktiska enhetsminnet omfattar overhead, cacheblock, aktiveringsbuffertar och eventuellt flera aktiva sekvenser."
+      ]
+    }
+  ]
+}
