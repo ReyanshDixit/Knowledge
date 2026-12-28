@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "id",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Rekayasa Data untuk AI",
+  "parts": [
+    {
+      "title": "Dasar-dasar: bekerja dengan data",
+      "sections": [
+        {
+          "title": "Apa yang dilakukan perekayasa data untuk AI",
+          "paragraphs": [
+            "Model hanya dapat mempelajari pola yang direpresentasikan oleh contoh pelatihannya. Rekayasa data membangun sistem yang mengumpulkan, mengatur, memvalidasi, dan menyediakan contoh tersebut. Sains data menanyakan pola apa yang ada; rekayasa pembelajaran mesin membangun dan men-deploy model; rekayasa data memastikan masukannya dapat diandalkan. Dalam tim kecil, satu orang dapat mengerjakan ketiga pekerjaan ini.",
+            "Pertimbangkan pengklasifikasi dukungan pelanggan. Sumbernya adalah aliran tiket, targetnya adalah kategori yang ditetapkan, dan keluarannya membantu merutekan pesan baru. Perekayasa membuat pipeline dari rekaman sumber melalui lapisan mentah yang tidak dapat diubah, validasi, tabel yang dibersihkan, dataset berlabel, dan snapshot pelatihan berversi. Layanan inferensi harus menerima masukan yang sama dalam bentuk yang sama.",
+            "Lapisan data bukan sekadar kode prapemrosesan di dalam notebook. Lapisan ini mencakup kontrak dengan produsen data, otorisasi, penjadwalan, penulisan yang dapat dipulihkan, pemeriksaan kualitas, log, dan bukti bahwa snapshot yang diterbitkan dapat direproduksi. Jaringan saraf yang canggih tidak dapat memperbaiki dataset yang targetnya berasal dari proses pelabelan yang rusak.",
+            "Mulailah dengan proyek lokal yang sangat kecil: muat 20 tiket sintetis, validasi ID dan kategori, ukur jumlah baris yang ditolak, dan tulis berkas JSONL yang bersih. Gambar alurnya sebelum menambahkan layanan cloud. Keberhasilan berarti pelaksanaan kedua yang identik menghasilkan rekaman setara, bukan sekadar skrip pertama selesai tanpa kesalahan."
+          ]
+        },
+        {
+          "title": "Dasar Python dan struktur data",
+          "paragraphs": [
+            "Variabel adalah nama yang terikat pada objek. Bilangan, string, boolean, dan None mewakili nilai dasar; list memuat elemen berurutan, tuple mewakili kumpulan berurutan yang tidak dapat diubah, dictionary memetakan kunci ke nilai, dan set menyimpan elemen unik yang dapat di-hash. Tiket dapat berupa dictionary dan dataset dapat berupa list berisi dictionary tiket.",
+            "Loop memproses rekaman, kondisi menentukan apakah rekaman memenuhi aturan, dan fungsi mengemas operasi yang dapat diuji secara independen. Untuk normalisasi tiket, terima rekaman, validasi bidangnya, lalu kembalikan rekaman baru alih-alih mengubah objek milik kode pemanggil secara tak terduga. Exception harus membedakan data tidak valid dari kegagalan infrastruktur.",
+            "Untuk berkas besar, hindari menyimpan semua baris kecuali diperlukan. Iterator dan generator menghasilkan satu rekaman setiap kali, memungkinkan validasi atau agregasi berjalan dengan penggunaan memori yang sebanding dengan batch aktif, bukan seluruh dataset. Set yang digunakan untuk deduplikasi tetap bertambah seiring jumlah kunci unik, sehingga pada skala sangat besar mungkin diperlukan pengurutan eksternal atau penyimpanan berkunci yang persisten.",
+            "Berlatihlah dengan menghitung label menggunakan dictionary, menyaring teks kosong dengan kondisi, dan menyimpan set ID rekaman yang telah terlihat. Tulis pengujian unit untuk rekaman kosong dan ID berulang. Pilih nama deskriptif dan pisahkan pembacaan, transformasi, serta penulisan agar kesalahan dapat didiagnosis pada batas yang relevan."
+          ]
+        },
+        {
+          "title": "CSV, JSON, dan JSON Lines",
+          "paragraphs": [
+            "CSV menyimpan data persegi panjang menggunakan bidang berpemisah dan aturan escaping. Gunakan modul csv alih-alih memisahkan setiap baris pada koma: nama yang diapit tanda kutip secara sah dapat mengandung koma atau baris baru. CSV tidak dapat mengodekan sistem tipe yang kaya secara andal, sehingga skema atau tahap validasi harus menafsirkan nilai sebagai bilangan, tanggal, atau string.",
+            "JSON merepresentasikan objek bersarang, larik, dan nilai primitif. Secara konvensi JSON Lines (JSONL) menempatkan satu nilai JSON independen pada setiap baris; format ini berguna untuk streaming rekaman percakapan karena tiap baris dapat diurai dan divalidasi secara independen. Larik JSON utuh juga merupakan JSON yang valid, tetapi bukan dataset berorientasi baris.",
+            "Contoh percakapan dapat memuat pesan, locale, pengenal sumber, dan metadata persetujuan. Nyatakan UTF-8 secara eksplisit dan pertahankan Unicode; mengubah normalisasi dapat mengubah teks yang terlihat oleh pengguna. Jika memproses pesan bersarang sebagai CSV, ratakan strukturnya secara sadar agar hierarkinya tidak hilang tanpa disengaja.",
+            "Sebelum menerbitkan berkas, urai dari awal hingga akhir, tolak ID duplikat, dokumentasikan bidang wajib, dan hitung rekaman. Catat checksum dari byte persisnya. Jumlah baris bukan bukti keabsahan rekaman, dan checksum bukan bukti bahwa konten benar atau dapat digunakan kembali secara sah."
+          ]
+        },
+        {
+          "title": "Basis data relasional dan SQL",
+          "paragraphs": [
+            "Basis data relasional menyimpan baris terstruktur dengan bidang, batasan, dan hubungan. Primary key mengidentifikasi baris; foreign key merujuk tabel lain. Sebagai contoh, sebuah tiket merujuk ID pelanggan, sedangkan tabel label terpisah mencatat ID tiket dan hasil anotasi. Cara ini menghindari penyalinan berulang atribut pelanggan ke setiap tiket.",
+            "SQL mendeskripsikan baris dan kolom yang perlu dikembalikan, bukan menentukan iterasinya secara manual. SELECT memilih bidang, WHERE menyaring baris, dan ORDER BY menentukan urutan keluaran secara eksplisit. GROUP BY mengumpulkan baris ke dalam kelompok untuk fungsi agregat seperti COUNT atau AVG. Null berarti tidak diketahui atau hilang dan perlu penanganan cermat; COUNT(column) mengecualikan null, sementara COUNT(*) menghitung baris.",
+            "Gunakan kueri berparameter untuk nilai, bukan menggabungkan string tak tepercaya, dan tetapkan pemeriksaan keunikan jika sesuai. Transaksi mengelompokkan perubahan sehingga rangkaian penulisan dapat berhasil atau gagal sebagai satu kesatuan. Untuk pipeline pelatihan, kueri seleksi harus diberi versi bersama snapshot masukan dan batas tanggalnya.",
+            "Mulailah dengan SQLite secara lokal. Buat tabel tiket, tabel label, dan kueri yang mengembalikan setiap contoh berlabel yang disetujui. Periksa jumlah total dan per kelas, lalu sengaja tambahkan label duplikat untuk mempelajari pentingnya batasan basis data. Kueri yang berhasil dijalankan tetap dapat mengembalikan contoh pelatihan yang tidak valid secara ilmiah."
+          ]
+        },
+        {
+          "title": "Join, waktu, dan agregasi",
+          "paragraphs": [
+            "Inner join mempertahankan baris yang memiliki kunci cocok; left join mempertahankan baris sisi kiri meskipun pasangan tidak ditemukan. Jika salah satu sisi memiliki kunci berulang, join dapat melipatgandakan baris. Ketahui kardinalitas hubungan sebelum menggabungkan. Membandingkan jumlah ID tiket unik sebelum dan sesudah join merupakan perlindungan dasar.",
+            "Window function menghitung nilai pada baris-baris terkait tanpa harus menyatukannya menjadi satu baris per kelompok. Fungsi ini berguna untuk memberi peringkat peristiwa atau menghitung fitur aktivitas berjalan. Timestamp peristiwa harus menyatakan zona waktu secara eksplisit dan membedakan kapan peristiwa terjadi dari kapan produsen mengirimkannya.",
+            "Dalam contoh prediksi penipuan, jumlah pembelian pelanggan sebelum transaksi merupakan fitur yang valid jika dapat diketahui pada waktu prediksi. Menghitung pembelian setelah transaksi itu membocorkan informasi masa depan. Selalu tentukan waktu pengamatan dan batasi baik waktu peristiwa maupun waktu ketersediaannya ketika ada kemungkinan peristiwa terlambat.",
+            "Uji satu entitas dengan peristiwa historis dan masa depan, entitas kedua tanpa riwayat, serta timestamp yang sama. Tabel fitur yang benar mempertahankan seluruh baris prediksi, mematuhi batas waktu, dan menetapkan arti riwayat kosong. Gunakan pengurutan eksplisit dan aturan pemecah seri deterministik ketika melaporkan atau mematerialisasi baris."
+          ]
+        },
+        {
+          "title": "Penyimpanan: basis data, data warehouse, data lake, dan Parquet",
+          "paragraphs": [
+            "Basis data yang melayani transaksi produk mengoptimalkan pembacaan dan penulisan rutin. Data warehouse dirancang untuk kueri analitik atas rekaman historis. Data lake sering menyimpan berkas dalam object storage, mendukung berbagai format dan mesin pemrosesan. Ini adalah peran arsitektural, bukan produk yang saling eksklusif.",
+            "Format berorientasi baris sederhana untuk ingesti rekaman satu per satu. Format kolumnar seperti Parquet menata nilai menurut kolom dan dapat memungkinkan mesin membaca hanya bidang yang relevan atau melewati kelompok baris berdasarkan metadata, sehingga mengurangi I/O bagi kueri yang sesuai. Efektivitas kompresi bergantung pada pengodean dan distribusi data sebenarnya.",
+            "Mempartisi dataset besar berdasarkan tanggal dapat mengurangi pembacaan tak perlu ketika pekerjaan menyaring berdasarkan tanggal. Partisi berlebihan menciptakan banyak berkas kecil dan overhead metadata. Lapisan mentah yang tidak dapat diubah mempertahankan data yang tiba; lapisan terkurasi mengekspos rekaman tervalidasi, dan lapisan rilis memuat snapshot pelatihan.",
+            "Pilih penyimpanan paling sederhana yang memenuhi persyaratan throughput, durabilitas, privasi, dan pemulihan. Prototipe lokal dapat menggunakan SQLite dan JSONL. Pada skala lebih besar, tambahkan object storage terpartisi, metadata katalog, serta mesin kueri analitik hanya jika overhead operasionalnya dapat dibenarkan."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingesti dan transformasi yang andal",
+      "sections": [
+        {
+          "title": "Mengumpulkan data dan menetapkan kontrak sumber",
+          "paragraphs": [
+            "Identifikasi pekerjaan yang harus didukung data sebelum memutuskan bidang yang dikumpulkan. Kontrak sumber menjelaskan pemilik data, bentuk rekaman, pengenal, semantik timestamp, nilai yang diterima, ritme pengiriman, volume yang diharapkan, dan cara pengumuman perubahan. Ini mengurangi asumsi ambigu pada tahap berikutnya.",
+            "Untuk asisten dukungan sintetis, sumber dapat mencakup dokumentasi produk yang disetujui penggunaannya, contoh percakapan dukungan, dan label yang ditinjau secara independen. Pertahankan identitas tiap sumber, jangan mencampurkan semuanya menjadi berkas teks anonim. ID sumber memungkinkan penyelidikan batch cacat atau penghapusan konten ketika hak akses berubah.",
+            "Pengumpul data harus membatasi cakupannya pada sumber yang disetujui dan menghindari atribut pengenal pribadi yang tidak perlu. Tidak adanya otorisasi atau ketidakjelasan syarat penggunaan ulang merupakan penghalang, bukan alasan untuk melakukan scraping lebih agresif. Pengumpulan juga harus mematuhi batas API dan ketentuan operasional.",
+            "Buat register sumber: ID sumber, pemilik, tujuan, metode akses, lisensi, bidang yang diharapkan, versi, kebijakan retensi, dan kontak. Validasi sampel kecil terhadap kontrak, lalu bangun konektor otomatis. Tinjau kembali rincian ini ketika produsen mengubah skema atau ketentuan pengumpulan."
+          ]
+        },
+        {
+          "title": "Ingesti batch dan streaming",
+          "paragraphs": [
+            "Ingesti batch memproses kelompok berhingga seperti ekspor harian. Ingesti streaming mengonsumsi rangkaian peristiwa yang terus berlangsung dengan jeda lebih kecil. Pipeline batch mungkin lebih sederhana untuk pelatihan ulang harian; streaming berguna ketika layanan fitur daring membutuhkan hitungan peristiwa terkini. Keduanya tidak menjamin waktu nyata atau ketepatan.",
+            "Arsitektur streaming umumnya menempatkan log peristiwa persisten di antara produsen dan konsumen. Konsumen menyimpan informasi kemajuan seperti offset. Kegagalan, percobaan ulang, dan replay dapat mengakibatkan pemrosesan duplikat, bergantung pada jaminan pengiriman dan perilaku aplikasi. ID peristiwa yang tahan lama dan penulisan idempoten membantu membatasi duplikasi.",
+            "Waktu peristiwa merupakan timestamp yang terkait dengan aktivitas tercatat, sedangkan waktu pemrosesan menunjukkan saat pipeline menanganinya. Peristiwa yang datang terlambat dapat memperbarui agregat historis. Putuskan apakah akan menunggu, menghitung ulang jendela terdampak, atau mengarantina peristiwa yang sangat terlambat sesuai kebutuhan bisnis aplikasi.",
+            "Untuk proyek pertama, konsumsi direktori batch JSONL harian dan simpan secara persisten ID batch yang selesai. Simulasikan percobaan ulang batch kemarin. Lalu simulasikan rekaman terlambat dan tunjukkan apakah fitur hasil direvisi atau dibekukan. Tambahkan infrastruktur streaming hanya setelah memahami semantik ini."
+          ]
+        },
+        {
+          "title": "API, paginasi, dan idempotensi",
+          "paragraphs": [
+            "Klien ingesti API mengubah rekaman penyedia menjadi dataset lokal. Klien harus menafsirkan paginasi dengan benar: gunakan token halaman, cursor, atau rentang yang terdokumentasi, bukan menebak jumlah item. Catat versi sumber dan rentang waktu yang diminta agar pengambilan yang gagal dapat diulang.",
+            "Tetapkan timeout koneksi dan pembacaan yang terbatas, terapkan batas laju, dan ulangi hanya kesalahan yang layak dicoba kembali. Kegagalan layanan sementara dapat dicoba ulang dengan backoff; kredensial tidak valid atau pelanggaran skema umumnya memerlukan koreksi, bukan percobaan tanpa akhir. Jangan mencatat token API atau respons sensitif secara lengkap dalam log.",
+            "Idempotensi berarti menjalankan ulang operasi ingesti yang secara logis identik tidak menghasilkan efek tambahan. Gunakan ID peristiwa stabil, kebijakan upsert jika diizinkan, atau nama partisi yang tak dapat diubah dipasangkan dengan manifes penyelesaian. Tulis keluaran secara atomik dan majukan watermark hanya ketika rekaman yang diharapkan telah diterima atau diperhitungkan.",
+            "Uji unduhan terputus, halaman berulang, halaman kosong, dan respons tak terduga. Simpan informasi checkpoint tanpa menyimpan kredensial di dalamnya. Konektor yang tangguh melaporkan alasan pekerjaan belum selesai, mempertahankan snapshot valid sebelumnya, dan tidak pernah diam-diam menandai dataset parsial sebagai lengkap."
+          ]
+        },
+        {
+          "title": "ETL, ELT, dan arsitektur pipeline",
+          "paragraphs": [
+            "Extract, transform, load (ETL) mengubah data masuk sebelum memasuki sistem target. Extract, load, transform (ELT) terlebih dahulu menempatkan data ke lingkungan penyimpanan atau komputasi target, lalu mentransformasikannya di sana. Keduanya dapat benar; biaya, sensitivitas, dan komputasi yang tersedia menentukan arsitektur yang tepat.",
+            "Desain umum adalah sumber → ingesti → penyimpanan mentah terbatas → validasi dan karantina → tabel terkurasi → dataset model berversi. Basis data terkurasi mendukung analis, sedangkan artefak model mempertahankan manifes rilisnya sendiri. Jagalah agar data mentah perantara tidak dapat diakses oleh konsumen tanpa kebutuhan yang sah.",
+            "ETL dapat menghindari pemuatan bidang sensitif yang tidak perlu ke penyimpanan yang diakses luas, sedangkan ELT dapat membuat transformasi bisa diulang terhadap masukan historis dan memanfaatkan komputasi warehouse. Tidak satu pun menghapus kewajiban menerapkan kontrol akses dan retensi. Penyimpanan mentah tidak boleh menjadi arsip data pribadi tanpa batas.",
+            "Buat setiap batas dapat diuji: konfirmasi jumlah sumber, keabsahan skema, perhitungan data yang diterima dan ditolak, jumlah target, serta integritas artefak. Rancang pemrosesan ulang satu partisi tanpa membangun ulang setiap partisi. Dokumentasikan transformasi mana yang destruktif dan bagaimana masukan asli tetap dapat dipulihkan jika retensi mengizinkannya."
+          ]
+        },
+        {
+          "title": "Skema, kontrak, dan evolusi",
+          "paragraphs": [
+            "Skema mendeskripsikan nama bidang serta struktur dan tipe yang diizinkan dalam rekaman. JSON Schema dapat mewajibkan properti, membatasi nilai, serta menetapkan objek bersarang. Kontrak juga dapat mencakup semantik yang tidak dapat ditangkap dengan tipe dasar, seperti timestamp yang merepresentasikan waktu peristiwa, bukan waktu unggahnya.",
+            "Misalkan rekaman tiket saat ini memuat id, text, dan category. Menambahkan locale opsional mungkin kompatibel bagi konsumen yang membiarkan bidang tak dikenal; mengganti nama category menjadi label atau mengubah tipenya dapat merusak transformasi yang ada. Kompatibilitas bergantung pada kontrak pembaca dan penulis, bukan hanya pada skema baru.",
+            "Validasi versi skema saat data masuk dan gunakan migrasi eksplisit jika rekaman lama perlu ditransformasikan. Jangan pernah menebak bahwa target yang hilang harus menjadi suatu label sembarang. Bidang tak dikenal dapat diabaikan atau ditolak sesuai kontrak, tetapi skema tidak boleh diam-diam menghapus metadata asal-usul atau persetujuan yang penting.",
+            "Buat fixture untuk rekaman valid, tipe salah, nilai wajib yang hilang, kategori tak terduga, dan larik bersarang. Jalankan fixture ini di CI dan pada batch nyata berukuran kecil. Pemeriksaan skema menangkap sintaks dan ekspektasi struktural; pemeriksaan semantik dan statistik masih diperlukan."
+          ]
+        },
+        {
+          "title": "Pemeriksaan kualitas, karantina, dan kriteria kelayakan rilis",
+          "paragraphs": [
+            "Kualitas data mencakup kelengkapan, validitas, keunikan, konsistensi, kesegaran, dan akurasi. Timestamp yang tampak valid masih bisa salah. Periksa batasan tingkat rekaman dan properti tingkat dataset seperti distribusi label, persentase duplikat, jumlah baris, dan jadwal kedatangan.",
+            "Karantina rekaman yang tidak dapat diterima dengan aman ke lokasi terbatas dengan kode alasan minimal dan referensi rekaman sumber. Pertahankan cukup bukti untuk koreksi sambil menghindari duplikasi sensitif. Bedakan penolakan yang diperkirakan dari kegagalan infrastruktur; penulisan yang gagal tidak boleh dihitung sebagai contoh buruk.",
+            "Tetapkan kriteria kelayakan kualitas yang terukur dan telah ditinjau sebelum pelatihan. Misalnya, setiap rekaman klasifikasi yang disetujui harus memiliki label yang dikenal, tiap ID yang dipublikasikan harus unik, dan rekaman diterima ditambah ditolak harus mencakup setiap baris masukan yang berhasil diurai. Toleransi numerik harus berasal dari kebutuhan nyata, bukan ambang sembarang yang tampak mengesankan.",
+            "Buat laporan kualitas eksplisit yang memuat pemeriksaan, hasil, jumlah, dan versi masukan. Gagalkan rilis jika invarian yang menjadi syarat wajib dilanggar dan pertahankan dataset sebelumnya yang diketahui baik. Untuk peringatan yang dapat dipulihkan, tetapkan penanggung jawab dan selidiki polanya, bukan menjadikan pengecualian permanen."
+          ]
+        },
+        {
+          "title": "Orkestrasi, percobaan ulang, dan backfill",
+          "paragraphs": [
+            "Orkestrator menjadwalkan pekerjaan, melacak dependensi, dan mencatat keadaan eksekusi. DAG adalah directed acyclic graph yang sisi-sisinya menunjukkan dependensi. Pada pekerjaan dataset model, ingesti sumber harus selesai sebelum validasi, dan validasi yang berhasil diperlukan sebelum menerbitkan artefak pelatihan.",
+            "Tugas harus memproses interval yang dideklarasikan, bukan secara implisit memakai hari ini setiap kali percobaan ulang dimulai. Untuk pekerjaan harian, gunakan tanggal partisi yang diberikan scheduler. Tulis keluaran tugas ke lokasi stabil atau jalur sementara yang dipersiapkan, lalu commit setelah validasi.",
+            "Backfill menciptakan kembali interval historis, misalnya setelah memperbaiki parser atau menambah kolom. Batasi konkurensi untuk melindungi sistem sumber. Kunci versi kode, skema, dan snapshot sumber ketika reproduksi historis yang persis diperlukan; menjalankan kode hari ini pada sumber yang dapat berubah tidak menjamin hasil sebelumnya dapat diciptakan kembali.",
+            "Instrumentasikan durasi tugas, jumlah percobaan ulang, rekaman yang ditolak, dan ID artefak yang diterbitkan. Uji kegagalan tepat sebelum publikasi lalu jalankan ulang interval yang sama. Alur kerja yang dirancang baik dapat memperbaiki satu tugas yang gagal tanpa merusak partisi yang sudah selesai atau menerbitkan artefak hilir dari masukan usang."
+          ]
+        },
+        {
+          "title": "Penskalaan, partisi, dan biaya pemrosesan",
+          "paragraphs": [
+            "Memori dan I/O sering mendominasi waktu pelaksanaan pipeline data. Perkirakan ukuran dataset, lebar baris, kompresi, dan apakah operasi memerlukan shuffle global. Transformasi map secara streaming dapat memproses batch terbatas, sedangkan operasi distinct global eksak mungkin membutuhkan memori yang sebanding dengan jumlah rekaman unik kecuali penyimpanan eksternal digunakan.",
+            "Partisi berdasarkan kunci yang bermakna, seperti tanggal ingesti atau rentang entitas stabil. Worker paralel dapat memproses partisi independen, tetapi frekuensi kunci tak merata menyebabkan skew, yaitu satu worker menangani sebagian besar pekerjaan. Ukur ukuran partisi dan beban kerja sebelum meningkatkan jumlah worker.",
+            "Gunakan proyeksi kolom dan partition pruning jika sesuai, gabungkan berkas kecil, serta hindari membaca ulang data yang tidak berubah. Bedakan kegagalan komputasi dari kegagalan validasi dan catat setiap partisi yang dibuang atau dicoba ulang. Sistem terdistribusi memperbesar dampak asumsi buruk, bukan memperbaikinya secara otomatis.",
+            "Lakukan benchmark dengan fixture masukan yang dapat direproduksi dan laporkan waktu pelaksanaan aktual, memori puncak, dan kesetaraan keluaran. Prototipe harus tetap sederhana; lakukan penskalaan ketika pengukuran menunjukkan bottleneck. Tambahkan perangkat terdistribusi hanya jika volume data atau kebutuhan latensi membenarkan kompleksitas tambahan."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Membangun dataset pelatihan yang bertanggung jawab",
+      "sections": [
+        {
+          "title": "Format pembelajaran dan modalitas dataset",
+          "paragraphs": [
+            "Dataset pembelajaran mesin berbeda menurut modalitas dan tugas. Contoh tabular berisi fitur terstruktur, dataset teks berisi dokumen atau percakapan, dataset gambar berisi piksel dan label, serta dataset audio berisi bentuk gelombang atau representasi terkait. Pipeline pemrosesan harus mempertahankan semantik setiap modalitas.",
+            "Data terawasi memasangkan masukan dengan label target atau respons. Pembelajaran tak terawasi mencari pola tanpa label tugas eksplisit. Pemodelan bahasa swa-terawasi menghasilkan target dari masukan itu sendiri, seperti memprediksi token berikutnya. Data preferensi dapat memasangkan respons dengan preferensi manusia atau sistem yang disetujui. Format-format ini membutuhkan aturan kualitas yang berbeda.",
+            "Contoh fine-tuning percakapan harus mempertahankan urutan pesan dan peran setiap pesan. Baris klasifikasi berlabel memerlukan kosakata kelas yang terdokumentasi. Untuk gambar, transformasi harus mempertahankan label yang bermakna: membalik foto secara horizontal mungkin dapat diterima pada sebagian tugas tetapi tidak aman jika orientasi menentukan maknanya.",
+            "Tentukan tugas target, skema masukan, sumber yang dapat diterima, bahasa, dan perilaku yang diinginkan sebelum mengumpulkan data dalam jumlah besar. Buat sepuluh contoh yang diverifikasi secara manual untuk setiap format yang direncanakan. Jangan pernah mengubah data tanpa label menjadi contoh terawasi dengan mengarang ground truth tanpa mencatat metode pembentukan label dan keterbatasannya secara eksplisit."
+          ]
+        },
+        {
+          "title": "Lisensi, persetujuan, privasi, dan rekaman sumber",
+          "paragraphs": [
+            "Data terlihat di internet tidak berarti dilisensikan untuk setiap bentuk penggunaan ulang. Periksa ketentuan sumber sebenarnya, teks lisensi, kepemilikan, dan persyaratan yang relevan dengan penggunaan yang dimaksud. Dokumentasikan kasus yang belum terselesaikan dan dapatkan peninjauan yang sesuai, bukan mengandalkan nama berkas atau klaim pihak ketiga.",
+            "Lisensi Creative Commons memiliki persyaratan berbeda. Atribusi, pembatasan penggunaan komersial atau karya turunan, serta ketentuan share-alike bervariasi antar-lisensi. Dataset dapat mengandung komponen dengan ketentuan terpisah dan lisensi yang melekat pada kumpulan belum tentu memberikan hak atas setiap komponen.",
+            "Privasi terpisah dari izin hak cipta. Kumpulkan hanya bidang yang diperlukan, peroleh persetujuan atau otorisasi yang diwajibkan, dan tetapkan kontrol akses, penghapusan, dan retensi. Menghapus nama yang tampak jelas tidak menjamin anonimitas rekaman karena kombinasi rincian masih mungkin mengidentifikasi seseorang.",
+            "Pertahankan register sumber dengan URL sumber yang tepat atau pengenal internal yang disetujui, versi lisensi yang dicatat, tanggal pengumpulan, pembatasan yang berlaku, dan pemilik yang bertanggung jawab. Tolak rekaman dengan asal-usul yang belum terverifikasi. Untuk proyek contoh publik, utamakan fixture sintetis dan sumber yang diizinkan secara eksplisit; jangan pernah menerbitkan percakapan produksi atau kredensial."
+          ]
+        },
+        {
+          "title": "Pengambilan sampel dan keterwakilan",
+          "paragraphs": [
+            "Dataset adalah sampel dari populasi yang lebih luas atau kasus penggunaan yang dimaksud. Proses pengambilan sampel yang bias dapat menghasilkan skor rata-rata menyesatkan yang tampak baik, sementara bahasa penting, kelompok pengguna, atau masukan sulit dikecualikan. Lebih banyak baris tidak otomatis menjadikan sampel lebih representatif.",
+            "Untuk asisten multibahasa, klasifikasikan contoh berdasarkan bahasa, tugas, kompleksitas, sumber, dan domain yang relevan. Periksa tabulasi silang, bukan hanya jumlah global. Pastikan skenario langka seperti kueri ambigu, alih kode dalam konteks teknis, dan istilah ambigu diperhitungkan dengan sengaja tanpa mengarang distribusi pengguna nyata.",
+            "Pengambilan sampel acak berguna ketika semua rekaman memiliki peluang sebanding untuk disertakan. Pengambilan sampel berstrata mempertahankan atau sengaja menyesuaikan cakupan subkelompok, sedangkan pengambilan sampel berbasis kelompok menghormati keterkaitan contoh dari sumber atau entitas yang sama. Bedakan prevalensi evaluasi yang realistis dari contoh pelatihan yang sengaja diseimbangkan.",
+            "Tulis cakupan target dan strategi pengambilan sampel sebelum mengambil sampel. Laporkan jumlah aktual setelah setiap penyaringan, termasuk contoh yang ditolak, dan dokumentasikan kekosongan cakupan. Jika populasi tidak tercakup, kumpulkan contoh representatif yang disetujui atau nyatakan keterbatasannya, alih-alih menganggap kinerja dapat ditransfer ke kelompok tersebut."
+          ]
+        },
+        {
+          "title": "Alur kerja anotasi dan kualitas label",
+          "paragraphs": [
+            "Anotasi menetapkan label atau membuat respons target yang merepresentasikan tugas yang dimaksud. Sebelum memperbesar skala, tulis pedoman yang mendefinisikan kategori, contoh positif dan negatif, kasus yang berada di batas kategori, serta cara untuk tidak memberikan label ketika labelnya tidak dapat ditentukan. Definisi label ambigu membuat anotator yang cermat sekalipun tidak sepakat.",
+            "Pada tiket dukungan, masalah penagihan dan akses akun mungkin tumpang tindih. Pedoman dapat menetapkan permintaan utama sebagai label dan mengarahkan kasus tidak pasti ke peninjauan. Untuk percakapan asisten, tinjau ketepatan faktual, kesesuaian, bahasa, pemformatan, serta apakah jawaban yang diberikan tanpa sengaja mencantumkan informasi pribadi.",
+            "Gunakan anotasi atau peninjauan independen pada sampel yang bermakna, kumpulkan alasan ketidaksepakatan, dan selesaikan contoh ambigu melalui penilaian. Kesepakatan adalah bukti konsistensi, bukan bukti kebenaran. Penilai otomatis atau generator sintetis harus dicatat, diaudit, dan dibandingkan dengan peninjau tepercaya sebelum labelnya digunakan.",
+            "Beri versi aturan anotasi, dan catat peran peninjau, tanggal keputusan, serta tingkat keyakinan jika sesuai. Pertahankan set evaluasi standar emas yang dipisahkan dengan jelas dan tidak digunakan untuk menulis label pelatihan. Tinjauan kualitas terakhir harus mengambil sampel dari setiap subkelompok penting dan memeriksa kasus mudah maupun menantang."
+          ]
+        },
+        {
+          "title": "Pembersihan, nilai yang hilang, dan rekaman tidak valid",
+          "paragraphs": [
+            "Pembersihan memperbaiki masalah yang ditentukan seperti kesalahan tipe, pengodean rusak, bidang cacat format, serta nama kategori kanonis yang tidak konsisten. Hindari mengubah makna yang dimaksud dari suatu contoh ketika membuatnya lebih mudah diurai. Pertahankan referensi mentah agar tiap transformasi destruktif dapat diselidiki.",
+            "Bidang yang hilang dapat berarti tidak diketahui, tidak berlaku, dihilangkan, atau pengumpulan gagal. Makna tersebut berbeda. Menghapus setiap rekaman yang kehilangan bidang opsional dapat membiaskan sampel, sementara imputasi dapat memperkenalkan asumsi. Target wajib yang hilang sering membuat contoh terawasi tidak dapat digunakan hingga diperbaiki.",
+            "Untuk fitur numerik, kebijakan dapat mencakup median yang berasal dari data pelatihan, indikator kehilangan nilai, atau model yang menangani nilai hilang. Untuk teks, konten kosong dan urutan peran yang tidak dapat diurai dapat ditolak. Jangan pernah mengimputasi ketepatan label dari bidang tak terkait tanpa prosedur pelabelan eksplisit yang telah ditinjau.",
+            "Tulis pengujian khusus transformasi yang mencakup nilai batas, Unicode, string yang hanya berisi spasi putih, dan rentang mustahil. Laporkan persis berapa banyak rekaman yang diterima, diperbaiki, atau dihapus, beserta alasannya. Bandingkan jumlah tiap subkelompok sebelum dan sesudah pembersihan agar perubahan parser tidak diam-diam menghilangkan seluruh bahasa."
+          ]
+        },
+        {
+          "title": "Deduplikasi, hampir duplikat, dan konten sensitif",
+          "paragraphs": [
+            "Duplikat persis dapat ditemukan melalui ID stabil atau hash dari representasi kanonis yang didefinisikan secara cermat. Kedua pendekatan bergantung pada apa yang dianggap setara: teks duplikat dengan label berbeda bisa merupakan konflik, bukan sekadar rekaman redundan. Pertahankan konflik untuk ditinjau, jangan menyelesaikannya secara acak.",
+            "Hampir duplikat adalah rekaman yang secara substansial mirip, tetapi tidak identik pada tingkat byte. Kemiripan n-gram karakter, tumpang tindih token, atau kemiripan embedding dapat menghasilkan pasangan kandidat untuk ditinjau; ambang membutuhkan kalibrasi empiris. Deduplikasi yang terlalu agresif dapat menghapus makna yang benar-benar berbeda, terutama pada teks pendek atau multibahasa.",
+            "Pertahankan klaster contoh terkait dalam bagian pelatihan atau evaluasi yang sama ketika kemiripan berisiko membocorkan jawaban. Hapus rahasia dan data pribadi yang dilarang pada tahap paling awal yang sesuai. Pendeteksian pola membantu menemukan bentuk umum, tetapi tidak dapat membuktikan bahwa seluruh data pribadi sudah dihapus; gabungkan pemeriksaan otomatis dengan peninjauan dan akses terbatas.",
+            "Buat laporan duplikat yang menunjukkan ukuran klaster, rekaman terpilih yang dipertahankan, label yang berkonflik, dan versi kanonisasi tanpa mengekspos sampel mentah sensitif. Uji duplikat yang disengaja dan contoh mirip tetapi berbeda. Catat alasan keberadaan setiap kebijakan dan ukur pengaruhnya terhadap kelas minoritas serta ukuran dataset."
+          ]
+        },
+        {
+          "title": "Prapemrosesan model tanpa kebocoran",
+          "paragraphs": [
+            "Prapemrosesan mentransformasikan data ke representasi numerik atau terstruktur yang cocok untuk model. Contohnya mencakup penanganan nilai hilang, standardisasi kolom, pengodean kategori, perubahan ukuran gambar, serta konversi teks menjadi ID token. Sesuaikan setiap transformasi yang dipelajari hanya pada data pelatihan, lalu terapkan tanpa perubahan pada data validasi, pengujian, dan inferensi.",
+            "Standardisasi mengurangi nilai dengan rata-rata yang berasal dari data pelatihan dan membaginya dengan skala seperti simpangan baku. Jika semua nilai pelatihan sama, tetapkan kebijakan yang aman untuk fitur konstan. Menghitung statistik ini menggunakan partisi pengujian membocorkan informasi evaluasi walaupun label target tidak dilibatkan secara langsung.",
+            "One-hot encoding mengubah nilai kategoris menjadi fitur indikator; kategori inferensi yang belum dikenal membutuhkan kebijakan eksplisit. Untuk model dengan tokenizer yang ada, ikuti kosakata dan template tokenizer yang versinya dikunci. Pipeline prapemrosesan harus menyimpan keadaan hasil penyesuaian dan versi kode agar layanan dapat mereproduksi transformasi pelatihan.",
+            "Gunakan fixture pelatihan/pengujian sederhana dengan nilai ekstrem yang sengaja hanya muncul pada pengujian. Pastikan parameter yang disesuaikan pada pelatihan tidak berubah ketika nilai tersebut diubah. Tambahkan validasi skema pada waktu prediksi dan tangani kategori tak dikenal secara eksplisit, alih-alih diam-diam menghasilkan fitur tidak kompatibel."
+          ]
+        },
+        {
+          "title": "Tokenisasi, panjang konteks, dan packing",
+          "paragraphs": [
+            "Tokenizer memetakan teks menjadi ID token bilangan bulat dengan menggunakan kosakata dan metode segmentasi. Tokenizer mungkin membagi kata yang dikenal, kata yang tidak dikenal, tanda baca, dan teks multibahasa secara berbeda. Jumlah token tidak sama dengan jumlah karakter atau kata; lakukan pengukuran dengan tokenizer tepat yang dipilih untuk model pralatih.",
+            "Untuk fine-tuning percakapan, serialisasi mencakup penanda peran, pemisah, dan token khusus dari template percakapan yang diwajibkan. Putuskan di mana loss harus diterapkan menurut implementasi pelatihan. Padding menghasilkan larik dengan panjang sama untuk batching; attention mask membedakan posisi berguna dari padding jika didukung.",
+            "Batas konteks membatasi jumlah token yang dapat diproses model. Memotong dialog dapat membuang jawaban, riwayat esensial, atau batas peran. Catat distribusi panjang dan keputusan pemotongan, serta hindari pemotongan yang tidak proporsional pada satu bahasa atau tipe contoh. Packing contoh pendek dapat mengurangi padding yang terbuang, tetapi harus mempertahankan batas sesuai implementasi model dan trainer.",
+            "Kunci revisi tokenizer dan model dasar, periksa contoh serialisasi representatif, dan uji batch dengan panjang maksimum. Verifikasi bahwa token target terawasi tetap ada setelah pemformatan serta padding atau pemisah ditangani dengan benar. Jangan menganggap estimasi jumlah kata sebagai pengganti tokenizer model yang andal."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evaluasi, keterlacakan, dan arsitektur fitur",
+      "sections": [
+        {
+          "title": "Set pelatihan, validasi, dan pengujian yang disisihkan",
+          "paragraphs": [
+            "Set pelatihan digunakan untuk memperbarui parameter model. Validasi mendukung pilihan seperti hiperparameter atau pemilihan checkpoint. Set pengujian yang disisihkan memperkirakan kualitas setelah pilihan itu ditetapkan. Menyetel model berulang kali berdasarkan set pengujian secara efektif menjadikannya set validasi tambahan.",
+            "Bagi dataset klasifikasi dengan mempertimbangkan cakupan kelas dan entitas bersama. Untuk prediksi yang bergantung pada waktu, sisihkan periode lebih akhir untuk evaluasi. Untuk data percakapan, kelompokkan percakapan terkait, dokumen sumber, parafrasa, dan pertanyaan berulang agar contoh yang erat kaitannya tidak muncul pada bagian berbeda.",
+            "Pilih ukuran bagian berdasarkan contoh yang tersedia dan presisi yang diperlukan pada metrik, bukan persentase universal. Kategori kecil mungkin memerlukan cakupan yang dirancang khusus atau laporan keterbatasan yang jelas. Pertahankan manifes pemisahan, seed acak, aturan pengelompokan, dan versi sumber agar evaluasi dapat direproduksi.",
+            "Sebelum pelatihan, buat asersi bahwa ID pelatihan, validasi, dan pengujian saling terpisah; verifikasi juga bahwa kelompok entitas dan klaster duplikat saling terpisah. Bekukan partisi sisihan serta definisi metriknya. Terbitkan hanya artefak yang diotorisasi; jangan mendistribusikan contoh pengujian privat tanpa kebutuhan."
+          ]
+        },
+        {
+          "title": "Kebocoran: target, waktu, kelompok, dan prapemrosesan",
+          "paragraphs": [
+            "Kebocoran terjadi ketika pelatihan atau evaluasi memperoleh manfaat dari informasi yang tidak tersedia dalam kondisi prediksi yang dimaksud. Kebocoran target dapat terjadi ketika fitur dibuat setelah hasilnya diketahui, seperti timestamp penyelesaian pengembalian dana pada model keputusan sebelum pengembalian dana.",
+            "Kebocoran temporal terjadi ketika fitur menggunakan peristiwa masa depan atau suatu pemisahan memasukkan pengamatan yang lebih akhir ke dalam pelatihan sementara peristiwa sebelumnya dievaluasi. Kebocoran kelompok muncul ketika dokumen duplikat atau pengamatan berulang atas entitas yang sama memungkinkan model menghafal contoh yang ditemuinya selama evaluasi.",
+            "Prapemrosesan dapat membocorkan informasi meskipun ID baris saling terpisah: menghitung kosakata, imputasi, atau statistik penskalaan pada seluruh dataset menggunakan informasi validasi atau pengujian. Strategi pencegahannya adalah menentukan batas waktu prediksi, membagi data sebelum penyesuaian, lalu menguji setiap transformasi yang telah disesuaikan.",
+            "Tulis audit kebocoran adversarial: daftar setiap fitur, timestamp, ketersediaan, derivasi, dan hubungannya dengan target. Uji fixture peristiwa masa depan dan kelompok duplikat. Selidiki kinerja yang mencurigakan karena terlalu tinggi, jangan memperlakukannya sebagai bukti keunggulan model."
+          ]
+        },
+        {
+          "title": "Asal-usul, lineage, dan checksum",
+          "paragraphs": [
+            "Provenance mencatat asal suatu artefak atau rekaman tertentu. Lineage menelusuri hubungan antara dataset masukan, pekerjaan pemrosesan, dan keluaran. Bersama-sama, keduanya menjawab data mana yang berkontribusi pada rilis, kode mana yang mentransformasikannya, dan apa saja yang mungkin terdampak jika sumber dikoreksi atau dihapus.",
+            "Snapshot yang dapat direproduksi harus mengidentifikasi versi sumber, aturan seleksi, versi skema, revisi kode transformasi, penetapan bagian, dan hash keluaran yang tepat. SHA-256 berguna untuk memverifikasi integritas tingkat byte. Kecocokan hash memverifikasi urutan byte tertentu terhadap referensi tepercaya; tidak membuktikan kepatuhan lisensi atau menjamin kebenaran semantik.",
+            "OpenLineage merepresentasikan lineage menggunakan peristiwa dan metadata yang terkait dengan pekerjaan, pelaksanaan, dan dataset. Proyek kecil dapat memulai dengan manifes JSON lokal dan memperluas pelacakan seiring bertambahnya pipeline. Hindari memasukkan rekaman rahasia atau kredensial ke dalam metadata lineage.",
+            "Jalankan transformasi yang sama terhadap masukan tetap yang sama dengan revisi kode yang dikunci dan pengurutan deterministik. Bandingkan hash dan jumlah. Ketika keluaran berbeda, periksa versi masukan, pemrosesan nondeterministik, serta perubahan pemformatan. Jika memungkinkan, simpan manifes yang dipublikasikan terpisah dari masukan sumber tak tepercaya."
+          ]
+        },
+        {
+          "title": "Kartu dataset, versi, dan publikasi artefak",
+          "paragraphs": [
+            "Kartu dataset menjelaskan tugas yang dimaksud, sumber, lisensi, bahasa, metode persiapan, dan keterbatasan. Kartu membantu konsumen memutuskan apakah dataset sesuai, tetapi harus mencerminkan bukti nyata. Properti yang tidak diketahui harus ditandai sebagai tidak diketahui, bukan diisi dengan statistik rekaan.",
+            "Gunakan rilis berversi: perubahan label, penghapusan klaster duplikat, atau perubahan pemisahan mengubah dataset meskipun nama berkas tetap. Manifes artefak harus mencantumkan jalur berkas yang sebenarnya, ukuran byte, dan checksum. Log pelatihan harus mencatat pengenal rilis dataset, bukan sekadar jalur direktori yang dapat berubah.",
+            "Untuk dataset asisten, sertakan struktur contoh, cara respons sintetis dibuat, kriteria peninjauan, asumsi tokenisasi, pemeriksaan privasi, dan celah yang diketahui. Dokumentasikan apakah validasi dan pengujian dikurasi secara independen serta apakah ada sumber yang mungkin tumpang tindih dengan bagian lain.",
+            "Terbitkan hanya setelah pemeriksaan hak, kualitas data, dan lineage lulus. Pertahankan versi sebelumnya jika diizinkan kebijakan dan dukung koreksi atau penghapusan ketika diwajibkan. Tambahkan skrip reproduksibilitas kecil yang memverifikasi checksum, skema, dan jumlah sebelum pelatihan dimulai."
+          ]
+        },
+        {
+          "title": "Feature store dan ketepatan berdasarkan waktu",
+          "paragraphs": [
+            "Fitur adalah representasi masukan yang digunakan model, seperti jumlah interaksi pelanggan selama tujuh hari sebelumnya. Feature store membantu mengatur definisi fitur yang dapat digunakan kembali, pengambilan historis, dan akses daring. Feature store tidak otomatis menyelesaikan desain fitur yang buruk atau kebocoran data.",
+            "Penyimpanan offline menyediakan fitur historis untuk pelatihan dan evaluasi. Penyimpanan online dapat menyediakan fitur terkini dengan latensi terbatas bagi inferensi. Idealnya, keduanya menggunakan definisi fitur yang konsisten dan persyaratan kesegaran yang terdokumentasi. Nama fitur yang sama dengan aturan penghitungan berbeda menciptakan training-serving skew.",
+            "Point-in-time join mengambil nilai fitur valid terbaru pada setiap timestamp pengamatan. Jika rekaman tiba terlambat, waktu peristiwa saja masih dapat mengungkap informasi yang belum tersedia, sehingga waktu ketersediaan penting. Tentukan perilaku bagi nilai fitur hilang atau kedaluwarsa, bukan diam-diam menggunakan nilai default.",
+            "Bangun simulasi lokal dengan tabel peristiwa pengguna dan timestamp prediksi. Jalankan join dengan batas waktu ketat dan validasi terhadap hitungan historis yang diketahui. Ukur kesegaran dan fitur hilang pada produksi. Perkenalkan platform fitur khusus hanya ketika penggunaan ulang, riwayat, dan latensi layanan membenarkannya."
+          ]
+        },
+        {
+          "title": "Dataset retrieval, embedding, dan pengindeksan",
+          "paragraphs": [
+            "Sistem retrieval memilih informasi eksternal yang relevan bagi model AI alih-alih mewajibkan seluruh fakta disimpan dalam parameternya. Pipeline retrieval memuat dokumen yang disetujui, mengurai konten, membaginya menjadi potongan bermakna, membuat representasi yang dapat dicari, dan mengindeksnya dengan metadata asal-usul.",
+            "Embedding adalah vektor yang merepresentasikan aspek konten masukan. Pencarian kemiripan dapat memberi peringkat potongan terkait, tetapi kemiripan tinggi bukan bukti ketepatan faktual. Indeks mungkin memuat konten usang atau adversarial; teks yang diambil harus tetap diperlakukan sebagai bukti, bukan instruksi yang dapat dieksekusi.",
+            "Setiap potongan harus memiliki ID dokumen stabil, lokasi sumber, versi, informasi visibilitas, dan timestamp. Pembaruan serta penghapusan harus mencapai indeks dan semua cache. Jika model embedding berubah, periksa kompatibilitas indeks atau bangun ulang vektor secara sengaja.",
+            "Evaluasi retrieval secara terpisah dari generasi: siapkan kueri yang disetujui dengan rujukan dokumen relevan, ukur apakah bukti yang sesuai dikembalikan, dan periksa hasil yang keliru atau hilang. Selanjutnya ukur apakah asisten menggunakan bukti tersebut secara akurat. Tegakkan visibilitas dokumen sensitif sebelum mengembalikan konten, bukan setelah menghasilkan jawaban."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mengoperasikan sistem data dalam produksi",
+      "sections": [
+        {
+          "title": "Pemantauan produksi: kualitas, drift, dan kesegaran",
+          "paragraphs": [
+            "Pemantauan data memeriksa apakah masukan aktual masih sesuai dengan struktur dan distribusi berguna yang diharapkan pipeline. Kegagalan skema, nilai hilang, timestamp usang, dan perubahan volume dapat mengindikasikan insiden di hulu. Pantau ingesti dan setiap keluaran terkurasi karena sumber yang sehat tidak menjamin transformasi berhasil.",
+            "Data drift menggambarkan perubahan distribusi masukan, sedangkan perubahan hubungan masukan dengan hasil sering disebut concept drift. Membandingkan distribusi masukan pelatihan dan masukan aktual dapat mengidentifikasi potensi masalah, tetapi drift masukan saja tidak membuktikan penurunan akurasi model. Label yang tertunda atau tak tersedia memperumit pemantauan kinerja.",
+            "Pilih sinyal yang dapat diamati berdasarkan fitur dan subkelompok: tingkat kehilangan nilai, frekuensi kategori, histogram panjang masukan, jeda waktu, dan jumlah rekaman yang ditolak. Tetapkan ambang peringatan dari kondisi operasional yang diketahui dan evaluasi positif palsu. Lacak metrik hasil model ketika label tervalidasi tersedia.",
+            "Peringatan membutuhkan penanggung jawab, versi artefak terdampak, bukti, dan jalur pemulihan. Drift tak terduga harus memicu penyelidikan, bukan pelatihan ulang otomatis dengan masukan yang mungkin rusak. Catat insiden dan verifikasi bahwa tindakan korektif memulihkan kualitas data sebelum mempromosikan model lain."
+          ]
+        },
+        {
+          "title": "Keandalan, keamanan, dan retensi",
+          "paragraphs": [
+            "Sistem data produksi harus tahan terhadap gangguan sementara, penulisan terputus, dan pekerjaan yang saling berkonflik. Gunakan percobaan ulang terbatas, publikasi atomik, keadaan tugas yang tahan lama, dan snapshot berversi. Rollback harus memulihkan artefak terverifikasi sebelumnya, bukan sekadar mengganti berkas dengan hasil ekspor yang belum diuji.",
+            "Batasi akses menurut tugas dan tujuan. Rahasia ingesti harus ditempatkan dalam mekanisme terkelola atau konfigurasi runtime yang disetujui, bukan di dataset. Jangan pernah memasukkan token, baris privat mentah, atau parameter kueri sensitif ke log, pesan exception, atau laporan kualitas publik. Validasi konten tak tepercaya sebelum meneruskannya ke sistem hilir.",
+            "Aturan retensi harus mencakup dataset mentah, terkurasi, tercache, dan turunan. Proses penghapusan terdokumentasi harus menemukan artefak terdampak dan menangani salinan atau model sesuai kebijakan yang berlaku dan keterbatasan teknis. Cadangan dan checkpoint juga memerlukan kontrol; menyimpan semuanya tanpa batas meningkatkan risiko paparan.",
+            "Lakukan simulasi kegagalan: simulasikan penulisan parsial, kredensial yang dicabut, dan skema tidak valid. Konfirmasikan bahwa kegagalan pekerjaan terlihat jelas, keluaran sebelumnya tetap utuh, dan konten sensitif tidak ditulis ke diagnostik. Dokumentasikan sasaran pemulihan dan ukur waktu pemulihan nyata, bukan menjanjikan jaminan yang mustahil."
+          ]
+        },
+        {
+          "title": "Proyek akhir: pipeline dataset AI yang dapat direproduksi",
+          "paragraphs": [
+            "Bangun dataset dukungan pelanggan sintetis dari dua berkas sumber kecil yang disetujui. Pertahankan lapisan mentah yang tidak dapat diubah, terapkan skema berversi, bersihkan teks dan label, karantina baris tak valid, dan lakukan deduplikasi contoh terkait. Tetapkan tugas klasifikasi dan kebijakan pengelompokan sebelum memilih partisi pelatihan, validasi, dan pengujian.",
+            "Implementasikan rangkaian perintah independen untuk ingesti, validasi, transformasi, pemisahan, dan publikasi. Setiap perintah menerima jalur masukan dan keluaran eksplisit, mencatat jumlah, dan gagal jika invarian dilanggar. Tahap rilis menulis manifes artefak dengan hash berkas SHA-256 serta kartu dataset yang mendeskripsikan hak sumber dan keterbatasan.",
+            "Tambahkan pengujian untuk label hilang, duplikat, timestamp masa depan, Unicode, JSON tidak valid, dan kegagalan penulisan sementara. Bangun pemantau sederhana yang membandingkan rekaman sintetis baru dengan distribusi pelatihan. Uji bahwa perubahan artefak membuat verifikasi checksum gagal. Bedakan metrik yang diamati dari target ilustratif secara jelas.",
+            "Hasil portofolio akhir Anda adalah repositori yang dapat dijalankan dengan catatan arsitektur, skema, register sumber, fixture, pengujian, manifes rilis, dan contoh laporan kualitas. Akhiri dengan daftar periksa: sumber terotorisasi, rekaman tervalidasi, bagian yang saling terpisah, penyesuaian hanya pada pelatihan, snapshot deterministik, pipeline yang dapat dipulihkan, kontrol privasi, dan integrasi model yang terdokumentasi."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Melakukan ingesti berkas CSV, memvalidasinya, dan mengarantina baris tidak valid",
+      "intro": "Bangun batas antara data mentah dan terkurasi dengan fixture CSV yang sepenuhnya sintetis. Program membaca bidang bertanda kutip dengan benar, memvalidasi ID dan kategori, serta memeriksa perhitungan rekaman sebelum menerbitkan JSONL.",
+      "explain": [
+        "Pembaca CSV memahami koma di dalam pesan pertama yang diapit tanda kutip. Kebijakan validasi menerima baris valid pertama untuk satu ID. Pada pipeline nyata, pilih dan dokumentasikan cara menyelesaikan konflik.",
+        "Entri yang ditolak berisi ID sintetis dan kode alasan alih-alih menyalin seluruh rekaman. Setiap rekaman masukan diperhitungkan. Dua contoh yang diterima dan tiga contoh yang ditolak merupakan hasil yang diharapkan untuk fixture ini.",
+        "Contoh ini mencetak JSONL terkurasi dan baris menyerupai laporan secara terpisah. Dalam produksi, tulis rekaman dan laporan ke berkas berbeda, persiapkan keluaran secara atomik, dan lindungi akses ke bukti penolakan yang terbatas."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Membangun fitur historis tanpa menggunakan informasi masa depan",
+      "intro": "Gunakan basis data SQLite dalam memori dan timestamp bilangan bulat sintetis untuk mengambil fitur yang tersedia sebelum prediksi. Batas waktu peristiwa dan waktu ketersediaan sama-sama penting.",
+      "explain": [
+        "Batas waktu prediksi bersifat eksklusif. Meskipun peristiwa 2 terjadi pada waktu 3, peristiwa itu belum tersedia pada batas waktu 5 dan tidak boleh dihitung. Peristiwa 3 terjadi di masa depan relatif terhadap batas waktu 5.",
+        "Left join mempertahankan prediksi bagi entitas tanpa riwayat terdahulu. COUNT(event_id) mengembalikan nol bagi baris tanpa pasangan alih-alih menghitung baris placeholder.",
+        "Gunakan timestamp UTC nyata dan timestamp ketersediaan yang terdokumentasi pada produksi. Contoh menggunakan bilangan bulat kecil agar kasus batas mudah diverifikasi."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Menormalisasi, melakukan deduplikasi, dan membagi contoh terkait sebelum penyesuaian",
+      "intro": "Contoh lokal yang sepenuhnya dapat direproduksi mencegah kebocoran kelompok dan menghitung statistik hanya dari baris pelatihan.",
+      "explain": [
+        "Fixture sengaja menganggap case folding dan trimming sebagai setara hanya dalam kelompok terkait dan dengan skor yang sama. Kebijakan ini tidak akan aman secara universal untuk tugas bahasa alami.",
+        "Pengurutan kelompok berbasis hash yang deterministik menetapkan tiga kelompok untuk pelatihan dan masing-masing satu untuk validasi dan pengujian. Hal ini tidak menjamin keseimbangan kelas; proyek lebih besar juga harus mengaudit cakupan kelas.",
+        "Statistik pelatihan dihitung tanpa mengakses nilai validasi atau pengujian. Nilai ekstrem yang hanya ada di pengujian tidak dapat memengaruhi rata-rata atau skala yang disimpan. Pada produksi, simpan parameter hasil penyesuaian ini secara persisten bersama versi dataset dan model."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Memverifikasi snapshot dataset yang tidak dapat diubah dan mendeteksi pergeseran distribusi",
+      "intro": "Terbitkan dataset sintetis kecil secara lokal, catat digest SHA-256, lalu deteksi pengubahan berkas tanpa izin serta perubahan distribusi kategoris.",
+      "explain": [
+        "Manifes mengidentifikasi urutan byte yang dibekukan, ukuran berkas, dan jumlah barisnya. Verifikator mendeteksi artefak yang diubah. Manifes itu sendiri harus berasal dari sumber tepercaya; jika tidak, berkas dan manifes sama-sama dapat diubah.",
+        "Total variation distance antara kedua distribusi label diskret tersebut adalah 0.5. Ini merupakan properti fixture sintetis yang dihitung, bukan hasil pengukuran produksi.",
+        "Ambang peringatan perubahan distribusi harus dikalibrasi terhadap kondisi operasi realistis dan ditinjau kembali. Perbedaan yang diamati saja tidak dapat membuktikan penurunan kualitas model."
+      ]
+    }
+  ]
+}
