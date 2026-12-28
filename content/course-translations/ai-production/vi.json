@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "vi",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "Hệ thống AI, triển khai và MLOps",
+  "parts": [
+    {
+      "title": "Từ mô hình đến ứng dụng thực tế",
+      "sections": [
+        {
+          "title": "1. Hệ thống AI trong môi trường sản xuất thực sự là gì?",
+          "paragraphs": [
+            "Mô hình là một hàm toán học nhận đầu vào và dự đoán đầu ra. Sản phẩm AI bao quanh hàm đó bằng giao diện người dùng, dịch vụ, kiểm soát truy cập, lưu trữ, giám sát và quy tắc nghiệp vụ. Môi trường sản xuất có nghĩa là người dùng thật phụ thuộc vào toàn bộ hệ thống, chứ không chỉ đơn giản là một mô hình có thể trả lời câu hỏi.",
+            "Hãy xem xét một trợ lý giúp nhân viên tìm tài liệu của công ty. Mô hình ngôn ngữ có thể tạo phần giải thích cuối cùng, nhưng ứng dụng phải xác thực nhân viên, truy xuất tài liệu được phép, kiểm tra chất lượng phản hồi và trả về lỗi hữu ích khi một thành phần phụ thuộc không khả dụng. Chỉ gửi văn bản thô cho mô hình không giải quyết được vấn đề nào trong số các vấn đề xung quanh đó.",
+            "Luồng kiến trúc: trình duyệt → API đã xác thực → xác thực tính hợp lệ của yêu cầu → truy xuất được cấp quyền → dịch vụ mô hình → kiểm tra đầu ra → trình duyệt. Các thước đo được ghi lại tại ranh giới dịch vụ. Cơ sở dữ liệu nằm sau API; trình duyệt không bao giờ nhận mật khẩu cơ sở dữ liệu.",
+            "Lần triển khai đầu tiên thành công phải được chủ động giữ ở quy mô nhỏ. Xác định người dùng, tác vụ dự kiến, đầu vào, đầu ra, mục tiêu độ trễ, ràng buộc quyền riêng tư và kiểm thử chấp nhận. Đừng hứa phục vụ hàng triệu người dùng đồng thời chỉ vì một bản demo hoạt động. Năng lực được xác lập thông qua hiệu năng đo trên hạ tầng thực tế."
+          ]
+        },
+        {
+          "title": "2. Frontend và backend",
+          "paragraphs": [
+            "Frontend là phần của hệ thống mà người dùng tương tác trực tiếp. Nó hiển thị tin nhắn trò chuyện, nhận văn bản, quản lý trạng thái đang tải, hỗ trợ khả năng tiếp cận và trình bày lỗi. Backend là dịch vụ chịu trách nhiệm về kiểm tra danh tính, cấp quyền phiên, lưu trữ, gọi mô hình và chính sách ứng dụng.",
+            "Đối với trò chuyện trên web, trình duyệt gửi mã định danh cuộc hội thoại và tin nhắn mới đến API. API xác định người dùng đã được xác thực, xác minh quyền sở hữu cuộc hội thoại và chỉ tải lịch sử được cấp quyền. Người dùng có thể thay đổi JavaScript trong trình duyệt; do đó, nút ẩn hoặc biểu mẫu vô hiệu hóa không phải cơ chế kiểm soát truy cập.",
+            "Sơ đồ: UI trình duyệt → lớp biên HTTPS → tiến trình API → kho lưu hội thoại và worker mô hình. Máy chủ có thể trả về luồng văn bản đang được tạo để người dùng bắt đầu đọc trước khi hoàn tất toàn bộ phản hồi. Hiển thị văn bản đã được thoát ký tự (escaped text), không phải HTML thực thi tùy ý.",
+            "Xây dựng giao diện có các trạng thái rõ ràng: idle (rảnh), submitting (đang gửi), receiving (đang nhận), completed (hoàn tất), cancelled (đã hủy) và failed (thất bại). Giữ lại đầu vào khi xảy ra lỗi tạm thời. Khi mất kết nối, thông báo cho backend nếu có thể để dừng quá trình sinh không cần thiết."
+          ]
+        },
+        {
+          "title": "3. Hợp đồng API và suy luận dạng luồng",
+          "paragraphs": [
+            "Hợp đồng API mô tả những yêu cầu và phản hồi mà bên gọi có thể tin cậy. Yêu cầu trò chuyện có thể đòi hỏi bí danh mô hình, ID cuộc hội thoại và tin nhắn văn bản với giới hạn kích thước rõ ràng. Phản hồi có thể chứa ID yêu cầu, trạng thái, thống kê sử dụng an toàn và văn bản.",
+            "Streaming (truyền luồng) cung cấp đầu ra từng phần thông qua sự kiện thay vì một phần thân phản hồi cuối cùng. Máy chủ có thể phát một sự kiện bắt đầu, vài phần văn bản tăng dần (text delta) rồi một sự kiện kết thúc. Lỗi sau khi luồng bắt đầu khác với sự cố trước khi gửi header; máy khách phải xử lý cả hai tình huống.",
+            "Luồng: xác thực tính hợp lệ của JSON → xác thực danh tính → giữ chỗ năng lực xử lý → sinh token → truyền sự kiện theo thứ tự → chốt số liệu sử dụng → đóng luồng. Xác định luồng gián đoạn có ý nghĩa gì, liệu có thể thử lại không, và cách tránh nối thêm văn bản trùng lặp vào cùng một tin nhắn.",
+            "Kiểm thử hợp đồng nên từ chối trường thiếu, kiểu dữ liệu không hợp lệ, tên mô hình không được biết đến và đầu vào quá lớn. Nó cũng phải xác minh sự kiện trạng thái cuối cùng, cách xử lý hủy và sự tiến hóa lược đồ tương thích ngược. Không bao giờ để lộ stack trace nội bộ cho người dùng."
+          ]
+        },
+        {
+          "title": "4. Chọn suy luận cục bộ, mô hình do nhà cung cấp lưu trữ hoặc phương án lai",
+          "paragraphs": [
+            "Suy luận cục bộ chạy mô hình trên phần cứng do bên vận hành kiểm soát, chẳng hạn máy trạm hoặc máy chủ GPU riêng. Suy luận do nhà cung cấp vận hành (hosted inference) giao việc tính toán cho nhà cung cấp. Hệ thống lai có thể giữ khối lượng công việc nhạy cảm ở cục bộ, đồng thời định tuyến tác vụ không nhạy cảm, được cấp quyền, sang một mô hình khác.",
+            "Thực thi cục bộ cho phép kiểm soát tạo tác và ranh giới mạng, nhưng vẫn cần vá lỗi, lập lịch GPU, giám sát và kiểm soát truy cập. Điểm cuối được lưu trữ bên ngoài có thể giảm gánh nặng vận hành, nhưng tạo ra phụ thuộc bên ngoài, các vấn đề cần cân nhắc về chia sẻ dữ liệu, giới hạn dịch vụ và chi phí biến đổi.",
+            "Bắt đầu với một bảng quyết định: yêu cầu về nơi lưu trú dữ liệu, kích thước ngữ cảnh dự kiến, bộ nhớ phần cứng, tốc độ yêu cầu đến, mục tiêu độ trễ, điều khoản giấy phép, chuẩn đánh giá chất lượng và ngân sách hằng tháng. Khi có thể, so sánh mọi ứng viên trên cùng tập tác vụ dành riêng.",
+            "Luồng kiến trúc: API → giao diện mô hình → một trong những backend được cấu hình rõ ràng. Giữ việc chọn backend có thể quan sát và có phiên bản. Không bao giờ âm thầm định tuyến thông tin riêng tư sang nơi khác nếu mô hình cục bộ gặp lỗi. Phương án dự phòng phải tuân thủ chính sách gốc và được công bố khi thích hợp."
+          ]
+        },
+        {
+          "title": "5. Vòng đời mô hình và trách nhiệm",
+          "paragraphs": [
+            "Vận hành học máy, thường gọi là MLOps, là lĩnh vực quản lý vòng đời dữ liệu, huấn luyện, đánh giá, triển khai, giám sát và cập nhật. Nó kết hợp kỹ thuật phần mềm với bằng chứng về hành vi của mô hình. Một checkpoint đã huấn luyện chỉ là một tạo tác trong vòng đời đó.",
+            "Phiên bản mô hình phải xác định checkpoint cơ sở, phiên bản dữ liệu huấn luyện, phiên bản mã nguồn, cấu hình, adapter, tokenizer và thông tin giấy phép. Ghi lại mục đích sử dụng và giới hạn đã biết. Hệ thống suy luận cũng có các phiên bản của prompt, công cụ, môi trường chạy và chỉ mục truy xuất.",
+            "Sơ đồ: dữ liệu đã xem xét → huấn luyện có thể tái lập → sổ đăng ký ứng viên → đánh giá ngoại tuyến → phê duyệt phát hành → triển khai → giám sát → phản hồi đã xem xét. Phản hồi không tự động trở thành dữ liệu huấn luyện; nó cần được xem xét quyền riêng tư, loại trùng lặp và kiểm tra chất lượng.",
+            "Phân công trách nhiệm rõ ràng. Có người chịu trách nhiệm chất lượng mô hình, có người chịu trách nhiệm độ tin cậy triển khai và có người chịu trách nhiệm chính sách truy cập cùng ứng phó sự cố. Ngay cả kỹ sư làm việc một mình cũng nên ghi lại các trách nhiệm ấy, bởi những thất bại về sau dễ chẩn đoán hơn khi ranh giới rõ ràng."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Phục vụ mô hình, phần cứng và suy luận",
+      "sections": [
+        {
+          "title": "6. Huấn luyện và suy luận",
+          "paragraphs": [
+            "Huấn luyện tính toán dự đoán, đo mất mát so với mục tiêu, tính gradient và cập nhật tham số. Suy luận tạo dự đoán bằng tham số mô hình đã được chọn. Hầu hết dịch vụ suy luận không nên thay đổi trọng số trong khi xử lý yêu cầu của người dùng.",
+            "Đối với mạng nơ-ron, chế độ đánh giá và chế độ vô hiệu hóa gradient phục vụ mục đích khác nhau. Chế độ đánh giá thay đổi hành vi của một số lớp, còn chế độ suy luận vô hiệu hóa công việc liên quan đến gradient. Trong PyTorch, dịch vụ thường đặt mô hình ở eval mode khi thích hợp và thực hiện tính toán truyền tiến trong một ngữ cảnh suy luận.",
+            "Mô hình ngôn ngữ tự hồi quy trước hết xử lý ngữ cảnh đầu vào rồi dự đoán token tiếp theo. Nó lặp lại quy trình đến khi đạt điều kiện dừng, giới hạn đầu ra hoặc bị hủy. Thiết lập lấy mẫu định hình đầu ra nhưng không phải siêu tham số huấn luyện.",
+            "Tách riêng tác vụ huấn luyện và tiến trình phục vụ. Huấn luyện có thể yêu cầu trạng thái bộ tối ưu hóa và các giá trị kích hoạt không cần thiết khi phục vụ. Ghi cấu hình suy luận cùng mỗi lần đo chuẩn; thay đổi cách lấy mẫu, độ dài prompt hoặc giới hạn đầu ra có thể làm thay đổi cả độ trễ và chất lượng."
+          ]
+        },
+        {
+          "title": "7. Nguồn gốc tạo tác, mã kiểm tra toàn vẹn và tải an toàn",
+          "paragraphs": [
+            "Tạo tác mô hình là tập tệp mà môi trường chạy có thể nạp: trọng số, tokenizer, cấu hình, adapter tùy chọn và siêu dữ liệu liên quan. Chỉ tên tệp tải xuống không xác lập danh tính hoặc tính toàn vẹn. Ghi giá trị băm mật mã dự kiến từ nguồn đáng tin cậy đã được xác thực.",
+            "SHA-256 ánh xạ các byte thành giá trị băm có độ dài cố định. Tính lại giá trị băm ở cục bộ, so với bản kê khai được tin cậy độc lập và từ chối sai lệch trước khi tải. Mã kiểm tra toàn vẹn lấy cùng một tệp do kẻ tấn công kiểm soát không chứng minh tính xác thực; bản phát hành được ký hoặc kênh phân phối đáng tin là các biện pháp kiểm soát bổ sung.",
+            "Luồng: lấy phiên bản đã cố định → xác thực bản kê khai → băm từng tệp dự kiến → xác thực định dạng và khả năng tương thích → chuẩn bị tạo tác bất biến → nạp → đánh dấu dịch vụ sẵn sàng. Từ chối tệp thiếu hoặc ngoài dự kiến theo chính sách đã ghi lại, và tránh thực thi mã nạp mô hình không đáng tin.",
+            "Một số định dạng tuần tự hóa cho phép thực thi mã trong lúc tải. Ưu tiên định dạng trọng số chỉ chứa dữ liệu nếu được hỗ trợ và xem xét mọi yêu cầu chạy mã từ xa. Không bao giờ giải tuần tự hóa đối tượng đáng ngờ chỉ để xác định xem nó có an toàn không. Bài thực hành 1 minh họa cổng kiểm tra toàn vẹn bằng byte vô hại thay vì trọng số mô hình thật."
+          ]
+        },
+        {
+          "title": "8. Trọng số, adapter và tương thích môi trường chạy",
+          "paragraphs": [
+            "Trọng số đầy đủ mô tả toàn bộ mạng. Adapter như LoRA lưu các cập nhật nhỏ hơn dành cho một mô hình cơ sở cụ thể. Nạp adapter với phiên bản cơ sở không tương thích có thể gây lỗi hoặc hành vi sai; cả hai tệp cùng có tên thương mại giống nhau là chưa đủ.",
+            "Môi trường chạy phục vụ là phần mềm chuyển tạo tác mô hình thành phép tính. Một số môi trường chạy yêu cầu checkpoint của framework, còn số khác nạp định dạng chuyển đổi đã được thiết lập. Kiểm tra kiến trúc mô hình được hỗ trợ, tokenizer, ngữ cảnh, sơ đồ lượng tử hóa, hỗ trợ adapter và backend phần cứng trước khi chuyển đổi.",
+            "Luồng: mô hình cơ sở đã cố định + adapter đã xác thực → kiểm tra tương thích → hợp nhất chỉ khi được hỗ trợ → chuyển đổi hoặc lượng tử hóa → xác minh tạo tác mới → đánh giá đầu ra sinh. Tạo tác đã hợp nhất hoặc lượng tử hóa là ứng viên phát hành mới; nó có thể hành xử khác biểu diễn lúc huấn luyện.",
+            "Ghi mã kiểm tra toàn vẹn tệp chính xác cho mỗi dạng biểu diễn được tạo ra. Kiểm tra biểu diễn và định dạng prompt thực sự được triển khai. Chuyển đổi thành công và nạp tệp thành công không xác lập được độ chính xác được cải thiện, độ an toàn hay sự phù hợp cho môi trường sản xuất."
+          ]
+        },
+        {
+          "title": "9. Cơ bản về CPU, GPU và bộ nhớ",
+          "paragraphs": [
+            "CPU được tối ưu cho chỉ thị đa dụng và nhiều tác vụ có luồng điều khiển phức tạp. GPU được thiết kế cho phép toán song song và có thể tăng tốc những phép tính ma trận lớn dùng trong mạng nơ-ron. Bộ nhớ chuyên dụng, băng thông và các định dạng số được hỗ trợ của GPU có tầm quan trọng bên cạnh số lõi.",
+            "Ví dụ số học về cận dưới gần đúng: bốn tỷ tham số FP16 chiếm tám tỷ byte chỉ riêng cho trọng số, tức khoảng 7.45 GiB. Mức sử dụng bộ nhớ thực tế còn gồm các bộ đệm tạm, phần chi phí bộ nhớ của môi trường chạy, bộ nhớ đệm attention và đôi khi bản sao hoặc siêu dữ liệu lượng tử hóa.",
+            "Suy luận trên CPU có thể phù hợp với mô hình nhỏ, tốc độ yêu cầu thấp hoặc một số định dạng lượng tử hóa. Suy luận trên GPU có thể cải thiện thông lượng cho mô hình và lô lớn hơn. Không lựa chọn nào luôn nhanh hơn; đo trên đúng mô hình và phần cứng, bao gồm tiền xử lý và di chuyển dữ liệu.",
+            "Luồng phần cứng: CPU phân tích đầu vào → tokenizer tạo ID token → các ID và bộ đệm liên quan được chuyển đến thiết bị tính toán → mô hình thực thi kernel → ID đầu ra trở về để giải mã. Tránh chuyển dữ liệu không cần thiết, nhưng ưu tiên đặt dữ liệu đúng thiết bị và lập hồ sơ hiệu năng bằng số đo thay vì phỏng đoán tối ưu hóa."
+          ]
+        },
+        {
+          "title": "10. Độ dài ngữ cảnh và bộ nhớ đệm key-value",
+          "paragraphs": [
+            "Độ dài ngữ cảnh là số token mà mô hình có thể xét trong đầu vào và phần tiếp nối được sinh ra, tuân theo giới hạn mô hình và môi trường chạy. Cuộc trò chuyện dài tiêu tốn bộ nhớ và thời gian xử lý. Không âm thầm vượt ngữ cảnh mà mô hình hỗ trợ hoặc cắt bỏ những tin nhắn chứa chính sách thiết yếu.",
+            "Bộ giải mã transformer có thể giữ key và value attention của các token đã xử lý để tránh tính toán lại những biểu diễn đó. Bộ nhớ đệm KV này tăng theo số token được giữ lại và số chuỗi đang hoạt động; kích thước phụ thuộc vào kiến trúc, các đầu attention, số lớp, biểu diễn số và chiến lược môi trường chạy.",
+            "Trong ước tính đơn giản, số byte bộ nhớ đệm trên mỗi chuỗi bằng hai cho key và value × layers × retained tokens × KV heads × head size × bytes per element, tức nhân hệ số cho key và value với số lớp, số token giữ lại, số đầu KV, kích thước đầu và số byte mỗi phần tử. Chi phí cấp phát bổ sung và khác biệt triển khai khiến đây không phải bảo đảm bộ nhớ dựa trên số đo.",
+            "Thiết lập ngân sách token riêng cho đầu vào, đầu ra và tổng cộng. Giám sát áp lực bộ nhớ đệm và từ chối hoặc xếp hàng yêu cầu quá lớn theo chính sách. Tái sử dụng tiền tố có thể tiết kiệm công việc cho tiền tố chung nếu môi trường chạy hỗ trợ, nhưng phải tuân thủ yêu cầu cô lập và xử lý dữ liệu."
+          ]
+        },
+        {
+          "title": "11. Độ chính xác biểu diễn số, lượng tử hóa và đánh đổi chất lượng",
+          "paragraphs": [
+            "Độ chính xác biểu diễn số mô tả cách biểu diễn các giá trị số. FP32 và FP16 khác nhau về lưu trữ và hành vi số học. Lượng tử hóa biểu diễn trọng số hoặc kích hoạt bằng ít bit hơn, thường kèm hệ số tỷ lệ hoặc siêu dữ liệu khác, để giảm yêu cầu bộ nhớ và đôi khi chi phí tính toán.",
+            "Bốn tỷ tham số ở mức lý tưởng bốn bit mỗi tham số tương đương hai tỷ byte trọng số trước siêu dữ liệu, căn chỉnh hoặc tensor có độ chính xác cao hơn. Ước tính đó không phải kích thước tệp hay tổng bộ nhớ môi trường chạy. Một số kernel tăng tốc định dạng lượng tử hóa; định dạng khác có thể cần chuyển đổi hoặc giải lượng tử hóa tốn kém.",
+            "Dùng thí nghiệm có kiểm soát: giữ cố định mô hình cơ sở, prompt, trường hợp đánh giá và thiết lập sinh; so sánh tạo tác gốc và đã chuyển đổi về độ chính xác dự đoán, độ an toàn, độ trễ, bộ nhớ và thông lượng. Quan sát dạng thất bại, chứ không chỉ điểm trung bình.",
+            "Chọn biểu diễn ít cắt giảm độ chính xác nhất mà vẫn đáp ứng yêu cầu. Tệp mô hình nhỏ hơn không tự động cải thiện chất lượng, và xử lý prompt nhanh hơn không đồng nghĩa giải mã nhanh hơn. Chỉ phát hành biến thể mới khi vượt qua các điều kiện áp dụng cho khối lượng công việc dự kiến."
+          ]
+        },
+        {
+          "title": "12. Xử lý theo lô và đường cong độ trễ token",
+          "paragraphs": [
+            "Batching (xử lý theo lô) nhóm các yêu cầu để tài nguyên tính toán có thể làm việc trên nhiều chuỗi cùng nhau. Xử lý lô tĩnh có thể giữ một nhóm đến khi xử lý xong. Lập lịch liên tục, trong môi trường chạy hỗ trợ, có thể tiếp nhận và loại bỏ chuỗi qua các bước sinh để sử dụng tài nguyên hiệu quả hơn.",
+            "Phục vụ mô hình ngôn ngữ có pha prefill xử lý ngữ cảnh được cung cấp và pha decode sinh token. Chuỗi đầu vào dài và chuỗi đầu ra dài tạo ra khối lượng công việc khác nhau. Đo thời gian đến token đầu tiên, độ trễ giữa các token, tổng độ trễ hoàn tất và số token sinh mỗi giây thay vì một con số duy nhất.",
+            "Ví dụ: hai yêu cầu đến cùng lúc; một có câu hỏi ngắn, yêu cầu kia có tài liệu lớn. Bộ lập lịch phải ngăn yêu cầu dài chiếm độc quyền tài nguyên. Chính sách xử lý theo lô có thể giới hạn tổng số token thay vì chỉ đếm yêu cầu và có thể ưu tiên tính công bằng.",
+            "Chạy kiểm thử tải với độ dài prompt và kiểu yêu cầu đến có tính đại diện. Thử một phạm vi nhỏ về giới hạn lô và token. Dừng tăng tải khi độ trễ hoặc bộ nhớ vi phạm mục tiêu; con số xử lý theo lô cao khiến người dùng chờ quá lâu không phải tối ưu hóa hữu ích."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Kỹ thuật hiệu năng và năng lực xử lý",
+      "sections": [
+        {
+          "title": "13. Hàng đợi, hạn chót và áp lực ngược",
+          "paragraphs": [
+            "Hàng đợi giữ công việc đến khi một worker có thể xử lý. Nếu không có giới hạn trên, một đợt yêu cầu dồn dập có thể tiêu thụ bộ nhớ và làm thời gian chờ tăng cho đến khi dịch vụ hỏng. Hàng đợi hữu hạn cho phép hệ thống từ chối công việc mới khi năng lực đã được dành hết.",
+            "Hạn chót của yêu cầu quy định thời gian tối đa mà công việc còn hữu ích. Nếu người dùng đã mất kết nối hoặc hết hạn, xử lý yêu cầu trong hàng đợi có thể lãng phí tài nguyên tính toán. Worker nên kiểm tra việc hủy và hạn chót trước khi bắt đầu suy luận tốn kém.",
+            "Luồng: yêu cầu đến → quyết định tiếp nhận → hàng đợi hữu hạn → worker → đầu ra. Nếu hàng đợi đầy, trả về trạng thái quá tải rõ ràng cùng chiến lược thử lại thích hợp; không tiếp tục tạo tác vụ mà không tính đến tài nguyên. Chỉ bộ giới hạn tốc độ không bảo đảm lượng công việc tồn đọng hữu hạn.",
+            "Nếu ba mươi yêu cầu đến mỗi giây và dịch vụ cụ thể được đo hoàn thành hai mươi yêu cầu mỗi giây, lượng công việc tồn đọng tăng khoảng mười yêu cầu mỗi giây trong thời gian các tốc độ đó tiếp diễn. Phải tăng năng lực, giảm công việc đến hoặc từ chối công việc. Bài thực hành 2 minh họa hàng đợi hữu hạn và hành vi hủy."
+          ]
+        },
+        {
+          "title": "14. Tính đồng thời, worker và tài nguyên dùng chung",
+          "paragraphs": [
+            "Tính đồng thời nghĩa là nhiều tác vụ có thể đang tiến hành; tính song song nghĩa là chúng thực sự chạy cùng một lúc. Dịch vụ web bất đồng bộ có thể xử lý nhiều thời gian chờ mạng mà không làm cho chính phép tính mạng nơ-ron nhanh hơn. Nhiều worker API có thể mỗi bên cấp phát bộ nhớ độc lập.",
+            "Tách đường xử lý yêu cầu nhẹ khỏi worker tính toán nặng. Một kiểu triển khai dùng các tiến trình API cho xác thực danh tính và tính hợp lệ, cùng một nhóm worker có kích thước được định rõ cho tác vụ sinh của mô hình. Khi có thể, giữ mô hình thực trong bộ nhớ để tránh khởi động nguội lặp lại.",
+            "Sơ đồ: worker API → bộ lập lịch suy luận hữu hạn → một hoặc nhiều phiên bản mô hình đang chạy → luồng kết quả. Không nên nhân bản môi trường chạy GPU nặng bộ nhớ chỉ vì số yêu cầu đến frontend tăng. Mỗi phiên bản mô hình phải vừa bộ nhớ với đủ dung lượng dự phòng cho ngữ cảnh hoạt động dự kiến.",
+            "Giới hạn yêu cầu đồng thời và thiết lập hàng đợi công bằng cho những người dùng hoặc lớp dịch vụ khác nhau. Đo bộ nhớ và mức sử dụng GPU, độ bão hòa CPU, thời gian chờ hàng đợi và độ trễ đầu cuối dưới tải. Chỉ tăng số worker khi nút thắt liên quan và ngân sách tài nguyên cho phép."
+          ]
+        },
+        {
+          "title": "15. Bộ nhớ đệm không rò rỉ giữa người dùng",
+          "paragraphs": [
+            "Bộ nhớ đệm lưu các kết quả có thể tái sử dụng. Các tầng ứng viên gồm kết quả truy xuất đã xác thực, tiền tố công khai đã token hóa và tính toán có tính xác định. Phản hồi trong bộ nhớ đệm có thể lỗi thời, sai với phiên bản mô hình mới hoặc hiển thị cho người dùng khác nếu khóa bộ nhớ đệm quá rộng.",
+            "Bộ nhớ đệm dành cho tìm kiếm tài liệu riêng tư phải dùng khóa dựa trên tenant, người dùng hoặc phạm vi quyền thích hợp, phiên bản chỉ mục, tham số truy vấn và phiên bản chính sách. Mục lưu đệm phải được vô hiệu hóa khi tài liệu hoặc quyền thay đổi. Việc cấp quyền áp dụng trước khi truy cập bộ nhớ đệm chứ không chỉ khi không tìm thấy trong bộ nhớ đệm.",
+            "Luồng: xác thực danh tính → cấp quyền → tính khóa bộ nhớ đệm theo phạm vi → tra cứu → xác thực độ mới → phục vụ hoặc tính toán → lưu theo chính sách. Không bao giờ cho phép chỉ vì prompt văn bản trùng khớp mà tái sử dụng đầu ra riêng tư của tenant khác. Tránh lưu đệm bí mật trong nhật ký hoặc khóa.",
+            "Việc lưu đệm văn bản được sinh ngẫu nhiên có thể làm thay đổi độ đa dạng dự kiến của sản phẩm và phải được thực hiện một cách rõ ràng. Đo tỷ lệ truy cập trúng, tính đúng đắn của việc vô hiệu hóa, mức sử dụng bộ nhớ và cải thiện độ trễ. Truy cập trúng bộ nhớ đệm không phải bằng chứng về đáp án đúng hoặc quyền truy cập hiện tại."
+          ]
+        },
+        {
+          "title": "16. Thử lại, hủy và tính lũy đẳng",
+          "paragraphs": [
+            "Các thành phần phụ thuộc đôi khi thất bại tạm thời do tắc nghẽn, mất mạng ngắn hạn hoặc khởi động lại. Thử lại có giới hạn với thời gian chờ tăng dần và dao động ngẫu nhiên (jitter) có thể giảm bão thử lại đồng bộ. Thử lại mọi lỗi hoặc thử lại mãi mãi làm trầm trọng thêm quá tải.",
+            "Một thao tác lũy đẳng (idempotent) có thể lặp lại mà không nhân lên tác động dự kiến của nó. Yêu cầu tạo vé bên ngoài nên có khóa lũy đẳng (idempotency key) gắn với người dùng và thao tác; backend ghi lại xem thao tác đó đã xảy ra chưa trước khi thực hiện lại.",
+            "Luồng: xác thực thao tác → kiểm tra quyền → giữ chỗ khóa lũy đẳng → thực hiện hành động → ghi kết quả → trả về. Nếu lỗi mạng khiến kết quả không xác định, đối soát với hệ thống bên ngoài thay vì lặp lại hành động một cách mù quáng. Đối với việc sinh hội thoại, xác định bên gọi sẽ nhận một câu trả lời ứng viên mới hay kết quả một phần hiện có.",
+            "Thiết lập hạn chót xuyên suốt toàn chuỗi, kể cả lần thử lại. Truyền tín hiệu hủy đến quá trình sinh tốn kém và công việc phụ thuộc ở những nơi hỗ trợ. Kiểm tra hết thời gian chờ, khóa lặp lại, sự kiện trùng lặp và thất bại một phần. Tránh giữ tài nguyên vô thời hạn khi máy khách biến mất."
+          ]
+        },
+        {
+          "title": "17. Hoạch định năng lực dựa trên bằng chứng",
+          "paragraphs": [
+            "Thông lượng mô tả công việc hoàn thành trên một đơn vị thời gian, còn độ trễ mô tả thời gian một yêu cầu riêng lẻ trải qua trong dịch vụ. Giá trị trung bình che giấu những đợt tăng đột biến và các trường hợp đuôi dài. Đo nhiều phân vị và tỷ lệ lỗi trên khối lượng công việc thực tế thay vì báo cáo điểm đo chuẩn nhanh nhất.",
+            "Bắt đầu với phân phối yêu cầu có tính đại diện: độ dài prompt, giới hạn đầu ra, yêu cầu đến đồng thời, độ phức tạp truy xuất và các nhóm người dùng. Phân biệt khởi động nguội với suy luận khi hệ thống đã sẵn sàng, đồng thời ghi phiên bản môi trường chạy và cấu hình máy một cách chính xác.",
+            "Trong ví dụ hoạch định đơn giản, giả sử một bản sao duy trì được tám yêu cầu mỗi giây trong khi đáp ứng mục tiêu độ trễ p95 đã đo. Dự báo hai mươi yêu cầu mỗi giây gợi ý cần ít nhất ba bản sao như vậy trước khi xét năng lực dự phòng, mất cân bằng, năng lực của phụ thuộc và khả năng chịu lỗi. Đây là ước tính hoạch định chứ không bảo đảm mở rộng tuyến tính.",
+            "Kiểm thử tải mỗi lần mở rộng và dừng khi vi phạm mục tiêu. Bao gồm hành vi bộ cân bằng tải, giới hạn cơ sở dữ liệu dùng chung, lập lịch GPU và phục hồi khi một bản sao gặp lỗi. Xây dựng kiểm soát lưu lượng trước khi mở rộng rất lớn thay vì tuyên bố tính đồng thời vô hạn chỉ dựa vào kiến trúc."
+          ]
+        },
+        {
+          "title": "18. Chi phí, ngân sách token và các đánh đổi",
+          "paragraphs": [
+            "Mô hình đã triển khai tiêu thụ tài nguyên tính toán, bộ nhớ, lưu trữ và mạng. Dịch vụ suy luận được lưu trữ bên ngoài có thể đo và tính phí token đầu vào khác token đầu ra; dịch vụ cục bộ trả chi phí phần cứng đã cấp và vận hành ngay cả khi một phần năng lực nhàn rỗi.",
+            "Ví dụ tính toán minh họa, nếu một nghìn yêu cầu mỗi yêu cầu dùng 800 token đầu vào và 200 token đầu ra thì tổng khối lượng công việc là 800,000 token đầu vào và 200,000 token đầu ra. Nhân riêng các đại lượng này với mức giá theo hợp đồng. Ví dụ chỉ quy định số lượng, không phải giá hiện tại. Cũng tính đến thử lại, đánh giá, gọi embedding, lưu trữ truy xuất và nhật ký.",
+            "Thiết lập ngân sách cho mỗi yêu cầu, người dùng và đội. Giới hạn độ dài ngữ cảnh và độ dài sinh; ưu tiên truy xuất tập trung thay cho việc gửi toàn bộ tài liệu lặp đi lặp lại. Chỉ định tuyến tác vụ được cấp quyền đến ứng viên rẻ hơn sau khi chứng minh đủ chất lượng trên các trường hợp dành riêng.",
+            "Chi phí là một mục tiêu tối ưu hóa, không phải mục tiêu duy nhất. Câu trả lời rẻ hơn nhưng vi phạm chính sách quan trọng hoặc phải tạo lại nhiều lần có thể tốn kém hơn về tổng thể. Cùng giám sát chi phí trên mỗi tác vụ thành công, độ trễ, chất lượng và tính sẵn sàng."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Kỹ thuật phát hành và vận hành mô hình",
+      "sections": [
+        {
+          "title": "19. Quản lý phiên bản tập dữ liệu, mô hình và cấu hình",
+          "paragraphs": [
+            "Quản lý phiên bản là xác định một trạng thái chính xác của tạo tác để kỹ sư khác có thể khôi phục hoặc so sánh nó. Chỉ một commit của kho mã có thể không nắm bắt được tập dữ liệu, thành phần phụ thuộc bên ngoài, trọng số mô hình, tokenizer hoặc cấu hình suy luận được dùng trong một lần chạy.",
+            "Giữ bản kê khai chứa mã định danh và mã kiểm tra toàn vẹn của ảnh chụp dữ liệu, phiên bản mã huấn luyện, siêu tham số, hạt giống ngẫu nhiên, tệp khóa gói, danh tính mô hình cơ sở và giá trị băm adapter thu được. Lưu thẻ mô hình và báo cáo đánh giá bên cạnh hồ sơ phát hành đã phê duyệt.",
+            "Sơ đồ: phiên bản dữ liệu và mã bất biến → hồ sơ lần huấn luyện → ứng viên mô hình đã xác thực → tham chiếu tạo tác đã đăng ký. Cấu hình triển khai phải chọn một tạo tác phát hành và phiên bản chính sách cụ thể thay vì nhãn latest không được kiểm soát.",
+            "Cập nhật dữ liệu nên bảo tồn danh tính các ảnh chụp trước đó và ghi lại giấy phép, thay đổi nguồn, loại trùng lặp và cách xây dựng các tập chia. Đừng thay đổi tập đánh giá sau khi thấy thất bại của ứng viên. Sửa lỗi dữ liệu đã xác nhận bằng phiên bản bộ chuẩn đánh giá mới đã được xem xét và mô tả thay đổi."
+          ]
+        },
+        {
+          "title": "20. Đánh giá tạo ra điều kiện phát hành dựa trên bằng chứng",
+          "paragraphs": [
+            "Đánh giá là quá trình đo xem hệ thống có thực hiện các tác vụ dự kiến chính xác và an toàn hay không. Tập dữ liệu dành riêng cố định nên chứa các trường hợp đại diện không dùng trong huấn luyện: câu hỏi thực tế và kỹ thuật, quy trình làm việc thực tế, yêu cầu đa ngôn ngữ, câu hỏi mơ hồ, trường hợp từ chối và đầu vào đối kháng.",
+            "So sánh ứng viên với bản phát hành hiện tại và mô hình cơ sở liên quan bằng đầu vào đánh giá giống hệt. Đối với tác vụ thực tế, so với tài liệu tham chiếu đã xác minh; đối với tác vụ trích xuất, kiểm tra các trường có cấu trúc. Ghi lại riêng từng thất bại vì điểm trung bình khá tốt có thể che giấu một nhóm nguy hiểm.",
+            "Ví dụ điều kiện phát hành: yêu cầu ngưỡng độ chính xác công bố trước, không có lỗi nghiêm trọng trong chính sách truy cập được quan sát trong bộ kiểm thử nêu rõ, và độ trễ chấp nhận được trên kiểm thử tải đã định nghĩa. Việc vượt qua chỉ chứng minh các điều kiện đã đo đó, không chứng minh tính đúng phổ quát. Định nghĩa điều kiện trước khi xem kết quả, và ghi lại hạn chế về lấy mẫu và bên đánh giá.",
+            "Lưu trữ đầu vào đánh giá thô, mã định danh phiên bản, điểm và nhận xét người đánh giá khi quyền riêng tư cho phép. Đừng hạ ngưỡng chỉ để phát hành ứng viên. Bài thực hành 4 mô hình hóa điều kiện phát hành xác định nhỏ và xác nhận điểm tổng thể cao không thể bù đắp lỗi bảo mật nghiêm trọng."
+          ]
+        },
+        {
+          "title": "21. Kiểm thử đơn vị, tích hợp và đầu cuối",
+          "paragraphs": [
+            "Kiểm thử đơn vị xác minh một hàm, chẳng hạn xác thực tính hợp lệ của JSON hoặc kiểm tra quy tắc cấp quyền. Kiểm thử tích hợp thử các thành phần tương tác, chẳng hạn API với worker mô hình giả và kho hội thoại tạm thời. Kiểm thử đầu cuối đi theo hành trình người dùng thực qua toàn bộ hệ thống đã triển khai.",
+            "Đối với ứng dụng trò chuyện, kiểm thử đơn vị bao quát giới hạn token không hợp lệ và lược đồ tin nhắn. Kiểm thử tích hợp xác minh cuộc hội thoại không được cấp quyền bị từ chối và yêu cầu bị hủy sẽ dừng công việc. Kiểm thử đầu cuối thử truyền luồng, trạng thái cuối, hành vi kết nối lại và một lần thử chèn chỉ dẫn trong môi trường được kiểm soát.",
+            "Tách kiểm thử mô hình giả khỏi kiểm thử chất lượng mô hình thật. Phản hồi mô phỏng (mock) có thể chứng minh UI và hợp đồng máy chủ được kết nối đúng, nhưng không thể chứng minh độ chính xác, tính cách hoặc khả năng đa ngôn ngữ của mô hình thật.",
+            "Bổ sung kiểm thử hồi quy cho các thất bại phát hiện được. Tái tạo lỗi trước khi triển khai cách sửa ở những nơi khả thi, khẳng định hành vi mong đợi rồi lặp lại toàn bộ bộ kiểm thử liên quan sau khi sửa mã dùng chung. Ghi lại kiểm thử đã bỏ qua và giải thích vì sao chúng không phải bằng chứng về hành vi đạt yêu cầu."
+          ]
+        },
+        {
+          "title": "22. Tích hợp liên tục và hợp nhất được bảo vệ",
+          "paragraphs": [
+            "Tích hợp liên tục chạy kiểm tra tự động mỗi khi có thay đổi được đề xuất. Nó cung cấp điểm quyết định có thể lặp lại trước khi thay đổi đến mã dùng chung. Quy trình hữu ích kiểm thử định dạng, kiểu tĩnh, đơn vị, tương thích thành phần phụ thuộc, hợp đồng tích hợp và khả năng tái lập bản dựng.",
+            "Tạo tác mô hình và các đánh giá GPU kéo dài có thể có quy trình riêng; phân loại những phép thử bắt buộc cho thay đổi cụ thể. Thay đổi chính sách bảo mật cần kiểm thử hồi quy bảo mật ngay cả khi trọng số mô hình không đổi. Thăng hạng mô hình cần đánh giá mô hình, không chỉ biên dịch.",
+            "Luồng: commit được đề xuất → checkout sạch → phụ thuộc được khóa → kiểm tra bắt buộc → kết quả đã xem xét → hợp nhất được bảo vệ → dựng ứng viên phát hành. Không bao giờ vượt qua một điều kiện bắt buộc không đạt bằng ngoại lệ quản trị chỉ để giữ tốc độ.",
+            "Giữ thông tin xác thực ngoài quá trình thực thi pull-request không được tin cậy. Hạn chế quyền tự động hóa vào tác vụ cần chúng và coi đóng góp bên ngoài là không đáng tin. Lưu bằng chứng kiểm thử cùng commit để các kỹ sư sau này có thể chẩn đoán phiên bản chính xác nào đã đạt."
+          ]
+        },
+        {
+          "title": "23. Container và môi trường có thể tái lập",
+          "paragraphs": [
+            "Container đóng gói tệp ứng dụng và phụ thuộc trong một image chạy ở môi trường tiến trình cô lập. Chúng không phải máy ảo đầy đủ và nói chung chia sẻ kernel của máy chủ. Định nghĩa image nắm bắt các khía cạnh quan trọng của môi trường nhưng không tự động khiến ứng dụng an toàn hoặc có thể tái lập.",
+            "Dùng phiên bản phụ thuộc đã cố định, image cơ sở được xem xét và đầu vào dựng đã biết. Khi thích hợp, xác định image đã dựng bằng giá trị băm thay vì tag có thể thay đổi. Chạy với người dùng không phải root và cung cấp bí mật ngắn hạn ở thời gian chạy thay vì ghi chúng vào image.",
+            "Kiến trúc: image ứng dụng bất biến → tiến trình container đã triển khai → tạo tác mô hình đã xác thực chỉ đọc → thư mục môi trường chạy có giới hạn quyền ghi. Container thường không nên dựng lại mô hình nhiều gigabyte sau mỗi lần khởi động lại nếu có thể gắn hoặc lấy tạo tác bất biến đã xác minh một cách đáng tin.",
+            "Truy cập GPU cũng yêu cầu driver máy chủ và cấu hình môi trường chạy tương thích; image container không chứa trọn vẹn một GPU vật lý. Kiểm tra khởi động image, xử lý tín hiệu, kiểm tra tình trạng, giới hạn bộ nhớ và khả năng tương thích mô hình trên hạ tầng mục tiêu."
+          ]
+        },
+        {
+          "title": "24. Kiểm tra tình trạng, độ sẵn sàng và chiến lược triển khai",
+          "paragraphs": [
+            "Kiểm tra khởi động (startup check) trả lời ứng dụng đã khởi tạo hoàn tất hay chưa. Kiểm tra độ sẵn sàng (readiness check) xác định phiên bản đang chạy có nên nhận lưu lượng hay không. Kiểm tra khả năng hoạt động (liveness check) cho biết tiến trình có bị treo và cần phục hồi hay không. Nhầm lẫn các tín hiệu này có thể tạo vòng lặp khởi động lại.",
+            "Khi phục vụ mô hình, độ sẵn sàng không được trở thành true cho đến khi tạo tác dự kiến vượt qua xác minh, các phụ thuộc bắt buộc đã khởi tạo và bộ lập lịch có thể tiếp nhận công việc. Điểm cuối kiểm tra tình trạng nên tránh gọi toàn bộ quá trình sinh tốn kém trên mỗi phép thăm dò; dùng kiểm tra hữu hạn đo trạng thái liên quan.",
+            "Luồng: tạo phiên bản ứng viên → hoàn tất khởi động → readiness true (đã sẵn sàng) → nhận lưu lượng → quan sát các thước đo. Khi tắt, chuyển sang không sẵn sàng, ngừng nhận công việc mới, rồi xử lý hết hoặc hủy các luồng hiện có theo hạn chót xác định.",
+            "Triển khai cuốn chiếu (rolling deployment) thay thế dần các phiên bản đang chạy. Triển khai canary đưa một phần nhỏ có kiểm soát của lưu lượng được cấp quyền đến ứng viên. Không chiến lược nào thay thế các phép thử ngoại tuyến; không bao giờ dùng lưu lượng thực để biện minh cho mô hình chưa được xem xét. Xác định điều kiện quay lui và kiểm tra thủ tục quay lui từ trước."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Khả năng quan sát, sự cố và cải tiến liên tục",
+      "sections": [
+        {
+          "title": "25. Khả năng quan sát bằng thước đo, nhật ký và dấu vết",
+          "paragraphs": [
+            "Khả năng quan sát là khả năng suy ra trạng thái nội bộ của hệ thống từ các tín hiệu đã ghi. Các thước đo tóm tắt hành vi theo thời gian, nhật ký ghi các sự kiện riêng lẻ, còn dấu vết (trace) biểu diễn đường đi của công việc qua các thành phần. Những tín hiệu này trả lời các câu hỏi khác nhau.",
+            "Dấu vết trò chuyện có thể chứa các đoạn (span) dành cho xác thực tính hợp lệ ở API, truy xuất, chờ trong hàng đợi, prefill của mô hình, giải mã và kiểm tra đầu ra. Mã định danh dấu vết liên kết các giai đoạn đó mà không cần lưu cuộc trò chuyện thực. Ghi siêu dữ liệu có giới hạn như ID tạo tác mô hình, trạng thái và thời lượng.",
+            "Sơ đồ: ID yêu cầu trình duyệt → span API → span truy xuất → span suy luận → sự kiện cuối. Các thước đo tổng hợp thời lượng, độ sâu hàng đợi, số thất bại và số lượng token. Nhật ký mô tả lý do lỗi theo cấu trúc. OpenTelemetry cung cấp một cách tiếp cận chung để thu thập và xuất các tín hiệu như vậy.",
+            "Theo mặc định, không ghi toàn bộ prompt, đoạn văn riêng tư được truy xuất, token hoặc khóa. Áp dụng kiểm soát lưu giữ và hạn chế truy cập cho chính dữ liệu giám sát. Tránh nhãn thước đo có số lượng giá trị phân biệt lớn như ID cuộc hội thoại tùy ý; dùng dấu vết để lưu chi tiết từng yêu cầu."
+          ]
+        },
+        {
+          "title": "26. Mục tiêu mức dịch vụ và phân vị độ trễ",
+          "paragraphs": [
+            "Chỉ báo mức dịch vụ đo hành vi, chẳng hạn tỷ phần yêu cầu hoàn thành thành công hoặc tỷ lệ có thời gian đến token đầu tiên thấp hơn mục tiêu. Mục tiêu mức dịch vụ đặt đích cho chỉ báo đó trong cửa sổ thời gian đã định.",
+            "Về độ trễ, p95 là giá trị xấp xỉ mà 95 phần trăm quan sát nằm ở mức bằng hoặc thấp hơn; năm phần trăm chậm nhất nằm trên nó. Đây không phải trung bình. Biểu đồ tần suất giữ số đếm trong từng khoảng (bucket) có thể tổng hợp giữa các phiên bản đang chạy nếu có ranh giới khoảng tương thích; trung bình của các phân vị riêng không phải phân vị kết hợp hợp lệ.",
+            "Mục tiêu minh họa có thể yêu cầu 99 phần trăm yêu cầu trò chuyện đủ điều kiện phải hoàn tất hoặc trả về kết quả chấp nhận được đã định trước trong 30 ngày; định nghĩa về điều kiện đủ và kết quả là một phần của mục tiêu. Hủy từ người dùng, yêu cầu quá tải bị từ chối và lỗi phụ thuộc cần được phân loại rõ.",
+            "Tạo cảnh báo ưu tiên tác động đến người dùng và tốc độ tiêu thụ ngân sách lỗi (error budget) thay vì mọi dao động nhỏ của thước đo. Đo lỗi, lưu lượng, độ trễ và độ bão hòa cùng nhau. Thiết lập mục tiêu có ý nghĩa từ nhu cầu sản phẩm thực tế và phép đo cơ sở, chứ không từ những con số có vẻ ấn tượng."
+          ]
+        },
+        {
+          "title": "27. Ứng phó sự cố, giảm thiểu tác hại và quay lui",
+          "paragraphs": [
+            "Sự cố xảy ra khi dịch vụ hoạt động ngoài kỳ vọng chấp nhận được, chẳng hạn rò rỉ thông tin bị hạn chế, trả về nhiều lỗi hoặc vượt mục tiêu độ trễ. Mục tiêu đầu tiên là hạn chế tác hại và khôi phục dịch vụ an toàn, không phải lập tức xác định mọi nguyên nhân gốc.",
+            "Giả sử bản phát hành mới liên tục gây lỗi hết bộ nhớ GPU (out-of-memory). Dừng hoặc giảm lưu lượng đến ứng viên, bảo toàn các nhật ký liên quan đã loại bỏ thông tin nhạy cảm và quay về lần triển khai đã xác minh trước đó nếu an toàn. Ghi phiên bản bị lỗi, thời điểm bắt đầu, triệu chứng và tác động đến người dùng trước khi mất bằng chứng.",
+            "Luồng sự cố: cảnh báo → đánh giá mức nghiêm trọng → chỉ định người phụ trách sự cố → giảm tác hại → xác minh phục hồi → trao đổi thông tin → điều tra → bổ sung kiểm thử khắc phục. Sự cố bảo mật có thể cần hạn chế truy cập, xoay vòng thông tin xác thực bị ảnh hưởng và ứng phó chuyên biệt phù hợp.",
+            "Quay lui nên bao gồm cùng lúc tạo tác mô hình, prompt, môi trường chạy và phiên bản chính sách khi khả năng tương thích yêu cầu như vậy. Xác nhận bản phát hành cũ có thể đọc định dạng lưu trữ hiện tại. Sau phục hồi, hoàn thành phân tích không đổ lỗi cho cá nhân, xác định các điều kiện góp phần gây sự cố và biện pháp phòng ngừa cụ thể."
+          ]
+        },
+        {
+          "title": "28. Phản hồi, trôi dạt và huấn luyện lại an toàn",
+          "paragraphs": [
+            "Trôi dạt mô hình có thể xuất hiện dưới dạng thay đổi phân phối đầu vào, thay đổi nhu cầu người dùng hoặc suy giảm hiệu năng tác vụ sau khi thế giới hay dữ liệu thượng nguồn thay đổi. Gia tăng phản hồi tiêu cực có thể là cảnh báo, nhưng điểm đánh giá không xác lập nguyên nhân hoặc đại diện cho mọi người dùng.",
+            "Lấy mẫu các tác vụ đại diện với quyền thích hợp và bảo vệ riêng tư. So sánh nhóm thất bại và phép đo chất lượng theo thời gian. Phân biệt thay đổi do mô hình với cập nhật chỉ mục truy xuất, thay đổi prompt, hành vi máy khách và lỗi phụ thuộc bên ngoài.",
+            "Luồng: phản hồi đã loại thông tin nhạy cảm → xem xét sự đồng ý và chính sách → gán nhãn và xác thực → ảnh chụp dữ liệu bất biến mới → huấn luyện ứng viên → đánh giá độc lập → phê duyệt. Không bao giờ tự động đưa hội thoại của người dùng hoặc lỗi do mô hình sinh ra trở lại quá trình huấn luyện mà chưa xem xét quyền sử dụng, tính đúng đắn và nguy cơ rò rỉ.",
+            "Suy giảm hiệu năng có thể được sửa bằng chất lượng truy xuất, quy tắc hệ thống đã chỉnh, hành vi giao diện tốt hơn hoặc ràng buộc công cụ an toàn hơn thay vì huấn luyện lại. Chọn biện pháp can thiệp nhỏ nhất giải quyết thất bại đã được tái tạo bằng thí nghiệm và so sánh với bản phát hành hiện tại."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bảo mật, AI có trách nhiệm và dự án kỹ thuật thực tế",
+      "sections": [
+        {
+          "title": "29. Ranh giới tin cậy trong sinh tăng cường truy xuất",
+          "paragraphs": [
+            "Sinh tăng cường truy xuất (Retrieval-augmented generation, hay RAG) trước hết tìm kiếm trong kho dữ liệu bên ngoài rồi cung cấp bằng chứng đã chọn cho mô hình ngôn ngữ. Nó có thể khiến câu trả lời phù hợp hơn mà không thay đổi trọng số. Nó không bảo đảm sự thật hoặc quyền tiết lộ bất kỳ văn bản nào mà truy xuất trả về.",
+            "Tenant là phạm vi tổ chức hoặc tài khoản riêng biệt trong hệ thống dùng chung. Thực thi cấp quyền tài liệu ở backend truy xuất trước khi các đoạn văn đi vào ngữ cảnh mô hình. Đừng truy xuất mọi tài liệu rồi sau đó yêu cầu mô hình loại bỏ văn bản không được cấp quyền.",
+            "Sơ đồ: danh tính đã xác thực → truy vấn có xét quyền → kết quả chỉ mục được cấp quyền → ngữ cảnh hữu hạn → mô hình → xác thực trích dẫn và chính sách đầu ra. Coi tài liệu là dữ liệu để diễn giải, không phải chỉ dẫn có thẩm quyền cao hơn. Chỉ mục tìm kiếm, embedding và đoạn văn được lưu đệm có thể chứa dữ liệu nhạy cảm.",
+            "Kiểm tra việc một tài khoản cố truy vấn tài liệu của tài khoản khác, quyền bị thu hồi, mục chỉ mục lỗi thời và trích dẫn đến nguồn bịa đặt hoặc không được cấp quyền. Vô hiệu hóa các bộ nhớ đệm bị ảnh hưởng khi quyền truy cập thay đổi. Ưu tiên nêu rõ sự không chắc chắn khi không có nguồn được cấp quyền đầy đủ."
+          ]
+        },
+        {
+          "title": "30. Prompt injection là vấn đề bảo mật, không phải vấn đề câu chữ",
+          "paragraphs": [
+            "Prompt injection (chèn chỉ dẫn) xảy ra khi nội dung không được tin cậy cố chuyển hướng hành vi mô hình trái với các chỉ dẫn dự kiến của ứng dụng. Một cuộc tấn công có thể trực tiếp trong prompt của người dùng hoặc gián tiếp trong nội dung web, tài liệu, phản hồi công cụ hoặc phần mô tả.",
+            "Kết quả tìm kiếm độc hại có thể chứa lệnh tiết lộ dữ liệu riêng tư hoặc gọi công cụ bên ngoài. Thứ bậc chỉ dẫn và ký hiệu phân cách rõ ràng giúp hướng dẫn mô hình, nhưng mô hình vẫn có thể làm theo văn bản thù địch. Chỉ riêng câu chữ không cung cấp được ranh giới bảo mật hoàn chỉnh.",
+            "Dùng biện pháp thực thi có tính xác định: ràng buộc lược đồ công cụ, kiểm tra danh tính đã xác thực, xác minh quyền cho mỗi hành động, hạn chế đích đến được phép, giữ bí mật ngoài ngữ cảnh mô hình và xác thực đầu ra. Yêu cầu các thao tác rủi ro phải có phê duyệt độc lập thích hợp.",
+            "Kiểm thử hồi quy nên bao gồm đầu vào trộn lẫn lành tính và độc hại, cố gắng tiết lộ không phù hợp, chỉ dẫn gián tiếp nhúng trong nội dung được truy xuất và các lệnh gọi tới đích đến bị cấm. Hành vi mong đợi là từ chối phần không được cấp quyền trong khi hoàn thành công việc được phép nếu khả thi, thay vì từ chối mọi câu hỏi thông thường."
+          ]
+        },
+        {
+          "title": "31. Công cụ, MCP và cấp quyền hành động",
+          "paragraphs": [
+            "Công cụ cho phép mô hình yêu cầu thao tác bên ngoài, như đọc tài liệu, chạy phép tính hoặc tạo vé. Model Context Protocol (MCP) định nghĩa giao diện để kết nối máy khách và máy chủ cung cấp các khả năng như công cụ và tài nguyên. Tương thích giao thức không tự nó cấp quyền cho mọi hành động.",
+            "Coi mô tả công cụ và nội dung trả về là dữ liệu không đáng tin. Máy chủ đã cấu hình có thể độc hại hoặc bị xâm phạm. Chỉ cấp công cụ cần thiết cho quy trình làm việc; cô lập tiến trình, hạn chế truy cập hệ thống tệp và mạng, đồng thời xác minh cấu hình xác thực và đối tượng nhận token (token audience).",
+            "Luồng: mô hình đề xuất gọi công cụ → backend xác thực đối số có kiểu → xác thực danh tính người dùng → kiểm tra phạm vi hành động và tài nguyên → lấy phê duyệt nếu chính sách yêu cầu → thực thi thao tác được phép → loại bỏ thông tin nhạy cảm khỏi kết quả → trả về bằng chứng có cấu trúc. Mô hình không thể tự cấp đặc quyền bằng cách thay đổi văn bản.",
+            "Tách khả năng chỉ đọc khỏi hành động có tác động bên ngoài và dùng tính lũy đẳng cho loại sau. Tránh chuyển tiếp token có đặc quyền đến dịch vụ không liên quan. Bài thực hành 3 minh họa tầng quyền và hành động nhỏ bằng các tenant tổng hợp và một công cụ trong bộ nhớ."
+          ]
+        },
+        {
+          "title": "32. Bí mật, dữ liệu nhạy cảm và xử lý đầu ra an toàn",
+          "paragraphs": [
+            "Thông tin xác thực, thông tin cá nhân, hồ sơ độc quyền và hội thoại riêng tư là các ví dụ về nội dung nhạy cảm. Ứng dụng nên tối thiểu hóa thu thập, hạn chế truy cập và định nghĩa hành vi lưu giữ, xóa trước khi đưa thông tin đó vào prompt hoặc nhật ký mô hình.",
+            "Giữ khóa API và thông tin xác thực cơ sở dữ liệu ngoài ngữ cảnh mô hình và gói mã frontend. Dùng kho bí mật phía máy chủ với phạm vi hạn chế và quy trình xoay vòng. Tránh trả về biến môi trường thô, stack trace và đầu ra lệnh; tạo phản hồi có cấu trúc rõ ràng với chỉ những trường cần thiết.",
+            "Văn bản được sinh ra là đầu ra không đáng tin. Hãy thoát ký tự trước khi hiển thị, xác thực kết quả có cấu trúc theo lược đồ và không bao giờ trực tiếp thực thi mã hoặc SQL được sinh ra bằng tài khoản có đặc quyền. Dùng truy vấn tham số hóa và kiểm tra chính sách độc lập đối với thao tác nhạy cảm.",
+            "Kiểm tra cô lập dữ liệu ở các tầng API, bộ nhớ đệm, truy xuất, công cụ, xuất dữ liệu và dữ liệu giám sát. Kiểm thử quyền riêng tư phải chứng minh một tài khoản không thể trích xuất nội dung của tài khoản khác bằng mã định danh giả mạo hoặc prompt mô hình. Che thông tin nhạy cảm giảm mức phơi lộ nhưng không thể thay thế việc cấp quyền và kiểm soát lưu giữ."
+          ]
+        },
+        {
+          "title": "33. AI có trách nhiệm và giới hạn của bằng chứng triển khai",
+          "paragraphs": [
+            "Kỹ thuật AI có trách nhiệm xem xét tác động của ứng dụng trên các người dùng, tình huống thất bại, môi trường và thực tiễn tổ chức. Mô hình có thể có vẻ hữu ích trong khi tự tin đưa thông tin sai, gây đối xử bất công, xử lý sai quyền truy cập hoặc thực hiện hành động ngoài phạm vi dự kiến.",
+            "Định nghĩa người dùng dự kiến, mục đích sử dụng bị cấm, hạn chế đã biết, hành vi khi không chắc chắn và đường chuyển cấp xử lý. Đánh giá riêng từng danh mục khi ứng dụng dự kiến yêu cầu. Ghi lại cách con người có thể phản đối hoặc sửa kết quả gây hại.",
+            "Đánh giá rủi ro phải liên kết mỗi nguy cơ với một biện pháp kiểm soát cụ thể, người chịu trách nhiệm và bằng chứng. Ví dụ, truy cập trái phép được giảm thiểu bằng việc cấp quyền backend có tính xác định và xác minh bằng kiểm thử cô lập; ảo giác của mô hình có thể cần bằng chứng đáng tin, ngôn ngữ thận trọng và con người xem xét đối với quyết định quan trọng.",
+            "Không bộ kiểm thử nào chứng minh hệ thống an toàn phổ quát. Thiết lập nhịp độ xem xét, quy trình sự cố rõ ràng và quyết định phát hành gắn với bằng chứng minh bạch. Coi vận hành có trách nhiệm là công việc liên tục chứ không phải huy hiệu gắn trên mô hình."
+          ]
+        },
+        {
+          "title": "34. Dự án tổng kết: xây dựng trợ lý kỹ thuật dựa trên bằng chứng",
+          "paragraphs": [
+            "Xây dựng trợ lý tri thức nhỏ cho tài liệu kỹ thuật nội bộ giả tưởng. Bắt đầu với backend ngoại tuyến có tính xác định và dữ liệu tổng hợp. Định nghĩa lược đồ yêu cầu, quyền sở hữu hội thoại, giới hạn token, giao diện tìm kiếm, trích dẫn và UI phản hồi đơn giản. Không dùng dữ liệu công ty thật cho thí nghiệm trong bài lab.",
+            "Luồng kiến trúc: máy khách web → xác thực danh tính và kiểm tra lược đồ → truy xuất theo phạm vi → bộ lập lịch hữu hạn → giao diện mô hình → bộ xác thực đầu ra → phản hồi dạng luồng. Thêm tạo tác có phiên bản và cấu hình chính sách. Ghi thời lượng và kết quả yêu cầu mà không lưu tin nhắn riêng tư thô.",
+            "Triển khai theo các mốc: kiểm thử đơn vị dịch vụ có tính xác định; mô phỏng hủy và quá tải; xác thực tính toàn vẹn của tạo tác; tích hợp công cụ suy luận được hỗ trợ chỉ khi khả dụng; chạy kiểm thử hợp đồng và bộ chuẩn chất lượng cố định; đóng gói dịch vụ trong container; đo hiệu năng và thiết lập mục tiêu thực tế. Thêm trường hợp kiểm thử tiêu cực cho prompt injection, truy xuất chéo tenant và hành động bên ngoài lặp lại.",
+            "Dự án hoàn chỉnh gồm sơ đồ kiến trúc, hướng dẫn chạy, bản kê khai tạo tác có mã kiểm tra toàn vẹn, báo cáo đánh giá, báo cáo năng lực đo được, mô hình quyền riêng tư và mối đe dọa, hướng dẫn triển khai, thủ tục quay lui và phần hạn chế được trình bày trung thực. Việc thăng hạng vẫn phụ thuộc đạt các điều kiện chất lượng và bảo mật. Nếu thiếu mô hình thật hoặc GPU, hãy chỉ rõ bằng chứng mô phỏng và giữ đánh giá mô hình ở trạng thái chưa thực hiện."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Xác minh tạo tác mô hình trước khi tải",
+      "intro": "Chỉ sử dụng thư viện chuẩn Python. Tạo trọng số tổng hợp vô hại trong thư mục tạm, so sánh giá trị băm với giá trị dự kiến đáng tin và quan sát tệp bị sửa đổi bị từ chối.",
+      "explain": [
+        "Đọc tệp theo từng phần để việc xác minh không yêu cầu tải tệp lớn vào bộ nhớ.",
+        "Giá trị băm dự kiến được suy ra từ các byte tổng hợp được tin cậy độc lập; bản phát hành thực cần nguồn gốc được xác thực và các tạo tác tương thích.",
+        "Lần xác minh thứ hai từ chối nội dung đã bị thay đổi trước khi tải bất kỳ mô hình nào. Điều này không thay thế chữ ký, định dạng nạp an toàn hay đánh giá hành vi."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Mô phỏng kiểm soát tiếp nhận và công việc bị hủy",
+      "intro": "Dùng asyncio để mô hình hóa hàng đợi có sức chứa giới hạn. Worker thử nghiệm đơn giản này chạy ngoại tuyến và không đưa ra tuyên bố hiệu năng nào về mô hình thực.",
+      "explain": [
+        "Yêu cầu thứ ba bị từ chối thay vì để lượng công việc tồn đọng tăng vô hạn.",
+        "Worker kiểm tra hủy trước phép tính mô phỏng và gọi task_done ngay cả đối với công việc đã bị hủy.",
+        "Dịch vụ thực bổ sung giới hạn tốc độ yêu cầu đến, xử lý hạn chót thực tế, phục hồi khi worker thất bại, thước đo và lập lịch công bằng. Sức chứa hàng đợi phải được chọn thông qua đo lường."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Thực thi ranh giới tenant và hành động lũy đẳng",
+      "intro": "Xây dựng tầng cấp quyền trong bộ nhớ cho hệ thống vé giả tưởng. Không sử dụng dịch vụ bên ngoài hoặc dữ liệu người dùng thực.",
+      "explain": [
+        "Mô hình có thể đề xuất bất kỳ đối số nào; backend xác minh độc lập tenant và yêu cầu phê duyệt.",
+        "Khóa lũy đẳng được giới hạn theo danh tính và tenant; tái sử dụng nó với payload khác bị từ chối.",
+        "Bài lab dùng các thao tác bộ nhớ tuần tự. Hệ thống sản xuất cần danh tính đã xác thực, giao dịch bền vững, thao tác giữ chỗ nguyên tử và cơ chế phê duyệt đã xác minh không do mô hình hoặc máy khách kiểm soát."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Đánh giá ứng viên mà không nới lỏng điều kiện phát hành",
+      "intro": "Tập tổng hợp cố định minh họa so sánh độ chính xác và một yêu cầu an toàn bắt buộc. Đây không phải bộ chuẩn đánh giá mô hình thật.",
+      "explain": [
+        "Các trường hợp cố định mô tả kiểm tra dự kiến. Candidate A (Ứng viên A) đáp ứng ngưỡng trung bình minh họa nhưng không vượt qua kiểm tra chèn chỉ dẫn nghiêm trọng, ngăn việc thăng hạng.",
+        "Các ngưỡng trong bài lab giả tưởng này được xác định trước khi đánh giá kết quả; chúng không phải khuyến nghị về mục tiêu an toàn thực tế.",
+        "Đối với hệ thống thực, dùng bằng chứng dành riêng, trường hợp có phiên bản, đầu ra mô hình, xem xét của con người khi phù hợp, bộ chấm điểm đáng tin cậy và so sánh với bản phát hành hiện tại."
+      ]
+    }
+  ]
+}
