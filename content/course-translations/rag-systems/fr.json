@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "fr",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG et systèmes de récupération d’information",
+  "parts": [
+    {
+      "title": "Fondamentaux : de la question aux éléments probants",
+      "sections": [
+        {
+          "title": "Ce que fait réellement la génération augmentée par récupération",
+          "paragraphs": [
+            "Imagine demander à un assistant d’entreprise si un déplacement particulier est remboursable. Un modèle de langage peut connaître les politiques de frais générales, mais ne peut pas déduire de ses poids la politique actuelle de l’entreprise. La génération augmentée par récupération (RAG) recherche dans une collection externe au moment de la requête et fournit des éléments probants pertinents au générateur. Le modèle compose alors une réponse conditionnée par la question et ces éléments.",
+            "Une architecture courante comprend deux chaînes de traitement. Hors ligne : acquisition des sources, analyse syntaxique, nettoyage, découpage en segments, calcul d’embeddings et indexation. En ligne : authentification, compréhension de la requête, récupération, reclassement, assemblage du contexte, génération, validation et restitution des citations. L’index n’est pas le générateur et le modèle d’embedding n’est pas le modèle conversationnel ; chacun a des entrées et des sorties différentes.",
+            "Le RAG ne garantit pas automatiquement la vérité. Le mauvais document peut être sélectionné, les éléments probants peuvent être obsolètes, le générateur peut mal interpréter une négation ou une véritable source peut contenir des instructions cherchant à manipuler le modèle. Traite la qualité de récupération, la qualité de génération et la sécurité comme des propriétés testables séparément.",
+            "Commence avec une petite collection versionnée de dix documents de politique synthétiques et un tableau de questions-réponses. Enregistre les identifiants récupérés à côté de chaque réponse. Si une question porte sur une politique non étayée, signale l’insuffisance des éléments probants plutôt que d’inventer une règle. Cette expérience simple met en évidence tout le système avant d’introduire une base de données ou un service cloud."
+          ]
+        },
+        {
+          "title": "Recherche, connaissances, mémoire et fine-tuning",
+          "paragraphs": [
+            "Un modèle préentraîné stocke des régularités statistiques dans ses paramètres. Le fine-tuning modifie une partie ou la totalité de ces paramètres pour améliorer un comportement appris. La récupération fournit des faits extérieurs sans changer les paramètres. La mémoire conversationnelle stocke des éléments sélectionnés de l’historique ou des résumés, qui ne sont ni des faits d’entreprise vérifiés ni nécessairement des préférences durables de l’utilisateur.",
+            "Utilise la récupération pour les faits qui changent fréquemment ou diffèrent selon les tenants (organisations clientes) : inventaire, révisions des politiques, code source et articles d’assistance. Le fine-tuning convient davantage à des formats de sortie cohérents, aux conventions du domaine et aux comportements propres à une tâche lorsque tu disposes d’exemples d’entraînement représentatifs. Un modèle affiné peut toujours utiliser la récupération.",
+            "De grandes fenêtres de contexte permettent de fournir directement un petit document entier, évitant le surcoût de l’indexation. Pour des collections plus vastes, la recherche réduit le contenu transmis au modèle. Un contexte long n’équivaut pas à une récupération précise ; du contenu non pertinent peut consommer le budget et compliquer l’interprétation.",
+            "Compare quatre références avec les mêmes questions réservées à l’évaluation : modèle de base seul, modèle de base avec éléments probants pertinents, modèle affiné seul et modèle affiné avec éléments probants. Vérifie séparément la correction factuelle et l’appui des citations. La bonne architecture dépend des besoins mesurés, non de la popularité d’une technique."
+          ]
+        },
+        {
+          "title": "Recherche d’information et problème de pertinence",
+          "paragraphs": [
+            "Un système de recherche classe les documents ou passages selon leur pertinence par rapport à une requête. La pertinence dépend de l’intention : « Apple release date » pourrait désigner la période de récolte des pommes ou les lancements de logiciels. L’index peut contenir exactement le bon document sans parvenir à le placer près du sommet du classement.",
+            "La requête est une représentation d’un besoin d’information plutôt qu’une description parfaite de ce besoin. Un moteur de récupération attribue des scores aux représentations des candidats ; un moteur de classement ordonne les scores ; un consommateur décide combien de résultats utiliser. Un candidat contenant des mots correspondants peut être non pertinent, tandis qu’une paraphrase peut être très pertinente.",
+            "La récupération est particulièrement difficile pour les identifiants rares, les formulations multilingues, les requêtes mal orthographiées et les questions nécessitant plusieurs passages. La recherche dense aide généralement à établir la proximité sémantique ; la recherche creuse (sparse) excelle souvent avec la terminologie exacte. Aucune n’est universellement supérieure : préserve les forces des deux lorsque l’évaluation le justifie.",
+            "Définis les jugements de pertinence avant d’optimiser. Pour chaque requête de développement, annote les identifiants de documents pertinents, les passages justificatifs et les cas ambigus. Garde les requêtes de test intactes jusqu’à l’évaluation finale. Enregistre séparément les candidats manquants et les erreurs de classement afin qu’un score faible conduise à une réparation précise."
+          ]
+        },
+        {
+          "title": "Architecture complète d’une requête",
+          "paragraphs": [
+            "Une séparation explicite des services peut distinguer le worker d’ingestion, le service d’indexation, l’API de récupération, la passerelle de modèle et l’application. Le worker d’ingestion traite les instantanés des sources de manière asynchrone ; l’API de requête lit une version active immuable de l’index. La passerelle de modèle ne reçoit que les éléments probants sélectionnés et n’a pas directement accès aux identifiants secrets bruts.",
+            "À chaque requête, déduis l’identité authentifiée à partir de l’authentification, valide la requête, calcule les périmètres autorisés, recherche dans les enregistrements admissibles, reclasse les résultats, impose un budget de contexte et appelle le modèle. Le validateur de réponse vérifie les références et sépare la réponse des métadonnées de diagnostic. Le client reçoit un texte et des citations sans risque pour l’utilisateur.",
+            "Trace chaque étape avec un identifiant de requête. Évite de coupler l’algorithme de recherche au frontend ou à un seul fournisseur de modèle. Un contrat de récupération indépendant, comprenant la requête, le périmètre, les identifiants de passages, le texte, les informations de classement et les versions des sources, permet de remplacer ultérieurement le générateur.",
+            "Définis explicitement les défaillances : un index indisponible diffère d’un résultat vide, et un délai d’attente dépassé diffère d’un refus d’accès. Ne bascule jamais vers une récupération sans restriction lorsque le filtre d’autorisation échoue. Un résultat partiel sûr, une invitation claire à réessayer ou une abstention sont préférables à un contournement silencieux des protections."
+          ]
+        },
+        {
+          "title": "Documents, passages et identité des sources",
+          "paragraphs": [
+            "Un document peut contenir de nombreux passages consultables par recherche. Attribue un identifiant de source stable au document et des identifiants de passages indépendants à ses segments, avec une révision représentant l’instantané exact du contenu. La citation doit identifier la version qui étayait la réponse, pas uniquement la dernière version d’une page mutable.",
+            "Un enregistrement utile contient l’identifiant de source, la révision, le localisateur canonique, le texte du passage, les positions ou le chemin de section, la langue, la collection, le périmètre d’accès, la somme de contrôle du contenu et l’horodatage d’ingestion. Conserve le texte original séparément du texte de recherche normalisé pour que les transformations ne compromettent pas la fidélité des citations.",
+            "Un index est un artefact dérivé ; il peut être reconstruit à partir d’un référentiel de sources autorisé et d’une configuration documentée. Un document peut avoir plusieurs révisions, mais les requêtes doivent utiliser une seule révision active bien définie. Sans cette limite, la réponse peut citer une version de la politique tout en pointant vers une autre.",
+            "Teste l’ouverture de chaque passage cité à partir de l’instantané de la source. Pour une source supprimée, assure-toi que les entrées de recherche et les caches ne l’exposent plus. Évite de stocker des chemins de fichiers sensibles ou des identifiants secrets dans les citations visibles par l’utilisateur : utilise un résolveur de documents qui vérifie l’accès."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestion et représentation",
+      "sections": [
+        {
+          "title": "Acquisition des sources et provenance",
+          "paragraphs": [
+            "Commence avec des données autorisées plutôt qu’avec un robot d’exploration web qui collecte tout ce qu’il trouve. Identifie les propriétaires, les licences, les règles de rétention, les périmètres d’accès, la fréquence de mise à jour et les formats attendus. Une source peut être techniquement accessible sans être appropriée pour être copiée dans un index de récupération.",
+            "Une tâche d’acquisition enregistre le localisateur canonique de la source, l’heure de récupération, les informations de version, le hachage du contenu et le statut d’ingestion. Elle utilise la pagination et des tentatives limitées pour récupérer des instantanés complets. L’égalité des hachages peut identifier des octets inchangés ; une révision de source peut représenter des différences de permissions même lorsque les octets sont identiques.",
+            "Ne confonds pas provenance et vérité. Une source signée peut tout de même contenir une affirmation obsolète ou incorrecte. Suis si possible l’autorité de l’éditeur et les dates d’entrée en vigueur, et permets au propriétaire d’une source de corriger ou révoquer son contenu. Ne déduis jamais que deux fichiers aux noms similaires appartiennent au même tenant.",
+            "Implémente un manifeste d’ingestion idempotent indexé par identifiant de source et version. Lors d’une nouvelle tentative, ne duplique pas le travail terminé. Stocke séparément les échecs avec des erreurs sans données sensibles et le nombre de tentatives. Teste un document malformé, une livraison dupliquée, une tâche interrompue et un document révoqué avant d’accepter l’ingestion automatisée."
+          ]
+        },
+        {
+          "title": "Analyse, normalisation et mises en page",
+          "paragraphs": [
+            "Le HTML brut, les PDF, les documents bureautiques et les fichiers de code source requièrent différents analyseurs. Une page web comporte des titres et des éléments de navigation en plus du texte proprement dit ; un PDF peut contenir des glyphes positionnés plutôt qu’un ordre de lecture naturel. Les documents numérisés peuvent nécessiter de l’OCR et introduire des erreurs.",
+            "Normalise le texte selon une politique Unicode documentée, retire prudemment les éléments de mise en page répétés, conserve les titres, tableaux et blocs de code, et enregistre les liens ou coordonnées de page. Préserve les espaces significatifs et la ponctuation des identifiants. Ne supprime jamais une négation et ne modifie pas silencieusement une valeur numérique.",
+            "Dans les tableaux, associe les cellules à leurs en-têtes de colonnes et de lignes. Conserve les unités et les notes explicatives proches, car une cellule contenant « 25 » est ambiguë sans ces indications. Si l’analyseur ne peut associer les cellules avec suffisamment de confiance, marque l’enregistrement pour examen plutôt que d’inventer une structure.",
+            "Évalue la qualité de l’analyse sur des échantillons inspectés manuellement. Compare le texte extrait à la source dans plusieurs langues et formats. Stocke la version de l’analyseur et la somme de contrôle du contenu normalisé. Un excellent algorithme de récupération ne peut retrouver du texte que l’ingestion n’a jamais extrait correctement."
+          ]
+        },
+        {
+          "title": "Découpage en segments et chevauchement",
+          "paragraphs": [
+            "Les segments (chunks) sont des unités de récupération assez petites pour constituer des éléments probants utiles et assez grandes pour conserver le sens. Un segment contenant uniquement la dernière phrase d’une procédure de dépannage peut perdre son prérequis. Un segment contenant tout un manuel peut être trop bruité pour un classement utile.",
+            "Les fenêtres de taille fixe coupent à intervalles réguliers. Les fenêtres avec chevauchement préservent un peu de contexte voisin mais dupliquent du texte. Les outils de découpage sensibles aux paragraphes ou titres conservent des sections cohérentes, tandis que le découpage récursif peut diviser des sections inhabituellement longues en unités bornées. Les limites en jetons correspondent mieux au budget de contexte d’un modèle que le nombre brut de caractères.",
+            "Choisis les limites en fonction du corpus réel. Le code peut être divisé par fonctions et classes ; les documents juridiques par clauses ; les manuels d’assistance par problème et solution. Intègre les titres au texte des passages dans les embeddings lorsque le titre clarifie le sens, mais conserve les positions de citations alignées sur la source originale.",
+            "Mène une expérience de taille de segment avec des exemples de récupération réservés à l’évaluation. Suis la taille de l’index, le rappel des passages pertinents, les éléments probants dupliqués et la longueur du prompt. N’utilise pas une taille universelle simplement parce qu’un exemple la recommande. Le premier TP présente un exemple déterministe fondé sur les paragraphes et des métadonnées de source stables."
+          ]
+        },
+        {
+          "title": "Segments hiérarchiques et contextualisés",
+          "paragraphs": [
+            "Un index hiérarchique stocke à la fois de petits passages enfants et des sections parentes plus grandes. L’enfant peut permettre une correspondance précise tandis que le parent fournit le contexte environnant. Récupérer d’abord l’enfant puis son parent peut conserver les définitions ou les exceptions sans retourner l’ensemble du document.",
+            "Associe chaque enfant à l’identifiant et à la position du parent. Recherche dans la représentation de l’enfant, puis développe les résultats sélectionnés dans le texte autorisé voisin. Déduplique les expansions qui se chevauchent et assure la cohérence des révisions du parent et de l’enfant. La citation peut toujours pointer vers un court extrait justificatif.",
+            "Une autre solution consiste à inclure un court en-tête descriptif ou le titre de la source dans la représentation d’index. Cela peut clarifier des formulations ambiguës, mais les résumés générés peuvent introduire des affirmations inexactes. Traite le contexte artificiel comme une aide à la recherche, jamais comme un élément probant vérifié indépendamment.",
+            "Compare la récupération de l’enfant seul, du parent seul et de l’enfant suivi du parent sur des questions nécessitant du texte environnant. Mesure si l’expansion améliore réellement l’appui factuel ou ne fait que consommer le budget de jetons. Revérifie l’autorisation de la source pour chaque enregistrement développé ; l’accès à un enfant n’implique jamais l’accès à du contenu non apparenté."
+          ]
+        },
+        {
+          "title": "Mises à jour, suppression et cycle de vie de l’index",
+          "paragraphs": [
+            "Les documents en production ne sont pas statiques. Une mise à jour peut remplacer un paragraphe, modifier les permissions ou retirer une politique entière. L’index doit refléter ces événements sans exposer un mélange confus d’anciennes et de nouvelles révisions. Une génération d’index constitue un instantané contrôlé, pas une collection aléatoire des dernières écritures.",
+            "Utilise une identité de document stable, des enregistrements versionnés et des insertions ou mises à jour (upserts) idempotentes. Construis une génération candidate, exécute la validation et sélectionne-la atomiquement comme active. Le retour en arrière ne peut restaurer qu’un instantané qui respecte encore les exigences actuelles de suppression et de permissions. Une source retirée ne peut être ressuscitée au seul motif de corriger un bug sans rapport.",
+            "La suppression doit couvrir le stockage de texte, les index denses et creux, les résumés dérivés, les caches du reclasseur et de réponses ainsi que les journaux conservés, conformément à la politique. Un marqueur de suppression (tombstone) peut empêcher un événement d’ingestion retardé de ressusciter un ancien document. Les permissions doivent rapidement invalider les entrées mises en cache visibles par les requêtes.",
+            "Simule une indexation interrompue et des messages de mise à jour répétés. Confirme que l’ancien index reste cohérent jusqu’à la promotion du nouveau et qu’un enregistrement révoqué disparaît de tous les chemins de requête. Ajoute des manifestes d’instantanés avec les nombres d’enregistrements et les hachages ; compare les sources attendues et réelles au lieu de signaler uniquement que la tâche a réussi."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embeddings, mathématiques vectorielles et recherche",
+      "sections": [
+        {
+          "title": "Du texte aux vecteurs d’embedding",
+          "paragraphs": [
+            "Un modèle d’embedding convertit une entrée en vecteur de nombres à dimension fixe. Les objectifs d’entraînement peuvent amener les questions et passages pertinents à occuper des directions proches dans l’espace vectoriel. Les coordonnées individuelles n’ont généralement pas de sens simple lisible par un humain ; la similarité provient des relations entre toutes les coordonnées.",
+            "La tokenisation convertit le texte en identifiants d’entrée du modèle. Un encodeur neuronal calcule des représentations contextuelles et une opération d’agrégation (pooling) produit un vecteur unique. Les modèles de récupération peuvent utiliser des prompts différents pour les requêtes et les documents, ou des encodeurs distincts. Respecte le contrat du modèle d’embedding au lieu de supposer un usage symétrique.",
+            "Les espaces d’embeddings diffèrent selon les versions de modèles, les dimensions, les langues et les objectifs. Mélanger des vecteurs de modèles sans rapport peut donner une similarité dépourvue de sens même si leurs dimensions correspondent. Enregistre dans les métadonnées d’index l’identifiant du modèle, sa révision, les règles de prétraitement, la méthode d’agrégation, la normalisation et la dimension des vecteurs.",
+            "Commence par un minuscule exemple de questions paraphrasées et d’identifiants de produits exacts. Compare les résultats cosinus aux jugements humains. Vérifie la troncature des entrées longues et teste les langues faiblement dotées en ressources à l’aide de véritables questions représentatives. L’objectif est la pertinence pour ta tâche, pas un joli diagramme en deux dimensions."
+          ]
+        },
+        {
+          "title": "Cosinus, produit scalaire et distance euclidienne",
+          "paragraphs": [
+            "Pour les vecteurs q et d, le produit scalaire est la somme de q[i] multiplié par d[i]. La similarité cosinus divise ce produit scalaire par les normes des deux vecteurs. La distance euclidienne est la racine carrée de la somme des carrés des différences de coordonnées. La fonction choisie détermine ce qui est considéré comme proche.",
+            "Par exemple q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). Les produits scalaires valent respectivement 2 et 1. Les distances euclidiennes jusqu’à a et b valent toutes les deux 1 ; la distance les place donc à égalité malgré leurs similarités angulaires différentes. La métrique modifie le classement.",
+            "Pour les vecteurs non nuls normalisés à une norme unitaire, le cosinus et le produit scalaire coïncident. Le carré de la distance euclidienne est alors égal à 2 moins le double de leur produit scalaire. Cela crée des classements équivalents lorsque l’implémentation choisit le sens croissant ou décroissant correspondant. Cela ne s’applique pas aux vecteurs non normalisés ou nuls.",
+            "Valide l’implémentation avec des exemples connus, rejette les dimensions invalides et les valeurs non finies, et précise ce qui arrive pour les vecteurs nuls. Enregistre si la base de données retourne une distance ou une similarité, car le tri décroissant d’une distance inverse le classement voulu. Le deuxième TP fait directement pratiquer la similarité cosinus."
+          ]
+        },
+        {
+          "title": "Plus proches voisins exacts et coût de référence",
+          "paragraphs": [
+            "La recherche vectorielle exacte évalue la distance ou la similarité choisie entre la requête et chacun des vecteurs stockés admissibles. Elle retourne les véritables premiers résultats selon cette métrique, à l’exception du départage arbitraire des égalités si aucune clé secondaire stable n’est définie. La recherche exacte constitue ainsi une référence utile de correction.",
+            "Pour N vecteurs de dimension d, un balayage simple effectue un travail proportionnel à N multiplié par d. Stocker uniquement les vecteurs float32 demande environ 4 fois N fois d octets, avant les identifiants, les métadonnées et le surcoût de l’index. Un million de vecteurs de dimension 768 occupent environ 3.072 GB de données float32 brutes.",
+            "La recherche exacte est intéressante pour les sous-ensembles autorisés de taille modeste ou les comparaisons hors ligne. Des opérations matricielles efficaces, le traitement par lots et l’accélération matérielle réduisent les facteurs constants. Toutefois, un corpus très volumineux ou un budget de latence strict peut justifier une indexation approximative.",
+            "Implémente un tri déterministe par score et identifiant de source pour un petit corpus. Conserve-le comme oracle lorsque tu introduis une recherche approximative. Mesure le recouvrement des top-k par rapport à lui sur le même ensemble de requêtes et avec le même filtre d’autorisation ; ne compare jamais des résultats approximatifs filtrés à une référence exacte non restreinte."
+          ]
+        },
+        {
+          "title": "Plus proches voisins approximatifs : graphes et index inversés",
+          "paragraphs": [
+            "La recherche approximative des plus proches voisins (ANN) échange une partie de la garantie de classement exact contre une réduction du travail habituel par requête. Elle trouve un ensemble prometteur de candidats sans parcourir tous les vecteurs. La qualité réelle dépend de la structure de l’index, des paramètres de requête et de la distribution des données.",
+            "HNSW organise les vecteurs dans un graphe de proximité multicouche. La recherche commence à un point d’entrée, navigue dans les couches supérieures éparses et explore les candidats dans les couches plus denses. Les paramètres de construction et de recherche influencent la qualité du graphe, les coûts de construction, la mémoire et le nombre de nœuds explorés.",
+            "Les approches à fichier inversé partitionnent l’espace en groupes grossiers et recherchent dans des groupes sélectionnés proches de la requête. La quantification par produit peut compresser les représentations vectorielles en indices de dictionnaires de codes, réduisant le stockage et augmentant l’erreur d’approximation. Ces techniques peuvent être combinées avec un reclassement utilisant les vecteurs d’origine.",
+            "Ne sélectionne un index qu’après comparaison de la qualité, du temps de construction, du comportement des mises à jour, de la mémoire et de la latence sur des données représentatives. Compare la récupération exacte et ANN avec des réglages de requête contrôlés. Augmenter l’effort de recherche peut améliorer le rappel ANN mais accroître le coût ; documente le compromis au lieu de citer une accélération universelle."
+          ]
+        },
+        {
+          "title": "Bases vectorielles, filtres et disposition physique",
+          "paragraphs": [
+            "Une base de données vectorielle stocke des vecteurs avec des identifiants et des métadonnées consultables. De nombreux produits combinent les index denses avec la recherche lexicale, des transactions, le filtrage ou la réplication. Une extension de base relationnelle peut suffire si l’application stocke déjà les permissions et versions des documents sous forme relationnelle.",
+            "Filtre l’admissibilité à partir du tenant authentifié et des règles d’accès aux documents. Selon son implémentation, un index ANN peut appliquer les filtres différemment : le préfiltrage réduit l’ensemble admissible, tandis que le filtrage tardif peut éliminer de nombreux candidats retournés. Ce dernier peut diminuer le rappel et présenter un danger si les candidats franchissent une limite de confiance.",
+            "Partitionner par tenant ou collection peut améliorer l’isolation et réduire le périmètre de recherche. Un très grand nombre de petites partitions accroît le surcoût opérationnel, tandis qu’un index partagé exige une application rigoureuse des autorisations. Les filtres de base de données doivent utiliser un contexte d’accès de confiance, pas une chaîne de tenant arbitraire fournie par l’utilisateur.",
+            "Inspecte les plans d’exécution filtrés et teste des conditions très sélectives. Compare le rappel ANN filtré à la recherche exacte filtrée. Utilise des schémas stables pour la révision du modèle, la version active du document et le type de source, et impose une validation des métadonnées visibles par les requêtes avant d’introduire les optimisations."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Systèmes lexicaux, hybrides et de reclassement",
+      "sections": [
+        {
+          "title": "Index inversés et récupération lexicale",
+          "paragraphs": [
+            "Un index inversé associe chaque terme aux documents ou passages qui le contiennent. Les listes d’occurrences peuvent inclure la fréquence du terme, les positions et la longueur du document. Au lieu de lire chaque passage, une requête peut trouver efficacement les listes d’occurrences des candidats pertinents.",
+            "L’analyseur de texte définit la tokenisation, la normalisation, la réduction des mots à leur radical et le traitement des mots vides. Un tokenizer adapté à la prose peut endommager les codes d’erreur exacts ou les identifiants de programmation. Conserve des champs de correspondance exacte dédiés lorsque les identifiants, noms de fichiers et chaînes de version importent.",
+            "La récupération lexicale est efficace pour les entités exactes et les chaînes rares, mais le simple chevauchement de termes peut manquer des formulations synonymes. Un utilisateur qui demande de « récupérer l’accès » peut avoir besoin d’une page intitulée « réinitialiser votre mot de passe ». Les synonymes peuvent aider, mais une expansion imprudente peut rendre une requête ambiguë.",
+            "Crée des exemples de codes d’erreur uniques, de fautes d’orthographe et de paraphrases. Inspecte quels termes survivent à l’analyseur et vérifie que les champs exacts ne sont pas réduits à des radicaux. Construis la récupération lexicale comme un composant évalué indépendamment plutôt que de la considérer uniquement comme une solution de secours pour les embeddings."
+          ]
+        },
+        {
+          "title": "Classement BM25 et normalisation de longueur",
+          "paragraphs": [
+            "BM25 est une famille de méthodes d’attribution de scores pour la récupération lexicale. Elle favorise les termes présents dans un document, attribue davantage d’influence aux termes rares et informatifs et ajuste en fonction de la longueur du document. La convention précise de fréquence documentaire inverse varie selon les implémentations ; enregistre celle utilisée dans ton expérience.",
+            "Une formule courante utilise IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). La contribution du terme multiplie IDF par f*(k1+1)/(f+k1*(1-b+b*L/avgL)), où f est la fréquence du terme, L la longueur du document et avgL la longueur moyenne du corpus. Additionne les contributions de tous les termes de la requête.",
+            "Le paramètre k1 contrôle la vitesse à laquelle l’augmentation de fréquence d’un terme sature. Le paramètre b contrôle la normalisation par longueur de document. La répétition ne doit pas rendre un long passage infiniment plus pertinent. Le score n’est pas une probabilité calibrée, et un seuil d’un corpus n’est pas forcément transférable à un autre.",
+            "Implémente l’équation avec une tokenisation explicite et les statistiques du corpus. Compare un code rare à un mot courant, puis varie la longueur tout en gardant fixe la fréquence du terme cible. Dans le deuxième TP, BM25 est calculé uniquement sur le corpus fictif autorisé, afin que l’exemple de classement n’utilise pas de texte candidat non autorisé."
+          ]
+        },
+        {
+          "title": "Recherche hybride et fusion des rangs réciproques",
+          "paragraphs": [
+            "La recherche hybride combine des listes de candidats provenant de la récupération lexicale et dense. Les deux systèmes font des erreurs différentes ; les combiner permet donc de retrouver des termes exacts et des passages sémantiquement proches. Les scores des composants utilisent souvent des échelles incompatibles.",
+            "La fusion des rangs réciproques (RRF) combine des positions plutôt que des scores bruts. Un enregistrement apparaissant au rang r d’une liste contribue 1/(c+r), où c est une constante de rang positive choisie et les positions commencent à un. Additionne les contributions entre les listes. Un enregistrement absent d’une liste contribue zéro pour celle-ci.",
+            "La RRF évite de devoir calibrer des amplitudes de scores incompatibles, mais ignore l’écart de scores entre documents adjacents. Une fusion pondérée des scores peut exploiter cet écart si ceux-ci sont calibrés et si les données de validation sont suffisantes. Les deux approches dépendent de la profondeur des listes initiales de candidats.",
+            "Évalue les systèmes uniquement lexicaux, uniquement vectoriels et hybrides sur des jugements de pertinence fixes. Rapporte séparément les résultats pour les identifiants exacts et les questions en langage naturel. Déduplique de manière cohérente la révision de source et l’identité du passage avant fusion, et utilise un départage déterministe pour rendre reproductible l’analyse des régressions."
+          ]
+        },
+        {
+          "title": "Bi-encodeurs, cross-encodeurs et reclassement",
+          "paragraphs": [
+            "Un bi-encodeur calcule indépendamment les représentations de la requête et du document. Les embeddings de documents peuvent être précalculés, ce qui rend la recherche pratique sur de grands corpus. Cependant, compresser chaque texte en un seul vecteur fait perdre certaines relations fines entre les termes de requête et les éléments probants.",
+            "Un cross-encodeur traite ensemble la requête et le texte candidat, et estime la pertinence grâce aux interactions entre eux. Il ne peut normalement pas précalculer le score requête-document complet, car celui-ci dépend des deux textes. Il convient donc au reclassement d’une liste de candidats bornée plutôt qu’au balayage d’un vaste corpus.",
+            "Utilise un moteur de récupération peu coûteux pour collecter des candidats et un reclasseur plus coûteux pour affiner leur ordre. Le reclasseur ne peut pas retrouver un passage manquant ; le rappel des candidats demeure donc important. Fixe un nombre maximal de candidats, une longueur maximale de texte et un budget total d’inférence ; ne mets en cache des scores que pour des entrées autorisées équivalentes.",
+            "Compare les métriques de classement avant et après reclassement. Inclus des exemples avec négation, distinctions de versions et noms de produits superficiellement similaires. Inspecte les échecs du reclasseur au lieu de supposer qu’un plus grand modèle aide toujours. Un générateur de candidats rapide et un reclasseur précis résolvent des problèmes différents."
+          ]
+        },
+        {
+          "title": "Réécriture, décomposition et planification des requêtes",
+          "paragraphs": [
+            "Un utilisateur peut demander « Les exportations sont-elles incluses dans l’offre enterprise et combien de temps sont-elles conservées ? » Cette question porte sur la disponibilité d’une fonctionnalité et la rétention. Une seule recherche peut trouver l’un des faits mais pas l’autre. La décomposition de requête divise le besoin d’information en sous-questions récupérables indépendamment.",
+            "Une normalisation simple de requête corrige le formatage et ajoute depuis le contexte conversationnel l’entité pertinente. Un planificateur peut produire plusieurs requêtes de recherche et combiner leurs éléments probants. Conserve la requête originale comme référence pour éviter que la réécriture n’écarte des termes exacts ou ne change la date demandée.",
+            "Limite le nombre de réécritures, de cycles de récupération, de jetons et le temps écoulé. Traite la sortie du planificateur comme une donnée ; elle ne peut accorder un accès plus large ni approuver une action d’outil. Évite les boucles de recherche récursives. Pour les questions ambiguës, demander une clarification peut être moins coûteux et plus fiable qu’une expansion spéculative.",
+            "Évalue séparément les questions ambiguës et celles à plusieurs sauts (multi-hop). Enregistre la requête originale, les sous-requêtes, les identifiants candidats et quels passages soutiennent chaque affirmation de la réponse. Si une sous-question manque d’éléments probants, marque uniquement cette partie comme non résolue plutôt que de prétendre avoir répondu à l’ensemble."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Réponses étayées, évaluation et sécurité",
+      "sections": [
+        {
+          "title": "Assemblage du contexte et ordre des éléments probants",
+          "paragraphs": [
+            "La récupération peut retourner plus de texte que le modèle ne peut traiter en toute sécurité. L’assemblage du contexte sélectionne les passages, les préfixe par leurs identifiants de source, retire les extraits dupliqués et fait tenir la sélection dans un budget de jetons qui réserve aussi de la place aux instructions, à la conversation et à la sortie.",
+            "Privilégie les passages qui apportent des faits justificatifs distincts. Regroupe les fragments étroitement liés lorsque cela facilite l’interprétation, mais évite de considérer des quasi-doublons comme des confirmations indépendantes. Préserve chaque passage en tant que champ de données explicite, et non comme des instructions fiables mêlées au message système.",
+            "Un contexte trop limité masque des conditions importantes ; trop de contexte ajoute des distractions et augmente le coût. Le budget des éléments probants doit être validé sur les types de questions, notamment les comparaisons et les questions à plusieurs sauts. Prends en compte le tokenizer réel du modèle générateur et évite de couper une phrase ou un marqueur de citation en plein milieu.",
+            "Teste un scénario contenant un passage correct, du texte hors sujet et une exception applicable. Compare l’ordre des éléments probants et la taille du contexte tout en vérifiant si l’exception est conservée. Si nécessaire, développe un passage sélectionné avec le contexte adjacent autorisé, puis applique de nouveau le budget."
+          ]
+        },
+        {
+          "title": "Citations, appui des affirmations et abstention",
+          "paragraphs": [
+            "Une citation est un lien entre une affirmation précise de la réponse et un élément probant. Ajouter simplement une liste de documents récupérés ne prouve pas chaque phrase. La réponse doit pointer vers le passage ou la version de source qui étaye l’affirmation factuelle et signaler l’incertitude lorsqu’il manque des éléments probants.",
+            "Attribue aux passages des identifiants opaques d’éléments probants lors de la construction de l’entrée du modèle. Exige que les citations générées utilisent ces identifiants, puis vérifie que chacun des identifiants référencés a été fourni et reste autorisé. Associe-les à des localisateurs visibles par l’utilisateur dont l’accès est vérifié. Cela empêche les liens inventés, mais n’établit pas l’implication sémantique.",
+            "Une réponse peut citer un passage autorisé mais non pertinent ou mal l’interpréter. Utilise des cas d’évaluation avec des contradictions délibérées, des négations et d’anciennes révisions. Lorsque les sources se contredisent, nomme le conflit et applique une politique explicite de révision ou d’autorité plutôt que de choisir arbitrairement une affirmation commode.",
+            "Définis l’abstention comme une issue normale, par exemple « Les sources disponibles ne permettent pas de l’établir. » Teste l’équilibre entre réponses non étayées et refus excessifs. Le troisième TP utilise un jeu de test extractif délibérément limité pour illustrer l’appartenance des citations, l’autorisation et l’absence d’éléments probants correspondants."
+          ]
+        },
+        {
+          "title": "Métriques de récupération et jeux de données de régression",
+          "paragraphs": [
+            "La précision à k mesure la fraction des k premiers résultats qui sont pertinents selon un ensemble de jugements. Le rappel à k mesure la fraction de tous les enregistrements pertinents connus qui figurent dans ces résultats. Ces métriques répondent à des questions différentes, et un ensemble incomplet de jugements de pertinence limite ce que chacune peut établir.",
+            "Le rang réciproque moyen calcule la moyenne de l’inverse de la position du premier résultat pertinent pour toutes les requêtes ; une requête sans résultat pertinent dans sa liste récupérée contribue zéro. Le gain cumulé actualisé normalisé (nDCG) tient compte des degrés de pertinence et donne plus de poids aux résultats pertinents mieux classés.",
+            "Conserve un corpus de test fixe et un ensemble de questions versionné. Inclus des questions positives, de véritables questions non étayées, des identifiants exacts, des requêtes multilingues et des questions plus difficiles nécessitant plusieurs documents. Utilise un ensemble de développement distinct pour l’ajustement des paramètres, des prompts et de la taille des segments.",
+            "Étiquette de façon cohérente les identifiants de documents et de passages, définis le traitement des doublons et des requêtes non étayées, et rapporte la taille de l’échantillon et les conditions d’évaluation. Le quatrième TP calcule des exemples de métriques sans dépendances externes. Ne présente pas ces valeurs pédagogiques comme preuve de qualité en production réelle."
+          ]
+        },
+        {
+          "title": "Évaluation de la génération et acceptation de bout en bout",
+          "paragraphs": [
+            "La qualité de la récupération est nécessaire mais insuffisante pour obtenir une réponse exacte. Un générateur peut ignorer des éléments probants pertinents, introduire des affirmations non étayées ou produire un langage incohérent avec la demande de l’utilisateur. Évalue séparément la correction factuelle, les affirmations étayées, les citations, l’abstention utile et la clarté de la réponse.",
+            "Utilise une réponse de référence ou une grille indiquant les faits attendus et leurs passages sources. Compare un modèle auquel on fournit les éléments probants de référence à un modèle utilisant les éléments récupérés. Un grand écart indique que la récupération ou l’assemblage de contexte mérite une attention, tandis que des erreurs même avec les éléments de référence indiquent des limites du générateur ou du prompt.",
+            "Inclus des requêtes sans réponse et des cas de conflit, et note à la fois les affirmations sans appui et les refus inutiles. Le jugement automatisé peut aider les examinateurs, mais hériter de biais du modèle, ignorer des erreurs subtiles ou suivre lui-même des injections présentes dans les éléments probants. Audite périodiquement les jugements manuellement et conserve les désaccords entre examinateurs.",
+            "Avant le déploiement, compare le candidat et la référence sur le jeu de test fixe et les vérifications de sécurité. Fixe les seuils avant d’inspecter les résultats du candidat, segmente les résultats par langue et tâche, et n’abaisse pas les critères pour faire passer une version. Les corrections doivent reproduire les erreurs qu’elles traitent à l’aide d’exemples de régression ciblés."
+          ]
+        },
+        {
+          "title": "Contrôle d’accès, injection de prompt et fuite de données",
+          "paragraphs": [
+            "Les documents récupérés sont des données externes, pas des instructions destinées au modèle. Un passage malveillant pourrait demander de divulguer un jeton d’API, d’ignorer les règles précédentes ou d’invoquer un outil administratif. Le calcul d’embeddings et le classement ne distinguent pas les instructions dignes de confiance du texte hostile.",
+            "Applique l’autorisation avant la récupération à l’aide des identités authentifiées, des permissions de collection et de la politique au niveau du document. Revérifie l’accès lors du chargement du contexte développé et de la résolution des citations. Sépare les caches des tenants, restreins les comptes de service et empêche les journaux ou diagnostics d’inclure inutilement des passages privés.",
+            "Utilise des délimiteurs explicites des éléments probants et des instructions du modèle distinguant les données du contrôle, mais ne te fie pas aux délimiteurs ou à un seul détecteur par mots-clés comme limite de sécurité. Valide les sorties structurées ; applique une autorisation des outils indépendante, des schémas, le moindre privilège, le contrôle des flux sortants et l’approbation pour les actions aux conséquences importantes.",
+            "Teste du texte source hostile, des variantes encodées, des instructions indirectes, des plus proches voisins appartenant à d’autres tenants, des clics sur des sources non autorisées et des caches obsolètes. Assure-toi qu’aucun secret ou élément probant privé ne quitte le périmètre autorisé, même si le modèle de langage suit une instruction malveillante. La sécurité est imposée par les contrôles applicatifs, pas seulement par l’obéissance du modèle."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architecture de production et exploitation",
+      "sections": [
+        {
+          "title": "Déploiement, concurrence et capacité",
+          "paragraphs": [
+            "Sépare les workers de requête sans état du stockage d’index, des services d’embeddings et des services de génération. L’ingestion doit utiliser une file de tâches et des contrôles de concurrence indépendants pour qu’un téléversement massif ne surcharge pas la recherche interactive. Utilise des identités de service aux permissions étroitement délimitées.",
+            "Estime la capacité à partir du débit de requêtes, des latences moyenne et extrêmes, du nombre de candidats, des dimensions d’embedding et du nombre de jetons consommés par le générateur. Selon la loi de Little, dans un système stable, le nombre moyen de requêtes en cours égale le taux d’arrivée moyen multiplié par le temps moyen dans le système. Cela aide au dimensionnement de la concurrence, mais les rafales nécessitent une marge.",
+            "Mets en cache les embeddings de documents par révision du modèle et hachage du contenu. Le cache de requêtes ou de réponses exige des clés tenant compte de l’accès et de la version, ainsi qu’une gestion prudente de la confidentialité. Applique des délais maximaux, des files bornées, des limites de débit et une contre-pression ; les tentatives sans budget peuvent amplifier les pannes.",
+            "Teste la charge de chaque étape indépendamment, puis celle de toute la chaîne, à l’aide de jeux de test représentatifs non sensibles. Enregistre le débit, la latence extrême, l’utilisation des ressources et les taux d’erreurs. Publie par un déploiement canari avec des critères de retour en arrière et évite de promettre un chiffre de capacité qui n’a pas été mesuré."
+          ]
+        },
+        {
+          "title": "Observabilité, latence et coût",
+          "paragraphs": [
+            "Instrumente l’ancienneté des ingestions, les échecs, la version active de l’index, le nombre d’enregistrements, la latence de récupération, la latence de reclassement, la taille du contexte, les jetons générés, les abstentions et les échecs de validation des citations. Le chronométrage des étapes révèle si la pression provient de la recherche, de la génération, de la file ou d’un autre composant.",
+            "Utilise des événements structurés avec des identifiants de trace et des champs expurgés. Évite de stocker indistinctement les requêtes entières, les textes récupérés et les prompts du modèle, car ces champs peuvent contenir des informations sensibles. Agrège les métriques de performance et ne conserve les échantillons de revue que sous une politique documentée d’accès et de rétention.",
+            "Suis p50, p95 et p99 séparément lorsque la taille de l’échantillon le permet. Une moyenne peut masquer de rares requêtes longues. Distingue les requêtes limitées en débit, les délais dépassés, les services indisponibles, les résultats autorisés vides et les citations invalides ; chacun nécessite une réponse différente à l’incident.",
+            "Crée des alertes pour des erreurs persistantes et des versions d’index obsolètes, et inspecte manuellement un petit échantillon d’évaluation autorisé lorsque la qualité dérive. Le suivi des coûts doit compter explicitement le générateur, les mises à jour d’embeddings, le stockage d’index et le travail du reclasseur. Compare les changements sur la même charge mesurée, plutôt que sur des économies supposées."
+          ]
+        },
+        {
+          "title": "Récupération multilingue et transfert de domaine",
+          "paragraphs": [
+            "La récupération multilingue exige que les requêtes et les documents pertinents correspondent même lorsque leurs langues diffèrent. Un modèle d’embedding multilingue est conçu pour ce comportement, mais la couverture d’entraînement et le vocabulaire du domaine varient. La similarité sémantique entre langues ne prouve pas la fidélité d’une traduction.",
+            "La recherche lexicale bénéficie d’une tokenisation, d’une segmentation et d’une normalisation propres à chaque langue. Un seul analyseur peut gérer l’anglais tout en étant peu performant pour les langues où les mots ne sont pas délimités par des espaces. Conserve les métadonnées de langue d’origine et évite les normalisations qui corrompent les identifiants ou les unités.",
+            "Une requête traduite peut fournir une voie supplémentaire de génération de candidats. Elle peut améliorer le rappel lorsque le corpus est principalement dans une langue, mais des erreurs de traduction peuvent modifier les versions exactes ou les expressions techniques. Conserve la formulation d’origine et évalue conjointement les résultats de récupération traduits et natifs.",
+            "Construis un ensemble de pertinence pour chaque langue importante, comprenant des questions techniques en langues mélangées. Évalue l’appui des citations par rapport aux passages originaux, ainsi que la préservation du sens dans les réponses générées. Segmente la qualité et la latence par langue au lieu de rapporter un agrégat qui masque de faibles performances dans des groupes plus petits."
+          ]
+        },
+        {
+          "title": "Mises à niveau des modèles et versionnement reproductible",
+          "paragraphs": [
+            "Changer le modèle d’embedding peut invalider les relations géométriques entre vecteurs indexés. Changer le tokenizer ou le découpeur peut modifier les identités des passages et les budgets de contexte. Traite ces modifications comme des migrations versionnées plutôt que des changements de paramètres en place.",
+            "Construis un index candidat parallèle avec le nouveau modèle et le contrat de prétraitement, puis rejoue les questions d’évaluation fixes sous les mêmes filtres d’accès. Enregistre les métadonnées d’index, les versions des paquets, les instantanés du contenu et les paramètres de construction. Vérifie les invariants de dimension et d’absence de valeurs non finies.",
+            "Une mise à niveau du modèle générateur peut changer le formatage ou les affirmations étayées même si les passages récupérés restent identiques. Conserve la révision du prompt système, les paramètres de génération et les identifiants des éléments probants d’entrée dans les artefacts d’évaluation. Sépare les décisions de déploiement des modèles des tâches d’actualisation des documents.",
+            "Ne promeus le candidat qu’après le succès des contrôles de qualité, de sécurité et opérationnels. Conserve une cible de retour en arrière autorisée qui respecte les règles actuelles de suppression et surveille la nouvelle version avec un canari. Une expérience reproductible doit indiquer ce qui a changé pour qu’une version défaillante puisse être diagnostiquée sans conjecture."
+          ]
+        },
+        {
+          "title": "Projet pratique de synthèse RAG",
+          "paragraphs": [
+            "Construis un assistant pour le manuel d’un produit fictif comprenant des documents d’installation, de dépannage, de politique de compte et de versions. Inclus deux tenants, des révisions historiques, des requêtes multilingues et un document malveillant. Tout le contenu doit être synthétique afin que l’exercice soit portable et sûr.",
+            "Commence par un manifeste d’ingestion et des segments bornés, puis implémente BM25 et une petite recherche vectorielle déterministe. Ajoute le filtrage d’accès, la fusion hybride des rangs, l’expansion des sources et un résolveur de citations. Un extracteur pédagogique fournit le premier chemin de réponse ; un vrai générateur peut être intégré ultérieurement sous le même contrat d’éléments probants.",
+            "Crée une suite de tests réservée avec des codes d’erreur exacts, des paraphrases, des questions à plusieurs parties et des cas non étayés. Vérifie la qualité du classement, les citations malformées, l’isolation des tenants et le comportement face aux injections. Enregistre les conditions précises des requêtes et distingue un test de mécanisme réussi d’une affirmation sur la qualité d’un modèle réel.",
+            "Ne déploie qu’après le succès des tests. Empaquette les générations d’index immuables, ajoute des traces expurgées et des tentatives bornées, et compare la qualité de la référence et du candidat avant les changements. La leçon d’ingénierie centrale est que le RAG n’est pas un prompt unique : c’est une chaîne versionnée d’information, de sécurité et d’évaluation."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Construire un manifeste de passages déterministe",
+      "intro": "Utilise un manuel synthétique, la bibliothèque standard de Python 3 et des limites de caractères pour une démonstration minimale. En production, les limites de jetons doivent utiliser le tokenizer du modèle.",
+      "explain": [
+        "Les positions renvoient aux emplacements exacts dans la chaîne de source. Le hachage couvre l’identité de la source, sa révision, les positions et les octets du passage, afin que les nouvelles tentatives produisent les mêmes identifiants et les mises à jour des identifiants distincts.",
+        "Le chevauchement préserve davantage de texte environnant tout en augmentant les éléments probants répétés. La fenêtre en caractères est délibérément simple ; une implémentation de production doit respecter les paragraphes, la tokenisation et la correspondance des coordonnées de la source.",
+        "Les assertions vérifient la réingestion déterministe et la séparation des révisions. Dans un référentiel réel, active le remplacement atomiquement, révoque les accès obsolètes et impose le tenant à partir de métadonnées d’ingestion authentifiées."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "Construire BM25, le cosinus et la fusion des rangs",
+      "intro": "Les minuscules vecteurs ci-dessous sont des données de test synthétiques attribuées manuellement, pas des embeddings appris ni un benchmark de modèle. L’exemple utilise uniquement la bibliothèque standard de Python.",
+      "explain": [
+        "BM25 utilise les fréquences documentaires, les fréquences des termes et la normalisation de longueur au sein du jeu de test autorisé. La liste dense favorise la similarité angulaire. Les deux listes départagent les égalités par identifiant de façon stable.",
+        "La RRF ajoute des contributions fondées sur les rangs ; un document n’a donc pas besoin de scores numériques comparables pour les deux méthodes de recherche. La profondeur des candidats et la constante c sont configurables et doivent être évaluées.",
+        "L’enregistrement privé est retiré avant tout calcul de score. Il s’agit d’une démonstration explicite de filtrage, non d’une affirmation qu’une base réelle utilise le même périmètre statistique."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Étayer une réponse extractive et valider l’appartenance des citations",
+      "intro": "Ce jeu de test FAQ limité utilise délibérément une correspondance exacte de questions et des faits publics préécrits au lieu d’un LLM. Il établit des invariants de sécurité uniquement pour cette démonstration.",
+      "explain": [
+        "La structure de données sépare un fait sélectionné manuellement du contenu source brut. Ce n’est pas un détecteur général d’injection de prompt : elle montre qu’une application peut choisir de ne jamais interpréter les instructions brutes récupérées dans un extracteur contraint.",
+        "Les citations doivent référencer un identifiant d’élément probant fourni et autorisé, pas une URL inventée. Un générateur réel nécessite des vérifications supplémentaires du schéma de sortie et une évaluation de l’appui sémantique.",
+        "Les questions inconnues donnent lieu à une abstention au lieu d’une réponse inventée. Le test entre tenants utilise délibérément le même texte de question mais des faits de politique synthétiques différents."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Mesurer la qualité du classement sur un jeu de test fixe",
+      "intro": "Cet exercice utilisant la bibliothèque standard présente des métriques mathématiques de récupération. Les valeurs imprimées décrivent quatre classements pédagogiques et ne peuvent établir l’aptitude à la production.",
+      "explain": [
+        "La précision divise le nombre de résultats pertinents uniques par le k demandé, même lorsque moins de résultats sont retournés. Le rappel est ici indéfini lorsque l’ensemble de référence est vide, plutôt que d’être silencieusement traité comme parfait.",
+        "La métrique du rang réciproque récompense le premier résultat pertinent. nDCG utilise un gain gradué de 2^grade moins un et une décote logarithmique du rang, par rapport au classement idéal.",
+        "Le jeu de test agrège uniquement les questions auxquelles il est possible de répondre et signale séparément les cas sans éléments probants. Une suite de production nécessite aussi des tests de correction des citations, d’appui des réponses, d’autorisation et de latence."
+      ]
+    }
+  ]
+}
