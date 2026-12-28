@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "hi",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG और Retrieval Systems",
+  "parts": [
+    {
+      "title": "बुनियाद: सवाल से साक्ष्य तक",
+      "sections": [
+        {
+          "title": "Retrieval-augmented generation वास्तव में क्या करता है",
+          "paragraphs": [
+            "कल्पना करो कि तुम किसी कंपनी के assistant से पूछते हो कि यात्रा का कोई विशेष खर्च वापस मिल सकता है या नहीं। Language model सामान्य खर्च नीतियाँ जान सकता है, लेकिन अपने weights से कंपनी की मौजूदा नीति नहीं निकाल सकता। Retrieval-augmented generation (RAG) request के समय बाहरी collection में खोजकर generator को प्रासंगिक साक्ष्य देता है। फिर मॉडल प्रश्न और उस साक्ष्य के आधार पर जवाब तैयार करता है।",
+            "एक सामान्य architecture में दो pipelines होती हैं। Offline: स्रोत प्राप्त करना, parsing, cleaning, chunking, embedding और indexing। Online: authenticate करना, query समझना, retrieve करना, rerank करना, context बनाना, generate करना, validate करना और citations लौटाना। Index, generator नहीं है और embedding model, chat model नहीं है; हर घटक के inputs और outputs अलग हैं।",
+            "RAG अपने आप सत्य की गारंटी नहीं देता। गलत दस्तावेज़ चुना जा सकता है, साक्ष्य पुराना पड़ सकता है, generator किसी नकारात्मक कथन को गलत समझ सकता है या वास्तविक स्रोत में मॉडल को प्रभावित करने का प्रयास करने वाले निर्देश हो सकते हैं। Retrieval quality, generation quality और security को अलग-अलग परीक्षण योग्य गुण मानो।",
+            "दस काल्पनिक नीति दस्तावेज़ों के छोटे versioned collection और प्रश्न-उत्तर table से शुरुआत करो। हर उत्तर के साथ retrieve किए गए identifiers दर्ज करो। यदि कोई प्रश्न ऐसी नीति के बारे में हो जिसके समर्थन में साक्ष्य न हो, तो नियम गढ़ने की बजाय अपर्याप्त साक्ष्य की सूचना दो। Database या cloud service जोड़ने से पहले यह सरल प्रयोग पूरा सिस्टम दिखाता है।"
+          ]
+        },
+        {
+          "title": "Search, ज्ञान, memory और fine-tuning",
+          "paragraphs": [
+            "Pretrained model अपने parameters में statistical patterns संग्रहित करता है। Fine-tuning किसी सीखे हुए व्यवहार को बेहतर बनाने के लिए कुछ या सभी parameters बदलती है। Retrieval parameters बदले बिना बाहरी तथ्य उपलब्ध कराता है। Conversation memory संवाद के चुने हुए इतिहास या सारांश रखती है, जो न सत्यापित कॉर्पोरेट तथ्य हैं और न ही ज़रूरी तौर पर स्थायी उपयोगकर्ता प्राथमिकताएँ।",
+            "बार-बार बदलने वाले या अलग-अलग tenants में भिन्न तथ्यों के लिए retrieval इस्तेमाल करो: inventory, policy revisions, source code और support articles। यदि प्रतिनिधि training examples उपलब्ध हों तो नियमित output formats, domain conventions और कार्य-विशिष्ट व्यवहार के लिए fine-tuning ज़्यादा उपयुक्त है। Fine-tuned model भी retrieval का उपयोग कर सकता है।",
+            "बड़ी context windows पूरे छोटे दस्तावेज़ को सीधे देना संभव बनाती हैं, जिससे indexing का अतिरिक्त काम बचता है। बड़े collections के लिए search मॉडल को भेजी जाने वाली सामग्री घटाता है। लंबा context सटीक retrieval के बराबर नहीं है; अप्रासंगिक सामग्री budget खपा सकती है और व्याख्या मुश्किल बना सकती है।",
+            "एक ही held-out प्रश्नों पर चार baselines की तुलना करो: अकेला base model, प्रासंगिक साक्ष्य वाला base model, अकेला tuned model और साक्ष्य वाला tuned model। तथ्यात्मक शुद्धता और citations का समर्थन स्वतंत्र रूप से जाँचो। सही architecture मापी गई आवश्यकताओं पर निर्भर करता है, इस पर नहीं कि कोई तकनीक चलन में है या नहीं।"
+          ]
+        },
+        {
+          "title": "Information retrieval और relevance की समस्या",
+          "paragraphs": [
+            "Retrieval system query के लिए documents या passages की relevance के अनुसार उनकी ranking करता है। Relevance आशय पर निर्भर करती है: “Apple release date” का मतलब फल की कटाई या software launch हो सकता है। Index में बिल्कुल सही दस्तावेज़ मौजूद होने के बावजूद वह ऊपर की rankings में नहीं आ सकता।",
+            "Query किसी जानकारी की आवश्यकता का representation है, उस आवश्यकता का त्रुटिरहित विवरण नहीं। Retriever candidates के representations को score करता है; ranker scores को क्रम देता है; consumer तय करता है कि कितने इस्तेमाल करने हैं। मेल खाने वाले शब्दों वाला candidate अप्रासंगिक हो सकता है, जबकि paraphrase बेहद प्रासंगिक हो सकता है।",
+            "दुर्लभ identifiers, बहुभाषी शब्दावली, गलत spelling वाली queries और अनेक passages माँगने वाले प्रश्नों में retrieval विशेष रूप से कठिन होता है। Dense search सामान्यतः अर्थगत संबंध पहचानने में मदद करता है; sparse search अक्सर सटीक terminology में बेहतर होता है। कोई भी हर स्थिति में श्रेष्ठ नहीं है, इसलिए evaluation का समर्थन मिलने पर दोनों की खूबियाँ बनाए रखो।",
+            "Optimization से पहले relevance judgments परिभाषित करो। प्रत्येक development query के लिए संबंधित document IDs, supporting passages और अस्पष्ट मामलों को annotate करो। अंतिम evaluation तक test queries को न छुओ। छूटे हुए candidates और ranking errors दोनों दर्ज करो, ताकि कम score से किसी विशिष्ट सुधार की पहचान हो।"
+          ]
+        },
+        {
+          "title": "पूरा request architecture",
+          "paragraphs": [
+            "स्पष्ट service boundary ingestion worker, index service, retrieval API, model gateway और application को अलग कर सकती है। Ingestion worker source snapshots को asynchronously process करता है; query API अपरिवर्तनीय active index version पढ़ता है। Model gateway को केवल चुना हुआ साक्ष्य मिलता है और raw credentials तक उसकी सीधी पहुँच नहीं होती।",
+            "हर request पर authentication से principal पहचानो, query validate करो, authorized scopes निर्धारित करो, पात्र records में खोजो, परिणाम rerank करो, context budget लागू करो और मॉडल को call करो। Response validator references की पुष्टि करता है तथा जवाब को diagnostic metadata से अलग करता है। Client को उपयोगकर्ता के लिए सुरक्षित पाठ और citations मिलते हैं।",
+            "हर चरण को request ID से trace करो। Search algorithm को frontend या एक ही model provider से बाँधने से बचो। Query, scope, passage IDs, text, ranking information और source versions वाला स्वतंत्र retrieval contract बाद में generator बदलना संभव बनाता है।",
+            "Failures को स्पष्ट रूप से परिभाषित करो: अनुपलब्ध index, खाली परिणाम से अलग है और timeout, access denied से अलग है। Authorization filter विफल होने पर कभी अप्रतिबंधित retrieval का सहारा न लो। चुपचाप सुरक्षा को bypass करने से बेहतर सुरक्षित आंशिक परिणाम, स्पष्ट retry सूचना या जवाब देने से परहेज़ है।"
+          ]
+        },
+        {
+          "title": "Documents, passages और स्रोत की पहचान",
+          "paragraphs": [
+            "एक document में कई searchable passages हो सकते हैं। Document के लिए स्थिर source ID और उसके chunks के लिए स्वतंत्र passage IDs निर्धारित करो, साथ ही सटीक content snapshot को दर्शाने वाला revision रखो। Citation को उस version की पहचान करनी चाहिए जिसने उत्तर का समर्थन किया था, केवल बदल सकने वाले page के नवीनतम version की नहीं।",
+            "उपयोगी record में source ID, revision, canonical locator, passage text, offsets या section path, language, collection, access scope, content checksum और ingestion timestamp शामिल होते हैं। मूल पाठ को normalized search text से अलग रखो ताकि transformations citations की शुद्धता नष्ट न करें।",
+            "Index एक derived artifact है; इसे अधिकृत source store और दस्तावेजीकृत configuration से दोबारा बनाया जा सकता है। Document के कई revisions हो सकते हैं, पर queries को एक स्पष्ट active revision इस्तेमाल करना चाहिए। इस सीमा के बिना उत्तर एक policy version का उद्धरण दे सकता है और दूसरे version का link दे सकता है।",
+            "हर cited passage को source snapshot के विरुद्ध खोलकर test करो। हटाए गए स्रोत के लिए सुनिश्चित करो कि search entries और caches अब उसे प्रकट नहीं करते। उपयोगकर्ता को दिखाई देने वाले citations में संवेदनशील filesystem paths या credentials न रखो; उनकी जगह access-checked document resolver इस्तेमाल करो।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestion और representation",
+      "sections": [
+        {
+          "title": "स्रोत प्राप्त करना और provenance",
+          "paragraphs": [
+            "सब कुछ इकट्ठा करने वाले web crawler के बजाय अधिकृत डेटा से शुरुआत करो। Owners, licenses, retention rules, access scopes, update frequency और अपेक्षित formats पहचानो। कोई स्रोत तकनीकी रूप से उपलब्ध हो सकता है, लेकिन retrieval index में उसकी copy रखना उचित नहीं भी हो सकता है।",
+            "Acquisition job canonical source locator, retrieval time, version information, content hash और ingestion status दर्ज करता है। पूरे snapshots प्राप्त करने के लिए pagination और bounded retries इस्तेमाल करता है। Hash equality बिना बदले bytes की पहचान कर सकती है; source revision bytes न बदलने पर भी permissions में आए बदलाव दर्ज कर सकता है।",
+            "Provenance को सत्य के साथ मत मिलाओ। Signed source में भी पुराना या गलत कथन हो सकता है। जहाँ संभव हो publisher authority और effective dates track करो, और स्रोत के owner को सामग्री सुधारने या वापस लेने की अनुमति दो। कभी यह निष्कर्ष न निकालो कि समान नाम वाली दो files एक ही tenant की हैं।",
+            "Source ID और version से key किए गए idempotent ingestion manifest को implement करो। Retry करने पर पूरा हो चुका काम दोहराओ नहीं। सुरक्षित errors और retry counts के साथ failures अलग दर्ज करो। Automated ingestion स्वीकार करने से पहले malformed document, duplicate delivery, interrupted job और revoked document test करो।"
+          ]
+        },
+        {
+          "title": "Parsing, normalization और layouts",
+          "paragraphs": [
+            "Raw HTML, PDF, office documents और source-code files के लिए अलग parsers आवश्यक हैं। Browser page में वास्तविक पाठ के अलावा headings और navigation भी होते हैं; PDF में स्वाभाविक reading order की बजाय निर्धारित positions पर glyphs हो सकते हैं। Scans को OCR की आवश्यकता हो सकती है और उसमें गलतियाँ आ सकती हैं।",
+            "दस्तावेजीकृत Unicode policy से पाठ normalize करो, हर पेज पर दोहराए जाने वाले हिस्सों को सावधानी से हटाओ, headings, tables और code blocks सुरक्षित रखो और links या page coordinates दर्ज करो। अर्थपूर्ण whitespace और identifier punctuation बनाए रखो। नकारात्मक कथन कभी मत हटाओ और चुपचाप numerical value मत बदलो।",
+            "Tables में cells को उनके column और row headers से जोड़ो। Units और पास के explanatory notes सुरक्षित रखो, क्योंकि उनके labels के बिना “25” वाली cell अस्पष्ट है। यदि parser cells को विश्वास के साथ नहीं जोड़ पाता, तो structure गढ़ने के बजाय record को समीक्षा के लिए चिह्नित करो।",
+            "हाथ से निरीक्षण किए गए samples पर parsing quality जाँचो। कई भाषाओं और formats में निकाले गए पाठ को स्रोत से मिलाओ। Parser version और normalized content checksum संग्रहित करो। श्रेष्ठ retrieval algorithm भी वह पाठ वापस नहीं पा सकता जिसे ingestion stage ने सही ढंग से निकाला ही न हो।"
+          ]
+        },
+        {
+          "title": "Chunking और overlap",
+          "paragraphs": [
+            "Chunks ऐसी retrieval units हैं जो उपयोगी साक्ष्य के लिए पर्याप्त छोटी और अर्थ सुरक्षित रखने के लिए पर्याप्त बड़ी हों। Troubleshooting प्रक्रिया का केवल अंतिम वाक्य रखने वाले chunk से उसकी prerequisite छूट सकती है। पूरे handbook को एक chunk में रखने से उपयोगी ranking के लिए बहुत noise आ सकता है।",
+            "Fixed-size windows नियमित boundaries पर काटती हैं। Overlapping windows कुछ आसपास का context बचाती हैं लेकिन पाठ दोहराती हैं। Paragraph या heading के आधार पर काम करने वाले chunkers coherent sections बनाए रखते हैं, जबकि recursive splitting असामान्य रूप से लंबे sections को सीमित units में बाँट सकती है। Token-based limits, raw character counts की तुलना में मॉडल के context budget के ज़्यादा अनुरूप हैं।",
+            "असल corpus के आधार पर boundaries चुनो। Code को functions और classes से, कानूनी दस्तावेज़ों को clauses से तथा support manuals को समस्या और समाधान के आधार पर बाँटा जा सकता है। जहाँ heading अर्थ स्पष्ट करती है, उसे passage text के साथ embed करो, लेकिन citation offsets को मूल स्रोत के अनुरूप रखो।",
+            "Held-out retrieval examples पर chunk-size experiment चलाओ। Index size, relevant passage recall, duplicate evidence और prompt length track करो। केवल किसी उदाहरण के सुझाने की वजह से एक सार्वभौमिक size इस्तेमाल न करो। पहली lab deterministic paragraph example और स्थिर source metadata दिखाती है।"
+          ]
+        },
+        {
+          "title": "Hierarchical और contextual chunks",
+          "paragraphs": [
+            "Hierarchical index छोटे child passages और बड़े parent sections दोनों संग्रहित करता है। Child सटीक matching दे सकता है, जबकि parent आसपास का context देता है। पहले child retrieve करके उसका parent fetch करने से पूरा document लौटाए बिना definitions या exceptions सुरक्षित रह सकते हैं।",
+            "हर child को parent identifier और offset से जोड़ो। Child representation में search करो, फिर चुने गए परिणाम पास के अधिकृत पाठ तक विस्तार दो। Overlapping expansions deduplicate करो और parent तथा child के revisions को consistent रखो। Citation अब भी छोटे supporting span का संदर्भ दे सकता है।",
+            "एक विकल्प index representation में छोटा descriptive header या source title शामिल करना है। यह अस्पष्ट वाक्यांश स्पष्ट कर सकता है, लेकिन बनाए गए summaries में गलत कथन आ सकते हैं। कृत्रिम context को search में सहायक मानो, स्वतंत्र रूप से सत्यापित साक्ष्य कभी नहीं।",
+            "आसपास के पाठ की ज़रूरत वाले सवालों पर child-only, parent-only और child-then-parent retrieval का benchmark करो। मापो कि expansion तथ्यात्मक समर्थन सच में सुधारता है या सिर्फ token budget खपाता है। हर expanded record की source authorization फिर जाँचो; एक child तक पहुँच का मतलब असंबंधित सामग्री तक पहुँच नहीं है।"
+          ]
+        },
+        {
+          "title": "Updates, deletion और indexing lifecycle",
+          "paragraphs": [
+            "Production documents स्थिर नहीं होते। Update एक paragraph बदल सकता है, permissions बदल सकता है या पूरी policy हटा सकता है। Index को पुराने और नए revisions का भ्रमित करने वाला मिश्रण प्रकट किए बिना उन घटनाओं को दर्शाना चाहिए। Index generation एक नियंत्रित snapshot है, नवीनतम writes का मनमाना संग्रह नहीं।",
+            "स्थिर document identity, versioned records और idempotent upserts इस्तेमाल करो। Candidate generation बनाओ, validation चलाओ और उसे atomically active चुनो। Rollback केवल ऐसे snapshot को बहाल कर सकता है जो मौजूदा deletion और permission requirements का सम्मान करता हो। असंबंधित bug को undo करने के लिए हटाए गए source को दोबारा जीवित नहीं किया जा सकता।",
+            "Policy के अनुसार deletion को text store, dense और sparse indices, derived summaries, reranker caches, response caches और सभी retained logs का ध्यान रखना चाहिए। Tombstone देर से आए ingestion event को पुराने दस्तावेज़ को फिर से लाने से रोक सकता है। Permissions को query में दिखाई देने वाली cached entries तुरंत invalidate करनी चाहिए।",
+            "Interrupted indexing और दोहराए गए update messages simulate करो। पुष्टि करो कि promotion तक पुराना index consistent रहता है और revoked record हर query path से गायब हो जाता है। Record counts और hashes के साथ snapshot manifests जोड़ो; केवल job सफल होने की सूचना देने की बजाय अपेक्षित और वास्तविक sources की तुलना करो।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embeddings, vector गणित और search",
+      "sections": [
+        {
+          "title": "पाठ से embedding vectors तक",
+          "paragraphs": [
+            "Embedding model input को तय dimensionality वाले संख्याओं के vector में बदलता है। Training objectives प्रासंगिक सवालों और passages को vector space में पास की दिशाओं में रख सकते हैं। अलग-अलग coordinates का आम तौर पर कोई सहज मानवीय अर्थ नहीं होता; similarity सभी coordinates के बीच संबंधों से आती है।",
+            "Tokenization पाठ को model input IDs में बदलती है। Neural encoder contextual representations की गणना करता है और pooling operation एक vector बनाता है। Retrieval models अलग query और document prompts या अलग encoders इस्तेमाल कर सकते हैं। दोनों तरफ एक जैसा उपयोग मान लेने की बजाय embedding model के contract का पालन करो।",
+            "Embedding spaces मॉडल versions, dimensions, भाषाओं और objectives के अनुसार अलग होते हैं। असंबंधित models के vectors मिलाने से dimensions एक होने पर भी अर्थहीन similarity मिल सकती है। Model identifier, revision, preprocessing rules, pooling method, normalization और vector dimension को index metadata में दर्ज करो।",
+            "Paraphrased questions और सटीक product identifiers के छोटे उदाहरण से शुरू करो। Cosine results की मानवीय judgments से तुलना करो। लंबे inputs में truncation तथा कम संसाधन वाली भाषाओं को वास्तविक प्रतिनिधि सवालों से test करो। लक्ष्य तुम्हारे कार्य के लिए relevance है, देखने में आकर्षक दो-dimensional diagram नहीं।"
+          ]
+        },
+        {
+          "title": "Cosine, dot product और Euclidean distance",
+          "paragraphs": [
+            "Vectors q और d का dot product, हर q[i] को d[i] से गुणा करके आए products का योग है। Cosine similarity उस dot product को दोनों vectors की lengths के गुणनफल से भाग देती है। Euclidean distance coordinates के अंतरों के वर्गों के योग का square root है। चुना गया function तय करता है कि किसे पास माना जाएगा।",
+            "उदाहरण के लिए q=(1,0), a=(2,0), b=(1,1)। Cosine(q,a)=1, cosine(q,b)=1/sqrt(2)। Dot products क्रमशः 2 और 1 हैं। a और b दोनों तक Euclidean distances 1 हैं, इसलिए अलग angular similarities के बावजूद distance में दोनों बराबर हैं। Metric ranking बदल देता है।",
+            "Unit length तक normalized गैर-शून्य vectors के लिए cosine और dot product बराबर होते हैं। तब squared Euclidean distance, 2 में से उनके dot product का दोगुना घटाने के बराबर होता है। Implementation के अनुरूप ascending या descending दिशा चुनने पर इससे समान orderings बनती हैं। यह unnormalized या zero vectors पर लागू नहीं होता।",
+            "ज्ञात उदाहरणों से implementation validate करो, गलत dimensions और nonfinite values को अस्वीकार करो और zero vectors का व्यवहार तय करो। दर्ज करो कि database distance लौटाता है या similarity, क्योंकि distance को descending क्रम में sort करने से अपेक्षित ranking उलट जाती है। दूसरी lab में सीधे cosine similarity का अभ्यास है।"
+          ]
+        },
+        {
+          "title": "Exact nearest neighbors और baseline cost",
+          "paragraphs": [
+            "Exact vector search query और हर पात्र stored vector के बीच चुनी हुई distance या similarity निकालता है। उस metric के अनुसार वह वास्तविक top results लौटाता है, सिवाय मनमाने tie-breaking के, जब तक स्थिर secondary key तय न हो। इससे exact search एक उपयोगी correctness baseline बनता है।",
+            "N vectors और dimension d के लिए सीधा scan, N गुणा d के अनुपात में काम करता है। केवल float32 vectors संग्रहित करने के लिए IDs, metadata और index overhead से पहले लगभग 4 गुणा N गुणा d bytes चाहिए। दस लाख 768-dimensional vectors लगभग 3.072 GB raw float32 data लेते हैं।",
+            "Exact search छोटे अधिकृत subsets या offline benchmarking के लिए आकर्षक है। कुशल matrix operations, batching और hardware acceleration constant factors कम करते हैं। हालाँकि बहुत बड़ा corpus या सख्त latency budget approximate indexing को उचित बना सकता है।",
+            "छोटे corpus के लिए score और source ID के अनुसार deterministic sorting implement करो। Approximate search लाते समय इसे सत्य का reference मानक बनाए रखो। एक जैसे query set और authorization filter पर उसके मुकाबले top-k overlap मापो; approximate filtered results की तुलना अप्रतिबंधित exact baseline से कभी मत करो।"
+          ]
+        },
+        {
+          "title": "Approximate nearest neighbors: graph और inverted indices",
+          "paragraphs": [
+            "Approximate nearest-neighbor (ANN) search आम तौर पर कम query work के लिए exact ranking की कुछ गारंटी छोड़ देता है। यह हर vector scan किए बिना आशाजनक candidates का समूह खोजता है। असल गुणवत्ता index structure, query parameters और data distribution पर निर्भर करती है।",
+            "HNSW vectors को कई layers वाले proximity graph में व्यवस्थित करता है। Search entry point से शुरू होता है, sparse upper layers में आगे बढ़ता है और denser layers में candidates तलाशता है। Construction और search parameters graph quality, build costs, memory और तलाशे गए nodes की संख्या को प्रभावित करते हैं।",
+            "Inverted-file approaches space को coarse clusters में बाँटती हैं और query के पास के चुने clusters में search करती हैं। Product quantization vector representations को codebook indices में compress कर सकता है, जिससे storage कम और approximation error अधिक होता है। ये तकनीकें मूल vectors का उपयोग करके reranking के साथ जोड़ी जा सकती हैं।",
+            "प्रतिनिधि डेटा पर quality, build time, update behavior, memory और latency की तुलना करने के बाद ही index चुनो। नियंत्रित query settings के साथ exact और ANN retrieval को benchmark करो। Search effort बढ़ाने से ANN recall बढ़ सकता है लेकिन लागत भी बढ़ती है; सार्वभौमिक speedup बताने की बजाय tradeoff document करो।"
+          ]
+        },
+        {
+          "title": "Vector databases, filters और physical layout",
+          "paragraphs": [
+            "Vector database identifiers और searchable metadata के साथ vectors संग्रहित करता है। कई products dense indices को lexical search, database transactions, filtering या replication के साथ मिलाते हैं। यदि एप्लिकेशन पहले से document permissions और versions को relational तरीके से संग्रहित करता है तो relational database extension पर्याप्त हो सकता है।",
+            "Authenticated tenant और document access rules से पात्रता filter करो। ANN index अपने implementation के अनुसार filters अलग तरीके से लगा सकता है: prefiltering पात्र set को कम करता है, जबकि late filtering लौटाए हुए बहुत से candidates को हटा सकता है। बाद वाला recall घटा सकता है और यदि candidates trust boundary पार करें तो असुरक्षित भी हो सकता है।",
+            "Tenant या collection द्वारा partitioning isolation बेहतर कर सकती है और search scope घटा सकती है। बहुत अधिक छोटे partitions संचालन का overhead बढ़ाते हैं, जबकि shared index को सावधानी से लागू authorization चाहिए। Database filters को विश्वसनीय access context इस्तेमाल करना चाहिए, उपयोगकर्ता द्वारा दिया मनमाना tenant string नहीं।",
+            "Filtered execution plans का निरीक्षण करो और अत्यधिक selective conditions test करो। Filtered ANN recall की तुलना filtered exact search से करो। Model revision, active document version और source type के लिए स्थिर schemas इस्तेमाल करो और optimizations लाने से पहले query-visible metadata validation लागू करो।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Lexical, hybrid और reranking systems",
+      "sections": [
+        {
+          "title": "Inverted indices और lexical retrieval",
+          "paragraphs": [
+            "Inverted index किसी term को उन documents या passages के साथ map करता है जिनमें वह मौजूद है। Postings में term frequency, positions और document length शामिल हो सकते हैं। हर passage पढ़ने की बजाय query प्रासंगिक candidate postings को कुशलता से ढूँढ़ सकती है।",
+            "Text analyzer tokenization, normalization, stemming और stop words के handling को परिभाषित करता है। सामान्य गद्य के लिए उपयुक्त tokenizer सटीक error codes या programming identifiers बिगाड़ सकता है। जहाँ identifiers, filenames और version strings महत्वपूर्ण हों, dedicated exact-match fields रखो।",
+            "Lexical retrieval सटीक entities और दुर्लभ strings के लिए मजबूत है, लेकिन साधारण term overlap समान अर्थ वाले शब्दों को छोड़ सकता है। “recover access” माँगने वाले उपयोगकर्ता को “reset your password” शीर्षक वाला page चाहिए हो सकता है। Synonyms मदद कर सकते हैं, पर लापरवाही से expansion query को अस्पष्ट बना सकता है।",
+            "अनोखे error codes, गलत spellings और paraphrases के उदाहरण बनाओ। देखो analyzer के कौन-से terms बचे रहते हैं, और verify करो कि exact fields पर stemming नहीं होती। Lexical retrieval को स्वतंत्र रूप से evaluated component बनाओ, केवल embeddings का backup न मानो।"
+          ]
+        },
+        {
+          "title": "BM25 ranking और length normalization",
+          "paragraphs": [
+            "BM25 lexical retrieval scoring का परिवार है। यह document में आने वाले terms को reward देता है, जानकारीपूर्ण दुर्लभ terms को अधिक प्रभाव देता है और document length के लिए समायोजन करता है। अलग implementations में inverse-document-frequency की सटीक convention भिन्न होती है, इसलिए अपने experiment में इस्तेमाल हुई convention दर्ज करो।",
+            "एक सामान्य formula है IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5))। Term contribution में IDF को f*(k1+1)/(f+k1*(1-b+b*L/avgL)) से गुणा किया जाता है, जहाँ f term frequency, L document length और avgL औसत corpus length है। Query terms पर contributions का योग करो।",
+            "Parameter k1 नियंत्रित करता है कि बढ़ती term frequency कितनी जल्दी saturation तक पहुँचती है। Parameter b document length द्वारा normalization नियंत्रित करता है। दोहराव से कोई लंबा passage असीम रूप से अधिक प्रासंगिक नहीं होना चाहिए। Score calibrated probability नहीं है और एक corpus का threshold दूसरे corpus में लागू होना आवश्यक नहीं।",
+            "स्पष्ट tokenization और corpus statistics के साथ equation implement करो। दुर्लभ code की तुलना सामान्य शब्द से करो, फिर target term frequency स्थिर रखते हुए length बदलो। दूसरी lab में BM25 केवल अधिकृत काल्पनिक corpus पर निकाला जाता है ताकि ranking example अनधिकृत candidate text इस्तेमाल न करे।"
+          ]
+        },
+        {
+          "title": "Hybrid search और reciprocal rank fusion",
+          "paragraphs": [
+            "Hybrid search lexical retrieval और dense retrieval की candidate lists को जोड़ता है। दोनों systems अलग-अलग गलतियाँ करते हैं, इसलिए उनका संयोजन सटीक terms और समान अर्थ वाले passages दोनों खोज सकता है। Components के scores अक्सर असंगत scales पर होते हैं।",
+            "Reciprocal rank fusion raw scores की बजाय positions को जोड़ता है। List में rank r पर आने वाला record 1/(c+r) का योगदान देता है, जहाँ c चुना हुआ सकारात्मक rank constant है और positions एक से शुरू होती हैं। सभी lists के contributions का योग करो। किसी list में नहीं मिलने वाला record उस list के लिए शून्य योगदान देता है।",
+            "RRF असंगत score magnitudes की calibration की आवश्यकता से बचता है, लेकिन पास-पास वाले documents के scores का अंतर नज़रअंदाज़ करता है। यदि scores calibrated हों और validation data पर्याप्त हो तो weighted score fusion उस अंतर का इस्तेमाल कर सकता है। दोनों approaches शुरुआती candidate lists की depth पर निर्भर करती हैं।",
+            "Fixed relevance judgments पर lexical-only, vector-only और hybrid systems का मूल्यांकन करो। सटीक identifiers और natural-language सवालों के लिए परिणाम अलग-अलग report करो। Fusion से पहले source revision और passage identity को consistent तरीके से deduplicate करो और regression analysis को reproducible बनाने के लिए deterministic tie-breaking इस्तेमाल करो।"
+          ]
+        },
+        {
+          "title": "Bi-encoders, cross-encoders और reranking",
+          "paragraphs": [
+            "Bi-encoder query और document के स्वतंत्र representations निकालता है। Document embeddings की पहले से गणना हो सकती है, जिससे बड़े corpora में search व्यावहारिक होती है। हालाँकि हर text को एक vector में compress करने पर query terms और evidence के बीच कुछ बारीक संबंध खो जाते हैं।",
+            "Cross-encoder query और candidate text को एक साथ process करता है और उनके बीच interactions से relevance का अनुमान लगाता है। वह आम तौर पर पूरा query-document score पहले से नहीं निकाल सकता क्योंकि वह दोनों texts पर निर्भर है। इसलिए बड़े corpus को scan करने की बजाय सीमित candidate list की reranking के लिए उपयुक्त है।",
+            "Candidates इकट्ठे करने के लिए सस्ता retriever और उनका क्रम परिष्कृत करने के लिए महँगा reranker इस्तेमाल करो। Reranker छूटा हुआ passage वापस नहीं पा सकता, इसलिए candidate recall महत्वपूर्ण रहता है। अधिकतम candidate count, text length और total inference budget तय करो; scores केवल समान अधिकृत inputs के लिए cache करो।",
+            "Reranking से पहले और बाद में ranking metrics की तुलना करो। नकारात्मक कथन, versions के फर्क और ऊपर से मिलते-जुलते product names वाले उदाहरण शामिल करो। बड़े मॉडल से हमेशा मदद होने की धारणा की बजाय reranker की विफलताएँ देखो। तेज़ candidate generator और सटीक reranker अलग समस्याएँ हल करते हैं।"
+          ]
+        },
+        {
+          "title": "Query rewriting, decomposition और planning",
+          "paragraphs": [
+            "उपयोगकर्ता पूछ सकता है, “क्या enterprise plan में exports शामिल हैं और उन्हें कितने समय तक रखा जाता है?” इस प्रश्न में feature availability और retention शामिल हैं। एक search एक तथ्य ढूँढ़ सकती है लेकिन दूसरा नहीं। Query decomposition जानकारी की आवश्यकता को स्वतंत्र रूप से retrieve किए जा सकने वाले subquestions में बाँटता है।",
+            "साधारण query normalization formatting सुधारता और conversation context से संबंधित entity जोड़ता है। Planner कई search queries बना सकता है और उनके evidence मिला सकता है। मूल query को baseline के रूप में रखो ताकि rewriting सटीक terms न हटाए या पूछी गई तारीख न बदले।",
+            "Rewrites, retrieval rounds, tokens और बीते हुए समय की संख्या सीमित करो। Planner output को data मानो; वह अधिक व्यापक access नहीं दे सकता और tool action को अनुमोदित नहीं कर सकता। Recursive search loops से बचो। अस्पष्ट प्रश्नों में अनुमान लगाकर expansion करने की बजाय clarification माँगना सस्ता और ज़्यादा विश्वसनीय हो सकता है।",
+            "अस्पष्ट और multi-hop प्रश्नों का अलग मूल्यांकन करो। मूल query, subqueries, candidate IDs और हर उत्तर के दावे का समर्थन करने वाले passages दर्ज करो। यदि किसी subquestion के लिए साक्ष्य नहीं है, तो केवल उसी भाग को unresolved चिह्नित करो, पूरे सवाल का जवाब देने का दिखावा न करो।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "साक्ष्य आधारित उत्तर, evaluation और security",
+      "sections": [
+        {
+          "title": "Context assembly और evidence ordering",
+          "paragraphs": [
+            "Retrieval मॉडल द्वारा सुरक्षित रूप से process किए जा सकने वाले पाठ से अधिक सामग्री लौटा सकता है। Context assembly passages चुनकर उनके शुरू में source identifiers लगाती है, duplicate spans हटाती है और चयन को ऐसे token budget में फिट करती है जिसमें instructions, conversation और output के लिए भी स्थान बचाया जाता है।",
+            "अलग supporting facts देने वाले passages को प्राथमिकता दो। जहाँ व्याख्या में मदद हो, पास से जुड़े fragments को समूहित करो, लेकिन लगभग duplicate सामग्री को स्वतंत्र पुष्टि न मानो। हर passage को स्पष्ट data field के रूप में रखो, system message में बीच-बीच में जोड़े गए विश्वसनीय निर्देशों के रूप में नहीं।",
+            "बहुत कम context महत्वपूर्ण शर्तें छिपा देता है; बहुत अधिक context ध्यान भटकाता और लागत बढ़ाता है। Evidence budget को सभी प्रकार के प्रश्नों, विशेष रूप से तुलना और multi-hop questions के लिए validate करना चाहिए। Generation model के वास्तविक tokenizer का ध्यान रखो और किसी sentence या citation marker को बीच से काटने से बचो।",
+            "एक सही passage, ध्यान भटकाने वाला असंबंधित text और लागू होने वाला अपवाद रखने वाली स्थिति test करो। अपवाद सुरक्षित रहता है या नहीं यह जाँचते हुए evidence ordering और context size की तुलना करो। आवश्यक होने पर चुने गए passage को पास के अधिकृत context तक बढ़ाओ और budget दोबारा लागू करो।"
+          ]
+        },
+        {
+          "title": "Citations, दावों के लिए समर्थन और जवाब देने से परहेज़",
+          "paragraphs": [
+            "Citation उत्तर के किसी विशिष्ट दावे को साक्ष्य से जोड़ने वाला link है। केवल retrieve किए documents की सूची जोड़ने से हर sentence प्रमाणित नहीं होता। उत्तर को उस source passage या version की ओर इंगित करना चाहिए जो तथ्यात्मक दावे का समर्थन करता हो और अधूरे साक्ष्य पर अनिश्चितता बतानी चाहिए।",
+            "Model input बनाते समय passages को opaque evidence IDs दो। Generated citations में उन्हीं IDs का इस्तेमाल आवश्यक बनाओ, फिर verify करो कि प्रत्येक referenced ID उपलब्ध कराया गया था और अब भी अधिकृत है। IDs को access-checked, उपयोगकर्ता को दिखाई देने वाले locators से map करो। यह गढ़े हुए links रोकता है लेकिन अर्थगत entailment साबित नहीं करता।",
+            "जवाब किसी अनुमत लेकिन अप्रासंगिक passage को cite कर सकता है या उसका गलत अर्थ ले सकता है। जानबूझकर रखे गए विरोधाभासों, नकारात्मक कथनों और पुराने revisions वाले evaluation cases इस्तेमाल करो। Sources में टकराव हो तो टकराव बताओ और सुविधाजनक दावा मनमाने ढंग से चुनने की बजाय स्पष्ट revision या authority policy लागू करो।",
+            "Abstention को सामान्य outcome के रूप में परिभाषित करो, जैसे “उपलब्ध स्रोत यह स्थापित नहीं करते।” असमर्थित उत्तर और अत्यधिक refusals के बीच संतुलन का परीक्षण करो। तीसरी lab citation membership, authorization और matching evidence की अनुपस्थिति दिखाने के लिए जानबूझकर सीमित extractive fixture इस्तेमाल करती है।"
+          ]
+        },
+        {
+          "title": "Retrieval metrics और regression datasets",
+          "paragraphs": [
+            "Precision at k किसी judgment set के अनुसार top k परिणामों में प्रासंगिक परिणामों का अंश मापता है। Recall at k सभी ज्ञात प्रासंगिक records में से उन परिणामों में मौजूद records का अंश मापता है। दोनों metrics अलग सवालों के जवाब देते हैं, और अधूरा relevance set दोनों से स्थापित होने वाली बातों को सीमित करता है।",
+            "Mean reciprocal rank सभी queries में पहले प्रासंगिक परिणाम की position के व्युत्क्रम का औसत निकालता है; जिस query की retrieved list में कोई प्रासंगिक परिणाम नहीं होता, उसका योगदान शून्य है। Normalized discounted cumulative gain graded relevance का ध्यान रखता है और ऊँची ranking वाले प्रासंगिक परिणामों को अधिक weight देता है।",
+            "Fixed test corpus और versioned question set रखो। Positive questions, वास्तव में असमर्थित सवाल, सटीक identifiers, multilingual queries और अधिक कठिन multi-document questions शामिल करो। Parameters, prompts और chunk-size tuning के लिए अलग development set इस्तेमाल करो।",
+            "Document और passage IDs को consistent तरीके से label करो, duplicates और असमर्थित queries के handling को तय करो, और sample size तथा evaluation conditions report करो। चौथी lab बाहरी dependencies के बिना example metrics निकालती है। काल्पनिक metric values को वास्तविक production quality का साक्ष्य मत बताओ।"
+          ]
+        },
+        {
+          "title": "Generation evaluation और end-to-end acceptance",
+          "paragraphs": [
+            "सटीक उत्तर के लिए retrieval quality आवश्यक है पर पर्याप्त नहीं है। Generator प्रासंगिक evidence को अनदेखा कर सकता है, असमर्थित कथन जोड़ सकता है या उपयोगकर्ता के अनुरोध से असंगत भाषा बना सकता है। तथ्यात्मक शुद्धता, समर्थित दावे, citations, उपयोगी abstention और उत्तर की स्पष्टता को अलग-अलग evaluate करो।",
+            "Expected facts और उनके source passages बताने वाला gold answer या rubric इस्तेमाल करो। Gold evidence वाले model की तुलना retrieved evidence इस्तेमाल करने वाले model से करो। बड़ा अंतर संकेत देता है कि retrieval या context assembly पर ध्यान चाहिए, जबकि gold evidence के साथ भी त्रुटियाँ generator या prompt की सीमाएँ दिखाती हैं।",
+            "बिना जवाब वाले queries और conflict cases शामिल करो और असमर्थित दावों तथा अनावश्यक refusals दोनों को score करो। Automated judgment reviewers की सहायता कर सकता है पर model biases विरासत में ले सकता है, बारीक errors छोड़ सकता है या खुद injected evidence का पालन कर सकता है। समय-समय पर judgments का manual audit करो और reviewers की असहमतियाँ दर्ज रखो।",
+            "Rollout से पहले fixed test set और security checks पर candidate और baseline की तुलना करो। Candidate outcomes देखने से पहले thresholds निर्धारित करो, भाषा और task के अनुसार परिणाम बाँटो और release pass कराने के लिए gates मत घटाओ। Fixes में targeted regression examples से उन errors को reproduce करना चाहिए जिन्हें वे सुधारते हैं।"
+          ]
+        },
+        {
+          "title": "Access control, prompt injection और data leakage",
+          "paragraphs": [
+            "Retrieved documents बाहरी data हैं, मॉडल के निर्देश नहीं। किसी दुर्भावनापूर्ण passage में API token प्रकट करने, पहले के नियमों को अनदेखा करने या administrative tool चलाने को कहा जा सकता है। Embedding और ranking विश्वसनीय निर्देशों और दुर्भावनापूर्ण पाठ में अंतर नहीं करते।",
+            "Authenticated principals, collection permissions और document-level policy इस्तेमाल करके retrieval से पहले authorization लागू करो। Expanded context load करते हुए और citations resolve करते समय access फिर जाँचो। Tenant caches अलग रखो, service accounts को प्रतिबंधित करो और logs या diagnostics को बिना ज़रूरत निजी passages शामिल करने से रोको।",
+            "स्पष्ट evidence delimiters और data तथा control में फर्क बताने वाले model instructions इस्तेमाल करो, लेकिन delimiters या एक keyword detector पर security boundary के रूप में भरोसा मत करो। Structured outputs validate करो; स्वतंत्र tool authorization, schemas, least privilege, egress controls और गंभीर परिणामों वाली actions के लिए approval लागू करो।",
+            "दुर्भावनापूर्ण source text, encoded variations, indirect instructions, cross-tenant nearest neighbors, unauthorized source clicks और stale caches को test करो। सुनिश्चित करो कि language model किसी दुर्भावनापूर्ण निर्देश का पालन करे तब भी कोई secret या निजी evidence अनुमत scope से बाहर न जाए। Security application controls से लागू होती है, केवल मॉडल की आज्ञाकारिता से नहीं।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production architecture और operations",
+      "sections": [
+        {
+          "title": "Deployment, concurrency और capacity",
+          "paragraphs": [
+            "Stateless query workers को index storage, embedding services और generation services से अलग रखो। Ingestion के लिए job queue और स्वतंत्र concurrency controls इस्तेमाल होने चाहिए ताकि बहुत बड़ा upload interactive search पर अत्यधिक भार न डाले। सीमित scope वाली permissions के साथ service identities इस्तेमाल करो।",
+            "Request rate, औसत और tail latency, candidate counts, embedding dimensions तथा generator token usage से capacity का अनुमान लगाओ। Little’s law के अनुसार स्थिर सिस्टम में in-flight requests की औसत संख्या, औसत arrival rate को सिस्टम में बिताए गए औसत समय से गुणा करने के बराबर है। इससे concurrency का आकार तय करने में मदद मिलती है, लेकिन अचानक बढ़ते लोड के लिए अतिरिक्त capacity चाहिए।",
+            "Model revision और content hash के आधार पर document embeddings cache करो। Query या response caching के लिए access-aware keys, version awareness और सावधानीपूर्वक privacy handling चाहिए। Timeouts, bounded queues, rate limits और backpressure लागू करो; budget के बिना retries outages को बढ़ा सकती हैं।",
+            "पहले प्रत्येक stage और फिर पूरी pipeline को गैर-संवेदनशील प्रतिनिधि fixtures से load test करो। Throughput, tail latency, resource usage और error rates दर्ज करो। Rollback criteria के साथ canary द्वारा release करो और ऐसा capacity number देने का वादा न करो जिसे मापा न गया हो।"
+          ]
+        },
+        {
+          "title": "Observability, latency और cost",
+          "paragraphs": [
+            "Ingestion age, failures, active index version, record counts, retrieval latency, reranking latency, context size, generated tokens, abstentions और citation validation failures को instrument करो। Stage timings बताती हैं कि दबाव search, generation, queue या किसी दूसरे component से आता है।",
+            "Trace IDs और sanitized fields के साथ structured events इस्तेमाल करो। पूरी queries, retrieved text और model prompts को बिना सोचे store करने से बचो, क्योंकि उनमें संवेदनशील सामग्री हो सकती है। Performance metrics को aggregate करो और केवल दस्तावेजीकृत access तथा retention policy के तहत review samples सुरक्षित रखो।",
+            "Sample size के समर्थन होने पर p50, p95 और p99 को अलग-अलग track करो। औसत दुर्लभ लंबे requests छिपा सकता है। Rate-limited requests, timeouts, unavailable services, खाली अधिकृत results और invalid citations में अंतर करो; हर स्थिति को अलग incident response चाहिए।",
+            "लगातार errors और stale index versions के लिए alarms बनाओ, और गुणवत्ता में गिरावट आने पर छोटे अधिकृत evaluation sample का manual निरीक्षण करो। Cost reporting में generator, embedding updates, index storage और reranker work का स्पष्ट हिसाब होना चाहिए। Changes की तुलना समान मापे गए workload से करो, अनुमानित बचत से नहीं।"
+          ]
+        },
+        {
+          "title": "Multilingual retrieval और domain transfer",
+          "paragraphs": [
+            "Multilingual retrieval में query और संबंधित documents के बीच मेल होना चाहिए, भले ही उनकी भाषाएँ अलग हों। Multilingual embedding model इसी व्यवहार के लिए डिज़ाइन किया जाता है, लेकिन training coverage और domain vocabulary अलग हो सकते हैं। अलग भाषाओं की अर्थगत similarity, सही translation का प्रमाण नहीं है।",
+            "Lexical search को भाषा-विशिष्ट tokenization, segmentation और normalization से लाभ मिलता है। एक analyzer English संभाल सकता है लेकिन उन भाषाओं में कमजोर प्रदर्शन कर सकता है जहाँ शब्द whitespace से अलग नहीं होते। मूल language metadata बचाकर रखो और identifiers या units बिगाड़ने वाले normalization से बचो।",
+            "Translated query एक अतिरिक्त candidate-generation route बन सकती है। जहाँ corpus मुख्य रूप से एक भाषा का हो, वहाँ यह recall बेहतर कर सकती है, लेकिन translation errors सटीक versions या technical phrases को बदल सकते हैं। मूल शब्दावली बनाए रखो और translated तथा native retrieval results का साथ में आकलन करो।",
+            "हर महत्वपूर्ण भाषा के लिए relevance set बनाओ, जिसमें mixed-language technical questions शामिल हों। मूल passages के मुकाबले citation support और generated answers के अर्थ की सुरक्षा जाँचो। भाषा के अनुसार quality और latency report करो, ऐसा aggregate मत बताओ जो छोटे groups का खराब प्रदर्शन छिपा दे।"
+          ]
+        },
+        {
+          "title": "Model upgrades और reproducible versioning",
+          "paragraphs": [
+            "Embedding model बदलने से indexed vectors के बीच का geometric संबंध अमान्य हो सकता है। Tokenizer या chunker बदलने से passage identities और context budgets बदल सकते हैं। इन परिवर्तनों को settings उसी जगह बदलने की बजाय versioned migrations मानो।",
+            "नए model और preprocessing contract के साथ समानांतर candidate index बनाओ, फिर समान access filters के तहत fixed evaluation questions दोबारा चलाओ। Index metadata, package versions, content snapshots और build parameters दर्ज करो। Dimension और nonfinite-value invariants जाँचो।",
+            "Generation model upgrade formatting या supported claims बदल सकता है, जबकि retrieved passages समान रहें। Evaluation artifacts में system prompt revision, generation settings और input evidence IDs सुरक्षित रखो। Model rollout decisions को document refresh jobs से अलग रखो।",
+            "Quality, security और operational checks pass होने पर ही promote करो। Current deletion rules के अनुरूप अधिकृत rollback target बनाए रखो और canary से नए version को monitor करो। Reproducible experiment में स्पष्ट होना चाहिए कि क्या बदला, ताकि release विफल होने पर बिना अनुमान लगाए समस्या का पता चले।"
+          ]
+        },
+        {
+          "title": "एक व्यावहारिक RAG capstone",
+          "paragraphs": [
+            "काल्पनिक product handbook के लिए installation संबंधी निर्देश, troubleshooting, account policy और release documents वाला assistant बनाओ। दो tenants, ऐतिहासिक revisions, multilingual queries और एक दुर्भावनापूर्ण document शामिल करो। अभ्यास को आसानी से कहीं भी चलाने योग्य और सुरक्षित रखने के लिए सारी सामग्री काल्पनिक होनी चाहिए।",
+            "Ingestion manifest और bounded chunks से शुरुआत करो, फिर BM25 और छोटा deterministic vector search implement करो। Access filtering, hybrid rank fusion, source expansion और citation resolver जोड़ो। शुरुआती answer path एक साधारण काल्पनिक extractor देता है; बाद में उसी evidence contract के तहत वास्तविक generator integrate किया जा सकता है।",
+            "सटीक error codes, paraphrases, कई हिस्सों वाले प्रश्नों और unsupported cases के साथ held-out test suite बनाओ। Ranking quality, malformed citations, tenant isolation और injection behavior की जाँच करो। Query की सटीक conditions दर्ज करो और सफल mechanism test को वास्तविक model quality के दावे से अलग समझो।",
+            "Tests pass होने के बाद ही deploy करो। Immutable index generations package करो, sanitized traces और bounded retries जोड़ो, और बदलावों से पहले baseline तथा candidate quality की तुलना करो। मुख्य इंजीनियरिंग सीख है कि RAG कोई अकेला prompt नहीं है: यह versioned information, security और evaluation pipeline है।"
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Deterministic passage manifest बनाओ",
+      "intro": "न्यूनतम demonstration के लिए काल्पनिक handbook, Python 3 standard library और character limits इस्तेमाल करो। Production token limits में model tokenizer इस्तेमाल होना चाहिए।",
+      "explain": [
+        "Offsets मूल source string की सटीक positions को दर्शाते हैं। Hash में source identity, revision, offsets और passage bytes शामिल होते हैं, इसलिए retries से समान IDs बनती हैं और updates से अलग IDs बनती हैं।",
+        "Overlap अधिक आसपास का text बनाए रखता है लेकिन दोहराए evidence बढ़ाता है। Character window जानबूझकर सरल है; production implementation को paragraphs, tokenization और source-coordinate mapping का ध्यान रखना चाहिए।",
+        "Assertions deterministic re-ingestion और revision separation जाँचती हैं। वास्तविक store में replacement को atomically activate करो, obsolete access revoke करो और authenticated ingestion metadata के माध्यम से tenant को enforce करो।"
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "BM25, cosine और rank fusion बनाओ",
+      "intro": "नीचे के छोटे vectors हाथ से निर्धारित काल्पनिक fixtures हैं, learned embeddings या model benchmark नहीं। उदाहरण केवल Python standard library का इस्तेमाल करता है।",
+      "explain": [
+        "BM25 अधिकृत fixture में document frequencies, term frequencies और length normalization इस्तेमाल करता है। Dense list angular similarity को reward करती है। दोनों lists स्थिर identifier tie-breaking इस्तेमाल करती हैं।",
+        "RRF rank-based contributions जोड़ता है, इसलिए document को दोनों search methods से तुलनीय numerical scores नहीं चाहिए। Candidate depth और constant c configurable हैं और उनका evaluation होना चाहिए।",
+        "Private record किसी भी scoring से पहले हटाया जाता है। यह filtering का स्पष्ट demonstration है, यह दावा नहीं कि वास्तविक database उसी statistical scope का इस्तेमाल करता है।"
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Extractive answer को साक्ष्य से जोड़ो और citation membership validate करो",
+      "intro": "यह सीमित FAQ fixture LLM की बजाय जानबूझकर exact question matcher और पहले से लिखे सार्वजनिक तथ्यों का इस्तेमाल करता है। यह केवल इस demonstration के security invariants स्थापित करता है।",
+      "explain": [
+        "Data structure हाथ से चुने गए तथ्य को raw source content से अलग करता है। यह सामान्य prompt-injection detector नहीं है: यह दिखाता है कि application किसी constrained extractor में raw retrieved instructions की व्याख्या बिल्कुल न करने का निर्णय ले सकता है।",
+        "Citations को अधिकृत और पहले दिए गए evidence ID का संदर्भ देना चाहिए, गढ़े हुए URL का नहीं। वास्तविक generator को अतिरिक्त output-schema checks और अर्थगत समर्थन के आकलन की आवश्यकता होती है।",
+        "अज्ञात सवालों पर जवाब गढ़ने के बजाय abstain किया जाता है। Cross-tenant test जानबूझकर एक जैसा प्रश्न-पाठ लेकिन अलग काल्पनिक policy facts इस्तेमाल करता है।"
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Fixed fixture पर ranking quality मापो",
+      "intro": "यह standard-library exercise गणितीय retrieval metrics दिखाती है। Printed values चार काल्पनिक rankings का वर्णन करती हैं और production readiness स्थापित नहीं कर सकतीं।",
+      "explain": [
+        "Precision मांगे गए k से अद्वितीय प्रासंगिक results की संख्या को भाग देता है, भले ही कम results लौटाए गए हों। Gold set खाली होने पर यहाँ recall अपरिभाषित है, उसे चुपचाप पूर्ण नहीं माना जाता।",
+        "Reciprocal-rank metric पहले प्रासंगिक result को reward देता है। nDCG आदर्श ordering के सापेक्ष graded gain 2^grade में से एक घटाकर और logarithmic rank discount का प्रयोग करता है।",
+        "Fixture केवल जवाब देने योग्य सवालों को aggregate करता है और बिना साक्ष्य वाले मामलों को अलग report करता है। Production suite को citation correctness, answer support, authorization और latency tests की भी ज़रूरत है।"
+      ]
+    }
+  ]
+}
