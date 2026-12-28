@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "id",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG dan Sistem Retrieval",
+  "parts": [
+    {
+      "title": "Dasar-dasar: dari pertanyaan hingga bukti",
+      "sections": [
+        {
+          "title": "Apa yang sebenarnya dilakukan retrieval-augmented generation",
+          "paragraphs": [
+            "Bayangkan bertanya kepada asisten perusahaan apakah suatu biaya perjalanan dapat diganti. Model bahasa mungkin mengetahui kebijakan biaya secara umum, tetapi tidak dapat memperoleh kebijakan perusahaan saat ini dari bobotnya. Retrieval-augmented generation (RAG) menelusuri koleksi eksternal pada saat permintaan diajukan dan memberikan bukti yang relevan kepada generator. Model kemudian menyusun jawaban berdasarkan pertanyaan dan bukti tersebut.",
+            "Arsitektur umum memiliki dua pipeline. Luring: akuisisi sumber, parsing, pembersihan, chunking, embedding, dan pengindeksan. Daring: autentikasi, memahami kueri, mengambil informasi, melakukan reranking, menyusun konteks, menghasilkan jawaban, memvalidasi, dan mengembalikan sitasi. Indeks bukan generator dan model embedding bukan model percakapan; masing-masing memiliki input dan output yang berbeda.",
+            "RAG tidak otomatis menjamin kebenaran. Dokumen yang dipilih mungkin salah, bukti mungkin sudah usang, generator mungkin keliru membaca negasi, atau sumber asli mungkin berisi instruksi yang berusaha memanipulasi model. Perlakukan kualitas retrieval, kualitas generasi, dan keamanan sebagai sifat yang dapat diuji secara terpisah.",
+            "Mulailah dengan koleksi kecil berversi berisi sepuluh dokumen kebijakan sintetik dan tabel tanya-jawab. Catat pengenal yang diambil di samping setiap jawaban. Jika pertanyaan meminta kebijakan yang tidak didukung sumber, nyatakan bukti tidak mencukupi alih-alih mengarang aturan. Eksperimen sederhana ini memperlihatkan keseluruhan sistem sebelum basis data atau layanan cloud apa pun diperkenalkan."
+          ]
+        },
+        {
+          "title": "Pencarian, pengetahuan, memori, dan fine-tuning",
+          "paragraphs": [
+            "Model pralatih menyimpan pola statistik dalam parameternya. Fine-tuning mengubah sebagian atau seluruh parameter tersebut untuk memperbaiki perilaku yang dipelajari. Retrieval menyediakan fakta eksternal tanpa mengubah parameter. Memori percakapan menyimpan riwayat dialog atau ringkasan pilihan, yang bukan fakta perusahaan terverifikasi maupun preferensi pengguna yang pasti bertahan lama.",
+            "Gunakan retrieval untuk fakta yang sering berubah atau berbeda menurut tenant: inventaris, revisi kebijakan, kode sumber, dan artikel dukungan. Fine-tuning lebih sesuai untuk format output yang konsisten, konvensi domain, dan perilaku spesifik tugas ketika Anda memiliki contoh pelatihan yang representatif. Model yang telah di-fine-tune tetap dapat menggunakan retrieval.",
+            "Context window yang besar memungkinkan pemberian seluruh dokumen kecil secara langsung sehingga menghindari overhead pengindeksan. Untuk koleksi lebih besar, pencarian mengurangi materi yang dikirim ke model. Konteks panjang tidak sama dengan retrieval akurat; materi tidak relevan dapat menghabiskan anggaran dan menyulitkan penafsiran.",
+            "Bandingkan empat baseline menggunakan pertanyaan yang disisihkan dan sama: hanya model dasar, model dasar dengan bukti relevan, hanya model yang disesuaikan, dan model yang disesuaikan dengan bukti. Periksa kebenaran faktual dan dukungan sitasi secara independen. Arsitektur yang tepat bergantung pada kebutuhan terukur, bukan popularitas suatu teknik."
+          ]
+        },
+        {
+          "title": "Retrieval informasi dan masalah relevansi",
+          "paragraphs": [
+            "Sistem retrieval memberi peringkat dokumen atau bagian teks sesuai relevansinya dengan kueri. Relevansi bergantung pada maksud: “Apple release date” bisa merujuk pada panen buah atau peluncuran perangkat lunak. Indeks dapat memuat dokumen yang benar-benar tepat tetapi tetap gagal menempatkannya di urutan atas.",
+            "Kueri adalah representasi suatu kebutuhan informasi, bukan deskripsi sempurna atas kebutuhan tersebut. Retriever memberi skor pada representasi kandidat; ranker mengurutkan skor; pengguna hasil menentukan berapa banyak yang akan dipakai. Kandidat yang mengandung kata cocok mungkin tidak relevan, sedangkan parafrasa bisa sangat relevan.",
+            "Retrieval sangat sulit untuk pengenal langka, ungkapan multibahasa, kueri dengan salah eja, dan pertanyaan yang memerlukan beberapa bagian teks. Dense search biasanya membantu pencarian hubungan semantis; sparse search sering unggul untuk istilah yang persis. Tidak ada yang selalu lebih unggul, sehingga pertahankan kekuatan keduanya jika didukung evaluasi.",
+            "Definisikan penilaian relevansi sebelum melakukan optimasi. Untuk setiap kueri pengembangan, anotasi IDs dokumen relevan, bagian pendukung, dan kasus ambigu. Biarkan kueri pengujian tidak tersentuh hingga evaluasi akhir. Catat kandidat yang hilang dan kesalahan peringkat agar skor rendah mengarah pada perbaikan tertentu."
+          ]
+        },
+        {
+          "title": "Arsitektur permintaan yang lengkap",
+          "paragraphs": [
+            "Batas layanan yang eksplisit dapat memisahkan worker ingestion, layanan indeks, API retrieval, gateway model, dan aplikasi. Worker ingestion memproses snapshot sumber secara asinkron; API kueri membaca versi indeks aktif yang tidak dapat diubah. Gateway model hanya menerima bukti terpilih dan tidak memiliki akses langsung ke kredensial mentah.",
+            "Pada setiap permintaan, tentukan principal (identitas subjek) dari autentikasi, validasi kueri, hitung cakupan yang diotorisasi, cari rekaman yang memenuhi syarat, lakukan reranking hasil, tegakkan anggaran konteks, dan panggil model. Validator respons memverifikasi referensi dan memisahkan jawaban dari metadata diagnostik. Klien menerima teks yang aman bagi pengguna beserta sitasi.",
+            "Telusuri setiap tahap dengan ID permintaan. Hindari pengikatan algoritma pencarian pada frontend atau satu penyedia model. Kontrak retrieval independen yang memuat kueri, cakupan, IDs bagian teks, teks, informasi peringkat, dan versi sumber memungkinkan penggantian generator nanti.",
+            "Definisikan kegagalan secara eksplisit: indeks tidak tersedia berbeda dengan hasil kosong, dan timeout berbeda dengan akses ditolak. Jangan pernah beralih ke retrieval tanpa batas ketika filter otorisasi gagal. Hasil parsial yang aman, pemberitahuan jelas untuk mencoba kembali, atau tidak memberikan jawaban lebih baik daripada melewati perlindungan secara diam-diam."
+          ]
+        },
+        {
+          "title": "Dokumen, bagian teks, dan identitas sumber",
+          "paragraphs": [
+            "Satu dokumen dapat berisi banyak bagian teks yang dapat dicari. Berikan source ID yang stabil pada dokumen dan passage IDs independen pada chunk-nya, dengan revisi yang mewakili snapshot konten yang persis. Sitasi harus mengidentifikasi versi yang mendukung jawaban, bukan sekadar versi terbaru suatu halaman yang dapat berubah.",
+            "Rekaman yang berguna berisi source ID, revisi, lokasi kanonis, teks bagian, offset atau jalur bagian, bahasa, koleksi, cakupan akses, checksum konten, dan stempel waktu ingestion. Simpan teks asli terpisah dari teks pencarian yang dinormalisasi agar transformasi tidak merusak kesetiaan sitasi.",
+            "Indeks merupakan artefak turunan; indeks dapat dibangun kembali dari penyimpanan sumber yang diotorisasi dan konfigurasi terdokumentasi. Dokumen mungkin memiliki beberapa revisi, tetapi kueri seharusnya menggunakan satu revisi aktif yang didefinisikan dengan jelas. Tanpa batas ini, jawaban dapat mengutip satu versi kebijakan sambil menautkan versi lainnya.",
+            "Uji pembukaan setiap bagian yang disitasi terhadap snapshot sumber. Untuk sumber yang dihapus, pastikan entri pencarian dan cache tidak lagi mengeksposnya. Hindari menyimpan jalur sistem berkas sensitif atau kredensial dalam sitasi yang terlihat pengguna: gunakan resolver dokumen yang memeriksa akses."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestion dan representasi",
+      "sections": [
+        {
+          "title": "Akuisisi sumber dan asal-usul",
+          "paragraphs": [
+            "Mulailah dengan data yang diotorisasi, bukan web crawler yang mengumpulkan segala sesuatu yang dapat ditemukan. Identifikasi pemilik, lisensi, aturan retensi, cakupan akses, frekuensi pembaruan, dan format yang diharapkan. Sumber mungkin dapat diakses secara teknis, tetapi tidak pantas disalin ke indeks retrieval.",
+            "Job akuisisi mencatat lokasi kanonis sumber, waktu retrieval, informasi versi, hash konten, dan status ingestion. Job menggunakan paginasi dan percobaan ulang terbatas untuk mengambil snapshot yang lengkap. Kesamaan hash dapat mengidentifikasi byte yang tidak berubah; revisi sumber dapat mencatat perbedaan izin meski byte tidak berubah.",
+            "Jangan menyamakan asal-usul dengan kebenaran. Sumber bertanda tangan digital mungkin masih berisi pernyataan yang usang atau keliru. Lacak kewenangan penerbit dan tanggal mulai berlaku jika memungkinkan, dan izinkan pemilik sumber memperbaiki atau mencabut materi. Jangan pernah menyimpulkan bahwa dua berkas bernama serupa dimiliki tenant yang sama.",
+            "Implementasikan manifest ingestion idempoten dengan source ID dan versi sebagai kunci. Saat mencoba lagi, jangan menduplikasi pekerjaan yang telah selesai. Simpan kegagalan secara terpisah dengan pesan kesalahan yang aman dan jumlah percobaan ulang. Uji dokumen dengan format rusak, pengiriman duplikat, job yang terputus, serta dokumen yang dicabut sebelum menerima ingestion otomatis."
+          ]
+        },
+        {
+          "title": "Parsing, normalisasi, dan tata letak",
+          "paragraphs": [
+            "HTML mentah, PDF, dokumen perkantoran, dan berkas kode sumber memerlukan parser berbeda. Halaman browser berisi judul dan navigasi selain teks sebenarnya; PDF mungkin berisi glif yang ditempatkan pada posisi tertentu alih-alih urutan baca alami. Hasil pemindaian mungkin memerlukan OCR dan dapat menimbulkan kesalahan.",
+            "Normalisasikan teks dengan kebijakan Unicode yang terdokumentasi, hapus elemen pelengkap halaman yang berulang dengan hati-hati, pertahankan judul, tabel, dan blok kode, lalu catat tautan atau koordinat halaman. Pertahankan whitespace yang bermakna dan tanda baca pada pengenal. Jangan pernah membuang negasi atau diam-diam mengubah nilai numerik.",
+            "Untuk tabel, kaitkan sel dengan judul kolom dan barisnya. Pertahankan satuan serta catatan penjelas di sekitarnya karena sel berisi “25” bersifat ambigu tanpa label tersebut. Jika parser tidak yakin dapat mengaitkan sel dengan benar, tandai rekaman untuk ditinjau alih-alih mengarang struktur.",
+            "Evaluasi kualitas parsing pada sampel yang diperiksa secara manual. Cocokkan teks hasil ekstraksi dengan sumber dalam beberapa bahasa dan format. Simpan versi parser dan checksum konten yang dinormalisasi. Algoritma retrieval yang sangat baik tidak dapat memulihkan teks yang tidak pernah diekstrak dengan benar pada tahap ingestion."
+          ]
+        },
+        {
+          "title": "Chunking dan overlap",
+          "paragraphs": [
+            "Chunk adalah unit retrieval yang cukup kecil untuk menjadi bukti berguna dan cukup besar untuk mempertahankan makna. Chunk yang hanya berisi kalimat terakhir prosedur pemecahan masalah mungkin kehilangan prasyaratnya. Satu chunk yang berisi seluruh buku panduan dapat terlalu banyak mengandung informasi pengganggu untuk mendukung pemeringkatan yang berguna.",
+            "Window berukuran tetap memotong pada batas teratur. Window yang tumpang tindih mempertahankan sebagian konteks sekitar tetapi menduplikasi teks. Chunker yang memperhatikan paragraf atau judul mempertahankan bagian koheren, sedangkan pemisahan rekursif dapat membagi bagian yang sangat panjang menjadi unit terbatas. Batas berbasis token lebih selaras dengan anggaran konteks model daripada hitungan karakter mentah.",
+            "Pilih batas menggunakan korpus yang sebenarnya. Kode dapat dibagi berdasarkan fungsi dan kelas; dokumen hukum berdasarkan klausul; panduan dukungan berdasarkan masalah dan solusi. Sertakan judul dalam embedding bersama teks bagian ketika judul memperjelas makna, tetapi jaga agar offset sitasi tetap selaras dengan sumber asli.",
+            "Jalankan eksperimen ukuran chunk pada contoh retrieval yang telah disisihkan. Lacak ukuran indeks, recall bagian relevan, bukti duplikat, dan panjang prompt. Jangan menggunakan ukuran universal hanya karena suatu contoh merekomendasikannya. Lab pertama mendemonstrasikan contoh paragraf deterministik dan metadata sumber yang stabil."
+          ]
+        },
+        {
+          "title": "Chunk hierarkis dan kontekstual",
+          "paragraphs": [
+            "Indeks hierarkis menyimpan bagian anak yang kecil maupun bagian induk yang lebih besar. Anak dapat memberikan pencocokan tepat sementara induk memberikan konteks sekitarnya. Mengambil anak terlebih dahulu lalu mengambil induknya dapat mempertahankan definisi atau pengecualian tanpa mengembalikan seluruh dokumen.",
+            "Kaitkan setiap anak dengan pengenal induk dan offset. Cari berdasarkan representasi anak, lalu perluas hasil terpilih ke teks terotorisasi di sekitarnya. Hilangkan duplikasi pada perluasan yang tumpang tindih dan jaga konsistensi revisi induk dan anak. Sitasi masih dapat merujuk ke rentang pendukung yang sempit.",
+            "Alternatifnya adalah menyertakan header deskriptif singkat atau judul sumber dalam representasi indeks. Ini dapat memperjelas frasa ambigu, tetapi ringkasan yang dihasilkan dapat memperkenalkan pernyataan tidak akurat. Perlakukan konteks buatan sebagai bantuan pencarian, bukan bukti yang terverifikasi secara independen.",
+            "Bandingkan kinerja retrieval hanya-anak, hanya-induk, dan anak-lalu-induk pada pertanyaan yang membutuhkan teks sekitar. Ukur apakah perluasan benar-benar memperbaiki dukungan faktual atau sekadar menghabiskan anggaran token. Periksa ulang otorisasi sumber untuk setiap rekaman yang diperluas; akses ke satu anak tidak pernah berarti akses ke materi yang tidak terkait."
+          ]
+        },
+        {
+          "title": "Pembaruan, penghapusan, dan siklus hidup pengindeksan",
+          "paragraphs": [
+            "Dokumen produksi tidak bersifat statis. Pembaruan dapat mengganti satu paragraf, mengubah izin, atau menghapus seluruh kebijakan. Indeks harus mencerminkan peristiwa itu tanpa mengekspos campuran membingungkan dari revisi lama dan baru. Generasi indeks merupakan snapshot terkontrol, bukan kumpulan acak operasi tulis terakhir.",
+            "Gunakan identitas dokumen yang stabil, rekaman berversi, dan upsert idempoten. Bangun generasi kandidat, jalankan validasi, dan pilih secara atomik sebagai generasi aktif. Rollback hanya boleh memulihkan snapshot yang masih menghormati persyaratan penghapusan dan izin saat ini. Sumber yang sudah dihapus tidak boleh dihidupkan kembali sekadar untuk membatalkan bug yang tidak berkaitan.",
+            "Penghapusan harus mencakup penyimpanan teks, indeks dense dan sparse, ringkasan turunan, cache reranker, cache respons, dan log apa pun yang masih disimpan sesuai kebijakan. Tombstone dapat mencegah peristiwa ingestion yang terlambat menghidupkan kembali dokumen lama. Perubahan izin harus segera membuat entri cache yang terlihat oleh kueri menjadi tidak berlaku.",
+            "Simulasikan pengindeksan yang terputus dan pesan pembaruan yang berulang. Pastikan indeks lama tetap koheren sampai kandidat dipromosikan dan rekaman yang dicabut menghilang dari semua jalur kueri. Tambahkan manifest snapshot dengan jumlah rekaman dan hash; bandingkan sumber yang diharapkan dan yang sebenarnya alih-alih hanya melaporkan bahwa suatu job berhasil."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embedding, matematika vektor, dan pencarian",
+      "sections": [
+        {
+          "title": "Dari teks ke vektor embedding",
+          "paragraphs": [
+            "Model embedding mengubah input menjadi vektor angka dengan dimensionalitas tetap. Tujuan pelatihan dapat membuat pertanyaan dan bagian teks yang relevan menempati arah yang berdekatan dalam ruang vektor. Koordinat individual biasanya tidak memiliki makna sederhana yang dapat dipahami manusia; kemiripan berasal dari hubungan di seluruh koordinat.",
+            "Tokenisasi mengubah teks menjadi IDs input model. Encoder saraf menghitung representasi kontekstual dan operasi pooling menghasilkan satu vektor. Model retrieval dapat menggunakan prompt kueri dan dokumen yang berbeda atau encoder terpisah. Ikuti kontrak model embedding alih-alih mengasumsikan penggunaan yang simetris.",
+            "Ruang embedding berbeda menurut versi model, dimensi, bahasa, dan tujuan. Mencampur vektor dari model yang tidak terkait dapat menghasilkan kemiripan yang tidak bermakna meski dimensinya sama. Catat pengenal model, revisi, aturan prapemrosesan, metode pooling, normalisasi, dan dimensi vektor dalam metadata indeks.",
+            "Mulailah dengan contoh kecil berupa pertanyaan yang diparafrasakan dan pengenal produk yang persis. Bandingkan hasil cosine dengan penilaian manusia. Uji pemotongan input panjang dan bahasa bersumber daya rendah menggunakan pertanyaan nyata yang representatif. Tujuannya adalah relevansi untuk tugas Anda, bukan diagram dua dimensi yang menarik secara visual."
+          ]
+        },
+        {
+          "title": "Cosine, dot product, dan jarak Euclidean",
+          "paragraphs": [
+            "Untuk vektor q dan d, dot product adalah penjumlahan hasil kali q[i] dengan d[i]. Cosine similarity membagi dot product tersebut dengan panjang kedua vektor. Jarak Euclidean merupakan akar kuadrat dari jumlah kuadrat selisih koordinat. Fungsi yang dipilih menentukan apa yang dianggap berdekatan.",
+            "Misalnya q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). Dot product masing-masing adalah 2 dan 1. Jarak Euclidean terhadap a dan b sama-sama 1, sehingga metrik jarak menghasilkan nilai seri meski kemiripan sudutnya berbeda. Metrik mengubah peringkat.",
+            "Untuk vektor bukan nol yang dinormalisasi menjadi panjang satuan, cosine dan dot product menghasilkan nilai yang sama. Kuadrat jarak Euclidean kemudian sama dengan 2 dikurangi dua kali dot product keduanya. Hal ini menghasilkan urutan yang ekuivalen ketika implementasi memilih arah naik atau turun yang sesuai. Ini tidak berlaku untuk vektor yang tidak dinormalisasi atau bernilai nol.",
+            "Validasi implementasi menggunakan contoh yang diketahui, tolak dimensi tidak valid dan nilai non-finite, serta tentukan apa yang terjadi pada vektor nol. Catat apakah basis data mengembalikan jarak atau kemiripan, karena mengurutkan jarak dari terbesar ke terkecil membalikkan peringkat yang dimaksud. Lab kedua melatih cosine similarity secara langsung."
+          ]
+        },
+        {
+          "title": "Tetangga terdekat eksak dan biaya baseline",
+          "paragraphs": [
+            "Pencarian vektor eksak mengevaluasi jarak atau kemiripan yang dipilih antara kueri dan setiap vektor tersimpan yang memenuhi syarat. Pencarian ini mengembalikan hasil teratas yang sebenarnya menurut metrik tersebut, kecuali pemecahan nilai seri yang arbitrer jika tidak ditetapkan kunci sekunder yang stabil. Ini membuat pencarian eksak berguna sebagai baseline kebenaran.",
+            "Untuk N vektor berdimensi d, pemindaian sederhana melakukan pekerjaan yang sebanding dengan N kali d. Penyimpanan vektor float32 saja membutuhkan sekitar 4 kali N kali d byte, sebelum IDs, metadata, dan overhead indeks diperhitungkan. Satu juta vektor berdimensi 768 menempati sekitar 3.072 GB data mentah float32.",
+            "Pencarian eksak menarik untuk subset terotorisasi berukuran sedang atau benchmarking luring. Operasi matriks yang efisien, batching, dan akselerasi perangkat keras mengurangi faktor konstan. Namun, korpus yang sangat besar atau anggaran latensi ketat dapat membenarkan penggunaan pengindeksan aproksimasi.",
+            "Implementasikan pengurutan deterministik berdasarkan skor dan source ID untuk korpus kecil. Pertahankan hasilnya sebagai acuan kebenaran ketika memperkenalkan pencarian aproksimasi. Ukur overlap top-k terhadap acuan tersebut pada set kueri dan filter otorisasi yang sama; jangan pernah membandingkan hasil aproksimasi terfilter dengan baseline eksak yang tidak dibatasi."
+          ]
+        },
+        {
+          "title": "Tetangga terdekat aproksimasi: graf dan inverted index",
+          "paragraphs": [
+            "Pencarian approximate nearest-neighbor (ANN) menukar sebagian jaminan peringkat eksak dengan pekerjaan kueri yang biasanya lebih sedikit. Pencarian ini menemukan kumpulan kandidat yang menjanjikan tanpa memindai setiap vektor. Kualitas sebenarnya bergantung pada struktur indeks, parameter kueri, dan distribusi data.",
+            "HNSW mengorganisasi vektor menjadi graf kedekatan berlapis-lapis. Pencarian dimulai pada titik masuk, menavigasi lapisan atas yang jarang, dan mengeksplorasi kandidat di lapisan yang lebih rapat. Parameter konstruksi dan pencarian memengaruhi kualitas graf, biaya pembangunan, memori, dan jumlah simpul yang dieksplorasi.",
+            "Pendekatan inverted-file membagi ruang menjadi klaster kasar dan mencari klaster terpilih di dekat kueri. Product quantization dapat mengompresi representasi vektor menjadi indeks codebook, mengurangi penyimpanan dan meningkatkan kesalahan aproksimasi. Teknik-teknik ini dapat digabungkan dengan reranking menggunakan vektor asli.",
+            "Pilih indeks hanya setelah membandingkan kualitas, waktu pembangunan, perilaku pembaruan, memori, dan latensi pada data representatif. Lakukan benchmark retrieval eksak dan ANN dengan pengaturan kueri yang terkontrol. Meningkatkan upaya pencarian dapat meningkatkan recall ANN tetapi juga menambah biaya; dokumentasikan pertukarannya alih-alih mengutip percepatan universal."
+          ]
+        },
+        {
+          "title": "Basis data vektor, filter, dan tata letak fisik",
+          "paragraphs": [
+            "Basis data vektor menyimpan vektor dengan pengenal dan metadata yang dapat dicari. Banyak produk menggabungkan indeks dense dengan pencarian leksikal, transaksi basis data, pemfilteran, atau replikasi. Ekstensi basis data relasional mungkin memadai jika aplikasi sudah menyimpan izin dan versi dokumen secara relasional.",
+            "Filter kelayakan menggunakan tenant terautentikasi dan aturan akses dokumen. Indeks ANN dapat menerapkan filter secara berbeda sesuai implementasinya: prefiltering mengurangi himpunan yang memenuhi syarat, sedangkan filter setelah pencarian mungkin membuang banyak kandidat yang dikembalikan. Cara kedua dapat merugikan recall dan tidak aman jika kandidat melintasi batas kepercayaan.",
+            "Partisi berdasarkan tenant atau koleksi dapat memperbaiki isolasi dan mengurangi cakupan pencarian. Terlalu banyak partisi kecil meningkatkan beban operasional, sedangkan indeks bersama membutuhkan penegakan otorisasi secara cermat. Filter basis data harus menggunakan konteks akses tepercaya, bukan string tenant sembarang yang diberikan pengguna.",
+            "Periksa rencana eksekusi terfilter dan uji kondisi yang sangat selektif. Bandingkan recall ANN terfilter dengan pencarian eksak terfilter. Gunakan skema stabil bagi revisi model, versi dokumen aktif, dan jenis sumber, serta tegakkan validasi metadata yang terlihat oleh kueri sebelum memperkenalkan optimasi."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sistem leksikal, hibrida, dan reranking",
+      "sections": [
+        {
+          "title": "Inverted index dan retrieval leksikal",
+          "paragraphs": [
+            "Inverted index memetakan istilah ke dokumen atau bagian teks yang mengandungnya. Posting dapat mencakup frekuensi istilah, posisi, dan panjang dokumen. Alih-alih membaca setiap bagian teks, kueri dapat menemukan posting kandidat yang relevan secara efisien.",
+            "Penganalisis teks mendefinisikan tokenisasi, normalisasi, stemming, dan penanganan stop word. Tokenizer yang cocok untuk prosa dapat merusak kode kesalahan yang persis atau pengenal pemrograman. Pertahankan kolom khusus untuk pencocokan persis ketika pengenal, nama berkas, dan string versi menjadi penting.",
+            "Retrieval leksikal kuat untuk entitas yang persis dan string langka, tetapi tumpang tindih istilah biasa mungkin melewatkan ungkapan sinonim. Pengguna yang bertanya “recover access” mungkin membutuhkan halaman berjudul “reset your password.” Sinonim dapat membantu, tetapi perluasan yang ceroboh dapat membuat kueri ambigu.",
+            "Buat contoh untuk kode kesalahan unik, salah eja, dan parafrasa. Periksa istilah mana yang bertahan dari proses analisis, dan pastikan kolom pencocokan persis tidak dilakukan stemming. Bangun retrieval leksikal sebagai komponen yang dievaluasi secara independen, bukan sekadar cadangan bagi embedding."
+          ]
+        },
+        {
+          "title": "Pemeringkatan BM25 dan normalisasi panjang",
+          "paragraphs": [
+            "BM25 adalah keluarga metode pemberian skor retrieval leksikal. Metode ini meningkatkan skor untuk istilah yang muncul dalam dokumen, memberi pengaruh lebih besar pada istilah informatif yang langka, dan melakukan penyesuaian terhadap panjang dokumen. Konvensi inverse-document-frequency yang persis berbeda antarimplementasi, jadi catat konvensi yang digunakan dalam eksperimen Anda.",
+            "Rumus yang umum menggunakan IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). Kontribusi istilah mengalikan IDF dengan f*(k1+1)/(f+k1*(1-b+b*L/avgL)), dengan f sebagai frekuensi istilah, L sebagai panjang dokumen, dan avgL sebagai panjang rata-rata korpus. Jumlahkan kontribusi semua istilah kueri.",
+            "Parameter k1 mengendalikan seberapa cepat peningkatan frekuensi istilah mencapai kejenuhan. Parameter b mengendalikan normalisasi berdasarkan panjang dokumen. Pengulangan tidak seharusnya membuat bagian teks panjang menjadi semakin relevan tanpa batas. Skor bukan probabilitas terkalibrasi, dan ambang dari satu korpus belum tentu berlaku pada korpus lain.",
+            "Implementasikan persamaan dengan tokenisasi dan statistik korpus yang eksplisit. Bandingkan kode langka dengan kata umum, lalu variasikan panjang sambil mempertahankan frekuensi istilah sasaran. Pada lab kedua, BM25 dihitung hanya pada korpus contoh yang diotorisasi sehingga contoh pemeringkatan tidak memakai teks kandidat tanpa otorisasi."
+          ]
+        },
+        {
+          "title": "Pencarian hibrida dan reciprocal rank fusion",
+          "paragraphs": [
+            "Pencarian hibrida menggabungkan daftar kandidat dari retrieval leksikal dan retrieval dense. Kedua sistem membuat kesalahan yang berbeda, sehingga penggabungannya dapat menemukan kembali istilah yang persis maupun bagian teks yang serupa secara semantis. Skor komponen tersebut kerap menggunakan skala yang tidak kompatibel.",
+            "Reciprocal rank fusion menggabungkan posisi, bukan skor mentah. Rekaman yang muncul pada peringkat r dalam daftar berkontribusi sebesar 1/(c+r), dengan c sebagai konstanta peringkat positif yang dipilih dan posisi dimulai dari satu. Jumlahkan kontribusi di seluruh daftar. Rekaman yang tidak muncul dalam suatu daftar berkontribusi nol untuk daftar itu.",
+            "RRF menghindari kebutuhan mengalibrasi besaran skor yang tidak kompatibel, tetapi mengabaikan selisih skor antardokumen yang berdekatan. Weighted score fusion dapat memanfaatkan selisih tersebut jika skor telah dikalibrasi dan data validasi memadai. Kedua pendekatan bergantung pada kedalaman daftar kandidat awal.",
+            "Evaluasi sistem leksikal saja, vektor saja, dan hibrida pada penilaian relevansi yang tetap. Laporkan hasil secara terpisah untuk pengenal yang persis dan pertanyaan bahasa alami. Hilangkan duplikasi berdasarkan revisi sumber dan identitas bagian teks secara konsisten sebelum fusion, serta gunakan pemecahan nilai seri deterministik agar analisis regresi dapat direproduksi."
+          ]
+        },
+        {
+          "title": "Bi-encoder, cross-encoder, dan reranking",
+          "paragraphs": [
+            "Bi-encoder menghitung representasi independen dari kueri dan dokumen. Embedding dokumen dapat dihitung sebelumnya, sehingga pencarian korpus besar menjadi praktis. Namun, mengompresi setiap teks menjadi satu vektor menghilangkan sebagian hubungan terperinci antara istilah kueri dan bukti.",
+            "Cross-encoder memproses kueri dan teks kandidat bersama-sama serta memperkirakan relevansi menggunakan interaksi di antara keduanya. Cross-encoder biasanya tidak dapat menghitung skor lengkap kueri-dokumen terlebih dahulu karena skor tersebut bergantung pada kedua teks. Ini membuatnya cocok untuk reranking daftar kandidat terbatas, bukan memindai korpus besar.",
+            "Gunakan retriever berbiaya rendah untuk mengumpulkan kandidat dan reranker yang lebih mahal untuk menyempurnakan urutannya. Reranker tidak dapat memulihkan bagian teks yang hilang, sehingga recall kandidat tetap penting. Tetapkan jumlah kandidat maksimum, panjang teks, dan total anggaran inferensi; simpan skor dalam cache hanya untuk input terotorisasi yang ekuivalen.",
+            "Bandingkan metrik peringkat sebelum dan setelah reranking. Sertakan contoh dengan negasi, perbedaan versi, dan nama produk yang sepintas mirip. Periksa kegagalan reranker alih-alih mengasumsikan model lebih besar selalu membantu. Generator kandidat yang cepat dan reranker yang tepat menyelesaikan masalah yang berbeda."
+          ]
+        },
+        {
+          "title": "Penulisan ulang kueri, dekomposisi, dan perencanaan",
+          "paragraphs": [
+            "Pengguna mungkin bertanya “Apakah paket enterprise mencakup ekspor dan berapa lama hasil ekspor tersebut disimpan?” Pertanyaan ini melibatkan ketersediaan fitur dan retensi. Satu pencarian mungkin menemukan satu fakta tetapi tidak menemukan fakta lainnya. Dekomposisi kueri membagi kebutuhan informasi menjadi subpertanyaan yang bisa ditelusuri secara independen.",
+            "Normalisasi kueri sederhana memperbaiki pemformatan dan menambahkan entitas relevan dari konteks percakapan. Planner dapat menghasilkan beberapa kueri pencarian dan menggabungkan buktinya. Pertahankan kueri asli sebagai baseline agar penulisan ulang tidak membuang istilah yang persis atau mengubah tanggal yang diminta.",
+            "Batasi jumlah penulisan ulang, putaran retrieval, token, dan waktu yang berlalu. Perlakukan output planner sebagai data; output itu tidak dapat memberikan akses lebih luas atau menyetujui tindakan alat. Hindari loop pencarian rekursif. Untuk pertanyaan ambigu, meminta klarifikasi mungkin lebih murah dan andal daripada perluasan spekulatif.",
+            "Evaluasi pertanyaan ambigu dan multi-hop secara terpisah. Catat kueri asli, subkueri, IDs kandidat, dan bagian teks mana yang mendukung setiap klaim jawaban. Jika satu subpertanyaan kekurangan bukti, tandai hanya bagian tersebut sebagai belum terjawab alih-alih berpura-pura seluruh pertanyaan telah dijawab."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Jawaban berbasis bukti, evaluasi, dan keamanan",
+      "sections": [
+        {
+          "title": "Penyusunan konteks dan pengurutan bukti",
+          "paragraphs": [
+            "Retrieval mungkin mengembalikan lebih banyak teks daripada yang dapat diproses model dengan aman. Penyusunan konteks memilih bagian teks, menambahkan pengenal sumber di awal setiap bagian, menghapus rentang duplikat, dan memasukkan pilihan itu ke dalam anggaran token yang juga menyisakan ruang untuk instruksi, percakapan, dan output.",
+            "Utamakan bagian teks yang memberikan fakta pendukung berbeda. Kelompokkan fragmen yang berkaitan erat jika hal itu membantu interpretasi, tetapi hindari memperlakukan bagian yang hampir duplikat sebagai bukti penguat independen. Pertahankan setiap bagian sebagai kolom data eksplisit, bukan instruksi tepercaya yang disisipkan di antara pesan sistem.",
+            "Konteks terlalu sedikit menyembunyikan kondisi penting; konteks terlalu banyak menambah gangguan dan meningkatkan biaya. Anggaran bukti harus divalidasi pada berbagai jenis pertanyaan, khususnya perbandingan dan pertanyaan multi-hop. Perhitungkan tokenizer aktual dari model generasi dan hindari memotong kalimat atau penanda sitasi di tengah.",
+            "Uji skenario yang mengandung satu bagian teks benar, teks pengganggu yang tidak terkait, dan suatu pengecualian yang berlaku. Bandingkan pengurutan bukti dan ukuran konteks sambil memeriksa apakah pengecualian tersebut tetap tercakup. Jika diperlukan, perluas bagian yang dipilih dengan konteks terotorisasi di dekatnya dan terapkan kembali anggaran."
+          ]
+        },
+        {
+          "title": "Sitasi, dukungan klaim, dan abstensi",
+          "paragraphs": [
+            "Sitasi merupakan tautan dari klaim tertentu dalam jawaban menuju bukti. Sekadar menambahkan daftar dokumen yang diambil tidak membuktikan setiap kalimat. Jawaban harus menunjuk ke bagian atau versi sumber yang mendukung klaim faktual dan mengidentifikasi ketidakpastian ketika bukti tidak lengkap.",
+            "Berikan IDs bukti yang tidak mengungkapkan makna pada bagian teks saat menyusun input model. Wajibkan sitasi yang dihasilkan menggunakan IDs tersebut, lalu verifikasi setiap ID yang dirujuk memang telah diberikan dan masih diotorisasi. Petakan IDs ke lokasi yang dapat dilihat pengguna dan telah melalui pemeriksaan akses. Ini mencegah tautan rekaan, tetapi tidak membuktikan implikasi semantis.",
+            "Jawaban dapat menyitasi bagian yang diizinkan tetapi tidak relevan atau keliru menafsirkannya. Gunakan kasus evaluasi dengan kontradiksi yang sengaja dibuat, negasi, dan revisi lama. Ketika sumber bertentangan, sebutkan pertentangannya dan terapkan kebijakan revisi atau kewenangan yang eksplisit, bukan memilih klaim yang menguntungkan secara sembarangan.",
+            "Definisikan abstensi (tidak memberikan jawaban) sebagai hasil normal, seperti “Sumber yang tersedia tidak membuktikan hal tersebut.” Uji keseimbangan antara jawaban tak didukung dan penolakan yang berlebihan. Lab ketiga memakai fixture ekstraktif yang sengaja dibatasi untuk menggambarkan keanggotaan sitasi, otorisasi, dan ketiadaan bukti yang cocok."
+          ]
+        },
+        {
+          "title": "Metrik retrieval dan dataset regresi",
+          "paragraphs": [
+            "Precision at k mengukur proporsi hasil teratas sebanyak k yang relevan menurut suatu himpunan penilaian. Recall at k mengukur proporsi semua rekaman relevan yang diketahui dan muncul dalam hasil tersebut. Metrik ini menjawab pertanyaan berbeda, dan himpunan relevansi yang tidak lengkap membatasi apa yang dapat dibuktikan oleh masing-masing metrik.",
+            "Mean reciprocal rank merata-ratakan kebalikan posisi hasil relevan pertama pada seluruh kueri; kueri yang tidak memiliki hasil relevan dalam daftar retrieval berkontribusi nol. Normalized discounted cumulative gain memperhitungkan relevansi bertingkat dan memberikan bobot lebih besar pada hasil relevan dengan peringkat lebih tinggi.",
+            "Pertahankan korpus pengujian yang tetap dan set pertanyaan berversi. Sertakan pertanyaan positif, pertanyaan yang benar-benar tidak didukung sumber, pengenal yang persis, kueri multibahasa, dan pertanyaan multidokumen yang lebih sulit. Gunakan set pengembangan terpisah untuk penyesuaian parameter, prompt, dan ukuran chunk.",
+            "Beri label pada IDs dokumen dan bagian teks secara konsisten, definisikan penanganan duplikat dan kueri yang tidak didukung, serta laporkan ukuran sampel dan kondisi evaluasi. Lab keempat menghitung contoh metrik tanpa dependensi eksternal. Jangan menyajikan nilai metrik pada contoh sederhana sebagai bukti kualitas produksi nyata."
+          ]
+        },
+        {
+          "title": "Evaluasi generasi dan penerimaan end-to-end",
+          "paragraphs": [
+            "Kualitas retrieval merupakan syarat perlu tetapi belum cukup untuk jawaban yang akurat. Generator dapat mengabaikan bukti relevan, memperkenalkan pernyataan tak didukung, atau menghasilkan bahasa yang tidak konsisten dengan permintaan pengguna. Evaluasi kebenaran faktual, klaim yang didukung, sitasi, abstensi yang berguna, dan kejelasan jawaban secara terpisah.",
+            "Gunakan jawaban acuan (gold answer) atau rubrik yang menyatakan fakta yang diharapkan serta bagian sumbernya. Bandingkan model yang diberi bukti acuan dengan model yang menggunakan bukti hasil retrieval. Kesenjangan besar menunjukkan perlunya memperhatikan retrieval atau penyusunan konteks, sedangkan kesalahan meski ada bukti acuan menunjukkan keterbatasan generator atau prompt.",
+            "Sertakan kueri tanpa jawaban dan kasus konflik, serta beri skor pada klaim tak didukung dan penolakan yang tidak perlu. Penilaian otomatis dapat membantu peninjau, tetapi mungkin mewarisi bias model, melewatkan kesalahan halus, atau justru mengikuti bukti yang disisipi instruksi. Audit penilaian secara manual dan berkala, serta simpan perbedaan pendapat peninjau.",
+            "Sebelum peluncuran, bandingkan kandidat dan baseline pada set pengujian tetap serta pemeriksaan keamanan. Tetapkan ambang sebelum memeriksa hasil kandidat, segmentasikan hasil berdasarkan bahasa dan tugas, dan jangan menurunkan syarat kelulusan agar rilis lolos. Perbaikan harus mereproduksi kesalahan yang ditanganinya dengan contoh regresi terarah."
+          ]
+        },
+        {
+          "title": "Kontrol akses, prompt injection, dan kebocoran data",
+          "paragraphs": [
+            "Dokumen hasil retrieval adalah data eksternal, bukan instruksi bagi model. Bagian teks berbahaya mungkin menyuruh mengungkap token API, mengabaikan aturan sebelumnya, atau memanggil alat administratif. Embedding dan pemeringkatan tidak membedakan instruksi tepercaya dari teks berbahaya.",
+            "Tegakkan otorisasi sebelum retrieval menggunakan principal terautentikasi, izin koleksi, dan kebijakan tingkat dokumen. Periksa ulang akses ketika memuat konteks yang diperluas dan menyelesaikan referensi sitasi. Pisahkan cache tenant, batasi akun layanan, dan cegah log atau diagnostik menyertakan bagian teks privat yang tidak diperlukan.",
+            "Gunakan pembatas bukti eksplisit dan instruksi model yang membedakan data dari kontrol, tetapi jangan mengandalkan pembatas atau satu detektor kata kunci sebagai batas keamanan. Validasi output terstruktur; terapkan otorisasi alat independen, skema, hak minimum, kontrol lalu lintas keluar, serta persetujuan untuk tindakan yang berdampak besar.",
+            "Uji teks sumber berbahaya, variasi yang dikodekan, instruksi tidak langsung, tetangga terdekat lintas tenant, klik sumber tanpa otorisasi, dan cache usang. Pastikan informasi rahasia atau bukti privat tidak keluar dari cakupan yang diizinkan meski model bahasa mengikuti instruksi berbahaya. Keamanan ditegakkan oleh kontrol aplikasi, bukan semata-mata kepatuhan model."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Arsitektur dan operasi produksi",
+      "sections": [
+        {
+          "title": "Deployment, konkurensi, dan kapasitas",
+          "paragraphs": [
+            "Pisahkan worker kueri stateless dari penyimpanan indeks, layanan embedding, dan layanan generasi. Ingestion harus menggunakan antrean job dan kontrol konkurensi independen agar unggahan masif tidak membanjiri pencarian interaktif. Gunakan identitas layanan dengan cakupan izin yang sempit.",
+            "Perkirakan kapasitas berdasarkan laju permintaan, latensi rata-rata dan ekor (tail latency), jumlah kandidat, dimensi embedding, dan penggunaan token generator. Menurut hukum Little, pada sistem stabil, jumlah rata-rata permintaan yang sedang diproses sama dengan laju kedatangan rata-rata dikali waktu rata-rata dalam sistem. Ini membantu menentukan tingkat konkurensi, tetapi lonjakan memerlukan kapasitas cadangan.",
+            "Simpan embedding dokumen dalam cache berdasarkan revisi model dan hash konten. Caching kueri atau respons memerlukan kunci yang mempertimbangkan akses, kesadaran terhadap versi, dan penanganan privasi yang cermat. Terapkan timeout, antrean terbatas, pembatasan laju, dan backpressure; percobaan ulang tanpa anggaran dapat memperparah gangguan.",
+            "Lakukan pengujian beban terhadap setiap tahap secara independen, lalu seluruh pipeline menggunakan fixture representatif yang tidak sensitif. Catat throughput, latensi ekor, penggunaan sumber daya, dan tingkat kesalahan. Rilis melalui canary dengan kriteria rollback dan hindari menjanjikan angka kapasitas yang belum diukur."
+          ]
+        },
+        {
+          "title": "Observabilitas, latensi, dan biaya",
+          "paragraphs": [
+            "Pasang instrumentasi untuk umur ingestion, kegagalan, versi indeks aktif, jumlah rekaman, latensi retrieval, latensi reranking, ukuran konteks, token yang dihasilkan, abstensi, dan kegagalan validasi sitasi. Pengukuran waktu tiap tahap menunjukkan apakah tekanan berasal dari pencarian, generasi, antrean, atau komponen lain.",
+            "Gunakan event terstruktur dengan trace IDs dan kolom yang disanitasi. Hindari menyimpan tanpa pandang bulu seluruh kueri, teks hasil retrieval, dan prompt model karena kolom tersebut mungkin mengandung materi sensitif. Agregasikan metrik performa dan simpan sampel peninjauan hanya berdasarkan kebijakan akses dan retensi yang terdokumentasi.",
+            "Lacak p50, p95, dan p99 secara terpisah ketika ukuran sampel mendukungnya. Rata-rata dapat menyembunyikan permintaan yang jarang tetapi berlangsung lama. Bedakan permintaan yang terkena rate limit, timeout, layanan tidak tersedia, hasil kosong yang terotorisasi, serta sitasi tidak valid; masing-masing membutuhkan respons insiden berbeda.",
+            "Buat alarm untuk kesalahan yang berkelanjutan dan versi indeks yang usang, serta periksa secara manual sampel evaluasi kecil yang diotorisasi ketika kualitas bergeser. Pelaporan biaya harus secara eksplisit memperhitungkan generator, pembaruan embedding, penyimpanan indeks, dan pekerjaan reranker. Bandingkan perubahan dengan beban kerja terukur yang sama, bukan dengan penghematan yang diasumsikan."
+          ]
+        },
+        {
+          "title": "Retrieval multibahasa dan transfer domain",
+          "paragraphs": [
+            "Retrieval multibahasa mengharuskan kueri dan dokumen relevan cocok meski bahasanya berbeda. Model embedding multibahasa dirancang untuk perilaku ini, tetapi cakupan pelatihan dan kosakata domain berbeda-beda. Kemiripan semantis lintas bahasa bukan bukti terjemahan yang setia.",
+            "Pencarian leksikal mendapat manfaat dari tokenisasi, segmentasi, dan normalisasi yang spesifik bahasa. Satu analyzer mungkin menangani bahasa Inggris tetapi berkinerja buruk pada bahasa tanpa pemisah kata berupa whitespace. Pertahankan metadata bahasa asli dan hindari normalisasi yang merusak pengenal atau satuan.",
+            "Kueri yang diterjemahkan dapat menjadi jalur tambahan untuk menghasilkan kandidat. Hal ini dapat meningkatkan recall jika korpus didominasi satu bahasa, tetapi kesalahan terjemahan dapat mengubah versi yang persis atau frasa teknis. Pertahankan ungkapan asli dan nilai hasil retrieval terjemahan maupun bahasa asli secara bersamaan.",
+            "Bangun himpunan relevansi untuk setiap bahasa penting, termasuk pertanyaan teknis campuran bahasa. Evaluasi dukungan sitasi terhadap bagian asli dan apakah jawaban yang dihasilkan mempertahankan makna. Segmentasikan kualitas dan latensi berdasarkan bahasa alih-alih melaporkan agregat yang menyembunyikan kinerja buruk pada kelompok kecil."
+          ]
+        },
+        {
+          "title": "Peningkatan versi model dan versioning yang dapat direproduksi",
+          "paragraphs": [
+            "Mengganti model embedding dapat membuat hubungan geometris antara vektor yang telah diindeks tidak lagi valid. Mengganti tokenizer atau chunker dapat mengubah identitas bagian teks dan anggaran konteks. Perlakukan ini sebagai migrasi berversi, bukan sekadar mengganti pengaturan pada tempatnya.",
+            "Bangun indeks kandidat secara paralel dengan model baru dan kontrak prapemrosesan baru, lalu jalankan kembali pertanyaan evaluasi tetap dengan filter akses yang sama. Catat metadata indeks, versi paket, snapshot konten, dan parameter pembangunan. Periksa invarian dimensi dan nilai non-finite.",
+            "Peningkatan versi model generasi dapat mengubah pemformatan atau klaim yang didukung meski bagian teks hasil retrieval tetap identik. Pertahankan revisi prompt sistem, pengaturan generasi, dan IDs bukti input dalam artefak evaluasi. Pisahkan keputusan peluncuran model dari job penyegaran dokumen.",
+            "Promosikan versi hanya setelah pemeriksaan kualitas, keamanan, dan operasional lulus. Pertahankan target rollback yang diotorisasi dan mencerminkan aturan penghapusan saat ini, serta pantau versi baru dengan canary. Eksperimen yang dapat direproduksi harus menyatakan apa yang berubah agar rilis gagal dapat didiagnosis tanpa menebak."
+          ]
+        },
+        {
+          "title": "Proyek akhir RAG praktis",
+          "paragraphs": [
+            "Bangun asisten untuk buku panduan produk fiktif dengan dokumen instalasi, pemecahan masalah, kebijakan akun, dan rilis. Sertakan dua tenant, revisi historis, kueri multibahasa, dan satu dokumen berbahaya. Semua konten harus sintetik agar latihan tetap aman dan mudah dipindahkan.",
+            "Mulailah dengan manifest ingestion dan chunk yang terbatas, kemudian implementasikan BM25 dan pencarian vektor deterministik kecil. Tambahkan filter akses, hybrid rank fusion, perluasan sumber, dan resolver sitasi. Ekstraktor sederhana menyediakan jalur jawaban awal; generator nyata dapat diintegrasikan kemudian menggunakan kontrak bukti yang sama.",
+            "Buat rangkaian pengujian yang disisihkan dengan kode kesalahan yang persis, parafrasa, pertanyaan beberapa bagian, dan kasus yang tidak didukung sumber. Periksa kualitas peringkat, sitasi berformat rusak, isolasi tenant, dan perilaku saat terjadi injection. Catat kondisi kueri secara terperinci dan bedakan pengujian mekanisme yang sukses dari klaim kualitas model nyata.",
+            "Lakukan deployment hanya setelah pengujian lulus. Kemas generasi indeks yang tidak dapat diubah, tambahkan trace tersanitasi dan percobaan ulang terbatas, serta bandingkan kualitas baseline dan kandidat sebelum perubahan. Pelajaran rekayasa utamanya adalah RAG bukan sekadar satu prompt: RAG merupakan pipeline informasi, keamanan, dan evaluasi yang berversi."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Membangun manifest bagian teks deterministik",
+      "intro": "Gunakan buku panduan sintetik, pustaka standar Python 3, dan batas karakter untuk demonstrasi minimal. Batas token produksi harus menggunakan tokenizer model.",
+      "explain": [
+        "Offset merujuk pada posisi string sumber yang persis. Hash mencakup identitas sumber, revisi, offset, dan byte bagian teks sehingga percobaan ulang menghasilkan IDs yang sama dan pembaruan menghasilkan IDs yang berbeda.",
+        "Overlap mempertahankan lebih banyak teks sekitar sekaligus menambah bukti berulang. Window berbasis karakter sengaja dibuat sederhana; implementasi produksi harus memperhatikan paragraf, tokenisasi, dan pemetaan koordinat sumber.",
+        "Assertion memeriksa ingestion ulang yang deterministik dan pemisahan revisi. Dalam penyimpanan nyata, aktifkan pengganti secara atomik, cabut akses yang usang, dan tegakkan batas tenant melalui metadata ingestion terautentikasi."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "Membangun BM25, cosine, dan rank fusion",
+      "intro": "Vektor kecil di bawah adalah fixture sintetik yang ditentukan secara manual, bukan embedding yang dipelajari atau benchmark model. Contoh ini hanya menggunakan pustaka standar Python.",
+      "explain": [
+        "BM25 menggunakan frekuensi dokumen, frekuensi istilah, dan normalisasi panjang dalam fixture terotorisasi. Daftar dense mengutamakan kemiripan sudut. Kedua daftar menggunakan pengenal yang stabil untuk memecah nilai seri.",
+        "RRF menjumlahkan kontribusi berbasis peringkat sehingga dokumen tidak membutuhkan skor numerik yang sebanding dari kedua metode pencarian. Kedalaman kandidat dan konstanta c dapat dikonfigurasi dan sebaiknya dievaluasi.",
+        "Rekaman privat dihapus sebelum pemberian skor apa pun. Ini adalah demonstrasi eksplisit pemfilteran, bukan klaim bahwa basis data nyata menggunakan cakupan statistik yang sama."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Melandaskan jawaban ekstraktif pada bukti dan memvalidasi keanggotaan sitasi",
+      "intro": "Fixture FAQ terbatas ini sengaja memakai pencocokan pertanyaan secara persis dan fakta publik yang telah ditulis sebelumnya, bukan LLM. Fixture ini menetapkan invarian keamanan hanya untuk demonstrasi tersebut.",
+      "explain": [
+        "Struktur data memisahkan fakta yang dikurasi secara manual dari konten sumber mentah. Ini bukan detektor prompt injection umum: ini menunjukkan bahwa aplikasi dapat memilih untuk sama sekali tidak menafsirkan instruksi mentah hasil retrieval pada ekstraktor yang dibatasi.",
+        "Sitasi harus merujuk pada evidence ID terotorisasi yang telah diberikan, bukan URL yang dikarang. Generator nyata membutuhkan pemeriksaan skema output tambahan dan penilaian dukungan semantis.",
+        "Pertanyaan yang tidak dikenal menghasilkan abstensi, bukan jawaban rekaan. Pengujian lintas tenant sengaja memakai teks pertanyaan yang sama tetapi fakta kebijakan sintetik yang berbeda."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Mengukur kualitas peringkat pada fixture tetap",
+      "intro": "Latihan pustaka standar ini mendemonstrasikan metrik retrieval matematis. Nilai yang dicetak menggambarkan empat contoh peringkat sederhana dan tidak dapat membuktikan kesiapan produksi.",
+      "explain": [
+        "Precision membagi hasil relevan yang unik dengan k yang diminta, bahkan ketika jumlah hasil yang dikembalikan lebih sedikit. Recall di sini tidak terdefinisi ketika himpunan acuan kosong, bukan diam-diam menganggapnya sempurna.",
+        "Metrik reciprocal-rank memberikan skor berdasarkan posisi hasil relevan pertama. nDCG menggunakan gain bertingkat sebesar 2^grade dikurangi satu dan diskonto peringkat logaritmik, relatif terhadap urutan ideal.",
+        "Fixture mengagregasikan hanya pertanyaan yang dapat dijawab dan melaporkan kasus tanpa bukti secara terpisah. Rangkaian pengujian produksi juga memerlukan pengujian kebenaran sitasi, dukungan jawaban, otorisasi, dan latensi."
+      ]
+    }
+  ]
+}
