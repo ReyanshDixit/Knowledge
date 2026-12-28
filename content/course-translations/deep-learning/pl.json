@@ -1,0 +1,379 @@
+{
+  "course": "deep-learning",
+  "target": "pl",
+  "source_sha256": "f32f7310795fc102e874cbc6a2a47278995d62fecfaefb767f294487c0d9297c",
+  "title": "Uczenie głębokie",
+  "parts": [
+    {
+      "title": "Podstawy: czego uczy się głębokie uczenie",
+      "sections": [
+        {
+          "title": "Czym jest głębokie uczenie?",
+          "paragraphs": [
+            "Głębokie uczenie (deep learning) to rodzina metod uczenia maszynowego łączących wiele przekształceń, które mogą zostać wyuczone. Klasyfikator obrazów może przekształcać wartości pikseli w lokalne wzorce krawędzi, następnie w większe kształty i ostatecznie w wyniki punktowe klas. Nie przypisujemy warstwom znaczeń ręcznie: proces optymalizacji dostosowuje ich parametry liczbowe, aby uzyskiwać użyteczne przewidywania.",
+            "Porównaj to z ręcznie napisaną regułą, na przykład odrzucającą wiadomość e-mail, gdy zawiera ona określone słowo. Taka reguła działa przewidywalnie, ale nie potrafi łatwo uwzględnić niuansów sformułowań. Głęboka sieć szacuje natomiast zależności na podstawie przykładów, więc zarówno przykłady, jak i sposób pomiaru skuteczności stają się częścią projektu.",
+            "Architektura oznacza układ operacji, szerokości warstw i połączeń; wagi to wartości wyuczone wewnątrz tego układu. Zapisana architektura bez wytrenowanych wag nie jest wytrenowanym modelem. Rozbudowana architektura nie gwarantuje też poprawności w nieznanej populacji.",
+            "Ćwiczenie: wymień trzy problemy z własnego życia i opisz dla każdego dane wejściowe, oczekiwane dane wyjściowe oraz metodę referencyjną opartą na regułach. Wybierz model głęboki tylko wtedy, gdy jego elastyczność prawdopodobnie uzasadnia dodatkowe dane, obliczenia, testy i utrzymanie."
+          ]
+        },
+        {
+          "title": "Od problemu do modelu i z powrotem",
+          "paragraphs": [
+            "Zacznij od mierzalnego zadania. W systemie sortowania zgłoszeń do pomocy technicznej wejściem jest wiadomość, etykietami mogą być rozliczenia i wsparcie techniczne, a działaniem jest przekierowanie zgłoszenia. Nieprawidłowe skierowanie incydentu bezpieczeństwa może kosztować więcej niż pomylenie dwóch zwykłych kategorii, zatem określ konsekwencje, zanim zdefiniujesz model.",
+            "Potok uczenia pozyskuje dane, sprawdza ich format i pochodzenie, wstępnie przetwarza wejścia, inicjalizuje model, oblicza przewidywania i stratę, a następnie zmienia parametry. Potok ewaluacji natomiast zamraża parametry i szacuje zachowanie na przykładach niewykorzystanych w uczeniu. Wdrożenie przekształca zatwierdzone przewidywania w działania zgodne z ograniczeniami operacyjnymi.",
+            "Trenowanie jest kosztowne w porównaniu z prostym przewidywaniem, ponieważ wymaga zarówno obliczeń w przód, jak i gradientów, stanu optymalizatora oraz często zapisanych aktywacji pośrednich. Inferencja zwykle potrzebuje jedynie obliczeń w przód. To rozróżnienie wyjaśnia, dlaczego zwykłe urządzenie może obsługiwać mały model skwantyzowany, podczas gdy trenowanie jego większego odpowiednika wymaga wydajnych akceleratorów.",
+            "Ćwiczenie: narysuj przepływ pracy do sortowania zgłoszeń z blokiem walidacji danych, trenowania, ewaluacji na danych odłożonych do oceny, udostępniania przez API, przeglądu ręcznego i monitorowania. Oznacz, które bloki mogą zmieniać wagi modelu, a które mogą je tylko odczytywać. Dodaj jawną gałąź dla nieprawidłowych lub niepewnych wejść."
+          ]
+        },
+        {
+          "title": "Tensory, kształty, typy danych i partie",
+          "paragraphs": [
+            "Tensor to wielowymiarowa tablica liczbowa. Skalar ma rząd zero, wektor rząd jeden, a macierz rząd dwa. Partia obrazów o rzędzie cztery może mieć kształt (B, C, H, W), gdzie B oznacza liczbę obrazów, C liczbę kanałów koloru, H wysokość, a W szerokość. Konwencje kształtów są częścią interfejsu każdego modelu.",
+            "Operacje na tensorach często działają na całych tablicach. Broadcasting wyrównuje końcowe wymiary, umożliwiając na przykład dodanie wyrazu wolnego (bias) o kształcie (32,) do aktywacji o kształcie (8, 32). Wymiar o długości jeden można logicznie rozszerzyć bez kopiowania całej tablicy. Pozornie poprawny broadcasting nadal może stanowić błąd modelowania, jeśli łączy niewłaściwe osie.",
+            "Typy danych wpływają na przechowywanie, zachowanie numeryczne i zgodność. Identyfikatory całkowitoliczbowe często służą do indeksowania tablicy embeddingów; wagi zmiennoprzecinkowe umożliwiają obliczanie gradientów. Istotne jest także umieszczenie danych na urządzeniach: tensory na CPU i akceleratorze zwykle muszą znajdować się na zgodnych urządzeniach, zanim operacje je połączą.",
+            "Ćwiczenie: zaprojektuj kształty wejścia i wyjścia dla partii 16 obrazów w skali szarości o wymiarach 28 na 28 pikseli oraz klasyfikatora dziesięciu klas. Następnie wyjaśnij, dlaczego przekształcenie obrazu w wektor nie jest równoważne uczeniu się struktury przestrzennej. Przed próbą trenowania napisz asercje kształtu na każdej warstwie."
+          ]
+        },
+        {
+          "title": "Algebra liniowa i mnożenie macierzy",
+          "paragraphs": [
+            "Warstwa gęsta łączy cechy wejściowe poprzez iloczyny skalarne. Dla wektora cech x i wektora wag w o tej samej długości ich iloczyn skalarny mnoży odpowiadające sobie elementy i sumuje wyniki. Bias przesuwa otrzymaną wartość, dzięki czemu warstwa nie jest ograniczona do przekształceń przechodzących przez początek układu współrzędnych.",
+            "Dla partii X o kształcie (B, D) warstwę gęstą można przedstawić jako XW + b z W o kształcie (D, H), gdzie H to szerokość wyjścia. Wyjście ma kształt (B, H). Niektóre frameworki przechowują macierz wag w postaci transponowanej, więc porównując wzory z kodem, sprawdź udokumentowaną konwencję.",
+            "Każda kolumna wyjściowa łączy wszystkie wymiary wejściowe, używając innego wektora wag. Może to być przydatne dla ustrukturyzowanych danych liczbowych, lecz spłaszczenie dużego obrazu tworzy wiele niezależnych wag. Konwolucja i mechanizm uwagi (attention) oferują inne wzorce połączeń, a tym samym inne kompromisy dotyczące wydajności i kosztu obliczeń.",
+            "Ćwiczenie: ręcznie pomnóż macierz o dwóch wierszach i trzech kolumnach przez macierz o trzech wierszach i dwóch kolumnach. Dodaj dwuelementowy bias do obu wierszy wyniku. Policz potrzebne wagi i biasy, a następnie powtórz dla 100 wejść i 32 wyjść, aby móc oszacować pamięć rzeczywistych warstw."
+          ]
+        },
+        {
+          "title": "Parametry, hiperparametry i pojemność",
+          "paragraphs": [
+            "Parametr to wyuczona liczba, taka jak waga lub bias; hiperparametr to wybór sterujący architekturą lub procedurą uczenia, na przykład szerokość warstwy, współczynnik uczenia lub wielkość partii. Zmiana współczynnika uczenia wpływa na to, jak parametry zmieniają się podczas trenowania, a nie na to, co oblicza przebieg w przód.",
+            "Zwiększenie głębokości lub szerokości rozszerza zakres funkcji, które sieć może przybliżać. Większe modele mogą jednak wymagać więcej pamięci, wysiłku optymalizacyjnego i danych treningowych. Mogą również uczyć się przypadkowych zależności, na przykład polegać na tle zdjęcia produktu zamiast na samym produkcie.",
+            "Zachowaj prostą metodę referencyjną. Regresja logistyczna może uzyskiwać zaskakująco dobre wyniki na ustrukturyzowanych danych cech, natomiast sieć wielowarstwowa może pomagać w przypadku złożonych interakcji. Porównuj na tych samych danych odłożonych do oceny, a nie jedynie na podstawie dokładności treningowej. Większy model powinien uzasadnić koszt zasobów istotną poprawą.",
+            "Ćwiczenie: oblicz parametry sieci gęstej o szerokościach 12, 20 i 3, uwzględniając biasy. Zanotuj, które liczby są hiperparametrami. Zmień szerokość warstwy ukrytej na 40 i porównaj liczby parametrów, zanim zdecydujesz, czy stać cię na ten eksperyment."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Wewnątrz sieci neuronowej: przewidywanie i gradienty",
+      "sections": [
+        {
+          "title": "Przebieg w przód i reprezentacje ukryte",
+          "paragraphs": [
+            "Przebieg w przód (forward pass) zaczyna się od tensora wejściowego i wielokrotnie go przekształca, aby wytworzyć wyjście. Sieć gęsta może obliczać h = ReLU(XW1 + b1) oraz z = hW2 + b2. Reprezentacja ukryta h nie jest końcową prognozą; jest reprezentacją pośrednią, którą mogą wykorzystać kolejne warstwy.",
+            "Logity to surowe wyniki punktowe przewidywań. W klasyfikacji binarnej jeden logit może zostać przekształcony w prawdopodobieństwo przez sigmoidalną funkcję aktywacji. Dla wzajemnie wykluczających się klas wektor logitów staje się rozkładem prawdopodobieństwa dzięki funkcji softmax. Podczas trenowania wiele funkcji straty we frameworkach przyjmuje surowe logity w celu poprawy stabilności numerycznej.",
+            "Sprawdzanie kształtów i niewielki przykład obliczony ręcznie są często bardziej pouczające niż natychmiastowe trenowanie dużej sieci. Zmiana układu danych może niezauważenie przestawić cechy, powodując, że model o całkowicie poprawnych kształtach nauczy się bezsensownych zależności. Utrzymuj jasną definicję każdej osi wejściowej i wyjściowej.",
+            "Ćwiczenie: wybierz dwie liczby wejściowe, dwa neurony ukryte i jeden neuron wyjściowy z określonymi wagami i biasami. Oblicz ręcznie wszystkie wartości pośrednie; zmień jedno wejście i zobacz, które neurony stają się aktywne. Zapisz te oczekiwane wyniki w postaci testu jednostkowego."
+          ]
+        },
+        {
+          "title": "Funkcje aktywacji i decyzje nieliniowe",
+          "paragraphs": [
+            "Jeśli sieć składa się wyłącznie z warstw liniowych lub afinicznych, ich ciąg można sprowadzić do pojedynczego przekształcenia afinicznego. Nieliniowe aktywacje pozwalają łączyć informacje w sposób, którego pojedyncza granica afiniczna nie potrafi reprezentować. Aktywacja czyni wielokrotne warstwy bardziej ekspresyjnymi, a nie tylko droższymi.",
+            "ReLU zwraca większą z wartości: zero lub wejście; jej pochodna jest prosta poza zerem. Funkcja sigmoidalna odwzorowuje liczby rzeczywiste na przedział między zerem a jednością, a tanh na przedział między minus jeden a jeden. Obie mogą się nasycać dla dużych wartości bezwzględnych, prowadząc do małych gradientów. GELU i SiLU również są powszechne w nowoczesnych architekturach.",
+            "Aktywacja nie jest uniwersalnym ulepszeniem. ReLU może pozostawiać neuron nieaktywny dla wszystkich obserwowanych danych, natomiast gładka aktywacja z mechanizmem bramkowania może zachować inny profil gradientu. Funkcje wyjściowe należy dobierać do zadania, a nie kopiować z warstw ukrytych: cele regresji często nie wymagają ograniczonej końcowej aktywacji.",
+            "Ćwiczenie: sporządź tabelę wartości ReLU, funkcji sigmoidalnej i tanh dla wejść -5, -1, 0, 1 i 5. Porównaj ich nachylenia w pobliżu zera i przy wartościach skrajnych. Zastanów się, która aktywacja jest odpowiednia dla prawdopodobieństwa binarnego i dlaczego wyjście probabilistyczne nie jest automatycznie skalibrowane."
+          ]
+        },
+        {
+          "title": "Funkcje straty i stabilność numeryczna",
+          "paragraphs": [
+            "Funkcja straty sprowadza rozbieżność między przewidywaniem a jego celem do liczby używanej podczas uczenia. Średni błąd kwadratowy uśrednia kwadraty reszt i silnie penalizuje duże błędy regresji. Średni błąd bezwzględny jest w mniejszym stopniu zdominowany przez kilka skrajnych błędów, ale ma punkt nieróżniczkowalny w zerze.",
+            "Binarna entropia krzyżowa porównuje przewidywane prawdopodobieństwo z celem należącym do {0,1}. Wieloklasowa entropia krzyżowa dla etykiety całkowitoliczbowej jest ujemnym logarytmem przewidywanego prawdopodobieństwa przypisanego tej klasie. Duże błędy popełnione z wysoką pewnością otrzymują wysoką karę, zapewniając użyteczny sygnał uczenia.",
+            "Obliczenie exp dla ogromnych logitów, a potem logarytmów, może powodować przepełnienie lub niedomiar numeryczny (overflow lub underflow). Stabilne obliczenie log-sum-exp odejmuje największy wynik punktowy przed obliczeniem funkcji wykładniczej, a następnie przywraca to przesunięcie. Użyj udokumentowanej zintegrowanej funkcji straty przyjmującej logity zamiast dwukrotnie stosować softmax lub dowolnie zaokrąglać.",
+            "Ćwiczenie: porównaj stratę dla klasy docelowej A przy przypisanych prawdopodobieństwach 0.9, 0.5 i 0.01. Następnie skonstruuj dwa klasyfikatory o tej samej dokładności, lecz różnej pewności. Wyjaśnij, dlaczego dokładność może pozostać stała, podczas gdy entropia krzyżowa zmienia się znacząco."
+          ]
+        },
+        {
+          "title": "Pochodne, gradienty i spadek gradientowy",
+          "paragraphs": [
+            "Pochodna mierzy, jak bardzo zmienia się wyjście przy niewielkiej zmianie wejścia. Dla f(x)=x² pochodna wynosi 2x. W x=3 niewielka dodatnia zmiana zwiększa f o około sześciokrotność tej zmiany. Gradient rozszerza tę ideę na stratę zależną od wielu parametrów.",
+            "Metoda spadku gradientowego aktualizuje wektor parametrów θ, odejmując wielokrotność jego gradientu: θ_new = θ - η∇L, gdzie η to współczynnik uczenia. Ten lokalny kierunek jest użyteczny dla dostatecznie małych kroków, lecz funkcja celu sieci neuronowej jest zwykle niewypukła, dlatego nie ma gwarancji osiągnięcia globalnego optimum.",
+            "Zbyt duży współczynnik uczenia może prowadzić do przestrzelenia, oscylacji lub wartości niebędących skończonymi liczbami. Zbyt mały współczynnik może sprawić, że postęp będzie niedostrzegalny. Nachylenie zmienia się podczas trenowania, więc przeanalizuj krzywą z wielu aktualizacji zamiast zakładać, że pierwszy spadek prognozuje końcową jakość.",
+            "Ćwiczenie: zacznij od x=4 i minimalizuj x², używając współczynników uczenia 0.1, 0.8 i 1.1 przez dziesięć aktualizacji. Wypisz każdą wartość x i straty. Wyjaśnij, dlaczego dwa pierwsze współczynniki prowadzą do zbieżności w odmienny sposób, a ostatni do wzrostu."
+          ]
+        },
+        {
+          "title": "Propagacja wsteczna i reguła łańcuchowa",
+          "paragraphs": [
+            "Propagacja wsteczna (backpropagation) efektywnie oblicza gradienty skalarnej straty względem parametrów modelu, przechodząc przez graf zależności w odwrotnej kolejności. Dla prostej kompozycji L=(wx-y)² pochodna względem w jest równa 2(wx-y)x. Każdy czynnik jest lokalną pochodną jednej operacji.",
+            "Kiedy wartości pośrednie zasilają wiele dalszych ścieżek, ich wkłady do gradientu muszą zostać dodane. Różniczkowanie automatyczne w trybie wstecznym zapisuje wystarczające informacje o operacjach w przód, aby propagować te wkłady. Jest to znacznie szybsze niż pojedyncze perturbowanie milionów wag w celu oszacowania ich gradientów.",
+            "Biblioteka różniczkowania automatycznego oblicza pochodne faktycznie wykonanych operacji. Nie potrafi wykryć, że cel został niewłaściwie przemieszany lub że parametr został przypadkowo odłączony od grafu obliczeniowego. Sprawdź, czy zamierzone parametry otrzymują gradienty, czy wielkości gradientów są rozsądne i czy funkcja straty korzysta z właściwego celu.",
+            "Ćwiczenie: uruchom laboratorium różnic skończonych na końcu tego przewodnika. Zmień wartość docelową używaną do obliczania błędu i wagi; porównaj gradient analityczny z przybliżeniem numerycznym. Wypróbuj nadmiernie mały epsilon, aby zaobserwować skutki odejmowania zmiennoprzecinkowego."
+          ]
+        },
+        {
+          "title": "Inicjalizacja i stabilna propagacja sygnału",
+          "paragraphs": [
+            "Ustawienie wszystkich wag na zero może sprawić, że neurony pełniące podobne role otrzymają identyczne gradienty i nauczą się identycznych funkcji. Losowe wagi początkowe pomagają przełamać tę symetrię. Biasy często mogą zaczynać się od zera bez powodowania tego samego problemu, kiedy wagi się różnią.",
+            "Początkowa skala wag wpływa na wielkości aktywacji i gradientów. Inicjalizacja Xaviera lub Glorota używa fan-in i fan-out, czyli liczby wejść i wyjść, w celu kontrolowania zmienności między warstwami. Inicjalizacja He lub Kaiminga dostosowuje skalę do aktywacji typu prostownikowego. Przeanalizuj założenia metody zamiast stosować jedną inicjalizację bez zastanowienia.",
+            "W głębokich modelach wielokrotne mnożenie może powodować bardzo małe lub bardzo duże gradienty. Ścieżki rezydualne, odpowiednia normalizacja i staranna inicjalizacja mogą ograniczyć tę trudność. Gradient clipping może ograniczać aktualizacje, ale nie naprawia zasadniczo wadliwej funkcji straty ani nieprawidłowego rozkładu danych wejściowych.",
+            "Ćwiczenie: wylosuj wagi z odchyleniami standardowymi 0.01, 0.1 i 1.0 i propaguj stały wektor przez kilka losowych warstw gęstych. Zmierz wielkości aktywacji po każdej warstwie. Porównaj wynikający z tego wzrost lub zanik i wyjaśnij, dlaczego skala odpowiednia dla płytkiej sieci może zawieść w głębszej."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Projektowanie trenowania i ewaluacja",
+      "sections": [
+        {
+          "title": "Stochastyczny spadek gradientowy z minipartiami",
+          "paragraphs": [
+            "Obliczanie straty dla wszystkich przykładów przed aktualizacją to spadek gradientowy z pełną partią. Stochastyczny spadek gradientowy może korzystać z jednego przykładu lub minipartii, zastępując dokładny gradient zbioru danych tańszym, zaszumionym oszacowaniem. Wektoryzowane minipartie umożliwiają sprzętowi wydajne wykonywanie wielu operacji liczbowych.",
+            "Epoka to przejście przez treningowy zbiór danych; krok optymalizatora to aktualizacja parametrów. Przy akumulacji gradientów kilka minipartii może wnosić wkład do jednej aktualizacji. Na przykład 1024 przykłady podzielone na partie po 16 dają 64 minipartie; akumulacja czterech takich partii daje 16 aktualizacji, przy założeniu, że żadna próbka nie jest odrzucana.",
+            "Przemieszanie przykładów treningowych zwykle ogranicza zależności między sąsiadującymi partiami. Ewaluacja zależna od czasu powinna jednak zachowywać porządek chronologiczny, a zgrupowane przykłady mogą wymagać specjalnego próbkowania. Rozmiar partii wpływa zarówno na pamięć, jak i na rozkład szumu gradientu, więc zwiększanie go nie jest automatycznie korzystniejsze.",
+            "Ćwiczenie: oblicz aktualizacje optymalizatora dla 205 przykładów, rozmiaru partii 10 i akumulacji czterech, zachowując ostatnią niepełną partię i ostatnią niepełną akumulację. Napisz pętlę, która śledzi rzeczywiste przykłady i aktualizacje optymalizatora; sprawdź, czy harmonogram współczynnika uczenia przechodzi dalej na zamierzonej granicy."
+          ]
+        },
+        {
+          "title": "Momentum, Adam i harmonogramy współczynnika uczenia",
+          "paragraphs": [
+            "Momentum akumuluje bieżący kierunek z gradientów, dzięki czemu aktualizacje mają bezwładność i mogą stabilnie postępować wzdłuż powtarzających się nachyleń. Adam dodatkowo śledzi średnią kroczącą kwadratów gradientów i dostosowuje skalę aktualizacji poszczególnych parametrów. Optymalizatory adaptacyjne często ułatwiają początkowe trenowanie, ale mają własne kompromisy związane z dostrajaniem.",
+            "AdamW oddziela zanikanie wag (weight decay) od adaptacyjnego przekształcenia gradientu. Harmonogram współczynnika uczenia może stopniowo zwiększać go podczas rozgrzewki, utrzymywać na stałym poziomie lub obniżać w miarę postępu treningu. Najlepsza kombinacja zależy od architektury, rozmiaru partii, danych i budżetu; skopiowane wartości nie stanowią dowodu przydatności.",
+            "Harmonogramy można zdefiniować względem epok lub aktualizacji optymalizatora. Wywoływanie harmonogramu opartego na krokach raz na mikropartię przy włączonej akumulacji gradientów zmienia efektywny harmonogram. Zapisuj rzeczywisty współczynnik uczenia i liczbę aktualizacji w logach treningowych, aby wyeliminować niejednoznaczność.",
+            "Ćwiczenie: zaimplementuj jednowymiarową aktualizację z momentum dla x² i porównaj ją ze zwykłym spadkiem gradientowym przy tym samym początkowym x. Narysuj obie trajektorie lub wypisz ciąg wartości. Zaobserwuj oscylacje i zdecyduj, czy zmiana momentum lub współczynnika uczenia pomaga, zanim dostosujesz inne parametry."
+          ]
+        },
+        {
+          "title": "Trening, walidacja, test i wyciek danych",
+          "paragraphs": [
+            "Przykłady treningowe aktualizują wagi. Przykłady walidacyjne wspierają wybór modelu, hiperparametrów i wcześniejsze zatrzymanie. Partycja testowa powinna być zarezerwowana dla końcowego, bezstronnego porównania wybranych kandydatów. Wielokrotne dostrajanie modelu na podstawie wyników testowych podważa ich cel, nawet jeśli wagi nigdy bezpośrednio nie zetkną się z etykietami testowymi.",
+            "Duplikaty i powiązane rekordy mogą powodować wyciek informacji pomiędzy partycjami. W przypadku obserwacji medycznych tego samego pacjenta dziel dane według pacjentów, a nie wierszy; przy prognozowaniu dziel według czasu i nie dopuszczaj przyszłych statystyk do trenowania. Usuń duplikaty lub zgrupuj dane, zanim zdecydujesz, do której partycji trafią.",
+            "Dopasuj wyuczone statystyki przetwarzania wstępnego wyłącznie na partycji treningowej. Na przykład jeśli standaryzacja liczbowa wykorzystuje średnią z danych walidacyjnych, model pośrednio zobaczył informacje z tego rozkładu walidacyjnego. Ponownie stosuj dopasowane przekształcenie przetwarzania wstępnego podczas ewaluacji lub udostępniania.",
+            "Ćwiczenie: utwórz małą tabelę z ID pacjenta, numerem wizyty, wiekiem i celem. Zaprojektuj podział na poziomie pacjentów i podział według czasu, wyjaśniając, który jest odpowiedni dla każdego pytania związanego z wdrożeniem. Zapisz manifest podziału i zapewnij brak nakładających się ID pacjentów, jeśli zamierzona jest niezależność na poziomie pacjentów."
+          ]
+        },
+        {
+          "title": "Pętla trenowania i ewaluacji",
+          "paragraphs": [
+            "Pętla trenowania pobiera minipartię, zeruje poprzednie gradienty, wykonuje przebieg w przód, oblicza stratę, przeprowadza propagację wsteczną i aktualizuje parametry. Frameworki zazwyczaj akumulują gradienty, jeśli nie zostaną jawnie wyzerowane, dlatego przypadkowa akumulacja zmienia zamierzone aktualizacje. Akumulacja gradientów powinna być świadomą decyzją projektową.",
+            "Pętla ewaluacji przełącza warstwy takie jak dropout i normalizacja partii w tryb ewaluacji oraz w odpowiednich przypadkach wyłącza rejestrowanie gradientów. Wyłączenie rejestrowania gradientów i przełączenie trybu ewaluacji służą różnym celom. Model nie może aktualizować stanu optymalizatora ani dopasowywać przetwarzania wstępnego podczas ewaluacji.",
+            "Agreguj metryki z odpowiednimi mianownikami. Jednakowe ważenie średniej straty każdej partii zniekształca wynik, jeśli ostatnia partia jest mniejsza. W zadaniach dotyczących tokenów normalizuj według zamierzonej liczby niemaskowanych tokenów podlegających przewidywaniu. Dokładność, precyzja, czułość (recall), kalibracja i opóźnienie odpowiadają na różne pytania.",
+            "Ćwiczenie: przeanalizuj laboratorium XOR. Dodaj pętlę walidacyjną, która nie zmienia wag, i zanotuj łączną liczbę przykładów. Zmień rozmiar ostatniej partii w wyobrażonym zbiorze danych i oblicz zarówno poprawną średnią ważoną liczbą próbek, jak i błędną średnią średnich poszczególnych partii. Wyjaśnij różnicę."
+          ]
+        },
+        {
+          "title": "Regularyzacja i uogólnianie",
+          "paragraphs": [
+            "Przeuczenie (overfitting) występuje, gdy model uczy się wzorców pomocnych w przypadku przykładów treningowych, lecz zawodzących przy nowych przykładach. Malejąca strata treningowa wraz z rosnącą stratą walidacyjną może sygnalizować to zachowanie. Niedouczenie (underfitting) natomiast może dawać słabe wyniki na obu partycjach, gdy pojemność modelu, cechy, optymalizacja lub nakład treningowy są niewystarczające.",
+            "Regularyzacja może wprowadzać karę za wielkość wag, losowo wyłączać jednostki przez dropout podczas trenowania lub ograniczać czas treningu przez wcześniejsze zatrzymanie. Augmentacja danych modyfikuje przykłady w sposób, który powinien zachowywać etykiety. W przypadku obrazów drobne przesunięcia mogą być przydatne; odwracanie etykiety zależnej od lewej i prawej strony nie jest właściwe.",
+            "Wcześniejsze zatrzymanie powinno wykorzystywać zadeklarowaną metrykę walidacyjną i regułę określającą, jak długo czekać na poprawę (patience). Zapisz najlepszy kwalifikujący się checkpoint zamiast zakładać, że ostatnia epoka jest najlepsza. Oceniaj skuteczność w podgrupach i przykłady błędów, ponieważ zbiorcze metryki mogą ukrywać słabości dotyczące rzadkich klas.",
+            "Ćwiczenie: trenuj prosty model demonstracyjny na wielu zaszumionych pomiarach prostej krzywej, używając dwóch różnych pojemności modelu. Porównaj błędy treningowe i walidacyjne, zmieniając rozmiar modelu lub wcześniejsze zatrzymanie. Wybierz lepszego kandydata według skuteczności walidacyjnej, a nie zdolności do odtworzenia każdej zaszumionej obserwacji."
+          ]
+        },
+        {
+          "title": "Debugowanie, odtwarzalność i projektowanie eksperymentów",
+          "paragraphs": [
+            "Zacznij od małej, ustalonej próbki i spróbuj celowo doprowadzić do jej przeuczenia. Jeśli model nie potrafi nauczyć się tuzina czystych przykładów, przed zwiększeniem zasobów obliczeniowych sprawdź etykiety, skale cech, wymiary wyjścia, podłączenie funkcji straty i to, czy gradienty docierają do parametrów podlegających trenowaniu. Często pozwala to szybko wyizolować problemy implementacyjne.",
+            "Zapisz rewizję kodu, wersję danych i hashe partycji, konfigurację modelu, wersje zależności, ziarno losowości (seed), sprzęt i polecenia uruchomienia. Ziarna losowości poprawiają powtarzalność, ale nie dają absolutnej gwarancji między różnym sprzętem, bibliotekami lub niedeterministycznymi kernelami. Udokumentuj zaobserwowaną wariancję w wielu uruchomieniach z niezależnie dobranymi ziarnami.",
+            "Monitoruj stratę, współczynnik uczenia optymalizatora, normy gradientów, liczbę aktualizacji i pamięć. Zatrzymaj się i zbadaj NaN lub nieskończoność zamiast je ukrywać. Aby porównać zmiany, modyfikuj jeden czynnik naraz lub korzystaj z zapisanego planu eksperymentu i zachowuj nieudane uruchomienia jako przydatne dowody diagnostyczne.",
+            "Ćwiczenie: zdefiniuj mały eksperyment porównujący dwa współczynniki uczenia z tym samym podziałem treningowym i walidacyjnym oraz ziarnem modelu. Zapisz identyczny budżet obliczeniowy i przed trenowaniem określ, która metryka decyduje o zwycięzcy. Następnie powtórz z dodatkowymi ziarnami i przedstaw zarówno typową skuteczność, jak i zmienność."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architektury: dopasuj sieć do danych",
+      "sections": [
+        {
+          "title": "Konwolucyjne sieci neuronowe",
+          "paragraphs": [
+            "Warstwa konwolucyjna przesuwa niewielki wyuczony filtr po pozycjach przestrzennych i oblicza lokalne kombinacje cech wejściowych. Ponowne użycie wag filtru w różnych pozycjach sprawia, że konwolucja jest efektywna pod względem liczby parametrów dla wzorców, które mogą występować w całym obrazie. Implementacje frameworków często stosują korelację krzyżową, nazywając operację konwolucją.",
+            "Krok (stride) określa, o ile przesuwa się filtr, wypełnienie (padding) określa sposób obsługi brzegów, a dylatacja zmienia odstęp między elementami filtru. Dla wejścia 5 na 5, jądra 3 na 3, braku wypełnienia oraz jednostkowego kroku i dylatacji wynik ma rozmiar 3 na 3. Pooling również może zmniejszyć rozdzielczość przestrzenną.",
+            "Stosy konwolucji budują coraz większe pola recepcyjne; wczesna warstwa może reagować na krawędź, podczas gdy późniejsze kombinacje mogą reprezentować większe struktury. Redukcja rozdzielczości (downsampling) poprawia wydajność, lecz odrzuca szczegóły przestrzenne, co jest istotne przy wykrywaniu drobnych defektów lub segmentacji na poziomie pikseli.",
+            "Ćwiczenie: uruchom laboratorium konwolucji. Policz wagi dla warstwy RGB z ośmioma filtrami o kształcie 3 na 3 i ośmioma biasami, a następnie porównaj z warstwą gęstą na obrazie 32 na 32. Zmień krok i wypełnienie we własnej implementacji i sprawdź kształty wyjściowe."
+          ]
+        },
+        {
+          "title": "Sieci rezydualne i transfer uczenia w zadaniach wizyjnych",
+          "paragraphs": [
+            "Blok rezydualny dodaje przekształconą reprezentację F(x) do swojego wejścia x, pod warunkiem zgodności ich kształtów. Blok może zachować informacje wejściowe i nauczyć się korekty. Gdy zmienia się rozdzielczość przestrzenna lub liczba kanałów, projekcja lub inna zgodna operacja może dopasować gałąź rezydualną.",
+            "Połączenia skrótowe (skip connections) zapewniają krótkie ścieżki obliczeniowe dla gradientów, pomagając w optymalizacji głębokich sieci. Normalizacja może poprawiać stabilność aktywacji, ale niektóre jej metody zależą od statystyk partii i wymagają uwagi przy bardzo małych partiach oraz podczas ewaluacji.",
+            "W przypadku małego zbioru danych do inspekcji przemysłowej ponownie wykorzystaj wstępnie wytrenowany szkielet sieci wizyjnej (backbone) i wytrenuj nową głowicę klasyfikacyjną jako metodę referencyjną. Odmrożenie dodatkowych warstw może pomóc, jeśli obrazy docelowe istotnie różnią się od domeny treningu wstępnego, ale zwiększa też koszt obliczeniowy i może prowadzić do przeuczenia przy niewielu etykietach.",
+            "Ćwiczenie: naszkicuj kształty wejściowe i wyjściowe bloku rezydualnego, który zmienia liczbę kanałów z 64 na 128 oraz zmniejsza wysokość i szerokość o połowę. Wyjaśnij, dlaczego dodawanie bez projekcji zawodzi. Zaprojektuj porównanie zamrożonego szkieletu, częściowego fine-tuningu i modelu inicjalizowanego losowo."
+          ]
+        },
+        {
+          "title": "Rekurencyjne sieci neuronowe i stan sekwencji",
+          "paragraphs": [
+            "Rekurencyjna sieć neuronowa przetwarza uporządkowaną sekwencję, wielokrotnie stosując wyuczone przekształcenie do bieżącego wejścia i poprzedniego stanu ukrytego. Symbolicznie: h_t=f(W_x x_t + W_h h_(t-1) + b). Współdzielone wagi pozwalają stosować tę samą regułę przetwarzania w każdym kroku czasowym.",
+            "RNN może generować przewidywanie w każdym kroku, jak przy etykietowaniu sekwencji, lub wyprodukować jedno wyjście po przetworzeniu sekwencji, jak przy klasyfikacji przebiegu sygnału czujnika. Stan ukryty podsumowuje wcześniejsze obserwacje, ale ma ograniczoną pojemność i może tracić informacje w długich sekwencjach.",
+            "Trenowanie w czasie rozwija rekurencyjny graf obliczeń i propaguje gradienty wstecz przez jego powtarzające się operacje. Każdy dodatkowy krok czasowy dodaje zależność, przez co gradienty mogą zanikać lub eksplodować, a długie sekwencje mogą zużywać znaczną ilość pamięci.",
+            "Ćwiczenie: ręcznie oblicz rekurencję skalarną h_t = 0.5 h_(t-1) + x_t dla wejść [1,0,0,0]. Następnie porównaj ze współczynnikiem rekurencji 1.2. Wyjaśnij zanik i wzrost oraz powiąż obserwowane zachowanie z gradientami przechodzącymi przez sekwencję."
+          ]
+        },
+        {
+          "title": "Bramki pamięci LSTM i GRU",
+          "paragraphs": [
+            "Sieci Long Short-Term Memory (LSTM) wprowadzają stan komórki i bramki kontrolujące zapisywanie, zapominanie i ujawnianie informacji. Bramka zapominania skaluje poprzednią zawartość komórki, a bramka wejściowa reguluje nowe informacje. Aktualizacja addytywna może zachować użyteczne sygnały dłużej niż powtarzane zwykłe przekształcenia rekurencyjne.",
+            "Gated Recurrent Unit (GRU) łączy niektóre z tych mechanizmów w bramki aktualizacji i resetowania. Obie architektury uczą się wartości bramek z danych, zamiast przestrzegać reguł napisanych przez użytkownika. Dodatkowe parametry zwiększają elastyczność, ale nie gwarantują nauczenia się zależności długoterminowej.",
+            "W aplikacjach strumieniowych o ograniczonych zasobach rekurencja z bramkami może być atrakcyjna, ponieważ przechowuje kompaktowy stan między krokami czasowymi bez zapisywania każdego poprzedniego tokena. Podejścia oparte na Transformerach mogą zapewniać bogatszy dostęp do kontekstu, lecz zużywać więcej pamięci dla długich historii. Porównuj jakość wykonania zadania, rozmiar stanu i opóźnienie.",
+            "Ćwiczenie: wyobraź sobie monitorowanie temperatury maszyny i stanu alarmu. Przypisz bramce zapominania wartość bliską jedności, gdy alarm jest aktywny, i bliską zeru po sygnale resetowania. Oblicz hipotetyczne aktualizacje komórki, aby zrozumieć, jak wyuczone bramkowanie może reprezentować zdarzenie ze stanem."
+          ]
+        },
+        {
+          "title": "Uwaga, zapytania, klucze i wartości",
+          "paragraphs": [
+            "Mechanizm uwagi pozwala reprezentacji łączyć informacje z innych pozycji, zamiast polegać na jednym stałym rekurencyjnym podsumowaniu. Każda pozycja wytwarza wektory zapytania (query), klucza (key) i wartości (value) przez wyuczone projekcje. Zapytanie porównuje się z kluczami, aby zdecydować, ile informacji pobrać z każdej odpowiadającej wartości.",
+            "Skalowana uwaga iloczynu skalarnego oblicza QKᵀ podzielone przez pierwiastek kwadratowy wymiaru klucza, stosuje softmax do dostępnych kluczy i mnoży wagi przez V. Skalowanie pomaga kontrolować wielkość wyników punktowych. Maski ograniczają pozycje, które wnoszą wkład, na przykład blokując dostęp do przyszłych tokenów.",
+            "Uwaga wielogłowicowa (multi-head attention) oblicza oddzielne wyuczone projekcje, aby różne głowice mogły reprezentować różne zależności. Ich wyjścia są łączone i ponownie rzutowane. Gęsta uwaga dla długości sekwencji T tworzy T na T wyników punktowych; zoptymalizowane kernele mogą zmniejszyć narzut pamięciowy, ale długość sekwencji pozostaje ważnym czynnikiem kosztowym.",
+            "Ćwiczenie: uruchom laboratorium uwagi. Zmień ostatni wektor wartości i zweryfikuj, że wcześniejsze wyjścia przyczynowe pozostają niezmienione. Następnie usuń maskę przyszłych pozycji i zaobserwuj zmianę wyniku. Wyjaśnij, dlaczego trenowanie dekodera bez prawidłowej maski powodowałoby wyciek informacji docelowej."
+          ]
+        },
+        {
+          "title": "Bloki Transformera i architektura modeli językowych",
+          "paragraphs": [
+            "Blok Transformera łączy uwagę z siecią feed-forward stosowaną osobno na każdej pozycji, ścieżkami rezydualnymi i normalizacją. ID tokenów są odwzorowywane na gęste wektory. Informacja o pozycji jest dodawana lub reprezentowana w mechanizmie uwagi, ponieważ sama uwaga nie ustanawia zamierzonej kolejności tokenów.",
+            "Enkoder może stosować uwagę na całym wejściu, aby tworzyć reprezentacje uwzględniające kontekst. Przyczynowy model językowy z samym dekoderem przewiduje każdy kolejny token, korzystając z dostępnych poprzednich tokenów; model enkoder-dekoder dodatkowo wykorzystuje uwagę krzyżową względem zakodowanego źródła. Te warianty nadają się do różnych zadań i celów treningowych.",
+            "Generowanie tekstu wielokrotnie wybiera token i dołącza go do kontekstu. Ponowne wykorzystanie zapisanych reprezentacji kluczy i wartości może pozwolić uniknąć ponownego obliczania wszystkich wcześniejszych projekcji, lecz cache rośnie wraz z długością sekwencji. Temperatura próbkowania i filtrowanie zmieniają zachowanie generowania bez zmiany wytrenowanych parametrów.",
+            "Ćwiczenie: weź sekwencję tokenów [start, red, fox, end]. Zapisz pary wejście/cel dla następnego tokena i narysuj macierz widoczności przyczynowej. Ustal, które tokeny dekoder może sprawdzać na każdej pozycji. Wyjaśnij, czym enkoder-dekoder do tłumaczenia różni się od klasyfikatora wykorzystującego wyjścia enkodera."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Uczenie reprezentacji i systemy generatywne",
+      "sections": [
+        {
+          "title": "Uczenie nadzorowane, nienadzorowane i samonadzorowane",
+          "paragraphs": [
+            "Uczenie nadzorowane wykorzystuje jawnie dostarczone etykiety docelowe, takie jak kategoria produktu. Uczenie nienadzorowane poszukuje struktury bez tych etykiet, na przykład klastrów lub reprezentacji o niższej wymiarowości. Uczenie samonadzorowane tworzy cele przewidywania z samych danych, na przykład ukrywając część sekwencji i przewidując jej ukryty fragment.",
+            "Wstępne trenowanie modeli językowych jest zwykle samonadzorowane: następny token jest dostępny bezpośrednio z każdej sekwencji treningowej. Nie wymaga to anotowania każdego tokena przez człowieka, lecz dobór, czyszczenie, licencjonowanie i filtrowanie korpusu źródłowego pozostają ważnymi zadaniami inżynierskimi.",
+            "Embedding odwzorowuje obiekt na wektor liczbowy. Uczenie kontrastowe może trenować embeddingi tak, aby powiązane przykłady umieszczać bliżej, a niepowiązane dalej od siebie według wybranej miary podobieństwa. Próbkowanie par pozytywnych i negatywnych określa, jakiego rodzaju podobieństwo jest wyuczone, i może wprowadzać niepożądane obciążenia.",
+            "Ćwiczenie: zaprojektuj trzy osobne zbiory danych dla tekstów obsługi klienta: nadzorowane etykiety przekierowania, nieetykietowane rozmowy do grupowania i samonadzorowane przewidywanie tokenów. Opisz, jak wyłączyć prywatne szczegóły, przydzielać powiązane wiadomości do tej samej partycji i oceniać, czy każde podejście rozwiązuje rzeczywisty problem biznesowy."
+          ]
+        },
+        {
+          "title": "Autoenkodery i wariacyjne zmienne ukryte",
+          "paragraphs": [
+            "Autoenkoder zawiera enkoder, który odwzorowuje wejścia na reprezentację, oraz dekoder, który próbuje zrekonstruować wejście z tej reprezentacji. Wąskie gardło lub regularyzacja zniechęcają do trywialnego podejścia polegającego na zapamiętaniu każdej wartości wejściowej. Strata rekonstrukcji mierzy rozbieżność między wejściem a wyjściem.",
+            "Wariacyjny autoenkoder natomiast uczy się rozkładu zmiennych ukrytych dla każdego wejścia. Typowa funkcja celu łączy jakość rekonstrukcji z członem zachęcającym wyuczony rozkład do pozostawania blisko rozkładu a priori. Wylosowanie wektora ukrytego i jego zdekodowanie może generować nowe przykłady z wyuczonego modelu przybliżonego.",
+            "Wymiary ukryte mogą umożliwiać kontrolowaną eksplorację między przykładami, lecz nie ma gwarancji, że poszczególne wymiary odpowiadają zrozumiałym dla człowieka pojęciom. System wykorzystujący błąd rekonstrukcji do wykrywania anomalii może zbyt dobrze rekonstruować niewidziane wcześniej anomalie, więc jego próg musi zostać sprawdzony na rzeczywistych przypadkach błędów odłożonych do ewaluacji.",
+            "Ćwiczenie: narysuj autoenkoder 784→32→784 dla obrazów w skali szarości i porównaj jego liczbę parametrów z bezpośrednim liniowym odwzorowaniem tożsamościowym. Opisz różnicę między deterministycznie zakodowanym wektorem a rozkładem ukrytym opisanym średnią i wariancją, a następnie wskaż, co zmierzysz na wejściach normalnych i nieprawidłowych."
+          ]
+        },
+        {
+          "title": "Generatywne sieci przeciwstawne",
+          "paragraphs": [
+            "Generatywna sieć przeciwstawna (GAN) trenuje dwa modele. Generator przekształca losowe wejście w próbki kandydujące, a dyskryminator uczy się rozróżniać próbki generowane od prawdziwych. Ich konkurujące cele zachęcają generator do tworzenia przykładów przypominających rozkład treningowy.",
+            "Ponieważ obie strony się uczą, funkcja celu zmienia się z perspektywy każdego modelu wraz z aktualizacją drugiego. Jeśli jeden model staje się zbyt silny lub aktualizacje są źle zrównoważone, trenowanie może stać się niestabilne. Mode collapse opisuje generator wytwarzający zbyt małą różnorodność, nawet gdy pojedyncze próbki wyglądają przekonująco.",
+            "Wytrenowana GAN może wytwarzać próbki w jednym przebiegu generatora, co może być przydatne tam, gdzie ważne jest małe opóźnienie generowania. Jednak ocenianie realizmu na podstawie kilku wybranych wyjść pomija różnorodność, zapamiętywanie i skuteczność w podgrupach. Porównaj wygenerowane próbki z danymi treningowymi i oceń przydatność względem zamierzonego dalszego zastosowania.",
+            "Ćwiczenie: naszkicuj przepływ danych od generatora do dyskryminatora dla demonstracyjnego systemu generującego punkty dwuwymiarowe. Oznacz straty na punktach prawdziwych i wygenerowanych oraz parametry aktualizowane na każdym kroku. Zaprojektuj kontrolę mode collapse, jeśli pierwotne dane zawierają trzy rozdzielone klastry."
+          ]
+        },
+        {
+          "title": "Dyfuzja i iteracyjne odszumianie",
+          "paragraphs": [
+            "Model dyfuzyjny uczy się odwracać proces zakłócania danych. W typowym przypadku obrazowym szum jest stopniowo dodawany do danych w procesie w przód. Wyuczony model odszumiający otrzymuje zaszumioną próbkę i wskaźnik czasu lub poziomu szumu i jest trenowany do przewidywania szumu albo równoważnego celu rekonstrukcji.",
+            "Generowanie zaczyna się od losowego szumu i stosuje sekwencję wyuczonych aktualizacji odszumiających. Niektóre systemy wykonują ten proces w wyuczonej przestrzeni ukrytej, a końcową reprezentację dekodują na piksele. Tekst lub inne wejście warunkujące może kierować wyjściami, lecz dokładny mechanizm warunkowania i algorytm próbkowania są różne.",
+            "Liczba kroków odszumiania tworzy istotny kompromis między opóźnieniem a jakością. Szybszy algorytm próbkowania może wykorzystywać mniej obliczeń sieci, choć jego jakość wyjściowa musi być mierzona na zadaniu docelowym. Wygenerowane obrazy mogą nadal zawierać artefakty, obciążone cechy lub elementy przypominające przykłady treningowe.",
+            "Ćwiczenie: dodaj losowy szum Gaussa do małej siatki liczbowej o trzech poziomach intensywności i przeanalizuj zakłócone wartości. Narysuj odwrotną sekwencję inferencji od losowego szumu do próbki i zaznacz, gdzie działa wytrenowany model. Odróżnij ten ilustracyjny eksperyment zakłócania od wytrenowanego modelu dyfuzyjnego."
+          ]
+        },
+        {
+          "title": "Trening wstępny, transfer uczenia i fine-tuning",
+          "paragraphs": [
+            "Trening wstępny uczy szeroko użytecznych reprezentacji z większego zbioru danych lub powiązanych zadań. Transfer uczenia ponownie wykorzystuje wstępnie wytrenowany model, natomiast dostrajanie (fine-tuning) aktualizuje część lub wszystkie jego parametry w konkretnym celu. Zamrożony model z nową głowicą klasyfikacyjną może stanowić tańszą metodę referencyjną względem pełnego ponownego treningu.",
+            "Metody efektywne parametrycznie, takie jak adaptacja niskiego rzędu (low-rank adaptation), wprowadzają stosunkowo małe trenowalne macierze do wybranych przekształceń, zachowując wagi bazowe. Trenowanie na bazie skwantyzowanej może zmniejszać wymagania pamięciowe, ale zarówno trening, jak i udostępnianie nadal potrzebują zgodnego oprogramowania, dokładnych wersji bazowych, zasobów tokenizatora i poprawnie dopasowanych adapterów.",
+            "Fine-tuning może zmieniać format wyjścia, zachowanie w domenie i wyuczone skojarzenia, lecz nie jest niezawodnym zamiennikiem aktualnego wyszukiwania informacji ani zweryfikowanych narzędzi matematycznych. Trenowanie na niesprawdzonych odpowiedziach może utrwalić błędy. Oceń dostrojony model względem bazowego na tych samych niezależnych zapytaniach, uwzględniając wejścia spoza domeny docelowej.",
+            "Ćwiczenie: zaprojektuj eksperyment fine-tuningu dla dwujęzycznego asystenta technicznego. Porównaj wariant bazowy, wariant wyłącznie z promptem systemowym, wariant z wyszukiwaniem informacji i wariant oparty na adapterach, używając tej samej ewaluacji na odłożonych danych. Określ jako osobne metryki dokładność odpowiedzi, adekwatne wyrażanie niepewności, odporność na wstrzykiwanie promptów i jakość języka."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Produkcja: efektywność zasobów, udostępnianie i utrzymanie",
+      "sections": [
+        {
+          "title": "Akceleratory, pamięć i mieszana precyzja",
+          "paragraphs": [
+            "GPU wykonują równolegle duże zbiory instrukcji liczbowych i często przyspieszają sieci wykorzystujące wiele operacji macierzowych. Pamięć treningowa obejmuje parametry modelu, gradienty, stan optymalizatora, aktywacje pośrednie i tymczasowe przestrzenie robocze. Sam rozmiar pliku parametrów modelu nie stanowi wystarczającego oszacowania pamięci treningowej.",
+            "Mieszana precyzja (mixed precision) używa reprezentacji o niższej precyzji tam, gdzie jest to odpowiednie, zachowując wystarczającą stabilność numeryczną w wrażliwych obliczeniach. Automatyczna mieszana precyzja może wybierać precyzję kwalifikujących się operacji. Trenowanie z Float16 może wymagać skalowania gradientów w celu uniknięcia niedomiaru; bfloat16 ma inny zakres wykładnika i może zachowywać się inaczej.",
+            "Gradient checkpointing zapisuje mniej aktywacji i przelicza niektóre ponownie podczas obliczeń wstecz, wymieniając czas na pamięć. Akumulacja gradientów zmniejsza wymagania pamięciowe aktywacji minipartii, ale może nie zmniejszać miejsca potrzebnego na parametry i stan optymalizatora. Wykonaj profilowanie przed wyborem strategii; wyczerpanie pamięci może wynikać z fragmentacji lub tymczasowych alokacji, a także z rozmiaru modelu.",
+            "Ćwiczenie: oszacuj surowe miejsce potrzebne na milion parametrów w 32 i 16 bitach. Dodaj do oszacowania gradienty odpowiednich rozmiarów i dwa 32-bitowe tensory momentów optymalizatora. Porównaj to dolne ograniczenie z rzeczywistą alokacją akceleratora, zwracając uwagę na pominięte aktywacje, narzut alokatora i precyzję charakterystyczną dla implementacji."
+          ]
+        },
+        {
+          "title": "Rozproszone trenowanie i równoległość",
+          "paragraphs": [
+            "Równoległość danych przesyła różne minipartie do replik modelu, a następnie łączy ich gradienty, aby repliki aktualizowały się spójnie. Komunikacja musi być koordynowana, a efektywny rozmiar partii rośnie wraz z liczbą uczestniczących procesów roboczych i ustawieniami akumulacji.",
+            "Równoległość modelu lub tensorów rozdziela obliczenia modelu między urządzenia; równoległość potokowa przydziela kolejno realizowane etapy do urządzeń. Te podejścia pomagają pomieścić modele, które nie mieszczą się na jednym urządzeniu, lecz komunikacja, synchronizacja, nierównowaga obciążenia i nakładanie się obliczeń stają się istotne dla wydajności.",
+            "Komputer z wieloma GPU nie jest automatycznie dwa razy szybszy od pojedynczego urządzenia. Ładowanie danych, przepustowość sieci, połączenia między urządzeniami, rozmiar partii i operacje kolektywne określają skalowanie. Mierz próbki lub tokeny na sekundę, wykorzystanie akceleratora, pamięć i zbieżność przy spójnych konfiguracjach.",
+            "Ćwiczenie: narysuj cztery procesy robocze w równoległości danych o rozmiarze mikropartii osiem i dwóch cyklach akumulacji. Oblicz efektywny globalny rozmiar partii przy założeniu, że każdy proces widzi unikalne przykłady. Porównaj z układem równoległości modelu i wyjaśnij, dlaczego obliczenie w równoległości modelu nie może po prostu mnożyć rozmiaru partii przez liczbę urządzeń."
+          ]
+        },
+        {
+          "title": "Checkpointy, pochodzenie i bezpieczne odzyskiwanie",
+          "paragraphs": [
+            "Checkpoint wdrożeniowy przechowuje wagi i informacje potrzebne do odtworzenia modelu. Checkpoint pozwalający wznowić trening może dodatkowo wymagać stanu optymalizatora, stanu harmonogramu, liczników postępu, stanów generatorów liczb losowych i pozycji w zbiorze danych. Zapis samych wag umożliwia inferencję, lecz może nie pozwalać na dokładną kontynuację treningu.",
+            "Publikacja checkpointu powinna być atomowa, aby przerwanie procesu nie ujawniło niekompletnie zapisanego artefaktu jako ukończonego. Zachowaj manifest z hashami kryptograficznymi i oczekiwaną konfiguracją modelu. Zapisz dokładne środowisko i rewizję bazy, zwłaszcza gdy wagi są przechowywane oddzielnie od modelu bazowego.",
+            "Nie wczytuj nieznanych obiektów serializowanych, jakby były bezpiecznymi danymi. Niektóre formaty serializacji mogą wykonywać dowolny kod przy wczytywaniu. Dla niezaufanych źródeł korzystaj z ograniczonych formatów wag lub bezpieczniejszych udokumentowanych procedur wczytywania, sprawdzaj integralność względem zaufanego manifestu i egzekwuj kontrolę dostępu do prywatnych checkpointów.",
+            "Ćwiczenie: napisz manifest wydania zawierający ścieżki, wartości SHA-256, rewizję kodu, wersję konfiguracji i odwołanie do raportu ewaluacji hipotetycznego modelu. Opisz, co powinno nastąpić, gdy hash pliku się różni lub nie można odtworzyć konfiguracji modelu; domyślnie w takiej sytuacji należy bezpiecznie odmówić dalszego działania (fail closed)."
+          ]
+        },
+        {
+          "title": "Optymalizacja inferencji i kwantyzacja",
+          "paragraphs": [
+            "Koszt inferencji zależy od rozmiaru modelu, długości sekwencji lub rozdzielczości wejścia, sprzętu, precyzji, przetwarzania partiami i kerneli oprogramowania. W przypadku interaktywnych modeli językowych odróżniaj czas do pierwszego tokena od liczby generowanych tokenów na sekundę; dla klasyfikacji obrazów mierz pełne opóźnienie żądania i przepustowość przy reprezentatywnym ruchu.",
+            "Kwantyzacja zmniejsza precyzję reprezentacji, często znacznie ograniczając miejsce na wagi i wymagania dotyczące przepustowości pamięci. Nie każda operacja potrzebuje tej samej precyzji, a niektóre metody wymagają danych kalibracyjnych lub trenowania uwzględniającego kwantyzację. Wybrany format liczbowy i implementacja określają rzeczywistą szybkość i dokładność.",
+            "Oceniaj niezależnie każdy wyeksportowany lub skwantyzowany model, używając tych samych znaczących przykładów. Konwersja kończąca się bez błędów lub plik zgodny z oczekiwanym hashem dowodzą integralności, nie jakości. Przed zatwierdzeniem wdrożenia sprawdź zmiany pewności przewidywań, odpowiedzi technicznych, zachowania wielojęzycznego i przypadków związanych z bezpieczeństwem.",
+            "Ćwiczenie: przeprowadź pomiar wydajności zwykłej pętli numerycznej w Pythonie z małymi i dużymi wejściami, zapisując czas i założenia dotyczące pamięci. Następnie zaprojektuj uczciwe porównanie dwóch eksportów modelu przy równych warunkach sprzętowych, rozmiarach partii, długościach wejść i warunkach rozgrzewki. Uwzględnij wysokie percentyle opóźnienia i zgodność wyjść, a nie tylko średnie opóźnienie."
+          ]
+        },
+        {
+          "title": "Udostępnianie i obserwacja modeli na produkcji",
+          "paragraphs": [
+            "System produkcyjny to coś więcej niż wagi modelu. Zazwyczaj weryfikuje nadchodzące żądania, normalizuje wejścia, wywołuje model poprzez kontrolowany interfejs, formatuje odpowiedzi i rejestruje sygnały operacyjne. Przy niepewnych lub nieprawidłowo uformowanych wejściach model może powstrzymać się od przewidywania lub przekazać przypadek do oceny człowieka zamiast zwrócić niewiarygodną prognozę.",
+            "Usługa inferencji powinna egzekwować limity rozmiaru żądań, uwierzytelnianie w razie potrzeby, limity czasu, limity współbieżności, mechanizm kontroli przeciążenia kolejek (backpressure) i rozliczanie zasobów. Przetwarzanie partiami może zwiększać przepustowość kosztem opóźnienia oczekiwania. Oddziel sekrety, logi aplikacji i treści widoczne dla modelu, aby uniknąć ujawnienia danych dostępowych albo innych prywatnych danych.",
+            "Monitoruj zarówno stan usługi, jak i jakość modelu. Dostępność, opóźnienie i błędy opisują infrastrukturę; dryf, jakość etykiet, zachowanie podgrup i poprawki użytkowników opisują skuteczność predykcyjną. Telemetria uwzględniająca prywatność powinna rejestrować tylko niezbędne informacje. Stopniowe wdrożenia powinny zachować poprzednią zweryfikowaną wersję i umożliwiać wycofanie zmian.",
+            "Ćwiczenie: narysuj architekturę usługi z klientem, bramą, procesem roboczym inferencji, magazynem artefaktów, metrykami i eskalacją do człowieka. Zasymuluj nieprawidłowe żądanie, przeciążony proces roboczy, przewidywanie o niskiej pewności i wadliwe nowe wydanie modelu. Dla każdego przypadku określ oczekiwaną odpowiedź oraz sygnał monitorowania lub wycofania zmian, który ujawniłby awarię."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "gradient-check",
+      "title": "Sprawdź gradient przechodzący przez neuron",
+      "intro": "Uruchom ten plik w Python 3. Nie są potrzebne pakiety ani dostęp do sieci. Ćwiczenie porównuje dokładną pochodną z reguły łańcuchowej z niezależnym przybliżeniem metodą różnic skończonych.",
+      "explain": [
+        "Aktywacją jest tanh, a jej lokalna pochodna to 1-h². Mnożąc przez pochodną straty i wejście, otrzymujemy dL/dw; zastępując wejście jednością, otrzymujemy dL/db.",
+        "Przybliżenie numeryczne oblicza stratę w równych odległościach po obu stronach parametru. Jest celowo niezależne od pochodnej analitycznej, co czyni je użyteczną techniką debugowania małych sieci.",
+        "Zmień cel i zaobserwuj, jak zmienia się znak pochodnej. Powtórz z dużo mniejszym epsilonem, wyjaśniając, dlaczego skończona precyzja arytmetyki ostatecznie ogranicza kontrolę."
+      ]
+    },
+    {
+      "id": "xor-network",
+      "title": "Wytrenuj od podstaw dwuwarstwową sieć neuronową",
+      "intro": "Zbuduj nieliniowy klasyfikator XOR bez korzystania z frameworka uczenia maszynowego. Cztery różne kombinacje wejściowe mają etykiety 0, 1, 1 i 0; pojedynczy klasyfikator afiniczny nie może ich rozdzielić.",
+      "explain": [
+        "Pierwsza warstwa zawiera cztery neurony tanh, których wyjścia zasilają jedną predykcję z funkcją sigmoidalną. Przekształcenie nieliniowe umożliwia sieci reprezentację granicy decyzyjnej XOR.",
+        "Binarna entropia krzyżowa obliczana jest z logitu przy użyciu stabilnego wyrażenia. Jej pochodna względem tego logitu upraszcza się do p-y, a następnie reguła łańcuchowa dostarcza gradienty wcześniejszych wag.",
+        "Wszystkie cztery przykłady wnoszą wkład do każdej aktualizacji; gradienty są uśredniane, więc współczynnik uczenia nie zostaje niezamierzenie pomnożony przez liczbę przykładów. Asercje potwierdzają uczenie tylko na tych czterech przykładach, a nie uogólnianie na osobny zbiór danych.",
+        "Wypróbuj inne ziarno, usuń aktywację ukrytą lub zmień szerokość warstwy. Porównaj straty treningowe i omów, dlaczego dopasowanie XOR to mała kontrola poprawności, a nie dowód niezawodności w rzeczywistych zastosowaniach."
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "Zaimplementuj dwuwymiarowy filtr krawędzi",
+      "intro": "To laboratorium wykorzystuje małą siatkę i jądro wrażliwe na krawędzie. Podobnie jak powszechne operatory konwolucji w sieciach neuronowych stosuje korelację krzyżową bez odwracania jądra.",
+      "explain": [
+        "Każda pozycja wyjściowa jest iloczynem skalarnym tych samych dziewięciu wartości jądra z odpowiednim obszarem siatki. Takie współdzielenie wag jest cechą definiującą warstwy konwolucyjne.",
+        "Wybrany filtr wykrywa przejście od pikseli ciemnych do jasnych. W CNN filtry są na ogół wyuczone podczas trenowania, a nie wybierane manualnie.",
+        "Zmień krok na dwa lub odwróć jasność obrazu. Oblicz oczekiwane wymiary wyjścia przed uruchomieniem programu, a następnie wyjaśnij, jak odpowiedzi filtru zmieniają się przy wypełnionych brzegach."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Zaimplementuj maskowaną uwagę z iloczynem skalarnym",
+      "intro": "Napisz mały mechanizm uwagi wykorzystujący trzy dwuwymiarowe reprezentacje zapytań, kluczy i wartości. Test sprawdza normalizację i weryfikuje, że przyszła wartość nie może wpływać na wcześniejsze wyjścia przyczynowe.",
+      "explain": [
+        "Iloczyn skalarny mierzy zgodność zapytań z kluczami. Skalowanie przez pierwiastek kwadratowy szerokości klucza oraz odejmowanie wartości maksymalnej przed obliczeniem funkcji wykładniczej poprawia zachowanie numeryczne obliczania punktacji.",
+        "Przyszła pozycja otrzymuje wynik równy minus nieskończoność; jej wykładnicza wartość wynosi zero, więc odpowiadająca jej wartość nie wnosi wkładu. Implementuje to uwagę przyczynową dla wyrównanych pozycji zapytań i kluczy.",
+        "Każdy wiersz stanowi rozkład prawdopodobieństwa używany do mieszania wektorów wartości. Jawny test niezmienniczości dowodzi, że zmiana samej przyszłej wartości nie oddziałuje na wcześniejsze wyjścia w tym demonstracyjnym obliczeniu.",
+        "Jest to pojedyncza głowica z ustalonymi projekcjami, a nie wytrenowany Transformer. Rozbuduj ją o wyuczone projekcje lub inne maski dopiero po sprawdzeniu kształtów i działania maskowania."
+      ]
+    }
+  ]
+}
