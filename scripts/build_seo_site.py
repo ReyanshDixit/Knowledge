@@ -23,9 +23,53 @@ CSS = '''
 def esc(value):
     return html.escape(str(value), quote=True)
 
-def slug(text):
-    t = re.sub(r"^\d+\.\s*", "", text).lower()
-    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:86] or "chapter"
+def chapter_anchor_id(course_id, part_index, section_index):
+    return f"{course_id}-chapter-{part_index}-{section_index}"
+
+
+def read_chapter_slug_registry(path):
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"Duplicate chapter slug registry ID: {key}")
+            result[key] = value
+        return result
+
+    registry = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    if not isinstance(registry, dict):
+        raise ValueError("Chapter slug registry must be a JSON object")
+    return registry
+
+
+def validate_chapter_slug_registry(registry, originals):
+    expected = {
+        chapter_anchor_id(cid, pi, si): cid
+        for cid, original in originals.items()
+        for pi, part in enumerate(original["parts"])
+        for si, _ in enumerate(part["sections"])
+    }
+    missing = sorted(set(expected) - set(registry))
+    unknown = sorted(set(registry) - set(expected))
+    if missing or unknown:
+        raise ValueError(f"Chapter slug registry IDs do not match canonical anchors: missing={missing}; unknown={unknown}")
+    seen = set()
+    for anchor, suffix in registry.items():
+        if not isinstance(suffix, str) or len(suffix) > 128 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", suffix):
+            raise ValueError(f"Unsafe chapter URL segment for {anchor}: {suffix!r}")
+        key = (expected[anchor], suffix)
+        if key in seen:
+            raise ValueError(f"Duplicate chapter URL segment in {key[0]}: {suffix}")
+        seen.add(key)
+
+
+def chapter_route_paths(course_id, original, locale, registry):
+    course_path = f"learn/{locale}/{course_id}"
+    return [
+        (pi, si, f"{course_path}/{registry[chapter_anchor_id(course_id, pi, si)]}")
+        for pi, part in enumerate(original["parts"])
+        for si, _ in enumerate(part["sections"])
+    ]
 
 def url_ok(url):
     p = urlparse(url)
@@ -117,10 +161,13 @@ def build(root, output, base):
     ids=["harness","ai-agents"]+[entry["id"] for entry in catalog]
     if set(ids)!=set(manifest["courses"]) or len(ids)!=len(set(ids)):
         raise ValueError("Course manifest and catalog disagree")
+    canonical_courses={cid:course_source(root,cid) for cid in ids}
+    chapter_slugs=read_chapter_slug_registry(root/"scripts/seo_chapter_slugs.json")
+    validate_chapter_slug_registry(chapter_slugs,{cid:original for cid,(_,original) in canonical_courses.items()})
     courses={}
     ui_locales=parse_js(root/"content/ui-locales.js","window.knowledgeUILocales = ")
     for cid in ids:
-        digest,original=course_source(root,cid)
+        digest,original=canonical_courses[cid]
         meta=manifest["courses"][cid]
         if meta["source_sha256"]!=digest:
             raise ValueError("Stale course source: "+cid)
@@ -131,13 +178,9 @@ def build(root, output, base):
             verify(root,cid,locale,pack)
             language_data[locale]=pack
         courses[cid]=language_data.get("en",original)["title"]
-        english=language_data.get("en",original)
         for locale,course in language_data.items():
             course_path=f"learn/{locale}/{cid}"
-            chapter_paths=[]
-            for pi,part in enumerate(english["parts"]):
-                for si,section in enumerate(part["sections"]):
-                    chapter_paths.append((pi,si,course_path+f"/{slug(section['title'])}-{pi+1}-{si+1}"))
+            chapter_paths=chapter_route_paths(cid,original,locale,chapter_slugs)
             links=[]
             for pi,part in enumerate(course["parts"]):
                 links.append(f"<h2>{esc(part['title'])}</h2><ul class=\"toc\">")
@@ -164,7 +207,7 @@ def build(root, output, base):
                 title=re.sub(r"^\d+\.\s*","",section["title"])
                 body="".join(f"<p>{esc(t)}</p>" for t in section["paragraphs"])
                 if source_links: body+='<h2>Sources</h2><ul class="sources">'+source_links+'</ul>'
-                body+=f'<p><a class="lesson-link" href="{esc(rel(path,"")+"?lang="+("original" if locale=="hi-Latn" else locale)+"#"+cid+"-chapter-"+str(pi)+"-"+str(si))}">Open interactive lesson</a></p><nav class="pagination" aria-label="Adjacent chapters">{"".join(prevnext)}</nav>'
+                body+=f'<p><a class="lesson-link" href="{esc(rel(path,"")+"?lang="+("original" if locale=="hi-Latn" else locale)+"#"+chapter_anchor_id(cid,pi,si))}">Open interactive lesson</a></p><nav class="pagination" aria-label="Adjacent chapters">{"".join(prevnext)}</nav>'
                 page(path,title,text_summary(section["paragraphs"][0]),body,locale,(cid,pi,si),[("Knowledge",""),("Topics","learn"),(course["title"],course_path)],kind="TechArticle")
     fine_digest,original_blocks,_=fine_source(root)
     fm=load_json(root/"content/translations/manifest.json")
