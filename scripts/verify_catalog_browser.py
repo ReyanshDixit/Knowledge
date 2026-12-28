@@ -23,7 +23,9 @@ try:
                 page.locator("#start-button").click()
                 page.locator(f'#topic-menu-list a[href="#{id}"]').click()
                 panel=page.locator(f"#{id}-lesson")
-                panel.locator("h2").first.wait_for()
+                if id == "programming-languages":
+                    panel.locator('[data-programming-language="0"]').click()
+                panel.locator("h2:visible").first.wait_for()
                 assert panel.get_attribute("lang")=="en"
                 assert panel.locator("h1").first.text_content()==source["title"]
                 for pi,part in enumerate(source["parts"]):

@@ -25,9 +25,15 @@ for example in data["examples"]:
     language = example["language"]
     code = example["code"]
     assert section in chapter_ids and section not in seen
-    assert language in counts and isinstance(code, str) and 0 < len(code.encode()) <= 16000
+    assert language in counts and isinstance(code, str) and 0 < len(code.encode()) <= 8192
+    assert len(example.get("stdin","").encode())<=4096
+    assert all(package in {"numpy","pandas"} for package in example.get("requires",[]))
+    assert not example.get("requires") or language=="python"
     assert not re.search(r"(?i)api[_ -]?key\s*=\s*['\"][A-Za-z0-9_-]{20,}", code)
     seen.add(section)
     counts[language] += 1
+assert seen==chapter_ids
+assert counts["python"]>=30 and counts["rust"]>=25 and counts["go"]>=25
 assert all(n >= 4 for n in counts.values()), counts
+assert all(sum(p.startswith("• ") for s in part["sections"] for p in s["paragraphs"])>=80 for part in source["parts"][:3])
 print(f"{len(entry['chapters'])} programming chapters, {len(seen)} editable shell examples: {counts}; exact catalog and manifest source digests")

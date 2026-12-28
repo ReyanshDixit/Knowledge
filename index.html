@@ -235,6 +235,7 @@ body.guide-active #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181818}
 <link rel="stylesheet" href="content/flow-diagrams.css">
 <link rel="stylesheet" href="content/worked-examples.css">
 <link rel="stylesheet" href="content/programming-shell.css">
+<link rel="stylesheet" href="content/programming-hub.css">
 </head>
 <body>
 <header class="top">
@@ -286,6 +287,7 @@ body.guide-active #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181818}
 <script src="content/programming-shell.js"></script>
 <script src="content/programming-shell-examples.js"></script>
 <script src="content/programming-course-attach.js"></script>
+<script src="content/programming-hub.js"></script>
 <script>
 const menu=document.querySelector("#menu-button"),mobile=document.querySelector("#mobile-menu");
 const search=document.querySelector("#search-dialog"),input=document.querySelector("#search-input"),results=document.querySelector("#results");
@@ -473,7 +475,7 @@ function syncReadingPosition(){
 function refreshReadingNavigation(id){
  const panel=document.getElementById(id+"-lesson");
  if(!panel||panel.hidden)return;
- navState.id=id;navState.headings=[...panel.querySelectorAll("h1[id],h2[id],h3[id]")];navState.groups=navState.headings.filter(h=>h.tagName==="H1");if(!navState.groups.length)navState.groups=navState.headings.slice(0,1);
+ navState.id=id;navState.headings=[...panel.querySelectorAll("h1[id],h2[id],h3[id]")].filter(h=>id!=="programming-languages"||(!h.hidden&&h.getClientRects().length));navState.groups=navState.headings.filter(h=>h.tagName==="H1");if(!navState.groups.length)navState.groups=navState.headings.slice(0,1);
  navState.activeGroup=null;navState.current=null;
  document.getElementById("section-links").replaceChildren(...navState.groups.map(h=>buildNavLink(h)));
  if(mobile.open)renderMenuTab();
@@ -540,7 +542,7 @@ function renderCourse(id,course){
    const section=part.sections[sectionIndex],key=id+"-chapter-"+partIndex+"-"+sectionIndex;
    const heading=courseElement("h2",section.title);heading.id=key;heading.tabIndex=-1;fragment.append(heading);
    const item=courseElement("li"),link=courseElement("a",section.title.replace(/^\d+\.\s*/,""));link.href="#"+key;item.append(link);toc.append(item);
-   for(const paragraph of section.paragraphs)fragment.append(courseElement("p",paragraph));
+   for(const paragraph of section.paragraphs){const line=courseElement("p",paragraph);if(id==="programming-languages"&&paragraph.startsWith("• "))line.classList.add("programming-point");fragment.append(line)}
    if(section.sources?.length){const p=courseElement("p");p.className="course-source";p.append(document.createTextNode("Read: "));section.sources.forEach(([label,url],i)=>{if(i)p.append(document.createTextNode(" · "));p.append(courseLink(label,url))});fragment.append(p)}
    const chapterKey=partIndex+"-"+sectionIndex,flow=window.knowledgeFlowDiagrams.render(id,chapterKey),visual=visuals[id]?.[chapterKey];if(flow)fragment.append(flow);else if(visual)fragment.append(makeFigure(visual));
   }
@@ -563,7 +565,7 @@ function replaceCourse(id,course,code,anchor=null){
  if(old){old.disconnect();courseObservers.delete(id)}
  panel.querySelectorAll(".lesson-figure").forEach(figure=>{figure.stopAnimation?.();figure.disposeDiagram?.()});
  window.disposeKnowledgeProgrammingShells?.(panel);panel.replaceChildren(renderCourse(id,course));window.appendKnowledgeWorkedExamples(panel,id,code);window.appendKnowledgeProgrammingShells?.(panel,id);panel.lang=code==="original"?"hi-Latn":code;panel.dir=rtlLanguages.has(code)?"rtl":"ltr";courseRenderLanguages.set(id,code);
- panel.hidden=false;button.setAttribute("aria-expanded","true");refreshReadingNavigation(id);maybeShowGuide();
+ panel.hidden=false;button.setAttribute("aria-expanded","true");if(id==="programming-languages")window.prepareKnowledgeProgrammingView?.(panel,anchor||id);refreshReadingNavigation(id);maybeShowGuide();
  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window){
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("ink");observer.unobserve(entry.target)}}),{threshold:0.08});
   courseObservers.set(id,observer);panel.querySelectorAll("[data-lesson-block]:not(.ink)").forEach(node=>observer.observe(node));
@@ -631,14 +633,16 @@ function saveReadingProgress(){
  progressFrame=0;
  if(!progressEnabled||!readingIntent||!navState.id||navState.id!==activeTopic||mobile.open||search.open||langDialog.open)return;
  if(Math.abs(scrollY-progressReadyY)<1)return;
- const panel=document.getElementById(activeTopic+"-lesson");if(!panel||panel.hidden)return;
+ const panel=document.getElementById(activeTopic+"-lesson");if(!panel||panel.hidden||(activeTopic==="programming-languages"&&!panel.dataset.programmingTrack))return;
  const panelTop=scrollY+panel.getBoundingClientRect().top,available=Math.max(1,panel.offsetHeight-innerHeight+(innerWidth<=820?56:64));
  const fraction=clamp((scrollY+innerHeight-panelTop)/(available+innerHeight),0,1);
  let h=navState.headings[0];for(const heading of navState.headings){if(heading.getBoundingClientRect().top>96)break;h=heading}
  const pos=savedProgress(activeTopic),percent=Math.max(pos.percent,Math.round(fraction*100));
  readingProgress[activeTopic]={percent,y:Math.max(0,scrollY),anchor:h?.id||"",offset:h?Math.max(0,Math.round(96-h.getBoundingClientRect().top)):0};
  progressReadyY=scrollY;safeSave(progressKey,JSON.stringify(readingProgress));
- if(location.hash!=="#"+activeTopic)history.replaceState(null,"","#"+activeTopic);
+ if(activeTopic==="programming-languages")window.saveKnowledgeProgrammingProgress?.(panel,readingProgress[activeTopic]);
+ const path=activeTopic==="programming-languages"&&/^\d+$/.test(panel.dataset.programmingTrack||"")?"#"+activeTopic+"-part-"+panel.dataset.programmingTrack:"#"+activeTopic;
+ if(location.hash!==path)history.replaceState(null,"",path);
 }
 function noteReadingIntent(){if(progressEnabled)readingIntent=true}
 window.addEventListener("wheel",noteReadingIntent,{passive:true});
@@ -667,6 +671,7 @@ async function navigateTo(id,target,{resume=true,updateHash=true}={}){
  if(progressEnabled&&readingIntent)saveReadingProgress();
  suspendProgress();
  await selectTopic(id);if(route!==routeRequest||activeTopic!==id)return;
+ if(id==="programming-languages"){const panel=document.getElementById(id+"-lesson");if(!updateHash&&resume)target=window.resolveKnowledgeProgrammingReload?.(target)||target;window.prepareKnowledgeProgrammingView?.(panel,target||id);refreshReadingNavigation(id);if(!target||target===id)resume=false}
  await(document.fonts?.ready||Promise.resolve());await settleLayout();
  if(route!==routeRequest||activeTopic!==id)return;
  if(target&&target!==id){
@@ -679,6 +684,7 @@ async function navigateTo(id,target,{resume=true,updateHash=true}={}){
  if(target&&target!==id&&updateHash&&progressEnabled){progressReadyY=-1;readingIntent=true;saveReadingProgress();history.replaceState(null,"","#"+target)}
 }
 for(const id of allTopicIds)document.getElementById(id+"-button").addEventListener("click",()=>navigateTo(id,id));
+ document.addEventListener("knowledge-programming-navigate",event=>{if(activeTopic==="programming-languages"&&typeof event.detail?.target==="string")navigateTo("programming-languages",event.detail.target,{resume:false})});
 const guideKey="knowledge.topic-guide.v1",guide=document.getElementById("topic-guide"),guideShade=document.getElementById("guide-shade");
 let guideShown=false;
 function hideGuide(){guide.hidden=true;guideShade.hidden=true;document.body.classList.remove("guide-active")}
@@ -736,7 +742,7 @@ function renderResults(){
   const section=course.parts[pi].sections[si];
   const target=id+"-chapter-"+pi+"-"+si,label=window.knowledgeNavigationLabels[target]||section.title;if((section.title+" "+label).toLocaleLowerCase().includes(query))entries.push({id,target,title:course.title+" · "+label});
  }
- if(query)for(const entry of catalog.values())for(const chapter of entry.chapters)if(chapter.title.toLocaleLowerCase().includes(query))entries.push({id:entry.id,target:chapter.id,title:entry.label+" · "+chapter.title});
+ if(query)for(const entry of catalog.values())for(const chapter of entry.chapters){const track=entry.id==="programming-languages"?["Python","Rust","Go","TypeScript / JavaScript","SQL","Bash"][Number(chapter.id.split("-").at(-2))]:"";const name=(track?track+" · ":"")+chapter.title;if(name.toLocaleLowerCase().includes(query))entries.push({id:entry.id,target:chapter.id,title:entry.label+" · "+name})}
  results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href="#"+entry.target;a.textContent=entry.title;a.addEventListener("click",event=>{event.preventDefault();search.close();navigateTo(entry.id,entry.target)});li.append(a);return li}));
 }
 document.querySelector("#search-button").addEventListener("click",()=>{hideGuide();closeMenu();input.value="";renderResults();search.showModal();input.focus()});

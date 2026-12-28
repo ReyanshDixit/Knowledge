@@ -1321,90 +1321,426 @@ window.knowledgeCourseCatalog = [
     "title": "Programming Languages",
     "label": "Programming Languages",
     "path": "content/courses/programming-languages.json",
-    "source_sha256": "67cec7b4b7a1a8ddfb0793ddb4ae3c08f975a0b11767f4519e3f446e98f78a9b",
+    "source_sha256": "1281732e45e9830c209f98aa32c8fd7711c630dc70fdbe0463402dca0d7d689a",
     "chapters": [
       {
         "id": "programming-languages-chapter-0-0",
-        "title": "Python from zero: run your first program"
+        "title": "Run your first Python program: Hello, World!"
       },
       {
         "id": "programming-languages-chapter-0-1",
-        "title": "Variables, types, functions and decisions"
+        "title": "Literals, variables and assignment"
       },
       {
         "id": "programming-languages-chapter-0-2",
-        "title": "Collections, loops and data transformations"
+        "title": "Data types, literals and type conversion"
       },
       {
         "id": "programming-languages-chapter-0-3",
-        "title": "Read structured data and handle errors"
+        "title": "Read input and display output"
       },
       {
         "id": "programming-languages-chapter-0-4",
-        "title": "Modules, types, tests and reproducible projects"
+        "title": "Arithmetic operators: addition through powers"
       },
       {
         "id": "programming-languages-chapter-0-5",
-        "title": "Async I/O, bounded concurrency and deadlines"
+        "title": "Comparison, logical and assignment operators"
       },
       {
         "id": "programming-languages-chapter-0-6",
+        "title": "Precedence, parentheses and evaluation order"
+      },
+      {
+        "id": "programming-languages-chapter-0-7",
+        "title": "Conditions: why if, elif and else work"
+      },
+      {
+        "id": "programming-languages-chapter-0-8",
+        "title": "Truthiness and nested decisions"
+      },
+      {
+        "id": "programming-languages-chapter-0-9",
+        "title": "for loops, range and running totals"
+      },
+      {
+        "id": "programming-languages-chapter-0-10",
+        "title": "while loops, break and continue"
+      },
+      {
+        "id": "programming-languages-chapter-0-11",
+        "title": "Strings: text, indexing, slicing and methods"
+      },
+      {
+        "id": "programming-languages-chapter-0-12",
+        "title": "Lists: ordered mutable collections"
+      },
+      {
+        "id": "programming-languages-chapter-0-13",
+        "title": "Tuples and sets: immutable structure and unique values"
+      },
+      {
+        "id": "programming-languages-chapter-0-14",
+        "title": "Dictionaries: records and mappings"
+      },
+      {
+        "id": "programming-languages-chapter-0-15",
+        "title": "Functions: parameters, return values and scope"
+      },
+      {
+        "id": "programming-languages-chapter-0-16",
+        "title": "Default parameters, modules and imports"
+      },
+      {
+        "id": "programming-languages-chapter-0-17",
+        "title": "Exceptions and input validation"
+      },
+      {
+        "id": "programming-languages-chapter-0-18",
+        "title": "File handling in a disposable workspace"
+      },
+      {
+        "id": "programming-languages-chapter-0-19",
+        "title": "Classes, objects and instance state"
+      },
+      {
+        "id": "programming-languages-chapter-0-20",
+        "title": "List, dictionary and set comprehensions"
+      },
+      {
+        "id": "programming-languages-chapter-0-21",
+        "title": "Iterators and generators: stream values"
+      },
+      {
+        "id": "programming-languages-chapter-0-22",
+        "title": "Type hints, function contracts and unit tests"
+      },
+      {
+        "id": "programming-languages-chapter-0-23",
+        "title": "Debugging and reproducible error analysis"
+      },
+      {
+        "id": "programming-languages-chapter-0-24",
+        "title": "JSON and HTTP/API concepts without external requests"
+      },
+      {
+        "id": "programming-languages-chapter-0-25",
+        "title": "Small AI engineering project: validation and baseline metrics"
+      },
+      {
+        "id": "programming-languages-chapter-0-26",
+        "title": "Python from zero: run your first program"
+      },
+      {
+        "id": "programming-languages-chapter-0-27",
+        "title": "Variables, types, functions and decisions"
+      },
+      {
+        "id": "programming-languages-chapter-0-28",
+        "title": "Collections, loops and data transformations"
+      },
+      {
+        "id": "programming-languages-chapter-0-29",
+        "title": "Read structured data and handle errors"
+      },
+      {
+        "id": "programming-languages-chapter-0-30",
+        "title": "Modules, types, tests and reproducible projects"
+      },
+      {
+        "id": "programming-languages-chapter-0-31",
+        "title": "Async I/O, bounded concurrency and deadlines"
+      },
+      {
+        "id": "programming-languages-chapter-0-32",
         "title": "Numerical foundations for AI pipelines"
       },
       {
+        "id": "programming-languages-chapter-0-33",
+        "title": "NumPy: arrays, shape, dtype and size"
+      },
+      {
+        "id": "programming-languages-chapter-0-34",
+        "title": "NumPy: indexing, slicing, views and vector math"
+      },
+      {
+        "id": "programming-languages-chapter-0-35",
+        "title": "NumPy: broadcasting and cosine similarity"
+      },
+      {
+        "id": "programming-languages-chapter-0-36",
+        "title": "Pandas: DataFrame, Series, CSV and filtering"
+      },
+      {
+        "id": "programming-languages-chapter-0-37",
+        "title": "Pandas: clean missing data, group and aggregate"
+      },
+      {
         "id": "programming-languages-chapter-1-0",
-        "title": "Rust from zero: build and run a program"
+        "title": "01. Rust from zero: source, compiler and main"
       },
       {
         "id": "programming-languages-chapter-1-1",
-        "title": "Variables, arithmetic, borrowing and ownership"
+        "title": "02. Hello World: every symbol in println!"
       },
       {
         "id": "programming-languages-chapter-1-2",
-        "title": "Structs, enums, pattern matching and explicit errors"
+        "title": "03. Variables, mutability, constants and shadowing"
       },
       {
         "id": "programming-languages-chapter-1-3",
-        "title": "Traits, generics and testable service boundaries"
+        "title": "04. Numbers, booleans, characters and type conversions"
       },
       {
         "id": "programming-languages-chapter-1-4",
-        "title": "Iterators, collections and parsing data"
+        "title": "05. Operators, comparisons and precedence"
       },
       {
         "id": "programming-languages-chapter-1-5",
-        "title": "Threads, message passing and bounded work"
+        "title": "06. Input and output: accepting a value from the user"
       },
       {
         "id": "programming-languages-chapter-1-6",
+        "title": "07. Conditions: if, else if and else"
+      },
+      {
+        "id": "programming-languages-chapter-1-7",
+        "title": "08. Pattern matching and decisions using match"
+      },
+      {
+        "id": "programming-languages-chapter-1-8",
+        "title": "09. Loops: for, while, loop and ranges"
+      },
+      {
+        "id": "programming-languages-chapter-1-9",
+        "title": "10. Functions, arguments, return values and scope"
+      },
+      {
+        "id": "programming-languages-chapter-1-10",
+        "title": "11. Strings, UTF-8 and borrowed text slices"
+      },
+      {
+        "id": "programming-languages-chapter-1-11",
+        "title": "12. Arrays, tuples and Vec collections"
+      },
+      {
+        "id": "programming-languages-chapter-1-12",
+        "title": "13. Maps, sets and deterministic counting"
+      },
+      {
+        "id": "programming-languages-chapter-1-13",
+        "title": "14. Ownership, moves, Copy and Clone"
+      },
+      {
+        "id": "programming-languages-chapter-1-14",
+        "title": "15. References, borrowing and mutation"
+      },
+      {
+        "id": "programming-languages-chapter-1-15",
+        "title": "16. Slices and lifetimes: references that remain valid"
+      },
+      {
+        "id": "programming-languages-chapter-1-16",
+        "title": "17. Structs and methods: modeling related data"
+      },
+      {
+        "id": "programming-languages-chapter-1-17",
+        "title": "18. Enums, Option and exhaustive state handling"
+      },
+      {
+        "id": "programming-languages-chapter-1-18",
+        "title": "19. Result, recoverable errors and the question-mark operator"
+      },
+      {
+        "id": "programming-languages-chapter-1-19",
+        "title": "20. Iterators, closures and collection pipelines"
+      },
+      {
+        "id": "programming-languages-chapter-1-20",
+        "title": "21. Generics and traits: reusable contracts"
+      },
+      {
+        "id": "programming-languages-chapter-1-21",
+        "title": "22. Modules, visibility, crates and Cargo"
+      },
+      {
+        "id": "programming-languages-chapter-1-22",
+        "title": "23. Testing, debugging and explicit invariants"
+      },
+      {
+        "id": "programming-languages-chapter-1-23",
+        "title": "24. Safe concurrency: threads and ordered results"
+      },
+      {
+        "id": "programming-languages-chapter-1-24",
+        "title": "25. Performance and numerical vector calculations"
+      },
+      {
+        "id": "programming-languages-chapter-1-25",
+        "title": "26. AI engineering mini-project: bounded token accounting"
+      },
+      {
+        "id": "programming-languages-chapter-1-26",
+        "title": "Rust from zero: build and run a program"
+      },
+      {
+        "id": "programming-languages-chapter-1-27",
+        "title": "Variables, arithmetic, borrowing and ownership"
+      },
+      {
+        "id": "programming-languages-chapter-1-28",
+        "title": "Structs, enums, pattern matching and explicit errors"
+      },
+      {
+        "id": "programming-languages-chapter-1-29",
+        "title": "Traits, generics and testable service boundaries"
+      },
+      {
+        "id": "programming-languages-chapter-1-30",
+        "title": "Iterators, collections and parsing data"
+      },
+      {
+        "id": "programming-languages-chapter-1-31",
+        "title": "Threads, message passing and bounded work"
+      },
+      {
+        "id": "programming-languages-chapter-1-32",
         "title": "Production Rust: validate, test, profile and release"
       },
       {
         "id": "programming-languages-chapter-2-0",
-        "title": "Go from zero: packages and your first program"
+        "title": "What Go is and how a program runs"
       },
       {
         "id": "programming-languages-chapter-2-1",
-        "title": "Types, control flow, slices and maps"
+        "title": "Hello World: package, import, main, and printing"
       },
       {
         "id": "programming-languages-chapter-2-2",
-        "title": "Structs, JSON, functions and error returns"
+        "title": "Variables, declaration, reassignment and constants"
       },
       {
         "id": "programming-languages-chapter-2-3",
-        "title": "Interfaces, methods and dependency injection"
+        "title": "Core types, zero values and explicit conversion"
       },
       {
         "id": "programming-languages-chapter-2-4",
-        "title": "Goroutines, channels and bounded worker pools"
+        "title": "Output formatting and standard input"
       },
       {
         "id": "programming-languages-chapter-2-5",
-        "title": "Contexts, HTTP deadlines and safe cancellation"
+        "title": "Arithmetic, assignment operators and precedence"
       },
       {
         "id": "programming-languages-chapter-2-6",
+        "title": "Comparisons, booleans and logical operators"
+      },
+      {
+        "id": "programming-languages-chapter-2-7",
+        "title": "If, else if and else: choose a branch"
+      },
+      {
+        "id": "programming-languages-chapter-2-8",
+        "title": "Switch: select among named cases"
+      },
+      {
+        "id": "programming-languages-chapter-2-9",
+        "title": "For loops, break, continue and range"
+      },
+      {
+        "id": "programming-languages-chapter-2-10",
+        "title": "Strings, bytes, Unicode and text processing"
+      },
+      {
+        "id": "programming-languages-chapter-2-11",
+        "title": "Arrays and slices: collect ordered values"
+      },
+      {
+        "id": "programming-languages-chapter-2-12",
+        "title": "Maps: key-value lookup and missing values"
+      },
+      {
+        "id": "programming-languages-chapter-2-13",
+        "title": "Functions, parameters, scope and return values"
+      },
+      {
+        "id": "programming-languages-chapter-2-14",
+        "title": "Multiple return values and early error checks"
+      },
+      {
+        "id": "programming-languages-chapter-2-15",
+        "title": "Pointers, addresses and value versus reference behavior"
+      },
+      {
+        "id": "programming-languages-chapter-2-16",
+        "title": "Structs and fields: describe records"
+      },
+      {
+        "id": "programming-languages-chapter-2-17",
+        "title": "Methods and receiver choices"
+      },
+      {
+        "id": "programming-languages-chapter-2-18",
+        "title": "Interfaces and dependency boundaries"
+      },
+      {
+        "id": "programming-languages-chapter-2-19",
+        "title": "Errors, defer and cleanup"
+      },
+      {
+        "id": "programming-languages-chapter-2-20",
+        "title": "Generics: reuse type-safe algorithms"
+      },
+      {
+        "id": "programming-languages-chapter-2-21",
+        "title": "Packages, modules and dependency organization"
+      },
+      {
+        "id": "programming-languages-chapter-2-22",
+        "title": "JSON encoding, decoding and input validation"
+      },
+      {
+        "id": "programming-languages-chapter-2-23",
+        "title": "Testing and deterministic validation"
+      },
+      {
+        "id": "programming-languages-chapter-2-24",
+        "title": "Goroutines, channels and synchronization"
+      },
+      {
+        "id": "programming-languages-chapter-2-25",
+        "title": "Context cancellation and bounded worker pools"
+      },
+      {
+        "id": "programming-languages-chapter-2-26",
+        "title": "Practical AI service: a local request gateway"
+      },
+      {
+        "id": "programming-languages-chapter-2-27",
+        "title": "Go from zero: packages and your first program"
+      },
+      {
+        "id": "programming-languages-chapter-2-28",
+        "title": "Types, control flow, slices and maps"
+      },
+      {
+        "id": "programming-languages-chapter-2-29",
+        "title": "Structs, JSON, functions and error returns"
+      },
+      {
+        "id": "programming-languages-chapter-2-30",
+        "title": "Interfaces, methods and dependency injection"
+      },
+      {
+        "id": "programming-languages-chapter-2-31",
+        "title": "Goroutines, channels and bounded worker pools"
+      },
+      {
+        "id": "programming-languages-chapter-2-32",
+        "title": "Contexts, HTTP deadlines and safe cancellation"
+      },
+      {
+        "id": "programming-languages-chapter-2-33",
         "title": "Testing and releasing an AI service"
       },
       {

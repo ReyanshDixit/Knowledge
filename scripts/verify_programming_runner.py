@@ -30,6 +30,16 @@ class RunnerTests(unittest.TestCase):
                 kr.validate_payload(item)
         self.assertEqual(kr.validate_payload({"language": "go", "code": "package main"}), ("go", "package main", ""))
 
+    def test_lesson_byte_limits(self):
+        self.assertEqual((kr.MAX_CODE, kr.MAX_INPUT, kr.MAX_OUTPUT), (8192, 4096, 16384))
+        self.assertEqual(kr.validate_payload({"language": "python", "code": "é" * 4096, "input": "é" * 2048})[0], "python")
+        for payload in ({"language": "python", "code": "é" * 4097}, {"language": "python", "code": "", "input": "é" * 2049}):
+            with self.assertRaisesRegex(ValueError, "8 KiB code, 4 KiB input"):
+                kr.validate_payload(payload)
+        output, clipped = kr.bounded_output({"stdout": bytearray(b"\xff" * kr.MAX_OUTPUT), "stderr": bytearray(b"error")})
+        self.assertTrue(clipped)
+        self.assertLessEqual(sum(len(value.encode("utf-8")) for value in output.values()), kr.MAX_OUTPUT)
+
     def test_no_docker_never_uses_host(self):
         with patch.object(kr, "docker_command", return_value=None), patch.object(kr.subprocess, "Popen", side_effect=AssertionError("Host fallback forbidden")):
             status, response = kr.run_program("python", "print('hello')", "")

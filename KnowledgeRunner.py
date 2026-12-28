@@ -24,10 +24,10 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8787
 ORIGINS = frozenset({"http://127.0.0.1:8080", "http://localhost:8080"})
-MAX_CODE = 24576
-MAX_INPUT = 8192
-MAX_BODY = 262144
-MAX_OUTPUT = 32768
+MAX_CODE = 8192
+MAX_INPUT = 4096
+MAX_BODY = 98304
+MAX_OUTPUT = 16384
 RUN_LIMIT = 2
 RUN_TIMEOUT = 35
 PYTHON = "python@sha256:fd95fa221297a88e1cf49c55ec1828edd7c5a428187e67b5d1805692d11588db"
@@ -101,7 +101,7 @@ def validate_payload(value: object) -> tuple[str, str, str]:
     if not isinstance(code, str) or not isinstance(stdin, str):
         raise ValueError("Code and input must be strings.")
     if len(code.encode("utf-8")) > MAX_CODE or len(stdin.encode("utf-8")) > MAX_INPUT:
-        raise ValueError("Code or input exceeds the permitted size.")
+        raise ValueError("Code or input exceeds the lesson limits (8 KiB code, 4 KiB input). No code was run.")
     return language, code, stdin
 
 
@@ -123,6 +123,19 @@ def make_command(docker: list[str], language: str, name: str) -> list[str]:
 
 def sanitized_env() -> dict[str, str]:
     return {key: os.environ[key] for key in ("PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR") if key in os.environ}
+
+
+def bounded_output(chunks: dict[str, bytearray]) -> tuple[dict[str, str], bool]:
+    output = {}
+    remaining = MAX_OUTPUT
+    clipped = False
+    for key, value in chunks.items():
+        encoded = value.decode("utf-8", errors="replace").encode("utf-8")
+        if len(encoded) > remaining:
+            clipped = True
+        output[key] = encoded[:remaining].decode("utf-8", errors="ignore")
+        remaining -= len(output[key].encode("utf-8"))
+    return output, clipped
 
 
 def run_program(language: str, code: str, stdin: str, cancelled=lambda: False) -> tuple[int, dict]:
@@ -195,7 +208,9 @@ def run_program(language: str, code: str, stdin: str, cancelled=lambda: False) -
             reason = "Execution timed out."
         if status == 125:
             reason = "The pinned local image or sandbox is unavailable. No native fallback was attempted. See setup instructions."
-        result = {key: value.decode("utf-8", errors="replace") for key, value in chunks.items()}
+        result, clipped = bounded_output(chunks)
+        if clipped:
+            reason = reason or "Output limit reached."
         result.update(exitCode=status, message=reason or f"Exit code {status}.")
         return (503 if status == 125 else 200), result
     except OSError:

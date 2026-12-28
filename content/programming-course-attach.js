@@ -12,7 +12,17 @@
       let next = heading.nextElementSibling;
       while (next && !/^H[12]$/.test(next.tagName)) next = next.nextElementSibling;
       panel.insertBefore(slot, next);
-      window.mountKnowledgeShell(slot, example);
+    }
+  };
+  window.mountKnowledgeProgrammingTrack = (panel, track) => {
+    if (!/^\d+$/.test(track)) return;
+    for (const slot of panel.querySelectorAll(".knowledge-programming-shell-slot")) {
+      if (!slot.dataset.programmingShell.startsWith("programming-languages-chapter-" + track + "-") || slot.dataset.mounted === "true") continue;
+      const example = bySection.get(slot.dataset.programmingShell);
+      if (example) {
+        window.mountKnowledgeShell(slot, example);
+        slot.dataset.mounted = "true";
+      }
     }
   };
   window.stopKnowledgeProgrammingShells = panel => {
