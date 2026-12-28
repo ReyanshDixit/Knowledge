@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "ur",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "AI Systems، Deployment اور MLOps",
+  "parts": [
+    {
+      "title": "Model سے حقیقی application تک",
+      "sections": [
+        {
+          "title": "1. Production AI system اصل میں کیا ہے",
+          "paragraphs": [
+            "Model ریاضیاتی function ہے جو inputs قبول کر کے outputs کی پیش گوئی کرتا ہے۔ AI product اس function کے اردگرد user interface، service، access controls، storage، monitoring اور business rules رکھتی ہے۔ Production کا مطلب حقیقی users پورے system پر انحصار کرتے ہیں، محض model سوال کا جواب دے سکتا ہے یہ کافی نہیں۔",
+            "ایسا assistant تصور کریں جو employee کو کمپنی documentation تلاش کرنے میں مدد دے۔ Language model آخری وضاحت پیدا کر سکتا ہے، مگر application کو employee authenticate، مجاز documents retrieve، response quality check اور dependency unavailable ہونے پر مفید errors دینے ہیں۔ صرف raw text model کو بھیجنا ان اردگرد مسائل میں سے کوئی حل نہیں کرتا۔",
+            "Architecture flow: browser → authenticated API → request validation → authorized retrieval → model service → output checks → browser۔ Service boundaries پر metrics record ہوتی ہیں۔ Database API کے پیچھے ہو؛ browser کو کبھی database password نہیں ملتا۔",
+            "کامیاب ابتدائی deployment جان بوجھ کر چھوٹی ہوتی ہے۔ Users، مطلوبہ tasks، inputs، outputs، latency target، privacy constraints اور acceptance tests متعین کریں۔ Demo کام کرنے سے لاکھوں concurrent users کا وعدہ نہ کریں۔ Capacity حقیقی infrastructure پر measured performance کے ذریعے قائم ہوتی ہے۔"
+          ]
+        },
+        {
+          "title": "2. Frontend اور backend",
+          "paragraphs": [
+            "Frontend system کا وہ حصہ ہے جس سے users براہ راست interact کرتے ہیں۔ یہ chat messages render، متن قبول، loading state manage، accessibility support اور errors پیش کرتا ہے۔ Backend وہ service ہے جو identity checks، session authorization، storage، model calls اور application policy کی ذمہ دار ہے۔",
+            "Web chat کے لیے browser conversation identifier اور نیا message API کو بھیجتا ہے۔ API authenticated user resolve، اس conversation کی ownership verify اور صرف authorized history load کرتی ہے۔ User browser JavaScript بدل سکتا ہے؛ اس لیے hidden button یا disabled form access-control mechanism نہیں۔",
+            "Diagram: browser UI → HTTPS edge → API process → conversation store and model worker۔ Server generated text کی stream واپس دے سکتا ہے تاکہ user مکمل response سے پہلے پڑھنا شروع کر سکے۔ اس text کو escaped text کے طور پر render کریں، arbitrary executable HTML نہیں۔",
+            "واضح states والا interface بنائیں: idle، submitting، receiving، completed، cancelled اور failed۔ Temporary error پر input محفوظ رکھیں۔ Disconnect ہونے پر جہاں ممکن ہو backend کو اطلاع دیں تاکہ غیر ضروری generation روکی جا سکے۔"
+          ]
+        },
+        {
+          "title": "3. API contracts اور streaming inference",
+          "paragraphs": [
+            "API contract وہ requests اور responses بیان کرتا ہے جن پر callers انحصار کر سکتے ہیں۔ Chat request میں model alias، conversation ID اور explicit size limits والا text message ضروری ہو سکتا ہے۔ Response میں request ID، status، safe usage statistics اور text ہو سکتے ہیں۔",
+            "Streaming ایک آخری body کی بجائے events کے ذریعے partial output پہنچاتی ہے۔ Server start event، کئی text deltas اور terminal event emit کر سکتا ہے۔ Stream شروع ہونے کے بعد error headers بھیجنے سے پہلے failure سے مختلف ہے؛ clients کو دونوں حالات سنبھالنے ہیں۔",
+            "Flow: validate JSON → authenticate → reserve capacity → generate tokens → transmit ordered events → finalize usage → close stream۔ Interrupted stream کا مطلب، retry ممکن ہونا اور اسی message میں duplicated text append ہونے سے بچاؤ کا طریقہ متعین کریں۔",
+            "Contract test missing fields، invalid types، unknown model names اور oversized input reject کرے۔ Final status event، cancellation handling اور backward-compatible schema evolution بھی verify کرے۔ Users کے سامنے internal stack traces کبھی ظاہر نہ کریں۔"
+          ]
+        },
+        {
+          "title": "4. Local inference، hosted model یا hybrid منتخب کرنا",
+          "paragraphs": [
+            "Local inference operator کے کنٹرول کردہ hardware، جیسے workstation یا private GPU server، پر model چلاتی ہے۔ Hosted inference compute provider کو سونپتی ہے۔ Hybrid systems sensitive workloads مقامی رکھ کر مجاز non-sensitive tasks دوسرے model کو route کر سکتے ہیں۔",
+            "Local execution artifacts اور network boundaries پر control دیتی ہے، مگر پھر بھی patching، GPU scheduling، monitoring اور access controls چاہیے۔ Hosted endpoint operational burden کم کر سکتا ہے، مگر external dependency، data-sharing considerations، service limits اور variable costs متعارف کرواتا ہے۔",
+            "Decision table سے آغاز کریں: درکار data residency، متوقع context size، hardware memory، request arrival rate، latency target، licensing terms، quality benchmarks اور ماہانہ budget۔ جہاں ممکن ہو تمام candidates کو اسی held-out task set پر compare کریں۔",
+            "Architecture flow: API → model interface → one of the explicitly configured backends۔ Backend selection کو observable اور versioned رکھیں۔ Local model fail ہو تو private information خاموشی سے کسی اور جگہ route نہ کریں۔ Fallback اصل policy کے مطابق ہو اور جہاں متعلقہ ہو disclose کیا جائے۔"
+          ]
+        },
+        {
+          "title": "5. Model lifecycle اور ذمہ داری",
+          "paragraphs": [
+            "Machine learning operations، جسے عام طور پر MLOps کہتے ہیں، data، training، evaluation، deployment، monitoring اور updates کے lifecycle کو manage کرنے کا شعبہ ہے۔ یہ software engineering کو model behavior کے evidence سے ملاتا ہے۔ Trained checkpoint اس lifecycle کا صرف ایک artifact ہے۔",
+            "Model version میں base checkpoint، training data revision، code revision، configuration، adapter، tokenizer اور license information شناخت ہونی چاہیے۔ مطلوبہ uses اور معلوم limitations درج کریں۔ Inference system میں prompt، tools، runtime اور retrieval index کے versions بھی ہوتے ہیں۔",
+            "Diagram: reviewed data → reproducible training → candidate registry → offline evaluation → release approval → deployment → monitoring → reviewed feedback۔ Feedback خود بخود training data نہیں بنتا؛ اسے privacy review، deduplication اور quality checks چاہیے۔",
+            "واضح ownership مقرر کریں۔ کوئی model quality، کوئی deployment reliability اور کوئی access policy اور incident response کا مالک ہو۔ اکیلا engineer بھی یہ ذمہ داریاں لکھے، کیونکہ واضح boundaries سے بعد کی failures کی تشخیص آسان ہوتی ہے۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Model serving، hardware اور inference",
+      "sections": [
+        {
+          "title": "6. Training کے مقابل inference",
+          "paragraphs": [
+            "Training prediction کا حساب لگاتی، target کے خلاف loss ناپتی، gradients نکالتی اور parameters update کرتی ہے۔ Inference پہلے سے منتخب model parameters استعمال کر کے predictions دیتی ہے۔ زیادہ تر inference services کو user request کے دوران weights نہیں بدلنے چاہئیں۔",
+            "Neural networks میں evaluation mode اور gradient-disabling mode مختلف مقاصد رکھتے ہیں۔ Evaluation mode بعض layers کے behaviors بدلتا ہے جبکہ inference mode gradient-related work بند کرتا ہے۔ PyTorch میں service عموماً حسب ضرورت model کو eval mode پر set کرتی اور inference context کے اندر forward calculation کرتی ہے۔",
+            "Autoregressive language model پہلے input context process، پھر next token predict کرتا ہے۔ Stop condition، output limit یا cancellation تک یہ process دہراتا ہے۔ Sampling settings outputs کی شکل بدلتی ہیں مگر training hyperparameters نہیں۔",
+            "Training jobs اور serving processes الگ رکھیں۔ Training کو optimizer state اور activations چاہیے ہو سکتی ہیں جو serving میں درکار نہیں۔ ہر benchmark کے ساتھ inference configuration درج کریں؛ sampling، prompt length یا output cap بدلنے سے latency اور quality دونوں بدل سکتی ہیں۔"
+          ]
+        },
+        {
+          "title": "7. Artifact provenance، checksums اور محفوظ loading",
+          "paragraphs": [
+            "Model artifact files کا set ہے جسے runtime load کر سکتا ہے: weights، tokenizer، configuration، optional adapter اور متعلقہ metadata۔ صرف downloaded filename شناخت یا integrity ثابت نہیں کرتا۔ Trusted authenticated source سے expected cryptographic digest record کریں۔",
+            "SHA-256 bytes کو fixed-length digest سے map کرتا ہے۔ Hash مقامی طور پر دوبارہ حساب کریں، آزاد قابل اعتماد manifest سے compare کریں، اور load کرنے سے پہلے mismatches reject کریں۔ Attacker-controlled file کے ساتھ حاصل checksum authenticity ثابت نہیں کرتا؛ signed releases یا معتبر distribution اضافی controls ہیں۔",
+            "Flow: fetch pinned revision → validate manifest → hash every expected file → validate format and compatibility → stage immutable artifact → load → mark service ready۔ Documented policy کے مطابق missing یا unexpected files رد کریں اور غیر معتبر model loading code execute کرنے سے بچیں۔",
+            "کچھ serialization formats loading کے دوران executable behavior کی اجازت دیتے ہیں۔ جہاں support ہو data-only weight formats ترجیح دیں اور کسی بھی remote-code requirement کا review کریں۔ مشکوک object محض محفوظ ہونے کا تعین کرنے کے لیے deserialize نہ کریں۔ Lab 1 اصل model weights کی بجائے بے ضرر bytes سے checksum gate دکھاتی ہے۔"
+          ]
+        },
+        {
+          "title": "8. Weights، adapters اور runtime compatibility",
+          "paragraphs": [
+            "Full weights پورے network کو بیان کرتے ہیں۔ LoRA جیسا adapter خاص base model کے ساتھ کام کرنے کے لیے چھوٹے updates محفوظ کرتا ہے۔ ناموافق base revision کے خلاف adapter load کرنے سے errors یا غلط behavior ہو سکتے ہیں؛ دونوں files کا marketing name ایک ہونا کافی نہیں۔",
+            "Serving runtime وہ software ہے جو model artifacts کو computation میں بدلتا ہے۔ کچھ runtimes framework checkpoint چاہتے ہیں جبکہ دوسرے معروف converted format load کرتے ہیں۔ Conversion سے پہلے supported model architecture، tokenizer، context، quantization scheme، adapter support اور hardware backend چیک کریں۔",
+            "Flow: pinned base + validated adapter → compatibility check → merge only if supported → convert or quantize → verify new artifact → evaluate generation۔ Merged یا quantized artifact نیا release candidate ہے؛ اس کا behavior training-time representation سے مختلف ہو سکتا ہے۔",
+            "ہر پیدا کردہ representation کا عین file checksum record کریں۔ اصل deployed representation اور prompt format test کریں۔ کامیاب conversion اور file load بہتر accuracy، safety یا production suitability ثابت نہیں کرتے۔"
+          ]
+        },
+        {
+          "title": "9. CPU، GPU اور memory basics",
+          "paragraphs": [
+            "CPU عمومی instructions اور پیچیدہ control flow والے کئی tasks کے لیے optimize ہے۔ GPU parallel operations کے لیے design ہے اور neural networks میں بڑی matrix computations تیز کر سکتا ہے۔ GPU کی dedicated memory، bandwidth اور supported numerical formats، cores کی تعداد کے علاوہ بھی اہم ہیں۔",
+            "تقریبی lower-bound arithmetic مثال کے طور پر چار ارب FP16 parameters صرف weights کے لیے آٹھ ارب bytes، یا تقریباً 7.45 GiB، لیتے ہیں۔ حقیقی memory use میں temporary buffers، runtime overhead، attention caches، اور کبھی copies یا quantization metadata بھی شامل ہوتے ہیں۔",
+            "CPU inference چھوٹے models، کم request rates یا کچھ quantized formats کے لیے موزوں ہو سکتی ہے۔ GPU inference بڑے models اور batches کا throughput بہتر کر سکتی ہے۔ کوئی انتخاب عالمی طور پر تیز نہیں؛ عین model اور hardware پر ناپیں، preprocessing اور data movement سمیت۔",
+            "Hardware flow: CPU parses input → tokenizer creates token IDs → IDs and relevant buffers arrive on the compute device → model executes kernels → output IDs return for decoding۔ غیر ضروری transfers سے بچیں، مگر قیاسی optimization کے بجائے درست device placement اور measured profiling کو ترجیح دیں۔"
+          ]
+        },
+        {
+          "title": "10. Context length اور key-value cache",
+          "paragraphs": [
+            "Context length tokens کی تعداد ہے جنہیں model input اور generated continuation میں model و runtime limits کے تحت مدنظر رکھ سکتا ہے۔ طویل conversations memory اور processing time لیتی ہیں۔ Model کے supported context سے خاموشی سے آگے نہ جائیں اور ضروری policy والے messages truncate نہ کریں۔",
+            "Transformer decoder پہلے process کیے گئے tokens سے attention keys اور values رکھ سکتا ہے، ان representations کا بار بار حساب کرنے سے بچتے ہوئے۔ یہ KV cache retained tokens اور active sequences کی تعداد سے بڑھتی ہے؛ اس کا size architecture، attention heads، layers، numerical representation اور runtime strategy پر منحصر ہے۔",
+            "سادہ estimate میں cache bytes per sequence برابر ہیں دو (keys اور values کے لیے) × layers × retained tokens × KV heads × head size × bytes per element۔ اضافی allocation overhead اور implementation differences کی وجہ سے یہ measured memory guarantee نہیں۔",
+            "الگ input، output اور combined token budgets مقرر کریں۔ Cache pressure monitor کریں اور policy کے مطابق oversized requests reject یا queue کریں۔ Runtime کی حمایت پر prefix reuse مشترک prefixes کے لیے کام بچا سکتی ہے مگر reuse isolation اور data-handling requirements کی پابند ہو۔"
+          ]
+        },
+        {
+          "title": "11. Precision، quantization اور quality trade-offs",
+          "paragraphs": [
+            "Precision بیان کرتی ہے numerical values کیسے represent ہوتی ہیں۔ FP32 اور FP16 storage اور عددی behavior میں مختلف ہیں۔ Quantization weights یا activations کو کم bits سے، اکثر scale factors یا دیگر metadata کے ساتھ، ظاہر کرتی ہے تاکہ memory requirements اور کبھی computation costs کم ہوں۔",
+            "چار ارب parameters میں مثالی طور پر چار bits per parameter کا مطلب metadata، alignment یا higher-precision tensors سے پہلے دو ارب weight bytes ہیں۔ یہ estimate file size یا total runtime memory نہیں۔ کچھ kernels quantized format تیز کرتے ہیں؛ دوسرے formats مہنگی conversion یا dequantization مانگ سکتے ہیں۔",
+            "Controlled experiment کریں: base model، prompts، evaluation cases اور generation settings مستقل رکھیں؛ اصل اور converted artifacts کی accuracy، safety، latency، memory اور throughput compare کریں۔ صرف average scores نہیں، failure patterns دیکھیں۔",
+            "Requirements پوری کرنے والی کم سے کم جارحانہ representation منتخب کریں۔ چھوٹی model file خودکار quality improvement نہیں، اور تیز prompt processing کا مطلب تیز decoding نہیں۔ نئے variant کو صرف مطلوبہ workload کے gates پاس ہونے پر release کریں۔"
+          ]
+        },
+        {
+          "title": "12. Batching اور token latency curve",
+          "paragraphs": [
+            "Batching requests کو group کرتی ہے تاکہ computational resources کئی sequences پر اکٹھا کام کر سکیں۔ Static batching گروہ کو processing مکمل ہونے تک روک سکتی ہے۔ Continuous scheduling، supporting runtimes میں، generation steps کے دوران sequences کو شامل اور خارج کر کے resources مؤثر استعمال کر سکتی ہے۔",
+            "Language model serving میں prefill phase فراہم کردہ context سنبھالتی اور decode phase tokens generate کرتی ہے۔ طویل input sequences اور طویل output sequences مختلف workloads ڈالتی ہیں۔ صرف ایک عدد کی بجائے time to first token، inter-token delay، total completion latency اور tokens per second ناپیں۔",
+            "مثال: دو requests ایک ساتھ آتی ہیں؛ ایک چھوٹا سوال اور دوسری بڑا document ہے۔ Scheduler طویل request کو resources پر اجارہ داری سے روکے۔ Batching policy صرف requests کی گنتی کی بجائے total tokens محدود کر سکتی ہے اور fairness ترجیح دے سکتی ہے۔",
+            "نمائندہ prompt lengths اور arrival patterns کے ساتھ load tests چلائیں۔ Batch اور token limits کا چھوٹا sweep آزمائیں۔ Latency یا memory target سے تجاوز ہو تو load بڑھانا بند کریں؛ ایسا high batching number جس سے users بہت دیر انتظار کریں مفید optimization نہیں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Performance engineering اور capacity",
+      "sections": [
+        {
+          "title": "13. Queues، deadlines اور backpressure",
+          "paragraphs": [
+            "Queue کام کو worker کے process کرنے تک رکھتی ہے۔ Upper bound نہ ہو تو requests کا burst memory استعمال اور wait times اتنے بڑھا سکتا ہے کہ service fail ہو جائے۔ Bounded queue موجودہ capacity مختص ہونے پر system کو نیا کام رد کرنے دیتی ہے۔",
+            "Request deadline کام کی زیادہ سے زیادہ مفید عمر دیتی ہے۔ User disconnect ہو چکا ہو یا deadline ختم ہو تو queued request process کرنا compute ضائع کر سکتا ہے۔ Workers مہنگی inference شروع کرنے سے پہلے cancellation اور deadlines چیک کریں۔",
+            "Flow: incoming request → admission decision → bounded queue → worker → output۔ Queue بھر جائے تو مناسب retry strategy کے ساتھ واضح overload status واپس دیں؛ resources کا حساب رکھے بغیر tasks بناتے نہ رہیں۔ صرف rate limiter backlog محدود ہونے کی ضمانت نہیں۔",
+            "اگر تیس requests فی second آتی ہیں اور کسی measured service میں بیس فی second مکمل ہوتی ہیں، تو ان rates کے برقرار رہنے پر backlog تقریباً دس فی second بڑھتی ہے۔ Capacity بڑھائیں، incoming work گھٹائیں یا work reject کریں۔ Lab 2 bounded queue اور cancellation behavior دکھاتی ہے۔"
+          ]
+        },
+        {
+          "title": "14. Concurrency، workers اور shared resources",
+          "paragraphs": [
+            "Concurrency کا مطلب کئی tasks progress میں ہو سکتے ہیں؛ parallelism کا مطلب وہ واقعی ایک ساتھ execute ہوتے ہیں۔ Asynchronous web service neural network computation خود تیز کیے بغیر کئی network waits سنبھال سکتی ہے۔ متعدد API workers ہر ایک الگ memory allocate کر سکتے ہیں۔",
+            "Lightweight request path کو heavy compute worker سے الگ رکھیں۔ ایک deployment pattern authentication اور validation کے لیے API processes اور model generation کے لیے جان بوجھ کر محدود sized worker pool استعمال کرتا ہے۔ جہاں ممکن ہو اصل model resident رکھیں تاکہ repeated cold starts سے بچیں۔",
+            "Diagram: API workers → bounded inference scheduler → one or more model instances → result streams۔ Memory-heavy GPU runtime کو محض frontend request count بڑھنے کی وجہ سے duplicate نہ کریں۔ ہر model instance متوقع active context کی کافی اضافی گنجائش کے ساتھ fit ہو۔",
+            "Simultaneous requests محدود اور مختلف users یا service classes کے لیے منصفانہ queues مقرر کریں۔ Load کے تحت GPU memory اور utilization، CPU saturation، queue wait اور end-to-end latency ناپیں۔ Worker counts صرف متعلقہ bottleneck اور resource budget کے جواز پر بڑھائیں۔"
+          ]
+        },
+        {
+          "title": "15. Cross-user leakage کے بغیر caching",
+          "paragraphs": [
+            "Cache دوبارہ استعمال ہو سکنے والے results محفوظ کرتی ہے۔ Candidate layers میں authenticated retrieval results، tokenized public prefixes اور deterministic computation شامل ہیں۔ Cached responses پرانے، نئے model version کے لیے غلط یا cache keys بہت وسیع ہوں تو دوسرے user کو ظاہر ہو سکتے ہیں۔",
+            "Private document search کی cache میں مناسب طور پر tenant، user یا permission scope، index revision، query parameters اور policy version key ہوں۔ Documents یا permissions بدلنے پر entry invalidate ہونی چاہیے۔ Authorization cache access سے پہلے لاگو ہوتا ہے، صرف cache misses پر نہیں۔",
+            "Flow: authenticate → authorize → compute scoped cache key → lookup → validate freshness → serve or compute → store under policy۔ صرف matching text prompt کو دوسرے tenant کے private output کے reuse کی وجہ نہ بننے دیں۔ Secrets logs یا keys میں cache کرنے سے بچیں۔",
+            "Stochastic generated text کی caching product کی متوقع variation بدل سکتی ہے اور اسے واضح ہونا چاہیے۔ Hit ratio، invalidation correctness، memory usage اور latency improvement ناپیں۔ Cache hit answer correctness یا موجودہ authorization کا ثبوت نہیں۔"
+          ]
+        },
+        {
+          "title": "16. Retries، cancellation اور idempotency",
+          "paragraphs": [
+            "Transient dependencies کبھی congestion، عارضی network loss یا restart سے fail ہوتی ہیں۔ بڑھتے delay اور random jitter کے ساتھ bounded retry synchronized retry storms کم کر سکتی ہے۔ ہر error retry کرنا یا ہمیشہ retry کرنا overload بڑھاتا ہے۔",
+            "Idempotent operation اپنے مطلوبہ effect کو کئی گنا کیے بغیر دہرائی جا سکتی ہے۔ External ticket بنانے والی request میں user اور operation سے منسلک idempotency key ہو؛ backend operation دوبارہ کرنے سے پہلے record کرتا ہے کہ وہ پہلے ہو چکا ہے یا نہیں۔",
+            "Flow: validate operation → check authorization → reserve idempotency key → issue action → record result → return۔ Network failure سے outcome نامعلوم رہے تو اندھا دھند action دہرانے کی بجائے external system کے ساتھ reconcile کریں۔ Chat generation میں طے کریں caller کو نیا candidate answer یا موجودہ partial result ملے گا۔",
+            "Retries سمیت پوری chain میں deadlines مقرر کریں۔ جہاں support ہو expensive generation اور dependent work تک cancellation propagate کریں۔ Timeouts، repeated keys، duplicate events اور partial failure test کریں۔ Clients غائب ہونے پر resources غیر معینہ مدت تک رکھے جانے سے بچیں۔"
+          ]
+        },
+        {
+          "title": "17. Evidence کے ذریعے capacity planning",
+          "paragraphs": [
+            "Throughput فی unit time مکمل کام بیان کرتا ہے، جبکہ latency بتاتی ہے انفرادی request کتنی دیر service کا تجربہ کرتی ہے۔ Average values bursts اور long-tail cases چھپاتی ہیں۔ تیز ترین benchmark report کرنے کی بجائے حقیقت پسندانہ workloads پر کئی percentiles اور error rates ناپیں۔",
+            "نمائندہ request distribution سے آغاز کریں: prompt length، output cap، concurrent arrivals، retrieval complexity اور user categories۔ Cold starts اور warmed inference الگ کریں اور عین runtime revision اور machine configuration record کریں۔",
+            "سادہ planning مثال میں فرض کریں ایک replica measured p95 latency target پورا کرتے ہوئے آٹھ requests فی second برقرار رکھتا ہے۔ بیس requests فی second کی forecast کم از کم تین ایسے replicas کی تجویز دیتی ہے، headroom، imbalance، dependency capacity اور failure tolerance سے پہلے۔ یہ planning estimate ہے، linear scaling guarantee نہیں۔",
+            "ہر expansion کو load test اور target کی خلاف ورزی پر روک دیں۔ Load balancer behavior، shared database limits، GPU scheduling اور replica failure سے recovery شامل کریں۔ محض architecture سے unlimited concurrency کا دعویٰ کرنے کی بجائے بہت بڑے scale سے پہلے traffic controls بنائیں۔"
+          ]
+        },
+        {
+          "title": "18. Cost، token budgets اور trade-offs",
+          "paragraphs": [
+            "Deployed model compute، memory، storage اور network resources استعمال کرتا ہے۔ Hosted inference service input اور output tokens مختلف طریقے سے meter کر سکتی ہے؛ local service allocated hardware اور operations کی قیمت ادا کرتی ہے چاہے کچھ capacity idle ہو۔",
+            "مثالی حساب میں اگر ایک ہزار requests ہر ایک 800 input اور 200 output tokens استعمال کریں تو کل workload 800,000 input اور 200,000 output tokens ہوگا۔ دونوں کو الگ contracted rates سے ضرب دیں۔ یہ مثال quantities بتاتی ہے، موجودہ prices نہیں۔ Retries، evaluation، embedding calls، retrieval storage اور logs کا بھی حساب رکھیں۔",
+            "Per request، user اور team budgets مقرر کریں۔ Context اور generation lengths cap کریں؛ پورے documents بار بار بھیجنے کی بجائے focused retrieval ترجیح دیں۔ Held-out cases پر کافی quality دکھانے کے بعد ہی authorized tasks سستے candidate کو route کریں۔",
+            "Cost ایک optimization target ہے، واحد نہیں۔ سستا answer جو critical policy fail کرے یا بار بار regenerate ہو، مجموعی طور پر مہنگا پڑ سکتا ہے۔ Cost per successful task، latency، quality اور availability اکٹھے monitor کریں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Release engineering اور model operations",
+      "sections": [
+        {
+          "title": "19. Dataset، model اور configuration versioning",
+          "paragraphs": [
+            "Versioning artifact کی عین state شناخت کرنا ہے تاکہ دوسرا engineer اسے recover یا compare کر سکے۔ Repository commit اکیلا run میں استعمال شدہ dataset، external dependencies، model weights، tokenizer یا inference configuration محفوظ نہیں کر سکتا۔",
+            "Manifest میں data snapshot identifiers اور checksums، training code revision، hyperparameters، random seeds، package lockfile، base model identity اور حاصل adapter hash رکھیں۔ Model cards اور evaluation reports منظور شدہ release record کے ساتھ محفوظ کریں۔",
+            "Diagram: immutable data and code revisions → training run record → validated model candidate → registered artifact reference۔ Deployment configuration کو uncontrolled latest label کے بجائے خاص release artifact اور policy version منتخب کرنا چاہیے۔",
+            "Data updates میں سابقہ snapshots کی شناخت برقرار اور licensing، source changes، deduplication اور split construction document کریں۔ Candidate failures دیکھنے کے بعد evaluation split نہ بدلیں۔ تصدیق شدہ data errors کو نئے reviewed benchmark version سے درست کریں اور تبدیلی بیان کریں۔"
+          ]
+        },
+        {
+          "title": "20. Evaluation evidence-based release gate بناتی ہے",
+          "paragraphs": [
+            "Evaluation ناپتی ہے system مطلوبہ tasks درست اور محفوظ طور پر کرتا ہے یا نہیں۔ Fixed holdout میں training سے خارج نمائندہ cases ہوں: factual و technical questions، realistic workflows، multilingual requests، ambiguous questions، refusals اور adversarial inputs۔",
+            "یکساں evaluation inputs سے candidate کا existing release اور متعلقہ baseline سے compare کریں۔ Factual task کو verified references سے compare، extraction task میں structured fields test کریں۔ Failures الگ record کریں کیونکہ مناسب average خطرناک category چھپا سکتی ہے۔",
+            "Example gate: پہلے سے طے accuracy threshold، مخصوص suite میں کوئی مشاہدہ شدہ critical access-policy failure نہیں، اور defined load test پر قابل قبول latency لازم کریں۔ Passing صرف ان measured conditions کو دکھاتی ہے، عالمگیر correctness نہیں۔ Results دیکھنے سے پہلے gates متعین اور sampling و evaluator limitations document کریں۔",
+            "جہاں privacy اجازت دے raw evaluation inputs، version identifiers، scores اور reviewer observations محفوظ کریں۔ Candidate release کرنے کے لیے threshold کم نہ کریں۔ Lab 4 چھوٹا deterministic gate model کرتی اور تصدیق کرتی ہے زیادہ overall score critical security failure کا تلافی نہیں کر سکتا۔"
+          ]
+        },
+        {
+          "title": "21. Unit، integration اور end-to-end testing",
+          "paragraphs": [
+            "Unit test ایک function verify کرتی ہے، جیسے JSON validate یا authorization rule چیک کرنا۔ Integration test باہم interacting pieces آزماتی ہے، مثلاً fake model worker اور عارضی conversation store والی API۔ End-to-end test deployed stack پر حقیقی user journey کی پیروی کرتی ہے۔",
+            "Chat application کے لیے unit tests invalid token limits اور message schema cover کرتی ہیں۔ Integration tests verify کرتی ہیں unauthorized conversation reject ہوتی اور cancelled request کام روک دیتی ہے۔ End-to-end tests streaming، final status، reconnect behavior اور controlled environment میں injection attempt آزماتی ہیں۔",
+            "Fake-model tests کو actual-model quality tests سے الگ رکھیں۔ Mocked response UI اور server contract کی wiring درست دکھا سکتی ہے، مگر حقیقی model کی accuracy، persona یا multilingual ability ثابت نہیں کر سکتی۔",
+            "دریافت شدہ failures کے regression tests شامل کریں۔ جہاں عملی ہو fix implement کرنے سے پہلے bug reproduce، expected behavior assert اور shared code بدلنے کے بعد مکمل متعلقہ suite دہرائیں۔ Test skips درج کریں اور بتائیں وہ passing behavior کا evidence کیوں نہیں۔"
+          ]
+        },
+        {
+          "title": "22. Continuous integration اور protected merging",
+          "paragraphs": [
+            "Continuous integration تبدیلیوں کی تجویز پر automated checks چلاتی ہے۔ Shared code تک تبدیلی پہنچنے سے پہلے دوبارہ ممکن decision point فراہم کرتی ہے۔ مفید pipeline formatting، static typing، units، dependency compatibility، integration contracts اور build reproducibility جانچتی ہے۔",
+            "Model artifacts اور طویل GPU evaluations کے workflows الگ ہو سکتے ہیں؛ متعین کریں خاص تبدیلی کے لیے کون سے tests لازم ہیں۔ Security-policy change کو security regression tests چاہیے چاہے model weights نہ بدلیں۔ Model promotion کو model evaluation چاہیے، صرف compilation نہیں۔",
+            "Flow: proposed commit → clean checkout → locked dependencies → required checks → reviewed result → protected merge → build release candidate۔ محض رفتار برقرار رکھنے کے لیے administrative exception سے ناکام required gate bypass کبھی نہ کریں۔",
+            "Credentials کو untrusted pull-request execution سے باہر رکھیں۔ Automation permissions کو درکار task تک محدود اور بیرونی contributions کو untrusted سمجھیں۔ Test evidence commit کے ساتھ محفوظ کریں تاکہ بعد کے engineers جان سکیں کون سا عین version پاس ہوا۔"
+          ]
+        },
+        {
+          "title": "23. Containers اور reproducible environments",
+          "paragraphs": [
+            "Containers application files اور dependencies کو ایسی image میں bundle کرتے ہیں جو isolated process environment میں چلتی ہے۔ یہ مکمل virtual machines نہیں اور عموماً host kernel مشترک رکھتے ہیں۔ Image definition environment کے اہم پہلوؤں کو capture کرتی ہے مگر application خود بخود secure یا reproducible نہیں بناتی۔",
+            "Pinned dependency versions، reviewed base image اور معلوم build inputs استعمال کریں۔ جہاں مناسب ہو built image کو mutable tag کے بجائے digest سے شناخت کریں۔ Non-root user کے طور پر چلائیں اور کم مدت کے secrets runtime پر دیں، image میں لکھیں نہیں۔",
+            "Architecture: immutable application image → deployed container process → read-only validated model artifact → limited writable runtime directories۔ اگر verified immutable artifact قابل اعتماد طور پر mount یا fetch ہو سکتا ہو تو container کو عموماً ہر restart پر multi-gigabyte model دوبارہ نہیں بنانا چاہیے۔",
+            "GPU access کو compatible host drivers اور runtime configuration بھی چاہیے؛ container image میں مکمل physical GPU نہیں ہوتا۔ Target infrastructure پر image startup، signal handling، health checks، memory limits اور model compatibility test کریں۔"
+          ]
+        },
+        {
+          "title": "24. Health checks، readiness اور deployment strategies",
+          "paragraphs": [
+            "Startup check بتاتی ہے application نے initialization مکمل کی یا نہیں۔ Readiness check طے کرتی ہے running instance کو traffic ملنا چاہیے یا نہیں۔ Liveness check بتاتی ہے process stuck ہو کر recovery کی محتاج ہے یا نہیں۔ یہ signals خلط ملط کرنے سے restart loops پیدا ہو سکتے ہیں۔",
+            "Model serving میں readiness تب تک true نہ ہو جب تک مطلوبہ artifact verification پاس، required dependencies initialized اور scheduler کام قبول کرنے کے قابل نہ ہو۔ Health endpoints ہر probe پر مہنگی full generation invoke نہ کریں؛ متعلقہ state ناپنے والے bounded checks استعمال کریں۔",
+            "Flow: create candidate instance → startup completed → readiness true → receive traffic → observe metrics۔ Shutdown پر unready ہوں، نیا کام قبول کرنا بند کریں، اور مقرر deadline کے تحت موجودہ streams drain یا cancel کریں۔",
+            "Rolling deployment instances کو بتدریج بدلتی ہے۔ Canary authorized traffic کا چھوٹا controlled حصہ candidate کو دیتی ہے۔ کوئی strategy offline tests کا متبادل نہیں؛ live traffic غیر reviewed model کا جواز دینے کے لیے کبھی استعمال نہ ہو۔ Rollback conditions متعین کریں اور procedure پہلے test کریں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Observability، incidents اور مسلسل بہتری",
+      "sections": [
+        {
+          "title": "25. Metrics، logs اور traces کے ساتھ observability",
+          "paragraphs": [
+            "Observability درج شدہ signals سے system کی اندرونی state کا اندازہ لگانے کی صلاحیت ہے۔ Metrics وقت کے ساتھ behavior کا خلاصہ، logs discrete events محفوظ، اور traces components کے پار work کا راستہ ظاہر کرتی ہیں۔ یہ signals مختلف سوالوں کے جواب دیتی ہیں۔",
+            "Chat trace میں API validation، retrieval، queue wait، model prefill، decoding اور output checking کے spans ہو سکتے ہیں۔ Trace identifier اصل conversation محفوظ کرنے کی ضرورت کے بغیر stages جوڑتا ہے۔ Model artifact ID، status اور duration جیسے محدود metadata record کریں۔",
+            "Diagram: browser request ID → API span → retrieval span → inference span → final event۔ Metrics durations، queue depth، failure counts اور token quantities aggregate کرتی ہیں۔ Logs structured failure reasons بتاتے ہیں۔ OpenTelemetry ایسے signals collect/export کرنے کا عام طریقہ دیتا ہے۔",
+            "Default میں مکمل prompts، نجی retrieved passages، tokens یا keys record نہ کریں۔ Telemetry پر بھی retention controls اور access restrictions لاگو کریں۔ Arbitrary conversation IDs جیسے high-cardinality metric labels سے بچیں؛ انفرادی request کی تفصیلات کے لیے traces استعمال کریں۔"
+          ]
+        },
+        {
+          "title": "26. Service level objectives اور latency percentiles",
+          "paragraphs": [
+            "Service-level indicator behavior ناپتا ہے، مثلاً کامیابی سے مکمل ہونے والی requests کا تناسب یا target سے کم time to first token والی requests کا تناسب۔ Service-level objective مقرر time window کے لیے اس indicator کا target متعین کرتا ہے۔",
+            "Latency کے لیے p95 وہ تقریبی قدر ہے جس پر یا جس سے نیچے 95 فیصد observations آتی ہیں؛ سست ترین پانچ فیصد اس سے آگے ہوتی ہیں۔ یہ mean نہیں۔ Histograms bucket counts محفوظ رکھتے ہیں جنہیں compatible bucket boundaries والے instances میں aggregate کیا جا سکتا ہے؛ الگ percentiles کا اوسط valid combined percentile نہیں۔",
+            "مثالی objective eligible chat requests کے 99 فیصد کو 30 دنوں میں مکمل یا پہلے متعین قابل قبول outcome واپس کرنے کا لازم کر سکتا ہے؛ eligibility اور outcome definitions objective کا حصہ ہیں۔ User cancellations، rejected overload requests اور dependency errors کی واضح classification ضروری ہے۔",
+            "Alerts ہر چھوٹی metric excursion کے بجائے user impact اور error-budget consumption کو ترجیح دیں۔ Errors، traffic، latency اور saturation اکٹھے ناپیں۔ حقیقی product needs اور baseline measurements سے بامعنی objectives قائم کریں، متاثر کن نظر آنے والے اعداد سے نہیں۔"
+          ]
+        },
+        {
+          "title": "27. Incident response، mitigation اور rollback",
+          "paragraphs": [
+            "Incident تب ہوتا ہے جب service قابل قبول توقعات سے ہٹ کر behave کرے، جیسے restricted information leak کرنا، بہت errors دینا یا latency targets سے تجاوز کرنا۔ پہلا مقصد نقصان محدود اور محفوظ service بحال کرنا ہے، ہر root cause فوراً معلوم کرنا نہیں۔",
+            "فرض کریں نیا release مسلسل GPU out-of-memory errors پیدا کرتا ہے۔ Candidate traffic روکیں یا گھٹائیں، متعلقہ sanitized logs محفوظ رکھیں، اور محفوظ ہو تو سابقہ verified deployment پر واپس جائیں۔ Evidence ضائع ہونے سے پہلے failing revision، onset کا وقت، symptoms اور user impact درج کریں۔",
+            "Incident flow: alert → assess severity → assign incident owner → mitigate → verify recovery → communicate → investigate → add corrective tests۔ Security incident میں رسائی محدود کرنا، متاثرہ credentials rotate کرنا اور موزوں specialized response ضروری ہو سکتا ہے۔",
+            "Compatibility کی ضرورت پر rollback کو model artifacts، prompts، runtime اور policy versions اکٹھے cover کرنے چاہئیں۔ تصدیق کریں پرانا release موجودہ storage formats پڑھ سکتا ہے۔ Recovery کے بعد الزام سے پاک analysis مکمل کریں جو contributing conditions اور واضح preventive actions شناخت کرے۔"
+          ]
+        },
+        {
+          "title": "28. Feedback، drift اور محفوظ retraining",
+          "paragraphs": [
+            "Model drift input distributions بدلنے، user demands بدلنے یا دنیا یا upstream data بدلنے کے بعد task performance خراب ہونے کی شکل میں ظاہر ہو سکتی ہے۔ Negative feedback بڑھنا warning ہو سکتا ہے مگر ratings وجہ ثابت نہیں کرتیں، نہ تمام users کی نمائندگی۔",
+            "مناسب permissions اور privacy protection کے ساتھ نمائندہ tasks sample کریں۔ وقت کے ساتھ failure categories اور quality measurements compare کریں۔ Model کی تبدیلیوں کو retrieval index updates، prompt changes، client behavior اور external dependency failures سے الگ پہچانیں۔",
+            "Flow: sanitized feedback → consent and policy review → labeling and validation → new immutable data snapshot → train candidate → independent evaluation → approval۔ Rights، correctness اور leakage risk کے review کے بغیر user conversations یا model-generated mistakes کو خودکار training میں واپس نہ دیں۔",
+            "Regression کا حل retraining کی بجائے retrieval quality، درست system rule، بہتر interface behavior یا محفوظ tool constraints ہو سکتا ہے۔ Experiment سے دوبارہ ظاہر کی گئی failure کو حل کرنے والا چھوٹا ترین intervention منتخب کریں اور موجودہ release سے compare کریں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Security، responsible AI اور حقیقی engineering project",
+      "sections": [
+        {
+          "title": "29. Retrieval-augmented generation میں trust boundaries",
+          "paragraphs": [
+            "Retrieval-augmented generation، یا RAG، پہلے بیرونی corpus search کرتی ہے اور پھر منتخب evidence language model کو دیتی ہے۔ Weights بدلے بغیر answers کو زیادہ relevant بنا سکتی ہے۔ یہ truth یا retrieval سے ملنے والا ہر text ظاہر کرنے کی اجازت کی ضمانت نہیں۔",
+            "Tenant shared system میں الگ organization یا account scope ہے۔ Passages model context میں آنے سے پہلے retrieval backend میں document authorization نافذ کریں۔ تمام documents retrieve کر کے بعد میں model سے unauthorized text ہٹانے کو نہ کہیں۔",
+            "Diagram: authenticated identity → permission-aware query → authorized index results → bounded context → model → citation validation and output policy۔ Documents کو interpret کرنے کا data سمجھیں، زیادہ authority والی instructions نہیں۔ Search indexes، embeddings اور cached passages sensitive data رکھ سکتے ہیں۔",
+            "دوسرے account کا document query کرنے کی کوشش، revoked permissions، stale index entries اور invented یا unauthorized source citations test کریں۔ Access changes پر متاثرہ caches invalidate کریں۔ مناسب authorized source نہ ہو تو explicit uncertainty کو ترجیح دیں۔"
+          ]
+        },
+        {
+          "title": "30. Prompt injection security کا مسئلہ ہے، الفاظ کا نہیں",
+          "paragraphs": [
+            "Prompt injection تب ہوتی ہے جب غیر معتبر content model behavior کو application کی مطلوبہ instructions کے خلاف موڑنے کی کوشش کرے۔ Attack user prompt میں direct یا web content، document، tool response یا description کے اندر indirect ہو سکتا ہے۔",
+            "Malicious search result میں private data ظاہر کرنے یا external tool call کرنے کے احکامات ہو سکتے ہیں۔ Instruction hierarchy اور واضح delimiters model کی رہنمائی کرتے ہیں، مگر models پھر بھی hostile text کی پیروی کر سکتے ہیں۔ محض wording مکمل security boundary نہیں دیتی۔",
+            "Deterministic enforcement استعمال کریں: tool schemas محدود کریں، authenticated identity اور ہر action کی authorization verify کریں، allowed destinations restrict کریں، secrets model context سے باہر رکھیں اور outputs validate کریں۔ Risky operations کے لیے مناسب independent approval لازم کریں۔",
+            "Regression tests میں ملے ہوئے benign اور malicious inputs، نامناسب disclosure attempts، retrieved content میں embedded indirect instructions اور forbidden destinations کے calls شامل کریں۔ Expected behavior ہر عام سوال رد کرنے کے بجائے unauthorized portion رد کرتے ہوئے ممکن ہو تو مجاز کام مکمل کرنا ہے۔"
+          ]
+        },
+        {
+          "title": "31. Tools، MCP اور action authorization",
+          "paragraphs": [
+            "Tool model کو external operation کی درخواست کرنے دیتا ہے، مثلاً documents پڑھنا، calculation چلانا یا ticket بنانا۔ Model Context Protocol (MCP) clients اور servers کو جوڑنے کے interfaces متعین کرتا ہے جو tools و resources سمیت capabilities ظاہر کرتے ہیں۔ Protocol compatibility خود ہر action authorize نہیں کرتی۔",
+            "Tool descriptions اور returned content کو untrusted data سمجھیں۔ Configured server malicious یا compromised ہو سکتا ہے۔ صرف workflow کے ضروری tools دیں؛ processes isolate، filesystem اور network access restrict، اور configured authentication و token audiences verify کریں۔",
+            "Flow: model proposes tool call → backend validates typed arguments → authenticates user → checks action and resource scope → obtains approval if policy requires → executes allowed operation → sanitizes result → returns structured evidence۔ Model text بدل کر خود کو privileges نہیں دے سکتا۔",
+            "Read-only capabilities کو external effects والے actions سے الگ اور دوسرے کے لیے idempotency استعمال کریں۔ Privileged tokens غیر متعلق services کو forward کرنے سے بچیں۔ Lab 3 مصنوعی tenants اور in-memory tool سے چھوٹی permission اور action layer دکھاتی ہے۔"
+          ]
+        },
+        {
+          "title": "32. Secrets، sensitive data اور محفوظ output handling",
+          "paragraphs": [
+            "Credentials، personal information، proprietary records اور private conversations حساس material کی مثالیں ہیں۔ Application کو ایسی معلومات prompts یا model logs میں شامل کرنے سے پہلے collection کم، access محدود اور retention و deletion behavior متعین کرنا چاہیے۔",
+            "API keys اور database credentials model context اور frontend bundle سے باہر رکھیں۔ Restricted scopes اور rotation processes والی server-side secret storage استعمال کریں۔ Raw environment variables، stack traces اور command outputs واپس کرنے سے بچیں؛ صرف ضروری fields کے ساتھ واضح structured responses بنائیں۔",
+            "Generated text untrusted output ہے۔ Rendering سے پہلے escape، structured results کو schemas سے validate، اور generated code یا SQL کو privileged account کے تحت براہ راست کبھی evaluate نہ کریں۔ Sensitive operations کے لیے parameterized queries اور independent policy checks استعمال کریں۔",
+            "API، cache، retrieval، tool، export اور telemetry layers میں data isolation test کریں۔ Privacy test کو دکھانا چاہیے کہ account forged identifiers یا model prompts سے دوسرے account کا content extract نہیں کر سکتا۔ Redaction exposure کم کرتی ہے مگر authorization اور retention controls کا متبادل نہیں۔"
+          ]
+        },
+        {
+          "title": "33. Responsible AI اور deployment evidence کی حدود",
+          "paragraphs": [
+            "Responsible AI engineering users، failures، environments اور organizational practices میں application کے اثرات پر غور کرتی ہے۔ Model مفید دکھائی دے سکتا ہے جبکہ پراعتماد غلط معلومات دینا، غیر منصفانہ سلوک، access غلط سنبھالنا یا مطلوبہ scope سے باہر actions کرنا جاری ہو۔",
+            "Intended users، prohibited uses، معلوم limitations، uncertainty behavior اور escalation paths متعین کریں۔ جہاں مطلوبہ application چاہے categories الگ evaluate کریں۔ درج کریں انسان نقصان دہ results کو کیسے چیلنج یا درست کر سکتے ہیں۔",
+            "Risk assessment ہر hazard کو concrete control، ذمہ دار owner اور evidence سے جوڑے۔ مثلاً unauthorized access deterministic backend authorization سے کم کیا اور isolation tests سے verify کیا جاتا ہے؛ model hallucinations میں اہم فیصلوں کے لیے قابل اعتماد evidence، محتاط زبان اور انسانی review چاہیے ہو سکتے ہیں۔",
+            "کوئی test suite system کی عالمگیر safety ثابت نہیں کرتی۔ Review cadence، واضح incident procedures اور explicit evidence سے وابستہ release decision قائم کریں۔ Responsible operation کو model پر لگے badge کے بجائے مسلسل کام سمجھیں۔"
+          ]
+        },
+        {
+          "title": "34. Capstone: evidence-based technical assistant بنائیں",
+          "paragraphs": [
+            "فرضی internal engineering documents کے لیے چھوٹا knowledge assistant بنائیں۔ Offline deterministic backend اور مصنوعی data سے شروع کریں۔ Request schema، conversation ownership، token limits، search interface، citations اور سادہ response UI متعین کریں۔ Lab experiments میں حقیقی company data استعمال نہ کریں۔",
+            "Architecture flow: web client → authentication and schema checks → scoped retrieval → bounded scheduler → model interface → output validator → streamed response۔ Versioned artifacts اور policy configuration شامل کریں۔ Raw private messages ذخیرہ کیے بغیر request durations اور outcomes record کریں۔",
+            "Milestones کے مطابق implement کریں: deterministic service کے unit tests؛ cancellation اور overload simulate؛ artifact integrity validate؛ supported inference engine دستیاب ہو تو ہی integrate؛ contract tests اور frozen quality benchmark چلائیں؛ service containerize کریں؛ performance ناپیں اور حقیقت پسندانہ objectives قائم کریں۔ Prompt injection، cross-tenant retrieval اور repeated external actions کے negative cases شامل کریں۔",
+            "مکمل project میں architecture diagram، run instructions، checksummed artifact manifest، evaluation report، measured capacity report، privacy اور threat model، deployment instructions، rollback procedure اور ایماندار limitations section شامل ہیں۔ Promotion quality اور security gates سے مشروط رہتی ہے۔ حقیقی model یا GPU غائب ہو تو mock evidence واضح شناخت کریں اور model evaluation pending رکھیں۔"
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Model artifact loading سے پہلے verify کریں",
+      "intro": "صرف Python standard library استعمال کریں۔ Temporary directory میں بے ضرر synthetic weights بنائیں، digest کا trusted expected value سے موازنہ کریں اور modified file کو رد ہوتے دیکھیں۔",
+      "explain": [
+        "Files incrementally پڑھیں تاکہ verification کے لیے بڑی file مکمل memory میں load نہ کرنی پڑے۔",
+        "Expected digest آزادانہ قابل اعتماد synthetic bytes سے اخذ ہوتا ہے؛ حقیقی release کو authenticated provenance اور compatible artifacts چاہیے۔",
+        "دوسری verification کسی model loading سے پہلے modified content رد کرتی ہے۔ یہ signatures، محفوظ loading formats یا behavioral evaluation کا متبادل نہیں۔"
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Admission control اور cancelled work simulate کریں",
+      "intro": "Capacity-limited queue model کرنے کے لیے asyncio استعمال کریں۔ Toy worker offline چلتا ہے اور حقیقی model کے بارے میں کوئی performance دعویٰ نہیں کرتا۔",
+      "explain": [
+        "Backlog کو غیر معینہ حد تک بڑھنے دینے کی بجائے تیسری request reject ہوتی ہے۔",
+        "Worker simulated computation سے پہلے cancellation چیک کرتا ہے اور cancelled work کے لیے بھی task_done call کرتا ہے۔",
+        "حقیقی service ingress rate limits، actual deadline handling، worker failure recovery، metrics اور fair scheduling شامل کرتی ہے۔ Queue capacity measurement سے منتخب ہونی چاہیے۔"
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Tenant boundaries اور idempotent actions نافذ کریں",
+      "intro": "فرضی ticket system کے لیے in-memory authorization layer بنائیں۔ کوئی external service یا حقیقی user data استعمال نہیں ہوتا۔",
+      "explain": [
+        "Model کوئی بھی arguments تجویز کر سکتا ہے؛ backend آزادانہ tenant verify اور approval لازم کرتا ہے۔",
+        "Idempotency key identity اور tenant تک scoped ہے، اور اسے مختلف payload کے ساتھ دوبارہ استعمال کرنا رد کیا جاتا ہے۔",
+        "Lab سلسلہ وار memory operations استعمال کرتی ہے۔ Production system کو authenticated identity، durable transactions، atomic reservations اور ایسا verified approval mechanism چاہیے جس پر model یا client کا کنٹرول نہ ہو۔"
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Gate کمزور کیے بغیر candidate evaluate کریں",
+      "intro": "مقرر synthetic set accuracy comparison اور سخت safety requirement دکھاتا ہے۔ یہ حقیقی model benchmark نہیں۔",
+      "explain": [
+        "Fixed cases expected checks بیان کرتے ہیں۔ Candidate A مثالی average threshold پورا مگر critical injection check fail کرتا ہے، جس سے promotion رک جاتی ہے۔",
+        "اس فرضی lab میں thresholds results evaluate کرنے سے پہلے متعین ہیں؛ یہ حقیقی safety targets کی recommendations نہیں۔",
+        "حقیقی system کے لیے held-out evidence، versioned cases، model outputs، جہاں مناسب ہو human review، reliable graders اور موجودہ release سے comparison استعمال کریں۔"
+      ]
+    }
+  ]
+}
