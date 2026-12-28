@@ -778,7 +778,7 @@ window.knowledgeProgrammingExamples = {
     {
       "sectionId": "programming-languages-chapter-3-3",
       "language": "typescript",
-      "code": "async function lookup(id: number): Promise<string> {\n  return \"record-\" + id;\n}\nasync function main(): Promise<void> {\n  const results = await Promise.all([lookup(1), lookup(2)]);\n  console.log(results.join(\",\"));\n}\nmain().catch(error => console.error(String(error)));\n",
+      "code": "async function lookup(id: number): Promise<string> {\n  return \"record-\" + id;\n}\nasync function main(): Promise<void> {\n  const results = await Promise.all([lookup(1), lookup(2)]);\n  console.log(results.join(\",\"));\n}\nawait main();\n",
       "expectedOutput": "record-1,record-2",
       "brief": "Run the self-contained typescript example in a fresh isolated workspace. Compare output with the illustrative expected result before changing it."
     },
