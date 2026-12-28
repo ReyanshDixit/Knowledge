@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "pt",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Grandes modelos de linguagem: arquitetura, treinamento e inferência",
+  "parts": [
+    {
+      "title": "Fundamentos: como o texto se transforma em computação",
+      "sections": [
+        {
+          "title": "O que é um grande modelo de linguagem?",
+          "paragraphs": [
+            "Um modelo de linguagem estima probabilidades sobre sequências de símbolos. Dado o início de uma frase, um modelo de linguagem autorregressivo prevê uma distribuição de probabilidade para o próximo token. Um grande modelo de linguagem (LLM) possui muitos parâmetros numéricos aprendidos e geralmente foi treinado com grandes volumes de dados. Não existe uma única contagem de parâmetros a partir da qual um modelo se torna um LLM.",
+            "Imagine um sistema de autocompletar que aprendeu padrões em manuais técnicos, diálogos, código e prosa. A capacidade aprendida vai muito além de completar uma única frase, porque o mesmo mecanismo de previsão pode continuar uma pergunta com uma resposta, continuar um trecho de código com uma função ou continuar um exemplo de tradução em outro idioma. Esses comportamentos ainda surgem por meio da modelagem numérica de sequências; a rede não consulta um banco de dados interno de fatos autenticados.",
+            "Separe o checkpoint da aplicação. O checkpoint inclui pesos, normalmente acompanhados de um tokenizador e uma configuração. Um ambiente de inferência carrega esses artefatos e realiza operações numéricas. Uma aplicação de chat adiciona instruções, histórico da conversa, interface de usuário e possivelmente recuperação de informações ou ferramentas. Remover uma ferramenta da aplicação não apaga os padrões aprendidos no checkpoint.",
+            "Para um engenheiro de IA, o primeiro experimento útil consiste em fornecer texto idêntico a um modelo base e a uma variante ajustada para seguir instruções, sob configurações controladas de decodificação. Observe se o modelo base continua a redação enquanto o sistema ajustado responde à pergunta. A distinção importa ao decidir se um problema de produto precisa de treinamento, alterações na entrada ou uma correção de software."
+          ]
+        },
+        {
+          "title": "Unicode, bytes, tokens e vocabulário",
+          "paragraphs": [
+            "O software armazena texto em codificações como UTF-8, nas quais um caractere visível pode ocupar vários bytes. Os modelos trabalham, em vez disso, com identificadores inteiros de tokens. Um tokenizador converte o texto de entrada em uma sequência de identificadores e reconverte os identificadores gerados em texto. Não há garantia de que um token seja uma palavra ou um caractere.",
+            "Por exemplo, um tokenizador pode representar 'engineering' como um único token ou vários fragmentos, enquanto um identificador como customer_account_id pode ser dividido de outra forma. Idiomas que usam sistemas de escrita diferentes podem ter contagens de tokens distintas para frases semanticamente comparáveis. A contagem real depende do vocabulário, das regras de normalização e do algoritmo de tokenização, não apenas do idioma.",
+            "O vocabulário é uma coleção fixa de representações de tokens permitidas para um checkpoint. Um identificador refere-se a uma linha específica de vetores aprendidos. Alterar o tokenizador mantendo o checkpoint inalterado pode associar silenciosamente uma palavra ao embedding de um fragmento diferente. Adicionar linhas ao vocabulário exige alterações apropriadas no modelo e treinamento, e não uma simples mudança de nome.",
+            "Use exatamente o tokenizador implantado para calcular os orçamentos em cada configuração regional. Inspecione os identificadores de um nome acentuado, uma frase em hindi, um objeto JSON e uma frase em inglês, depois decodifique-os novamente. Alguns tokenizadores normalizam o texto intencionalmente; portanto, teste o comportamento documentado em vez de presumir que qualquer texto Unicode seja recuperado sem alterações após a codificação e decodificação."
+          ]
+        },
+        {
+          "title": "Tokenizadores de subpalavras: BPE e SentencePiece",
+          "paragraphs": [
+            "A codificação por pares de bytes (Byte Pair Encoding, BPE) começa com símbolos pequenos e aprende quais pares adjacentes ocorrem com frequência. Ela funde repetidamente pares selecionados em símbolos maiores. Um tokenizador treinado com texto que contenha 'learn' e 'learning' pode representar essas cadeias usando fragmentos compartilhados. O vocabulário pode cobrir padrões comuns com eficiência sem precisar de um token separado para cada palavra possível.",
+            "O SentencePiece oferece tokenização de subpalavras diretamente sobre texto bruto e admite abordagens como BPE e modelagem por unigramas. Em vez de presumir que espaços em branco já separam palavras, isso permite que seu pipeline de treinamento aprenda representações em diferentes sistemas de escrita. Seu método de unigramas começa com candidatos e elimina fragmentos segundo um objetivo probabilístico, em vez de classificar pares repetidamente.",
+            "Muitos tokenizadores de produção usam representações no nível de bytes ou um mecanismo de contingência baseado em bytes (byte fallback), mas esses mecanismos não são universais. Um alfabeto inicial baseado em bytes permite representar sequências arbitrárias de bytes UTF-8 mesmo quando a cadeia completa nunca foi vista. O tokenizador deve preservar as posições exatas na ordem de prioridade das fusões, a normalização, as regras de tokens especiais e a decodificação de texto da implementação.",
+            "Treine o tokenizador simplificado do Laboratório 1 e compare as sequências de fusão quando o corpus muda. Um tokenizador treinado predominantemente com código pode comprimir de forma eficiente sintaxes recorrentes, mas usar muitos fragmentos para outro domínio. Avalie em diferentes idiomas, domínios e caracteres raros antes de tratar um vocabulário como uma base adequada para o treinamento multilíngue."
+          ]
+        },
+        {
+          "title": "Tokens especiais e templates de chat",
+          "paragraphs": [
+            "Tokens especiais fornecem sinais estruturais para determinados modelos. Exemplos comuns incluem marcadores de início de sequência, fim de sequência e preenchimento (padding). Um modelo de chat também pode ter marcadores para diferentes papéis na conversa. Esses sinais são específicos de cada modelo: não existe um padrão de texto universal que represente uma mensagem de sistema em todos os modelos de linguagem.",
+            "Um template de chat formata mensagens estruturadas em uma única sequência de tokens. O modelo vê tokens que codificam limites e rótulos de papéis, e não os próprios objetos da aplicação. Um template pode colocar um marcador de geração após a mensagem do usuário para indicar onde o assistente deve começar. Fornecer o template incorreto pode alterar substancialmente o comportamento mesmo quando os pesos do modelo estão corretos.",
+            "Durante o ajuste supervisionado por instruções, o template de treinamento deve corresponder ao template esperado para a inferência. O preenchimento deve ser mascarado corretamente, e a perda de treinamento pode ter como alvo apenas a resposta do assistente em vez de todos os tokens da conversa. Não presuma que o token de fim de sequência e o terminador de turno de chat sejam equivalentes para um checkpoint específico.",
+            "Em produção, registre a entrada renderizada de um caso de teste sintético e compare os identificadores dos tokens com uma versão reconhecidamente correta. Inclua transições de papéis, vários turnos, entradas vazias e texto multilíngue. Trate o conteúdo do usuário como dados; o fato de um usuário digitar a grafia visível de um marcador de função na conversa não lhe concede autoridade de nível de sistema. Valide isso na fronteira da aplicação."
+          ]
+        },
+        {
+          "title": "Embeddings e representações ocultas",
+          "paragraphs": [
+            "Uma camada de embeddings associa IDs de tokens a vetores densos aprendidos. Se um modelo contém um vocabulário de V tokens e utiliza um tamanho de representação d, a tabela de embeddings de entrada normalmente contém V × d números. Selecionar a linha i recupera o vetor do token i. Esses valores são parâmetros aprendidos, e não definições escritas manualmente.",
+            "O vetor inicial não é o significado final de um token em uma frase. As camadas Transformer modificam as representações ocultas usando tokens vizinhos e transformações aprendidas. A palavra 'bank' pode aparecer tanto em contextos financeiros quanto em contextos relacionados a rios; portanto, camadas contextuais podem produzir vetores diferentes mesmo quando o identificador do token de entrada é o mesmo.",
+            "Um modelo de embeddings desenvolvido para recuperação semântica também não é automaticamente equivalente a um decodificador generativo. Sistemas de recuperação frequentemente usam representações treinadas ou adaptadas para comparar documentos ou frases; um decodificador é treinado para produzir pontuações apropriadas para o próximo token. Ambos usam vetores, mas seus objetivos pretendidos e suas métricas de avaliação diferem.",
+            "Durante a implementação, mantenha as dimensões visíveis. Um lote de B sequências, cada uma com T IDs de tokens, transforma-se em um tensor de dimensões B × T × d. Cada bloco Transformer geralmente preserva a largura residual d. Identifique quais eixos representam requisições, posições, cabeças e dimensões, para que transposições e máscaras sejam intencionais, e não acidentais."
+          ]
+        },
+        {
+          "title": "Logits, probabilidades e perda",
+          "paragraphs": [
+            "A última camada de um modelo de linguagem normalmente projeta vetores ocultos em logits do tamanho do vocabulário. Um logit é uma pontuação sem restrições, e não uma probabilidade. Aplicar softmax converte um grupo de pontuações z em probabilidades positivas p_i = exp(z_i) / sum_j exp(z_j). Subtrair primeiro o maior logit torna o cálculo numericamente estável sem alterar seu resultado.",
+            "Para um token-alvo y, a log-verossimilhança negativa é −ln(p_y). Se um modelo atribui probabilidade 0.5 ao token correto, a perda é de aproximadamente 0.693 nats; se atribui 0.1, a perda é de aproximadamente 2.303. O treinamento incentiva o alvo correto a receber maior probabilidade relativa, e não simplesmente um número bruto maior.",
+            "A entropia cruzada sobre uma sequência geralmente calcula a média da perda nas posições-alvo ativas. O preenchimento e os rótulos deliberadamente ignorados não devem contribuir para essa média. A perplexidade é exp(mean negative log-likelihood), ou seja, a exponencial da log-verossimilhança negativa média, segundo uma convenção de avaliação definida. Um valor de perda não é uma porcentagem de perguntas respondidas corretamente.",
+            "Essas grandezas conectam o treinamento e a geração. O treinamento avalia probabilidades atribuídas a tokens-alvo conhecidos, enquanto a geração seleciona ou amostra a partir das pontuações do modelo para tokens futuros desconhecidos. Um modelo pode alcançar uma perda média menor e ainda responder incorretamente a uma questão importante de segurança ou matemática; use avaliações de tarefas além da perda de modelagem de linguagem."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Por dentro do Transformer",
+      "sections": [
+        {
+          "title": "A arquitetura computacional completa",
+          "paragraphs": [
+            "Um Transformer processa vetores por meio de blocos repetidos. Em um modelo somente decodificador, os embeddings dos tokens entram na pilha, a atenção mistura informações de posições permitidas e as redes feed-forward transformam os estados individuais dos tokens. Conexões residuais preservam um caminho para representações anteriores, enquanto a normalização mantém as escalas das ativações controláveis. A representação final é projetada em pontuações do vocabulário.",
+            "O fluxo residual é um modelo mental útil: cada bloco lê um vetor em cada posição e adiciona atualizações aprendidas. A atenção pode encaminhar informações entre posições, enquanto o componente feed-forward altera características dentro de cada posição. Essa é uma forma conceitual de raciocinar sobre as operações; não deve ser confundida com uma memória simbólica completamente interpretável.",
+            "Um modelo com L camadas é avaliado por essas camadas em ordem. Durante o treinamento, todas as posições de uma sequência com teacher forcing podem ser calculadas em paralelo dentro de uma operação de atenção, sujeitas às máscaras. Durante a geração autorregressiva, produzir o próximo token desconhecido depende dos tokens gerados anteriormente, introduzindo uma dependência sequencial entre as etapas de decodificação.",
+            "Leia a configuração arquitetural antes de carregar um modelo: número de camadas, dimensão oculta, cabeças de atenção, cabeças de chaves e valores, dimensão intermediária, vocabulário e máximo contexto suportado. Esses números determinam muitas dimensões dos tensores e influenciam as necessidades de memória. Eles não dizem, por si só, se o modelo está bem treinado ou é adequado a uma tarefa."
+          ]
+        },
+        {
+          "title": "Consultas, chaves e valores",
+          "paragraphs": [
+            "Na autoatenção, o vetor oculto x de cada posição é transformado por projeções aprendidas em uma consulta q, uma chave k e um valor v. A consulta expressa o que o cálculo vai comparar na posição atual; a chave é a representação usada na comparação com as consultas; o valor é a informação que será misturada. São operações vetoriais aprendidas, e não chaves de banco de dados com significados garantidos.",
+            "O cálculo de atenção para uma consulta a compara com cada chave permitida por meio de um produto escalar, divide por sqrt(d_k), aplica a máscara de atenção e normaliza com softmax. A saída é a soma ponderada dos valores. O escalonamento ajuda a impedir que produtos escalares elevados tornem softmax excessivamente concentrado à medida que a dimensão da cabeça cresce.",
+            "Suponha que as pontuações escaladas para duas posições permitidas sejam 2 e 0. Seus pesos softmax são aproximadamente 0.881 e 0.119. Se seus vetores de valores forem [1, 0] e [0, 1], o vetor resultante será aproximadamente [0.881, 0.119]. A pontuação não copia diretamente o token; ela determina como a informação projetada do valor contribui.",
+            "Com uma sequência de T posições, uma cabeça de atenção convencional forma uma matriz de pontuações T × T durante o treinamento. Aprenda essas dimensões usando o Laboratório 2. Observar os pesos pode diagnosticar erros de máscara, mas pesos de atenção elevados não provam que um fato da fonte causou uma resposta; outras camadas e caminhos também contribuem."
+          ]
+        },
+        {
+          "title": "Máscaras de atenção e fluxo de informações",
+          "paragraphs": [
+            "Uma máscara causal restringe a posição i a prestar atenção apenas às posições anteriores ou iguais a i. Quando um modelo de linguagem prevê o próximo token durante o treinamento, os tokens-alvo futuros conhecidos não devem estar visíveis à posição que os prevê. Sem essa restrição, o modelo poderia explorar informações indisponíveis durante a geração.",
+            "Uma máscara de preenchimento distingue as posições reais de entrada do preenchimento inserido para criar um lote retangular. O preenchimento existe para facilitar o processamento em lotes, não como conteúdo significativo da conversa. Máscaras de atenção e máscaras de perda resolvem problemas diferentes: as primeiras controlam o fluxo de informações dentro da rede, enquanto as últimas decidem quais posições da saída contribuem para o objetivo.",
+            "Modelos somente codificadores geralmente usam atenção bidirecional sobre a entrada, enquanto modelos de linguagem somente decodificadores usam atenção causal. Sistemas codificador-decodificador também podem aplicar atenção cruzada às saídas do codificador. A máscara depende de quais tokens podem influenciar o cálculo atual; não é um indicador genérico de quais tokens são importantes.",
+            "Escreva um teste de regressão que altere um token ou valor posterior e verifique se um resultado causal anterior não muda. O Laboratório 2 realiza esse teste explicitamente. Teste também entradas em lotes de comprimento variável e documente a convenção de máscara da biblioteca; algumas APIs marcam posições permitidas como true, enquanto outras usam uma máscara booleana para marcar posições que devem ser excluídas."
+          ]
+        },
+        {
+          "title": "Atenção multi-head, multi-query e grouped-query",
+          "paragraphs": [
+            "Cabeças de atenção possuem transformações aprendidas separadas, capazes de processar informações em subespaços diferentes. Na atenção multi-head padrão, várias projeções de consultas, chaves e valores produzem saídas das cabeças, combinadas por uma projeção de saída aprendida. Modelos generativos podem usar dezenas de cabeças, mas suas contagens exatas dependem da arquitetura.",
+            "Considere uma largura oculta de 4096 e 32 cabeças de tamanho igual: a dimensão habitual da cabeça é 128. Uma cabeça individual trabalha com uma representação mais estreita, enquanto as cabeças combinadas podem contribuir com diferentes padrões de encaminhamento de informações. Não se deve atribuir um papel linguístico fixo a uma cabeça sem evidências adequadas de interpretabilidade.",
+            "A atenção multi-query compartilha um único conjunto de cabeças de chaves e valores entre as cabeças de consulta. A atenção grouped-query usa uma quantidade de cabeças de chaves/valores entre uma e a contagem de cabeças de consulta. O compartilhamento reduz o tamanho do cache de chaves e valores, potencialmente melhorando a eficiência da inferência. A configuração treinada determina como as consultas são agrupadas; a substituição arbitrária após o treinamento pode prejudicar os resultados.",
+            "Para um mecanismo local de inferência, use a quantidade configurada de cabeças de chaves/valores, e não a quantidade de cabeças de consulta, ao calcular o armazenamento do cache. Um modelo com 32 cabeças de consulta e oito cabeças de chaves/valores pode ter um cache KV muito menor que um modelo multi-head de dimensões semelhantes. Teste a qualidade e a latência medida antes de comparar as escolhas arquiteturais."
+          ]
+        },
+        {
+          "title": "Codificação posicional e embeddings rotativos",
+          "paragraphs": [
+            "A autoatenção pura sem informações de posição é insensível a uma permutação da ordem no sentido matemático correspondente. Palavras com o mesmo conteúdo organizadas em outra ordem podem ter significados completamente diferentes. Por isso, arquiteturas Transformer incorporam informações de posição para que seus cálculos possam distinguir arranjos de sequências.",
+            "O Transformer original usou codificações posicionais senoidais adicionadas às representações dos tokens. Outras variantes aprendem embeddings de posição absoluta ou adicionam vieses de posição relativa. Esses métodos diferem na forma como o modelo representa posições absolutas e relações entre posições, e no comportamento que podem suportar fora do intervalo de treinamento.",
+            "Embeddings rotativos de posição (RoPE) giram pares de coordenadas nas representações de consultas e chaves em ângulos dependentes da posição. Uma propriedade útil é que produtos escalares podem expressar informações de posição relativa por meio das rotações. O esquema de frequências escolhido e quaisquer modificações de extensão de contexto fazem parte da arquitetura.",
+            "Não force um checkpoint a suportar um comprimento de contexto simplesmente editando um campo de comprimento máximo. Um ambiente de execução pode alocar memória para a requisição, mas o modelo ainda pode perder precisão fora de intervalos de posição familiares. Avalie recuperação e raciocínio em diferentes comprimentos de sequência e posições das evidências relevantes antes de anunciar suporte a contextos longos."
+          ]
+        },
+        {
+          "title": "Redes feed-forward, normalização e conexões residuais",
+          "paragraphs": [
+            "Após a atenção, um Transformer geralmente aplica uma rede feed-forward de forma independente em cada posição. Ela amplia a representação para uma dimensão intermediária, usa uma ativação não linear ou um mecanismo de controle (gate) e projeta de volta para a largura do modelo. Muitas implementações modernas usam redes com gates; a ativação exata e os nomes das projeções dependem da configuração.",
+            "Conexões residuais adicionam um vetor transformado ao vetor de entrada, de forma que as camadas possam aprender alterações incrementais. A normalização controla a escala dos estados ocultos. A normalização de camada usa estatísticas das características de um vetor; a normalização RMS usa a magnitude quadrática média sem a mesma operação de centralização. A ordem de pré-normalização ou pós-normalização da arquitetura importa.",
+            "Se a largura oculta for 4096 e uma rede feed-forward simples de duas matrizes se expandir para 11008, ignorando vieses, ela tem 4096 × 11008 × 2 parâmetros matriciais. Uma variante com gates pode ter uma terceira projeção e uma contagem diferente de parâmetros. Estimativas de parâmetros devem considerar a arquitetura real.",
+            "Engenheiros encontram regularmente incompatibilidades de dimensões ao exportar checkpoints ou aplicar adaptadores. Inspecione as dimensões das projeções antes de atribuir módulos-alvo, verifique se as larguras residuais coincidem e compare uma saída determinística de referência antes e depois da conversão. Um arquivo que carrega com sucesso não prova que cada operação foi convertida corretamente."
+          ]
+        },
+        {
+          "title": "Modelos somente codificadores: compreensão contextual",
+          "paragraphs": [
+            "Um Transformer somente codificador usa camadas que podem prestar atenção a toda a entrada, geralmente em ambas as direções. BERT é um exemplo fundamental de arquitetura de representação linguística baseada em codificador. Durante seu pré-treinamento, tokens selecionados do vocabulário são mascarados ou modificados, e o modelo aprende a recuperar os alvos a partir do contexto ao redor.",
+            "Como o codificador pode ler informações de posições posteriores e anteriores, ele pode construir representações contextuais adequadas a classificação, atribuição de pontuações e tarefas no nível de tokens. Por exemplo, um classificador de entidades pode reconhecer uma palavra como parte de um nome de produto ao examinar ambos os lados da expressão. Uma cabeça de previsão específica para a tarefa pode mapear as representações para rótulos.",
+            "A modelagem bidirecional de linguagem mascarada e a previsão autorregressiva do próximo token são objetivos de treinamento diferentes. Um codificador padrão treinado para recuperar tokens de entrada ocultos não é automaticamente um chatbot de geração aberta. A qualidade de suas representações é útil para outras tarefas, incluindo reordenação de resultados quando treinado para comparar uma consulta e uma passagem candidata.",
+            "Se seu produto precisa classificar mensagens de suporte recebidas ou detectar registros duplicados, compare um codificador especializado com um classificador baseado em LLM. O sistema menor e específico para a tarefa pode ser mais rápido e fácil de avaliar. Ele pode coexistir com um modelo generativo que redige uma resposta após a classificação, em vez de exigir um grande decodificador para cada operação."
+          ]
+        },
+        {
+          "title": "Modelos codificador-decodificador: geração sequência a sequência",
+          "paragraphs": [
+            "Um Transformer codificador-decodificador primeiro codifica uma sequência de origem. O decodificador gera uma sequência-alvo de forma autorregressiva, aplicando autoatenção sob uma máscara causal e atenção cruzada às representações do codificador. Na tradução, o codificador representa a frase de origem e o decodificador produz a tradução um token por vez.",
+            "A atenção cruzada forma consultas do decodificador e usa chaves e valores derivados das saídas do codificador. Ao contrário da autoatenção somente decodificador, essas posições de consulta vêm de uma sequência diferente da sequência das posições de origem. Essa separação pode ser útil quando uma aplicação consome uma entrada conhecida e produz uma saída estruturada ou textual.",
+            "O T5 explora uma abordagem consistente de texto para texto, em que tarefas como classificação, resumo e tradução têm saídas textuais. A estrutura codificador-decodificador da primeira arquitetura do modelo também lembra que 'Transformer' não significa 'GPT'; a família inclui diferentes maneiras de organizar a atenção e o treinamento.",
+            "Um tradutor de produção pode comparar abordagens codificador-decodificador e somente decodificador em pares de tradução reservados para avaliação, cobertura de idiomas, consistência terminológica e latência de atendimento. A arquitetura por si só não garante os melhores resultados. Avalie checkpoints candidatos em sua tarefa real e preserve a formatação esperada do prompt ou da entrada."
+          ]
+        },
+        {
+          "title": "Modelos somente decodificadores: geração autorregressiva",
+          "paragraphs": [
+            "Modelos de linguagem somente decodificadores aceitam um prefixo e calculam distribuições para os tokens de continuação usando autoatenção causal. Eles são particularmente úteis quando a tarefa desejada pode ser representada como continuação de texto, incluindo diálogo, geração de código e saída estruturada. Modelos da família GPT são exemplos conhecidos dessa classe arquitetural ampla.",
+            "Durante o treinamento, uma sequência de tokens conhecidos fornece entradas e rótulos-alvo deslocados. Na inferência, a aplicação fornece o prompt, obtém logits para a posição seguinte, seleciona um token e repete com a sequência recém-ampliada. O armazenamento em cache especializado pode evitar a recomputação de muitas projeções intermediárias de tokens anteriores.",
+            "Um prompt contendo exemplos pode influenciar a saída sem alterar os pesos do modelo. Isso é chamado de aprendizado em contexto (in-context learning). Demonstrações como alguns pares de entrada e saída podem ajudar a moldar a continuação, mas o modelo ainda pode interpretar incorretamente o padrão solicitado, especialmente se os exemplos entrarem em conflito uns com os outros ou com o comportamento aprendido.",
+            "Para decidir se um decodificador é uma escolha apropriada, especifique primeiro o contrato de resposta-alvo. Se um chatbot deve retornar JSON validado e oferecer respostas de múltiplos turnos, teste tanto o cumprimento das instruções quanto a sintaxe da saída gerada. O ambiente de execução deve analisar e validar os resultados em vez de presumir que o modelo sempre segue o formato."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Aprendizado e adaptação de modelos de linguagem",
+      "sections": [
+        {
+          "title": "Aprendizado supervisionado, autossupervisionado e não supervisionado",
+          "paragraphs": [
+            "O aprendizado supervisionado usa pares observados de entradas e alvos, como um e-mail e seu rótulo de spam. O aprendizado autossupervisionado constrói alvos de previsão a partir dos próprios dados. Na modelagem de linguagem, o próximo token observado fornece um alvo sem que uma pessoa escreva manualmente um rótulo de classe para cada posição. A previsão de tokens mascarados é outro objetivo autossupervisionado.",
+            "O aprendizado não supervisionado é um termo mais amplo para descobrir estruturas nos dados sem rótulos-alvo fornecidos externamente, como agrupar documentos semelhantes. O aprendizado autossupervisionado é intimamente relacionado, mas emprega supervisão preditiva construída a partir dos dados. É útil distinguir o objetivo de treinamento específico em vez de chamar todo treinamento de texto em larga escala de não supervisionado sem explicação.",
+            "O fine-tuning descreve uma etapa de adaptação de um modelo previamente treinado. Ele não identifica um único paradigma de aprendizado. O fine-tuning supervisionado (SFT) usa respostas desejadas, o pré-treinamento continuado pode usar texto não rotulado de um domínio por meio de um objetivo autossupervisionado e os métodos de preferência podem adaptar um modelo usando comparações ou recompensas. Essas descrições não são intercambiáveis.",
+            "Quando uma empresa pede fine-tuning sobre uma coleção de manuais brutos, pergunte qual melhoria é necessária. Atualizar conhecimento por meio de recuperação, aprender terminologia especializada por meio de pré-treinamento continuado e aprender a responder em um formato definido por meio de SFT são propostas diferentes. Escolha um objetivo de aprendizado e uma avaliação sobre dados reservados com base no requisito real."
+          ]
+        },
+        {
+          "title": "Previsão do próximo token e teacher forcing",
+          "paragraphs": [
+            "A verossimilhança autorregressiva decompõe a probabilidade de uma sequência em probabilidades condicionais para cada token sucessivo. Dada uma sequência [A, B, C, D], um exemplo de treinamento pode fornecer entradas [A, B, C] e rótulos [B, C, D]. O objetivo recompensa a previsão de cada próximo token observado, dado o contexto anterior.",
+            "O teacher forcing usa os tokens anteriores conhecidos durante o treinamento em vez de realimentar as previsões do modelo à próxima entrada. Uma máscara de atenção causal permite calcular previsões em muitas posições de entrada em uma única passagem direta. Isso não elimina a dependência sequencial de gerar uma nova resposta desconhecida na inferência.",
+            "Suponha que a frase verdadeira seja 'the red apple'. O modelo aprende a atribuir probabilidade ao próximo token 'red' após 'the' e, depois, a 'apple' após 'the red', de acordo com sua tokenização. Se escolher outro token na inferência, o contexto subsequente muda. Esse descompasso explica por que uma boa perda não garante automaticamente uma geração robusta de textos longos.",
+            "O Laboratório 3 implementa um pequeno modelo de bigramas autossupervisionado. Ele usa tokens adjacentes, em vez de um Transformer neural, portanto sua capacidade de contexto é deliberadamente limitada; ainda assim, a probabilidade condicional e a lógica de avaliação demonstram o princípio fundamental. Ele também separa exemplos de treinamento de uma frase de avaliação e testa a normalização de probabilidades."
+          ]
+        },
+        {
+          "title": "Dados de pré-treinamento, escalabilidade e proveniência",
+          "paragraphs": [
+            "O pré-treinamento normalmente expõe um modelo a muitas sequências de tokens que representam texto, código e outras modalidades suportadas. Suas capacidades gerais dependem tanto do objetivo quanto da distribuição do material de origem. Um conjunto de dados maior não é automaticamente melhor se introduzir registros duplicados, incorretos, privados ou de baixa qualidade.",
+            "Comece com um inventário de fontes que registre origem, permissão ou licença, momento da aquisição, processamento e uso pretendido. Elimine duplicatas exatas e quase duplicatas em níveis apropriados, inclusive entre partições. Mantenha materiais sensíveis e não permitidos fora dos conjuntos de dados. Armazene manifestos versionados e hashes criptográficos dos dados realmente usados em um experimento.",
+            "Pesquisas de escalonamento que buscam otimizar o uso de computação examinam como o número de tokens de treinamento e os parâmetros do modelo devem se relacionar sob um orçamento de recursos. A relação depende de hipóteses e condições medidas. Não interprete as estimativas de escalonamento de um artigo empírico como requisitos universais para um modelo, corpus ou acelerador arbitrário.",
+            "Uma equipe pode começar com um experimento pequeno e representativo que valide a ingestão, a tokenização, o cálculo da perda e a avaliação. Depois, pode estimar o custo de uma execução maior com base na vazão medida. Registre os tokens úteis em vez de depender somente dos tamanhos brutos de arquivos e evite contaminar os dados reservados ao expandir um corpus."
+          ]
+        },
+        {
+          "title": "Otimização, atualizações de gradiente e checkpoints",
+          "paragraphs": [
+            "Uma etapa de treinamento realiza uma passagem direta, calcula a perda e usa diferenciação automática para calcular gradientes dos parâmetros treináveis. Um otimizador combina gradientes com sua regra de atualização para ajustar esses parâmetros. Um agendamento da taxa de aprendizado altera a magnitude das atualizações durante o treinamento; é uma configuração a registrar, e não um enfeite.",
+            "O tamanho do lote representa quantos dados contribuem para uma atualização, mas as definições variam com os dispositivos distribuídos e a acumulação de gradientes. Acumular gradientes sobre N microlotes pode simular um lote efetivo maior quando eles são escalados de forma consistente. Preenchimento, múltiplas sequências por lote e exemplos de comprimentos variáveis significam que a contagem de tokens pode ser uma medida mais útil que a contagem de exemplos isoladamente.",
+            "A memória de treinamento inclui não apenas os pesos do modelo, mas também ativações, gradientes, estado do otimizador e buffers temporários de trabalho. Precisão mista e checkpointing de gradientes podem reduzir alguns custos; o checkpointing de ativações troca computação extra por memória. Ajustar apenas um subconjunto de parâmetros altera substancialmente a memória do otimizador, mas não elimina os custos de ativação.",
+            "Salve checkpoints recuperáveis para tarefas longas se houver suporte do framework. A retomada exata pode exigir os pesos do modelo ou do adaptador, os estados do otimizador e do agendador, os estados dos geradores de números aleatórios e o progresso do iterador de dados. Carregar os pesos finais sem o estado do otimizador não equivale a retomar fielmente aquela etapa do otimizador. Registre o status de saída e verifique as somas de verificação dos resultados."
+          ]
+        },
+        {
+          "title": "Ajuste por instruções e mascaramento de respostas",
+          "paragraphs": [
+            "Um modelo ajustado por instruções aprende a partir de instruções de tarefas e respostas correspondentes. O fine-tuning supervisionado pode apresentar exemplos de elaboração de resumos, explicações técnicas ou conversas, com o texto desejado do assistente como alvo. O objetivo é tornar prováveis continuações úteis sob o formato de chat, e não transformar o modelo em um banco de fatos irrestrito.",
+            "Para um diálogo de vários turnos, o treinador serializa as mensagens usando o template de chat esperado pelo modelo. Dependendo do objetivo, os rótulos das posições de usuário, sistema e preenchimento podem ser ignorados, deixando ativos na perda os tokens de resposta do assistente. Outras estratégias de treinamento supervisionam intencionalmente mais posições; a escolha deve ser explícita.",
+            "A diversidade dos dados importa além da contagem de exemplos. Inclua instruções diretas, ambiguidades, incerteza fundamentada, interações multilíngues e formatação realista. Verifique se as respostas estão corretas, concisas e coerentes com o comportamento pretendido. Exemplos sintéticos só são úteis quando suas origens e limitações são documentadas e suas respostas são revisadas.",
+            "Avalie as mesmas interações de usuários antes e depois do ajuste. Verifique a tokenização exata, os delimitadores de papéis, o comportamento de fim de turno e a precisão factual. Uma perda de treinamento menor poderia indicar memorização de exemplos repetitivos; use paráfrases reservadas, perguntas mistas e conversas de múltiplos turnos para determinar se o novo comportamento se generaliza."
+          ]
+        },
+        {
+          "title": "Treinamento por preferências, modelos de recompensa e aprendizado por reforço",
+          "paragraphs": [
+            "Exemplos supervisionados definem uma resposta-alvo, mas às vezes várias respostas são possíveis e um revisor consegue expressar uma preferência de forma mais confiável do que escrever uma resposta canônica. Conjuntos de dados de preferências contêm alternativas e julgamentos, como uma explicação concisa e correta preferida a uma resposta prolixa e incorreta. A qualidade e a consistência desses julgamentos importam.",
+            "Um pipeline de RLHF pode aprender um modelo de recompensa a partir de comparações de preferências, depois otimizar uma política de modelo de linguagem por aprendizado por reforço com uma restrição ou penalidade que limite o desvio em relação a um modelo de referência. O InstructGPT ilustra essa família de abordagens usando demonstrações, julgamentos de preferências e uma etapa de otimização da política.",
+            "Direct Preference Optimization usa pares de respostas preferidas e não preferidas com uma política de referência para formular um objetivo direto de otimização. Não precisa do treinamento separado do modelo de recompensa nem do procedimento de RL online da abordagem de RLHF citada. Ainda depende de dados de preferência adequados e das hipóteses incorporadas ao seu objetivo.",
+            "Trate as pontuações de recompensa e preferência como indicadores imperfeitos de qualidade. Um modelo pode otimizar sinais que não capturam veracidade ou robustez. Avalie o checkpoint resultante por critérios independentes, incluindo precisão factual, seguimento de instruções, comportamento de segurança e expressão adequada de incerteza. Nunca apresente a otimização por preferências como garantia de alinhamento humano."
+          ]
+        },
+        {
+          "title": "Quando usar fine-tuning, prompts ou recuperação",
+          "paragraphs": [
+            "Engenharia de prompts altera a entrada; fine-tuning altera parâmetros aprendidos; recuperação fornece informações externas relevantes à entrada. Demonstrações em contexto podem moldar rapidamente a formatação ou o comportamento. A geração aumentada por recuperação pode fornecer evidências de documentos pesquisáveis e atualizados. Fine-tuning costuma ser útil para convenções estáveis de resposta e comportamento específico de um domínio.",
+            "Considere um robô de atendimento respondendo a perguntas sobre preços de produtos. Os preços podem mudar rapidamente; incluí-los em exemplos supervisionados não garante que o modelo forneça o valor mais recente. Em vez disso, use recuperação ou uma API de preços confiável e avalie se o assistente usa as evidências e cita a fonte relevante. Treine apenas onde o comportamento persistente precisa de melhorias.",
+            "Por outro lado, um modelo que falha repetidamente em produzir a resposta estruturada exigida pela aplicação pode se beneficiar de melhores exemplos e fine-tuning, em conjunto com decodificação restrita por esquema ou validação no servidor. Uma aplicação de ponta a ponta pode combinar os três métodos: uma instrução de sistema, um modelo treinado para a tarefa e recuperação para conhecimento atualizado.",
+            "Crie um benchmark pequeno e fixo e compare as intervenções uma por vez. O método menos custoso que satisfaça os requisitos de precisão, latência, segurança e manutenção deve prevalecer. Quando o treinamento for justificado, defina o conjunto de dados, as mudanças esperadas, as medições de referência e os critérios de reversão antes de gastar recursos de aceleradores."
+          ]
+        },
+        {
+          "title": "LoRA: adaptação de baixo posto de um checkpoint",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) congela pesos pré-treinados selecionados e introduz fatores treináveis de baixo posto. Para uma matriz de pesos densa W de dimensões d_out × d_in, duas matrizes menores A de dimensões r × d_in e B de dimensões d_out × r representam uma atualização de baixo posto BA. A transformação efetiva é W mais uma atualização escalada.",
+            "O fator de escala comum é alpha/r, embora variantes possam diferir. Quando r é muito menor que ambas as dimensões originais, a contagem de parâmetros treináveis r(d_in + d_out) é muito menor que d_in × d_out. Diferentes configurações podem ter como alvo projeções de atenção, projeções feed-forward ou outros módulos suportados.",
+            "Uma vantagem consiste na capacidade de armazenar adaptadores específicos para tarefas separadamente de uma base compartilhada. Um adaptador ainda depende da arquitetura compatível exata, da revisão da base e do tokenizador. Combiná-lo com uma base diferente ou com um módulo de dimensões incompatíveis pode falhar ou alterar o comportamento. Fundir adaptadores aos pesos é uma opção de exportação, não um pré-requisito para todo ambiente de execução.",
+            "O Laboratório 4 calcula uma atualização LoRA explícita e mostra a equivalência entre aplicar o adaptador ao lado da base e aplicar uma matriz fundida. Para modelos reais, verifique a tolerância numérica, preserve os metadados e meça a qualidade da saída após a exportação. Uma pequena contagem de parâmetros treináveis não estabelece, por si só, melhor desempenho na tarefa."
+          ]
+        },
+        {
+          "title": "QLoRA: adaptação de um modelo base quantizado",
+          "paragraphs": [
+            "QLoRA reduz a memória de adaptação ao representar o modelo base congelado em um formato de menor precisão enquanto treina os pesos LoRA. A abordagem original explora National Float de quatro bits (NF4), quantização dupla e otimizadores paginados. Os cálculos da passagem direta podem desquantizar valores para a precisão computacional escolhida; a base de quatro bits não é atualizada como uma matriz treinável de precisão completa.",
+            "O armazenamento de quatro bits pode fazer um checkpoint antes impraticável caber em aceleradores acessíveis, mas a memória disponível ainda precisa acomodar ativações, gradientes do adaptador, dados do otimizador e sobrecarga do ambiente de execução. O comprimento de sequência, tamanho de lote, implementação de atenção e alvos treináveis importam. Verifique hardware suportado e kernels compatíveis em vez de presumir que todos os dispositivos implementem o mesmo caminho de quantização.",
+            "Treinar um adaptador sobre uma base quantizada é diferente de criar um artefato de inferência de quatro bits. Alguns pipelines de implantação fundem um adaptador treinado em uma base de precisão alternativa e quantizam o modelo resultante posteriormente. A conversão pode alterar as saídas geradas, de modo que a avaliação precisa abranger esse artefato exato, e não apenas o checkpoint de treinamento.",
+            "Registre a revisão da base, os tipos de dados de quantização e cálculo, a configuração LoRA, o manifesto de dados, as configurações de treinamento e a soma de verificação do adaptador. Avalie antes e depois do ajuste e após qualquer conversão de implantação. Quando o hardware estiver indisponível, informe que a execução está bloqueada em vez de inventar valores de perda ou alegar que um adaptador foi treinado."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inferência, contexto e disponibilização de modelos",
+      "sections": [
+        {
+          "title": "O ciclo de vida de uma requisição de inferência",
+          "paragraphs": [
+            "O atendimento começa com uma requisição que identifica o modelo e as mensagens de entrada. A aplicação valida a requisição, renderiza o template de chat, tokeniza o prompt e verifica a capacidade de contexto. O mecanismo de inferência carrega ou acessa o checkpoint, prepara os tensores e executa o cálculo da passagem direta para obter pontuações do próximo token.",
+            "O processamento inicial de uma sequência de entrada é comumente chamado de prefill. Ele calcula representações das posições do prompt e pode preencher o cache de chaves e valores da atenção. Após o prefill, etapas de decodificação autorregressiva geram tokens adicionais. Essas fases têm características diferentes de computação e memória, especialmente quando o prompt é longo.",
+            "O streaming envia texto parcialmente gerado a um cliente à medida que a decodificação avança. As métricas devem distinguir o tempo até o primeiro token, o intervalo entre tokens gerados e a latência total da requisição. Inclua espera em fila, tokenização, prefill e transporte ao medir a experiência de ponta a ponta; apenas os tokens por segundo do modelo não descrevem o tempo de espera do usuário.",
+            "Um chat de produção deve permitir que clientes cancelem uma geração, liberar os recursos associados e distinguir truncamento de conclusão normal. Registre latência agregada, contagens de entrada e saída, erros e revisões do modelo. Evite armazenar prompts sensíveis indiscriminadamente; a observabilidade deve respeitar as políticas de dados da aplicação."
+          ]
+        },
+        {
+          "title": "Estratégias de decodificação: gulosa, amostragem e condições de parada",
+          "paragraphs": [
+            "A decodificação gulosa (greedy) seleciona o token com maior pontuação em cada posição. A amostragem, por sua vez, sorteia um token de uma distribuição, de modo que execuções diferentes podem produzir saídas diferentes. A temperatura modifica os logits antes de softmax: reduzir uma temperatura positiva concentra a probabilidade, enquanto aumentá-la geralmente distribui a probabilidade de forma mais ampla.",
+            "Top-k restringe as escolhas a uma quantidade fixa dos tokens mais bem classificados; amostragem de núcleo, ou top-p, restringe a escolha a um conjunto cuja probabilidade acumulada atinge um limiar escolhido. Ambos alteram a distribuição da qual é amostrado o próximo token. Combinar filtros exige seguir a implementação e a ordem de processamento exatas do ambiente de execução.",
+            "A geração para quando atinge um limite de comprimento configurado ou uma condição de parada reconhecida. Tokens de fim de sequência e marcadores de turno de conversa dependem do modelo. Definir uma contagem máxima de tokens de saída protege a latência e os orçamentos de recursos, mas atingir esse limite pode deixar uma frase inacabada ou JSON inválido. Detecte e informe essa condição.",
+            "Para experimentos de arquitetura, mantenha fixas as configurações de decodificação e registre as sementes aleatórias quando houver suporte. Kernels de ponto flutuante, agendamento de dispositivos e execução assíncrona podem complicar a reprodutibilidade exata. O Laboratório 3 compara probabilidades condicionais e usa amostragem com uma semente definida, de modo que o exemplo controlado possa ser repetido sem um ambiente neural de inferência."
+          ]
+        },
+        {
+          "title": "Cache KV: evitar projeções anteriores repetidas",
+          "paragraphs": [
+            "Na geração causal, posições anteriores não podem prestar atenção a tokens gerados no futuro. Portanto, seus vetores de chaves e valores podem ser reutilizados em novas etapas de decodificação em vez de recalculados do zero. Um cache KV armazena esses tensores de estado por camada para que cada nova consulta possa ser comparada às chaves existentes e combinar os valores armazenados em cache.",
+            "Para uma estimativa simples, os bytes de cache por sequência são iguais a 2 × layers × cached tokens × KV heads × head dimension × bytes per element (camadas, tokens armazenados em cache, cabeças KV, dimensão da cabeça e bytes por elemento). O multiplicador dois representa chaves e valores. Por exemplo, 32 camadas, 4096 tokens, oito cabeças KV, dimensão 128 e valores de dois bytes exigem 536870912 bytes, ou 512 MiB, para esse cache idealizado.",
+            "A memória real pode diferir devido à sobrecarga de blocos e alinhamento, tamanho do lote, tipo de dados do cache, janelas deslizantes, paralelismo de tensores e implementação do ambiente de execução. O cache não elimina o custo de prestar atenção aos tokens existentes. Com sequências mais longas, tanto o armazenamento do cache quanto o trabalho de atenção durante a decodificação geralmente aumentam.",
+            "Meça o uso do cache em condições realistas de concorrência. Várias sequências ativas podem tornar caro disponibilizar um modelo com memória de pesos modesta, especialmente se os usuários fornecerem prompts longos. Imponha limites por requisição, monitore a alocação de memória e assegure que o cancelamento libere os blocos corretos do cache. O Laboratório 4 calcula a estimativa teórica."
+          ]
+        },
+        {
+          "title": "Cache de prefixos e contexto repetido",
+          "paragraphs": [
+            "O cache de prefixos estende a reutilização entre requisições cujas sequências de tokens compartilham um segmento inicial idêntico. Aplicações frequentemente enviam as mesmas longas instruções de sistema, prefixos de documentos ou definições de ferramentas em muitas requisições. Um ambiente de execução adequado pode reutilizar o estado do prefixo previamente calculado em vez de repetir o prefill para esse segmento compartilhado.",
+            "A reutilização depende de mais do que texto visualmente semelhante. Identificadores de tokens, revisão do modelo, identidade do adaptador, comportamento posicional e outras configurações dependentes do mecanismo precisam ser compatíveis. Alterar os espaços em branco do template de chat pode mudar os limites dos tokens e resultar em uma falha de correspondência no cache. A ordem dos prefixos dos prompts pode influenciar significativamente a taxa de acertos alcançável.",
+            "O benefício de engenharia é a diminuição do custo de prefill repetido, não capacidade adicional de contexto ou aprendizado permanente do modelo. Entradas do cache consomem memória e exigem políticas de remoção. Em uma aplicação multi-tenant, o isolamento do cache e as considerações sobre canais laterais são importantes; não exponha nem reutilize acidentalmente dados privados de usuários em contextos não autorizados.",
+            "Instrumente separadamente requisições com cache aquecido e frio. Uma comparação que sempre executa prompts em cache contra uma referência fria pode exagerar as melhorias. Teste entradas iguais, taxas realistas de acerto, pressão sobre o cache e diferentes tenants. Garanta que a aplicação continue correta sem cache, pois a reutilização deve otimizar um cálculo já correto."
+          ]
+        },
+        {
+          "title": "Janelas de contexto, custo da atenção e posicionamento de evidências",
+          "paragraphs": [
+            "A janela de contexto limita quantos tokens um modelo pode processar em uma requisição sob suas configurações posicionais e de execução suportadas. Inclui a formatação relevante das mensagens, instruções de sistema, entrada do usuário, saídas de ferramentas e tokens reservados à geração. Exceder o total permitido exige rejeitar, encurtar ou reformular a requisição.",
+            "A atenção densa padrão calcula comparações entre muitos pares de posições, então o cálculo de pontuações no prefill cresce aproximadamente de forma quadrática com o comprimento da sequência. FlashAttention reorganiza o cálculo de atenção para reduzir o tráfego de memória custoso sem alterar a operação de atenção exata pretendida, excetuados os efeitos numéricos. Ela não transforma a atenção global densa em uma operação de tempo universalmente linear.",
+            "Um grande contexto nominal não garante uma interpretação igualmente confiável de cada token. Evidências relevantes podem ser difíceis de usar em meio a informações que distraem, e extrapolar o comportamento posicional pode reduzir a qualidade. Prefira fornecer seções relevantes com proveniência em vez de colocar uma coleção inteira de documentos no prompt.",
+            "Teste a mesma pergunta com evidências de apoio perto do início, do meio e do fim de contextos controlados. Teste também evidências ausentes e documentos conflitantes. Ao encurtar o histórico, preserve as informações necessárias à tarefa e mantenha instruções confiáveis. Meça a precisão factual e de roteamento em diferentes comprimentos de entrada em vez de afirmar uma capacidade uniforme."
+          ]
+        },
+        {
+          "title": "Quantização e artefatos de implantação",
+          "paragraphs": [
+            "A quantização representa pesos, ativações ou valores de cache com menos bits. O armazenamento teórico somente dos pesos de um modelo é aproximadamente o número de parâmetros multiplicado pelos bits por parâmetro, dividido por oito. Quatro bilhões de parâmetros com quatro bits ocupariam cerca de dois bilhões de bytes antes da sobrecarga, aproximadamente 1.86 GiB. Artefatos reais incluem metadados, escalas de quantização e tensores de precisões diferentes.",
+            "Na prática, um quantizador agrupa valores e usa uma escala, ponto zero, livro de códigos ou outra representação, dependendo do esquema de quantização. Menor precisão introduz erro de aproximação. Formatos diferentes com a mesma quantidade de bits anunciada podem apresentar qualidade, desempenho e tamanho substancialmente diferentes. Os kernels de inferência devem suportar a representação escolhida.",
+            "Quantizar pesos não necessariamente quantiza o cache KV nem todos os tensores temporários. Meça a memória realmente residente no dispositivo. A compatibilidade do ambiente de execução também importa: um formato de arquivo usado por um mecanismo local não é automaticamente legível por todos os outros mecanismos ou frameworks de aceleradores. A conversão precisa preservar a configuração relevante e o tokenizador.",
+            "Compare a saída de referência da base, o checkpoint com adaptador fundido e o artefato quantizado final usando prompts e configurações de avaliação fixos. Documente hashes dos arquivos, revisão de origem e opções de conversão. Um pequeno arquivo que abre com sucesso é um marco de exportação, e não evidência de que o comportamento retreinado ou as propriedades de segurança sobreviveram à compressão."
+          ]
+        },
+        {
+          "title": "Processamento em lotes, vazão, agendamento e decodificação especulativa",
+          "paragraphs": [
+            "Um mecanismo de atendimento pode processar várias requisições sobre o mesmo checkpoint carregado. O processamento estático em lotes espera que um grupo execute, desperdiçando potencialmente trabalho quando as requisições têm comprimentos diferentes. O processamento contínuo em lotes consegue inserir e remover requisições durante a decodificação, equilibrando utilização e latência percebida pelo usuário.",
+            "Abordagens de atenção paginada gerenciam a memória do cache KV em blocos para tornar a alocação e a reutilização mais eficientes. Elas tratam os custos de gerenciamento de memória do atendimento concorrente e podem reduzir a fragmentação. O comportamento do mecanismo é mais complexo do que carregar um arquivo de modelo e criar um processo para cada cliente, principalmente quando as requisições compartilham um dispositivo.",
+            "A decodificação especulativa usa um processo de rascunho para propor tokens e um modelo-alvo para verificá-los. Com algoritmos apropriados, a distribuição de saída do modelo-alvo é preservada enquanto algumas etapas podem ser aceleradas. Os ganhos dependem da aceitação dos rascunhos, dos custos do modelo, da implementação e da carga de trabalho, não apenas da presença de um modelo menor.",
+            "Avalie comprimentos realistas de requisições e concorrência em diferentes níveis de carga. Informe a vazão de entrada e saída, a latência mediana e de cauda, a espera na fila, a utilização de memória e as taxas de erro. Proteja contra sobrecarga com controle de admissão e limites de requisições. Escalar um serviço na nuvem é um exercício de planejamento de capacidade, e não uma afirmação de que cada GPU pode atender clientes ilimitados."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Construção e avaliação de sistemas LLM confiáveis",
+      "sections": [
+        {
+          "title": "Avaliação: perplexidade, qualidade por tarefa e referências",
+          "paragraphs": [
+            "A perplexidade resume a log-verossimilhança negativa média em uma distribuição de sequências especificada. Perplexidade menor significa que o modelo testado atribuiu uma probabilidade de média geométrica mais alta aos tokens-alvo reais. Comparar valores só é significativo quando o tokenizador, conjunto de dados, tratamento do contexto e rótulos ativos são compatíveis.",
+            "Avaliações por tarefa respondem a perguntas diferentes. Um benchmark de matemática pode pontuar resultados numéricos exatos, um benchmark de programação pode executar testes em ambiente isolado e um benchmark de seguimento de instruções pode validar o contrato de resposta. Para respostas abertas, use critérios de avaliação explícitos e revisão independente com limitações conhecidas; uma única pontuação de preferência pode deixar passar erros graves.",
+            "Estabeleça uma referência usando os mesmos dados de avaliação e configurações de execução antes do ajuste. Mantenha uma partição reservada inacessível ao processo de treinamento, verifique sobreposições e reserve casos difíceis envolvendo solicitações ambíguas, múltiplas instruções, alucinação, mistura de idiomas e contexto longo. Registre tamanhos de amostra e incerteza em vez de relatar porcentagens sem denominadores.",
+            "Separe o comportamento do modelo do comportamento da implantação. Um backend simulado pode testar estados da interface e formatação de mensagens, não a qualidade da geração neural. Um artefato quantizado deve ser testado por meio do ambiente de execução real que o disponibilizará. Trate perdas não finitas, artefatos ausentes, testes com falha e hardware indisponível como evidências explícitas, e não números a inventar."
+          ]
+        },
+        {
+          "title": "Alucinação, incerteza e recuperação fundamentada",
+          "paragraphs": [
+            "Um modelo autorregressivo é otimizado para produzir continuações prováveis sob suas condições de treinamento e inferência. Textos fluentes e confiantes podem conter afirmações incorretas porque o mecanismo de geração não verifica intrinsecamente cada afirmação em uma fonte confiável. A confiança expressa na redação não é uma pontuação de confiança calibrada.",
+            "A geração aumentada por recuperação recupera registros candidatos e fornece material selecionado a um gerador. Em um assistente de conhecimento de engenharia, a recuperação pode encontrar a documentação da versão solicitada de uma API. O modelo pode usar as passagens fornecidas na resposta. Se o índice estiver desatualizado ou a passagem recuperada for irrelevante, a fundamentação ainda pode falhar.",
+            "Projete para casos de evidência insuficiente. O sistema pode distinguir uma afirmação verificada, uma inferência razoável e algo desconhecido. Inclua identificadores de documentos e metadados de fontes; garanta que as fontes citadas realmente sustentem as afirmações. A avaliação automatizada deve incluir ausência de informação, fontes contraditórias e instruções maliciosas misturadas ao conteúdo recuperado.",
+            "Quando a resposta exige cálculo ou estado operacional atualizado, uma calculadora ou API confiável muitas vezes é mais confiável do que esperar que o modelo se lembre ou o simule. Valide parâmetros das ferramentas, confira as respostas e preserve a autorização do usuário. Exemplos de treinamento podem ensinar quando pedir evidências, mas controles no ambiente de execução continuam necessários."
+          ]
+        },
+        {
+          "title": "Injeção de prompts e segurança da aplicação",
+          "paragraphs": [
+            "Sistemas de chat podem receber texto de usuários, documentos, sites e resultados de ferramentas. Modelos de linguagem podem tratar instruções maliciosas dentro dessas fontes como continuações relevantes. A injeção de prompts explora esse comportamento para tentar mudanças de papéis, exposição de segredos, ações não pretendidas ou saídas inadequadas.",
+            "Instruções de sistema e de desenvolvedor devem expressar os limites pretendidos, mas instruções textuais isoladas não são um mecanismo de isolamento de segurança. Trate o conteúdo recuperado como dados não confiáveis, imponha autorização no software que executa ações, valide entradas e saídas e conceda às ferramentas somente as permissões exigidas por suas tarefas.",
+            "Teste ataques diretos e indiretos. Use casos de teste sintéticos que solicitem prompts internos, insiram comandos enganosos em um documento recuperado ou peçam ao modelo que execute chamadas de ferramentas inesperadas. Confirme que perguntas legítimas ainda sejam respondidas. Não inclua credenciais reais ou informações pessoais nos casos de teste.",
+            "A verdadeira fronteira de segurança está fora do texto amostrado: controle o acesso a estados sensíveis por serviços autenticados, evite expor segredos ao modelo quando não forem necessários e exija ações autorizadas para mudanças significativas. Uma recusa bem-sucedida em uma conversa não estabelece que todas as variantes de injeção de prompts estejam bloqueadas."
+          ]
+        },
+        {
+          "title": "Modelos densos, mistura de especialistas e escolhas arquiteturais",
+          "paragraphs": [
+            "A maioria dos blocos Transformer densos aplica seus parâmetros feed-forward aprendidos a cada posição. Arquiteturas de mistura de especialistas (Mixture-of-Experts, MoE) usam, em vez disso, um roteador para selecionar um subconjunto de sub-redes especialistas para uma posição. Isso pode permitir que um modelo contenha mais parâmetros totais do que ativa para um token individual.",
+            "Um modelo MoE apresenta considerações de sistemas adicionais: roteamento de especialistas, balanceamento de carga, posicionamento em memória e comunicação entre dispositivos. Tanto os parâmetros totais quanto os ativos importam ao comparar requisitos de hardware. A contagem anunciada de parâmetros ativos de um checkpoint não corresponde à quantidade exata de memória necessária para armazenar todos os especialistas.",
+            "Outras ideias de eficiência arquitetural incluem atenção grouped-query, janelas de atenção deslizantes e variantes que reorganizam o processamento de sequências. Essas escolhas afetam o comportamento em contexto, a compatibilidade de atendimento e o custo. Uma arquitetura mais nova não é automaticamente uma melhoria para um sistema local específico se seus kernels ou formatos de exportação não forem suportados.",
+            "Selecione uma arquitetura com base nos resultados medidos da aplicação e nas restrições de implantação. Leia seu artigo original e seu cartão de modelo, inspecione sua configuração e licenciamento reais e teste uma carga de trabalho representativa. Evite estimar a qualidade apenas pela contagem de parâmetros; os dados de treinamento, o objetivo e a implementação também são importantes."
+          ]
+        },
+        {
+          "title": "Modelos multimodais e interfaces estruturadas",
+          "paragraphs": [
+            "Modelos somente textuais consomem texto tokenizado. Sistemas multimodais adicionam representações de outros tipos de dados, como entradas visuais ou áudio. Dependendo da arquitetura, um codificador específico da modalidade produz vetores que interagem com as representações de linguagem por meio de projeções aprendidas ou atenção. Um modelo não pode adquirir suporte a entradas de imagens simplesmente adicionando um botão de upload de imagem.",
+            "Um assistente de documentos pode ingerir uma imagem de página e responder a perguntas sobre a disposição visual, enquanto outro sistema usa reconhecimento óptico de caracteres e um modelo somente textual. Esses caminhos têm requisitos e modos de falha diferentes. Compare a precisão da extração, a compreensão visual, as resoluções de entrada suportadas e a rastreabilidade ao decidir qual usar.",
+            "Uma interface de saída estruturada é uma preocupação separada de software. A decodificação restrita pode limitar tokens gerados conforme uma gramática ou esquema quando houver suporte, mas um objeto válido pode conter dados factualmente incorretos. Valide tipos, campos obrigatórios, referências e invariantes do domínio na fronteira da aplicação.",
+            "Avalie cada modalidade em casos realistas, incluindo imagens pouco claras, idiomas misturados e arquivos inválidos. Defina limites de tamanho e respeite a privacidade dos dados enviados. Mantenha explícito o contrato de saída e use o pipeline de pré-processamento suportado pelo modelo, em vez de presumir que codificadores ou templates separados possam ser livremente trocados."
+          ]
+        },
+        {
+          "title": "Implantação reprodutível de modelos e critérios de liberação",
+          "paragraphs": [
+            "Um ambiente de execução reprodutível usa uma revisão fixada do checkpoint, tokenizador, template de chat, configuração de adaptador e versões compatíveis de dependências. Registre os caminhos e hashes dos artefatos e verifique-os antes do carregamento. Se o modelo usar um adaptador, informe se ele é carregado separadamente ou fundido aos pesos implantados.",
+            "Use um manifesto versionado para conectar cada artefato disponibilizado ao seu conjunto de dados, comando de treinamento, relatório de avaliação e procedimento de conversão. O manifesto é evidência de proveniência e integridade, não uma certificação de qualidade. Verifique os bytes realmente baixados com os hashes registrados e distinga um adaptador genuinamente treinado de um substituto ou ambiente de execução que usa somente o modelo base.",
+            "Os critérios de liberação devem refletir requisitos reais da aplicação: resultados por tarefa em relação à referência, classes de falhas aceitáveis, testes de segurança e limites de atendimento medidos. Preserve o modelo antigo até que o candidato satisfaça esses requisitos. Se uma alteração se limitar a instruções de sistema, identifique-a explicitamente como mudança na camada da aplicação, e não como modelo retreinado.",
+            "Um plano útil de reversão torna a implantação reversível sem excluir artefatos experimentais. Distribua versões de modelos independentemente das alterações da interface, registre o backend selecionado e informe erros sem trocar silenciosamente para outro modelo. Um desenvolvedor precisa ser capaz de demonstrar que o checkpoint anunciado produziu a resposta real avaliada."
+          ]
+        },
+        {
+          "title": "Projeto final: uma aplicação de chat técnico baseada em evidências",
+          "paragraphs": [
+            "Comece definindo um pequeno requisito de produto: responder a perguntas sobre uma biblioteca técnica escolhida usando documentação aprovada, citar evidências e dizer quando a resposta não puder ser sustentada. Colete um conjunto fixo de avaliação contendo perguntas normais, premissas incorretas, instruções obsoletas e ataques incorporados ao texto recuperado. Mantenha os checkpoints reais e os dados de teste independentes.",
+            "Implemente um ambiente mínimo de execução com um modelo de revisão fixada e seu tokenizador apropriado. Acrescente um template de chat e recuperação sobre uma versão aprovada dos documentos. Meça o comportamento de referência com geração determinística, examine os erros e decida qual camada deve mudar. Registre se as melhorias vieram da recuperação, das instruções ou do treinamento.",
+            "Se o modelo não respeitar consistentemente uma convenção estável de resposta, colete exemplos revisados, teste uma pequena configuração de adaptador e execute a mesma comparação de referência sobre o artefato resultante. Valide se a exportação e a quantização preservam os comportamentos relevantes. Use avaliação abrangente em vez de interpretar uma única linha de perda de treinamento como o fim do projeto.",
+            "Por fim, exponha o modelo por trás de uma API validada com entrada limitada, cancelamento, limites de requisições, logs estruturados e identidade explícita do modelo. Documente configuração, proveniência de dados, requisitos de hardware e limitações conhecidas. Um projeto final bem-sucedido é um sistema reprodutível capaz de explicar suas fraquezas restantes, e não uma demonstração que simplesmente gera respostas de aparência impressionante."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Construir um tokenizador BPE no nível de bytes",
+      "intro": "Execute isso completamente offline em Python 3. A implementação simplificada começa com bytes UTF-8 e aprende uma regra de fusão determinística de um pequeno corpus original. Ela demonstra o mecanismo de compressão sem tentar reproduzir um tokenizador de produção.",
+      "explain": [
+        "Comece com 256 símbolos de bytes possíveis, garantindo que qualquer byte UTF-8 possa ser representado. Contar pares adjacentes em todo o corpus seleciona a próxima fusão; um critério determinístico de desempate torna o treinamento repetível.",
+        "Aplicar as fusões na ordem aprendida durante a codificação aumenta o tamanho dos fragmentos frequentes. A decodificação concatena bytes antes de interpretar UTF-8, preservando a entrada mesmo que um token de byte individual não possa ser exibido como texto.",
+        "Compare as contagens de tokens para fragmentos familiares em inglês e textos não familiares em hindi ou japonês. Esse pequeno corpus é deliberadamente enviesado e não pode representar um vocabulário multilíngue útil; os resultados ilustram por que tokenizadores reais e corpora diversos importam.",
+        "As asserções verificam a reconstrução exata e a compressão em um caso de teste fixo. Tokenizadores reais também gerenciam tokens especiais, normalização, escolhas de segmentação, conjuntos de dados maiores e implementações de consulta otimizadas."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implementar atenção causal de produto escalar escalado",
+      "intro": "Use listas simples de Python e cálculos matemáticos para calcular uma cabeça com três posições. Inspecione os pesos de atenção e demonstre que modificar um valor futuro não afeta as posições anteriores quando a máscara causal está ativa.",
+      "explain": [
+        "As listas representam uma única cabeça após a projeção de consultas, chaves e valores. Cada produto escalar é dividido pela raiz quadrada da dimensão das chaves.",
+        "A máscara define as pontuações proibidas como infinito negativo antes de softmax. Suas exponenciais tornam-se zero e os pesos restantes somam um. A primeira consulta pode usar somente o primeiro valor.",
+        "O teste altera a terceira posição e compara exatamente as duas primeiras saídas. Um controle sem máscara verifica se a checagem detectaria influência futura indesejada.",
+        "Transformers de produção projetam vetores com matrizes aprendidas e aplicam atenção eficiente em lotes, frequentemente em várias cabeças. Máscaras adicionais e preenchimento precisam de testes próprios."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Treinar um pequeno modelo de probabilidade do próximo token e amostrar suas saídas",
+      "intro": "Este exercício com a biblioteca padrão treina um modelo de bigramas suavizado sobre sequências sintéticas, reserva outra sequência, calcula a log-verossimilhança negativa e realiza amostragem com temperatura e filtragem por núcleo. Ele demonstra os objetivos, mas não pretende ser um LLM neural.",
+      "explain": [
+        "O treinamento deriva alvos de tokens adjacentes automaticamente, com marcadores artificiais de início e fim. As contagens são os parâmetros aprendidos neste modelo estatístico simples.",
+        "A suavização pela adição de uma unidade atribui probabilidade positiva a transições não observadas. A frase reservada combina padrões que não foram apresentados juntos como frase de treinamento, e a perda de avaliação usa tanto tokens comuns quanto o marcador de fim.",
+        "A função de amostragem converte probabilidades em pontuações logarítmicas, aplica temperatura, ordena probabilidades normalizadas e mantém o menor conjunto ordenado que atinge o limiar de núcleo. Ela utiliza uma semente fixa para repetibilidade neste exercício.",
+        "O modelo só recorda uma palavra anterior. Transformers têm representações contextuais muito mais ricas e usam gradientes em vez de contar diretamente transições, mas os conceitos de probabilidade e perda continuam válidos."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Examinar a matemática de adaptadores de baixo posto e estimar memória",
+      "intro": "Use matrizes pequenas para comparar cálculos de adaptadores separados e fundidos. Em seguida, calcule o armazenamento teórico de pesos densos, adaptadores e cache de chaves e valores de um modelo hipotético. Não é necessário GPU nem fazer downloads.",
+      "explain": [
+        "A matriz de pesos congelada W recebe um vetor de entrada de três elementos. As matrizes A e B de posto um descrevem uma atualização por meio de uma dimensão muito mais estreita. As fórmulas separada e fundida são equivalentes em aritmética exata.",
+        "A asserção usa uma tolerância numérica para aritmética de ponto flutuante. Etapas reais de fusão e quantização podem introduzir aproximações adicionais, portanto a qualidade da geração implantada exige testes independentes.",
+        "A estimativa de parâmetros aplica-se a uma projeção; adaptadores LoRA reais podem treinar muitas matrizes. Armazenamento de quatro bits é um cálculo teórico de pesos, não garantia de alocação.",
+        "O armazenamento KV conta tensores de chaves e de valores separados em cada camada e posição armazenada em cache, usando a contagem de cabeças de chaves e valores em vez da contagem de cabeças de consulta. A memória real do dispositivo inclui sobrecarga, blocos de cache, buffers de ativação e possivelmente múltiplas sequências ativas."
+      ]
+    }
+  ]
+}
