@@ -31,7 +31,7 @@ try:
                         heading=panel.locator(f"#{id}-chapter-{pi}-{si}")
                         assert heading.text_content()==section["title"]
                         assert heading.evaluate("(h,n)=>{let p=h.nextElementSibling,a=[];for(let i=0;i<n;i++){a.push(p.textContent);p=p.nextElementSibling}return a}",len(section["paragraphs"]))==section["paragraphs"]
-                assert panel.locator("pre code").count()==len(source["labs"])
+                assert panel.locator("pre[data-lesson-block] code").count()==len(source["labs"])
                 assert panel.locator(".video-link").count()==len(source["videos"])
                 if page.locator("#guide-dismiss").is_visible():page.locator("#guide-dismiss").click()
                 page.locator("#language-button").click()

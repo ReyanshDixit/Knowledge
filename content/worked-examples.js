@@ -530,5 +530,69 @@ window.knowledgeWorkedExamples = {
         ]
       }
     ]
+  },
+  "programming-languages": {
+    "flow": [
+      "Model experiment",
+      "Typed service boundary",
+      "Durable records",
+      "Browser workflow"
+    ],
+    "sections": [
+      {
+        "title": "One AI application, several languages",
+        "paragraphs": [
+          "Start with a single measurable goal: a learner submits a question and receives a grounded response. Python can prepare the dataset, run evaluation and operate the model; it offers a well-established scientific ecosystem. That does not mean every layer should be rewritten in Python. A small prototype may use only Python and a browser page, and that can be the right architecture.",
+          "As real demand appears, Go can implement a concurrent API gateway, applying timeouts and quotas while coordinating a model service. Rust can implement a performance-sensitive parser or local indexing component with explicitly managed resource ownership. Select these languages only when a measurement or engineering requirement justifies the extra build and maintenance cost. TypeScript can enforce the response shape throughout the browser UI and keep asynchronous request states understandable.",
+          "SQL stores structured facts and evaluation outcomes: request identifiers, latency, model revision and feedback. Bash automates repeatable local commands, such as running tests and packaging release artifacts, but complex business decisions belong in reviewed program code. The boundary between these systems is a versioned data contract rather than a shared memory object. Test each boundary independently before adding another language."
+        ],
+        "example": "request_id = \"demo-001\"\nlatency_ms = 180\nstatus = \"ok\"\nprint({\"request_id\": request_id, \"latency_ms\": latency_ms, \"status\": status})",
+        "links": [
+          [
+            "Python tutorial",
+            "https://docs.python.org/3/tutorial/"
+          ],
+          [
+            "Go documentation",
+            "https://go.dev/doc/"
+          ],
+          [
+            "Rust Book",
+            "https://doc.rust-lang.org/book/"
+          ],
+          [
+            "SQLite transactions",
+            "https://www.sqlite.org/lang_transaction.html"
+          ]
+        ]
+      },
+      {
+        "title": "An explicit JSON boundary prevents silent failures",
+        "paragraphs": [
+          "Imagine a Python inference service returns a predicted topic and a confidence value. A Go API gateway has to forward the same request ID and reject malformed model responses. A Rust indexing service might later consume the same records. JSON is a useful transport format because each implementation can parse a common textual representation, but JSON itself does not supply your application validation rules.",
+          "Decide on a schema with required fields, explicit units, allowed values and a version. A confidence number should be between zero and one; a latency field named latency_ms must represent milliseconds. A negative latency, missing identifier or unknown status should return a clear validation error, not flow into a dashboard. Never treat a language-model generated flag as proof that an authenticated operation succeeded.",
+          "In Python use JSON parsing and explicit schema checks, in Go use typed structures and check decoding errors, and in TypeScript validate untrusted runtime values even when a compile-time type looks correct. Store validated records using parameterized SQL statements. For a cross-language regression test, keep one valid fixture and several invalid fixtures, and verify that all services agree on what to accept or reject. This separates interoperability bugs from model-quality issues."
+        ],
+        "example": "import json\nraw = '{\"request_id\":\"demo-001\",\"topic\":\"retrieval\",\"confidence\":0.82}'\nrecord = json.loads(raw)\nassert isinstance(record[\"request_id\"], str) and 0 <= record[\"confidence\"] <= 1\nprint(record[\"topic\"])",
+        "links": [
+          [
+            "Python JSON module",
+            "https://docs.python.org/3/library/json.html"
+          ],
+          [
+            "Go JSON package",
+            "https://pkg.go.dev/encoding/json"
+          ],
+          [
+            "TypeScript narrowing",
+            "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+          ],
+          [
+            "SQLite parameter binding",
+            "https://www.sqlite.org/c3ref/bind_blob.html"
+          ]
+        ]
+      }
+    ]
   }
 };

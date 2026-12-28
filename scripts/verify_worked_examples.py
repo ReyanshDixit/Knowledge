@@ -76,7 +76,7 @@ try:
                     supplement.locator("h1").evaluate("h=>h.scrollIntoView({block:'start',behavior:'instant'})")
                     page.screenshot(path=str(root/"worked-examples-393.png"))
             assert not errors, errors
-            print(f"{width}px: {len(ids)} courses, English supplements, 12 vector illustrations, original Fine-tuning blocks preserved, no horizontal overflow", flush=True)
+            print(f"{width}px: {len(ids)} courses, English supplements, {len(ids)} vector illustrations, original Fine-tuning blocks preserved, no horizontal overflow", flush=True)
             context.close()
         page = browser.new_page(viewport={"width": 393, "height": 852}, reduced_motion="reduce")
         page.goto(base + "/#fine-tuning")

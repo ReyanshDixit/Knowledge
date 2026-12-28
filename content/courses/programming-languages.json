@@ -1,0 +1,892 @@
+{
+  "title": "Programming Languages",
+  "parts": [
+    {
+      "title": "Python — from first script to AI computation",
+      "sections": [
+        {
+          "title": "Python from zero: run your first program",
+          "paragraphs": [
+            "Python is a general-purpose programming language in which a script is a sequence of instructions interpreted by a Python runtime. Install a supported Python 3 version from the official distribution or a package manager you trust. Check your installation with python3 --version on macOS or Linux, or py -3 --version on Windows. A text editor edits the script; the interpreter actually runs it.",
+            "Create a file named app.py and save it as UTF-8 text. The print function sends a value to standard output, so a terminal shows the resulting message. Python uses indentation to identify groups of statements; keep four spaces per indentation level and avoid mixing tabs with spaces.",
+            "An AI engineering workflow often begins with a Python script that loads a few examples before any model or dependency is installed. Start with the standard library, then create an isolated virtual environment when a project needs third-party dependencies. Keep secrets out of Python source files, terminal history and version control.",
+            "Exercise: run the example and check that the terminal prints the same words as the expected output. Change the project name, add another line of output, and intentionally remove one closing quotation mark to inspect the SyntaxError. Restore the valid program before advancing. A clear error message is useful feedback, not a failure of the computer."
+          ],
+          "sources": [
+            [
+              "The Python Tutorial",
+              "https://docs.python.org/3/tutorial/"
+            ],
+            [
+              "Virtual environments",
+              "https://docs.python.org/3/library/venv.html"
+            ]
+          ]
+        },
+        {
+          "title": "Variables, types, functions and decisions",
+          "paragraphs": [
+            "A variable binds a name to a value. Strings represent text, integers represent whole numbers, floats approximate real numbers and booleans represent true or false. Python determines the type at runtime; type hints describe intended types but do not validate untrusted input by themselves. Convert inputs explicitly before performing numerical operations.",
+            "Functions organize reusable computations. Parameters are inputs, return values are outputs, and local names usually exist only within the function. Use a decision such as if and else to control a program’s behavior rather than relying on a model for every deterministic rule.",
+            "Suppose a language-model API service needs to decide whether a prompt and planned output fit within a token budget. It can add token counts, check the maximum and choose a clear response before performing the expensive model operation. Here the counts are deliberately synthetic; real token counts must be produced by the model-compatible tokenizer.",
+            "Exercise: run the budget function with both accepted and rejected inputs. Add a case where the combined count equals the maximum, and confirm that your comparison has the intended inclusive boundary. Extend the function to reject a negative token count instead of treating it as a valid way to reduce usage."
+          ],
+          "sources": [
+            [
+              "Python control flow",
+              "https://docs.python.org/3/tutorial/controlflow.html"
+            ]
+          ]
+        },
+        {
+          "title": "Collections, loops and data transformations",
+          "paragraphs": [
+            "A list stores an ordered sequence; a tuple is an immutable sequence; a dictionary maps keys to values; and a set stores unique hashable members. Select the collection according to the data contract. A dictionary is useful when each incoming event has an identifier and the task needs to look up associated information quickly.",
+            "Use a for loop to handle each item and a list comprehension for a short transformation that is easy to read. Avoid unnecessarily mutating the input collection during iteration, since this can hide dropped or repeated elements. Build a new collection or keep an explicit map of accepted records.",
+            "When converting training examples, a common task is normalizing surrounding whitespace and removing repeated messages. A simple set can detect identical normalized strings while a list preserves the first-seen ordering. This toy approach is not adequate for semantic deduplication or near-duplicates; an actual dataset pipeline needs provenance and split-aware grouping.",
+            "Exercise: add a new spelling variant to the input list and observe that exact normalized comparison will not match a paraphrase. Add a record containing only spaces, test its exclusion, and explain why case conversion can be undesirable when a training task depends on exact spelling or case."
+          ],
+          "sources": [
+            [
+              "Python data structures",
+              "https://docs.python.org/3/tutorial/datastructures.html"
+            ]
+          ]
+        },
+        {
+          "title": "Read structured data and handle errors",
+          "paragraphs": [
+            "A file contains bytes. A text reader decodes bytes into characters and a structured parser interprets those characters according to a format. JSON represents objects, arrays, strings, numbers, booleans and null; JSON Lines holds one independent JSON value per line, convenient for event streams and dataset processing.",
+            "Python's json module decodes well-formed JSON, but successful parsing does not mean a record has the required fields. A record that is syntactically valid may still contain the wrong type, an empty answer or unexpected content. Validate the intended schema and record rejection reasons without storing raw confidential payloads in logs.",
+            "Use try and except around expected errors, such as malformed JSON or missing fields, and handle failures precisely. Do not catch every Exception and declare success. This example processes inline text to avoid any dependency on a personal file; real ingestion should stream large files and retain source identifiers.",
+            "Exercise: add rows with a missing prompt, an integer answer, and malformed JSON. Confirm that only complete string pairs are accepted. Compare the counts against the number of input rows and explain why the rejected examples should be investigated before automatically using them in model training."
+          ],
+          "sources": [
+            [
+              "Python JSON module",
+              "https://docs.python.org/3/library/json.html"
+            ],
+            [
+              "Errors and exceptions",
+              "https://docs.python.org/3/tutorial/errors.html"
+            ]
+          ]
+        },
+        {
+          "title": "Modules, types, tests and reproducible projects",
+          "paragraphs": [
+            "A Python module is a file containing definitions that another file can import. A package organizes multiple modules into a namespace. Keep the parsing, model interface, evaluation and service-layer responsibilities separate so each can be changed and tested without needing to launch the entire application.",
+            "Type annotations describe expected argument and return shapes and help static tools find mismatches, but they are not a substitute for validation at the boundary. At runtime, test important behavior using representative cases. A unit test should be small, independent and deterministic; it should never depend on a live account or provider unless it is explicitly an integration test.",
+            "Create a virtual environment for third-party libraries and record the versions used in your environment specification. A lock or requirements file is valuable only if another machine can recreate the supported environment. Pin the model and tokenizer revisions separately from package versions and do not commit virtual environments or credentials.",
+            "Exercise: extend the example with an empty token list that must return zero and a list containing an invalid negative duration that must fail. Run the assertions and then introduce a deliberately incorrect implementation to prove the test would detect that bug. Keep actual model calls outside these unit tests."
+          ],
+          "sources": [
+            [
+              "Python modules",
+              "https://docs.python.org/3/tutorial/modules.html"
+            ],
+            [
+              "Python unittest",
+              "https://docs.python.org/3/library/unittest.html"
+            ],
+            [
+              "Python typing",
+              "https://docs.python.org/3/library/typing.html"
+            ]
+          ]
+        },
+        {
+          "title": "Async I/O, bounded concurrency and deadlines",
+          "paragraphs": [
+            "A synchronous function waits until its current operation returns before handling other work in the same thread. Asynchronous I/O lets a task yield while an operation waits, allowing an event loop to service other tasks. This is useful for independent requests to remote tools or model endpoints and is different from executing numerical training work on a GPU.",
+            "Python coroutines use async def and await; they run only when scheduled by an event loop. Put timeouts around network operations, and distinguish cancellation from successful completion. In real I/O clients, confirm resources are released on cancellation and that a retried request cannot accidentally repeat an external write.",
+            "Unbounded concurrency can overload an API, exhaust sockets or increase latency for every user. A semaphore limits how many tasks can enter a section at once. The toy example uses asynchronous sleep to represent waiting without requiring network access, and returns results in stable input order using gather.",
+            "Exercise: vary the semaphore from one to two and reason about the maximum simultaneous requests. Add a task taking longer than the deadline and handle TimeoutError explicitly. Avoid replacing asynchronous sleep with blocking time.sleep in a coroutine, because blocking the event loop prevents other tasks from progressing."
+          ],
+          "sources": [
+            [
+              "Python asyncio tasks",
+              "https://docs.python.org/3/library/asyncio-task.html"
+            ],
+            [
+              "Python synchronization primitives",
+              "https://docs.python.org/3/library/asyncio-sync.html"
+            ]
+          ]
+        },
+        {
+          "title": "Numerical foundations for AI pipelines",
+          "paragraphs": [
+            "Numerical computing often uses arrays rather than individual scalars. A vector is a sequence of numbers, and a matrix is a rectangular arrangement of numbers. A tensor generalizes this idea to multiple dimensions. Python lists are sufficient to learn the operations, while numerical libraries use specialized memory layouts and implementations for larger workloads.",
+            "An inner product combines corresponding components from two vectors and adds the products; cosine similarity divides that inner product by the product of their lengths. Always validate that the input shapes match, and define what should happen when a vector has zero magnitude. Silent truncation by zip can conceal data-shape errors.",
+            "Retrieval systems can compare query embeddings against indexed embeddings. The example uses invented unit vectors so the score can be understood by hand; real similarity requires the same embedding model and compatible dimensions. Similarity alone is not factual proof, and access controls must apply before returning evidence.",
+            "Exercise: compare a query to two candidate vectors and order them by score. Try a vector with the wrong length and confirm rejection, then test a zero vector. Later implement the same operation with NumPy or PyTorch and check the numerical values against the simple baseline before optimizing."
+          ],
+          "sources": [
+            [
+              "Python math",
+              "https://docs.python.org/3/library/math.html"
+            ],
+            [
+              "NumPy for beginners",
+              "https://numpy.org/doc/stable/user/absolute_beginners.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rust — memory-safe systems for AI infrastructure",
+      "sections": [
+        {
+          "title": "Rust from zero: build and run a program",
+          "paragraphs": [
+            "Rust is a compiled systems language. A compiler checks a source program and produces machine code for a target platform, which can then run independently of a source interpreter. Install the official Rust toolchain through rustup where supported; cargo is the companion build and package tool. Check rustc --version and cargo --version.",
+            "Create a package with cargo new, enter the directory, and use cargo run to compile and launch it. A Cargo.toml file describes package metadata and dependencies, while the source file src/main.rs contains the executable’s main function. Keeping the build configuration with source makes the project more reproducible.",
+            "Rust is valuable in AI systems when an engineer needs a low-overhead gateway, data parser, streaming service or robust systems component. It does not directly make a model knowledgeable. A training framework may still use Python, while Rust handles efficient or security-sensitive application boundaries.",
+            "Exercise: run the example as main.rs with rustc or paste it into src/main.rs in a clean Cargo package. Change the text and rebuild, then try omitting a required semicolon and inspect the compiler diagnostics. Do not interpret compiler warnings as successful tests of your business logic."
+          ],
+          "sources": [
+            [
+              "The Rust Programming Language",
+              "https://doc.rust-lang.org/book/"
+            ],
+            [
+              "Cargo guide",
+              "https://doc.rust-lang.org/cargo/guide/"
+            ]
+          ]
+        },
+        {
+          "title": "Variables, arithmetic, borrowing and ownership",
+          "paragraphs": [
+            "Rust bindings are immutable by default; add mut when a value genuinely needs modification. Scalar types such as integers and booleans have explicit sizes, while String is a dynamically allocated collection of UTF-8 bytes. Choosing numerical types requires considering range, overflow behavior and data contracts rather than relying on implicit conversion.",
+            "Ownership determines which value is responsible for a resource’s lifetime. Assigning an owned String to a new binding generally moves ownership rather than cloning the heap contents. A shared reference borrows a value for reading; a mutable reference permits controlled mutation while enforcing borrowing rules. Borrowing avoids unnecessary allocations when an operation only needs to inspect data.",
+            "Imagine a streaming API that assembles token text and computes its byte length. A helper can take &str instead of taking and returning ownership of String, so the caller keeps the original content. Byte length is not Unicode character count and neither is a model token count; use the appropriate model tokenizer where needed.",
+            "Exercise: change the helper to return the number of Unicode scalar values through chars().count(). Test it with a multibyte character and compare byte length. Then attempt to use a String after moving ownership and inspect the compiler error; restore borrowing rather than habitually cloning all values."
+          ],
+          "sources": [
+            [
+              "Rust ownership",
+              "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"
+            ],
+            [
+              "References and borrowing",
+              "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html"
+            ]
+          ]
+        },
+        {
+          "title": "Structs, enums, pattern matching and explicit errors",
+          "paragraphs": [
+            "A struct groups related fields into a named type. An enum represents one of several alternatives; each variant can carry data. Rust pattern matching lets the compiler check that handling of those alternatives is exhaustive, which is useful when protocol responses are represented as success, timeout or validation error.",
+            "Option expresses a value that may be absent, and Result expresses an operation that succeeds or fails. Instead of calling unwrap on uncertain input, match on the result or propagate it using the question-mark operator in a compatible function. Propagating an error should preserve enough context for a caller to handle it safely.",
+            "For example, a gateway might parse a user-supplied token budget. The program should reject invalid input and oversized values before allocating resources or contacting a model. The validation function returns success only for a permitted range, and its caller prints a deterministic response for both cases.",
+            "Exercise: add a test for zero and the allowed maximum, another for an alphabetic input, and a case greater than the limit. Explain why turning a failed parse into a default unlimited budget is unsafe. Keep user-visible errors useful without exposing secrets or internal implementation details."
+          ],
+          "sources": [
+            [
+              "Rust enums and matching",
+              "https://doc.rust-lang.org/book/ch06-00-enums.html"
+            ],
+            [
+              "Recoverable errors",
+              "https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html"
+            ]
+          ]
+        },
+        {
+          "title": "Traits, generics and testable service boundaries",
+          "paragraphs": [
+            "A trait specifies behavior a type can provide. Generics allow a function or structure to work with several compatible types without repeating the implementation. Trait bounds state which behavior the generic code requires; the compiler can reject an incompatible type before the program starts.",
+            "In a model service, define the interface that a backend must satisfy rather than hard-coding one provider into every handler. A fake backend implements the same interface and returns deterministic data for tests. This ensures that tests verify application behavior rather than requiring network credentials or generating real provider costs.",
+            "Static dispatch through generic types is suitable when the concrete type is known during compilation. Trait objects can help when different implementations must be selected dynamically at runtime. Choose the design based on real flexibility and ownership needs, not because one mechanism is always faster or better.",
+            "Exercise: add a second fake backend that returns another known string, and call the same generic dispatch function with both. Then change the trait to return a Result and represent an unavailable backend. The caller must handle the error instead of returning a successful response with invented content."
+          ],
+          "sources": [
+            [
+              "Rust traits and generics",
+              "https://doc.rust-lang.org/book/ch10-00-generics.html"
+            ]
+          ]
+        },
+        {
+          "title": "Iterators, collections and parsing data",
+          "paragraphs": [
+            "A Vec is a growable list; a HashMap maps keys to values. Rust iterators allow a sequence of transformations without repeatedly allocating temporary collections where the operation can be lazy. An iterator does not necessarily perform work until consumed; methods such as collect, sum and count drive iteration.",
+            "When examining lengths or costs across request records, an iterator can filter failed calls before measuring successful calls. Do not let the filtered metric hide failures: error rates are calculated separately. Use a deterministic ordering for published reports instead of relying on HashMap iteration order.",
+            "The sample processes an in-memory list of synthetic requests containing a boolean and duration. The tuple fields are convenient for a small exercise but a production record should use named fields with units and explicit outcome definitions. Choose a numerical type suitable for the maximum total to avoid overflow.",
+            "Exercise: include another failed request, verify that the success average is unchanged, and add a separate counter for failures. Handle the empty-success case explicitly instead of dividing by zero. Extend the same pattern to count accepted records and rejected records from a parsed dataset."
+          ],
+          "sources": [
+            [
+              "Rust collections",
+              "https://doc.rust-lang.org/book/ch08-00-common-collections.html"
+            ],
+            [
+              "Rust iterators",
+              "https://doc.rust-lang.org/book/ch13-02-iterators.html"
+            ]
+          ]
+        },
+        {
+          "title": "Threads, message passing and bounded work",
+          "paragraphs": [
+            "A thread is a separately scheduled execution context. Rust's ownership and type system constrain how data crosses thread boundaries; move closures can transfer owned values into spawned threads. Joining a thread waits for its completion and returns a result, so do not discard failures when managing important background work.",
+            "Channels let producers send values to consumers without requiring both sides to mutate the same data. A synchronous bounded channel applies backpressure when its buffer is full, preventing an unlimited queue from consuming all memory. Avoid deadlock by ensuring the receiving side continues progress before waiting for blocked senders to finish.",
+            "An AI gateway might use workers for independent parsing jobs or CPU-intensive preprocessing. Bound the queue and worker count based on measured capacity rather than starting a thread per request. A thread count appropriate for I/O may be inefficient for CPU work, and model inference on another runtime has separate resource limits.",
+            "Exercise: change the channel capacity and verify that the sample still produces all results. Add a second producer and collect its messages; sort results if deterministic output is required. Consider cancellation, dropped receivers and error handling before applying this pattern to a server."
+          ],
+          "sources": [
+            [
+              "Rust fearless concurrency",
+              "https://doc.rust-lang.org/book/ch16-00-concurrency.html"
+            ],
+            [
+              "Synchronous channels",
+              "https://doc.rust-lang.org/std/sync/mpsc/fn.sync_channel.html"
+            ]
+          ]
+        },
+        {
+          "title": "Production Rust: validate, test, profile and release",
+          "paragraphs": [
+            "Cargo supports unit tests and integration tests; build a small deterministic test of each critical invariant before adding network calls. In a gateway, examples include invalid configuration, rejected input, timeouts and successful responses. Use an executable fake backend or fixture, and keep credentials outside committed files.",
+            "Do not assume memory safety solves authorization, input limits or operational reliability. Enforce maximum lengths, authenticated resource access and explicit timeouts at application boundaries. Unchecked unwrap or indexing can panic on invalid inputs, so choose algorithms and errors appropriate to your deployment.",
+            "Measure real workloads before optimizing. Use a pinned release build for performance measurements and distinguish CPU time, queue delay, memory pressure and downstream inference time. Keep configuration separate from compiled business logic. A benchmark on one development machine is not a production availability guarantee.",
+            "Exercise: run this small source file directly with rustc, then move its function into a Cargo package test. Test exactly-at-limit, empty and oversize values. Later add a benchmark using synthetic in-memory payloads; measure against the same correctness assertions when changing implementation."
+          ],
+          "sources": [
+            [
+              "Writing Rust tests",
+              "https://doc.rust-lang.org/book/ch11-01-writing-tests.html"
+            ],
+            [
+              "Cargo profiles",
+              "https://doc.rust-lang.org/cargo/reference/profiles.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Go — concurrent services and reliable AI gateways",
+      "sections": [
+        {
+          "title": "Go from zero: packages and your first program",
+          "paragraphs": [
+            "Go is a compiled language designed around simple source code, fast build workflows and concurrent services. Install the official Go distribution appropriate for the operating system and CPU architecture. Check go version and use the go command to build, test and run programs on your machine.",
+            "Every Go file begins with a package declaration. Package main plus a main function identifies an executable entry point. The fmt package belongs to the standard library and helps print formatted output. A module groups packages and tracks dependencies in go.mod; initialize projects with go mod init when needed.",
+            "Go is particularly useful for AI engineering services that coordinate independent model calls, stream results, apply request limits or provide a lightweight gateway. The model itself may run on a different language runtime or a GPU, while the Go service manages application contracts.",
+            "Exercise: save the sample as main.go and run go run main.go. Change the printed text and add another message using fmt.Println. Then remove its import and inspect the compiler error. Run gofmt when writing larger programs to make style consistent across the project."
+          ],
+          "sources": [
+            [
+              "Go getting started",
+              "https://go.dev/doc/tutorial/getting-started"
+            ],
+            [
+              "Go modules",
+              "https://go.dev/doc/tutorial/create-module"
+            ]
+          ]
+        },
+        {
+          "title": "Types, control flow, slices and maps",
+          "paragraphs": [
+            "Go variables have a static type, and simple declarations inside functions can infer the type using :=. An if statement evaluates a boolean condition, and a for statement provides looping. Numeric types must be compatible for arithmetic; convert types explicitly when crossing a boundary and consider rounding and overflow.",
+            "A slice is a view over an array with a length and capacity, and a map stores key-value entries. Appending can allocate a new backing array when the capacity is exceeded; do not assume every slice mutation affects every other view in the same way. A map lookup can return a second boolean indicating whether the key existed.",
+            "Consider a gateway that counts synthetic requests by model identifier. A map is a useful aggregate, and a fixed output order keeps printed results reproducible. Avoid depending on the order of map iteration; use an explicit key order or sort report keys. Concurrent map writes require synchronization.",
+            "Exercise: append another event and check the updated counts, then query an identifier that never appeared and inspect the second lookup value. Extend the loop to count refusal, success and error outcomes separately. In a concurrent service, place aggregation in a single owner goroutine or protect shared map writes."
+          ],
+          "sources": [
+            [
+              "A Tour of Go: slices and maps",
+              "https://go.dev/tour/moretypes/1"
+            ]
+          ]
+        },
+        {
+          "title": "Structs, JSON, functions and error returns",
+          "paragraphs": [
+            "A struct declares named fields that belong together, and JSON tags control how exported fields are serialized by encoding/json. Go requires explicit error handling through returned error values in many standard-library operations. Check these errors at the point where you can add useful context or decide a fallback.",
+            "A JSON parser converts structured text into a typed representation, but it cannot establish every business rule. A missing field may take the destination type's zero value, which can be ambiguous. Choose a validation rule that explicitly distinguishes valid missing values from invalid data.",
+            "For a model completion request, the application can accept a prompt and a positive maximum token allowance. It should reject empty prompts or impossible token counts before making network calls. A toy in-memory parse example demonstrates the contract without contacting an actual model provider.",
+            "Exercise: add a missing prompt, a string instead of a number and an excessive token request. Verify the reported error for each. In a real HTTP service, cap the request body size before decoding and ensure you authorize the caller before processing private or resource-intensive operations."
+          ],
+          "sources": [
+            [
+              "Go JSON package",
+              "https://pkg.go.dev/encoding/json"
+            ],
+            [
+              "Go Effective Go errors",
+              "https://go.dev/doc/effective_go#errors"
+            ]
+          ]
+        },
+        {
+          "title": "Interfaces, methods and dependency injection",
+          "paragraphs": [
+            "A method associates behavior with a type through a receiver. An interface defines a set of methods, and a Go type can satisfy that interface implicitly when it provides the required methods. An interface can describe a small capability without exposing a backend's internal state or requiring inheritance.",
+            "Depend on a narrow interface for a model backend or retrieval engine. The production implementation might make an HTTP call, while a test implementation returns known synthetic data. This design allows a request handler to be tested without a network, downloaded weights or credentials.",
+            "Keep interfaces close to the caller's actual requirements. Large interfaces with unrelated operations can make alternate implementations difficult and widen access unnecessarily. A read-only retrieval capability should not require write or administration methods.",
+            "Exercise: implement a second backend that returns another deterministic result, then make both implementations return errors as well as successes. Verify that an unavailable backend leads to an honest failure response rather than fabricated results. Keep the fake implementation in a separate test package in a larger project."
+          ],
+          "sources": [
+            [
+              "Go methods and interfaces",
+              "https://go.dev/tour/methods/1"
+            ],
+            [
+              "Go Effective Go interfaces",
+              "https://go.dev/doc/effective_go#interfaces_and_types"
+            ]
+          ]
+        },
+        {
+          "title": "Goroutines, channels and bounded worker pools",
+          "paragraphs": [
+            "A goroutine is a function executing concurrently with other goroutines. The runtime multiplexes them over threads, and their lifetime still requires explicit coordination. A goroutine waiting forever on a channel can leak resources even if the application continues running normally.",
+            "Channels allow communication between goroutines. A buffered channel accepts a limited number of queued elements; an unbuffered channel requires a sender and receiver to rendezvous. Producers should close channels they own when there will be no further values, and receivers can range until closure.",
+            "For inference gateways, an unbounded goroutine per incoming request may shift overload into downstream queues. A bounded worker pool accepts a finite amount of work, tracks failures and returns results within configured limits. Preserve order explicitly if callers depend on it: concurrent completion order is not guaranteed.",
+            "Exercise: add another worker reading from the job channel, then collect and sort results before printing them to keep the test deterministic. Close the result channel only after all workers complete. Explain how context cancellation and queue rejection can prevent an overloaded remote model endpoint from accumulating unlimited work."
+          ],
+          "sources": [
+            [
+              "Go concurrency",
+              "https://go.dev/tour/concurrency/1"
+            ],
+            [
+              "Go pipelines and cancellation",
+              "https://go.dev/blog/pipelines"
+            ]
+          ]
+        },
+        {
+          "title": "Contexts, HTTP deadlines and safe cancellation",
+          "paragraphs": [
+            "Go's context package carries cancellation signals and deadlines through request-scoped operations. Pass a context as the first parameter to operations that can be cancelled. Call the returned cancellation function when the caller is done so that resources associated with deadlines can be released.",
+            "A network request without a deadline may wait far longer than the caller can tolerate. An HTTP service can use request context, explicit server timeouts and a bounded downstream client. Timeouts should cause a clear status response rather than trigger repeated attempts by default.",
+            "Cancellation only signals that work is no longer needed; the underlying operation must cooperate, and some external changes may already have occurred. Do not assume that cancelling a payment or tool request rolls back a completed side effect. Use idempotency and transaction outcome checks for writes.",
+            "Exercise: test the cancellation branch with the explicit cancelled context used below. Replace it with a short timeout on a synthetic operation and confirm that the expected error is handled, not ignored. When adding retries, keep an overall deadline and distinguish retryable read failures from uncertain write outcomes."
+          ],
+          "sources": [
+            [
+              "Go context package",
+              "https://pkg.go.dev/context"
+            ],
+            [
+              "Go net/http package",
+              "https://pkg.go.dev/net/http"
+            ]
+          ]
+        },
+        {
+          "title": "Testing and releasing an AI service",
+          "paragraphs": [
+            "Go's testing package provides the conventions used by go test. Name test files with the _test.go suffix and give test functions the appropriate testing.T signature. Table-driven tests make it practical to verify a common function against several named input and output cases.",
+            "A production AI gateway needs validation for successful results, unavailable dependencies, malformed inputs and permission failures. Test these using controllable local fakes. For concurrent code, also test cancellation and contention where appropriate; go test -race is useful when the target toolchain and platform support race detection.",
+            "Separately test throughput and latency with representative payloads, including long prompts and slow downstream calls. Track queueing, errors and backend generation time as distinct outcomes. A fast result from a single concurrent request says little about the capacity of the whole service.",
+            "Exercise: convert the sample assertions into table-driven tests using testing.T, then intentionally reverse the comparison to confirm a failing test. Keep the boundary check deterministic. A real release should additionally pin its dependencies and configuration, use immutable artifacts and document rollback."
+          ],
+          "sources": [
+            [
+              "Go testing package",
+              "https://pkg.go.dev/testing"
+            ],
+            [
+              "Go fuzzing tutorial",
+              "https://go.dev/doc/tutorial/fuzz"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "JavaScript and TypeScript — AI application interfaces and services",
+      "sections": [
+        {
+          "title": "JavaScript and TypeScript: how they fit together",
+          "paragraphs": [
+            "JavaScript is the language used to implement behavior in web pages and can also run in server runtimes such as Node.js. TypeScript extends JavaScript with a static type system and is normally converted to JavaScript before execution. The type checker helps identify mismatches but does not replace runtime behavior.",
+            "Create a file ending in .ts for TypeScript examples. In a project, install the TypeScript compiler as a development dependency with a pinned version and configure strict checking. Compile with tsc and run the resulting JavaScript with the intended runtime; supported modern Node.js versions can also strip some TypeScript type syntax, but this does not perform type checking.",
+            "An AI frontend might present chat messages, show retrieval citations and manage loading or cancellation. A backend can use TypeScript to validate and route API calls, separate tool boundaries, and encode request and response contracts. The browser should not contain private provider keys just because its code is written in TypeScript.",
+            "Exercise: run this example through a TypeScript compiler or compatible TypeScript runtime, then deliberately assign a number to a variable typed as a string and inspect the checker error. Restore the program and explain why code that passes the type checker still needs tests against real runtime inputs."
+          ],
+          "sources": [
+            [
+              "TypeScript handbook",
+              "https://www.typescriptlang.org/docs/handbook/intro.html"
+            ],
+            [
+              "Node.js TypeScript support",
+              "https://nodejs.org/api/typescript.html"
+            ]
+          ]
+        },
+        {
+          "title": "Values, arrays, objects and transformation functions",
+          "paragraphs": [
+            "JavaScript values include strings, numbers, booleans, undefined and null, among other types. Objects group named properties and arrays hold ordered elements. TypeScript can express the expected element and property types, helping catch incorrect access while writing a program.",
+            "Use map to transform every array element, filter to keep matching values and reduce to combine elements into an aggregate. These methods are expressive but must match the desired operation; a filter silently removes data and should not be used to hide failures that need reporting. Arrays are mutable unless you intentionally restrict or copy them.",
+            "A chat interface can filter messages by role and transform them to the structure expected by a model API. Preserve the original message ordering and record identifiers when they matter. Distinguish messages that are internal system context from user-provided content; untrusted text must not become a privileged instruction simply because it has a role field.",
+            "Exercise: add two user messages and another assistant message to the sample, then calculate the total character count of user content. Remember that JavaScript string length counts UTF-16 code units, not model tokens. For a model budget, use the compatible tokenization algorithm in the trusted backend instead."
+          ],
+          "sources": [
+            [
+              "TypeScript everyday types",
+              "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+            ],
+            [
+              "MDN array reference",
+              "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array"
+            ]
+          ]
+        },
+        {
+          "title": "Validate unknown data at runtime",
+          "paragraphs": [
+            "Interfaces and type aliases describe shapes in TypeScript but normally do not exist in the generated JavaScript. An API response, browser form, tool result or JSON file comes from outside the compiler's knowledge and should begin as unknown until checked.",
+            "Type narrowing uses runtime conditions to refine a value from a broad type to a narrower one. Check that an input is a non-null object before reading its properties, verify primitive types, and apply numeric or length constraints appropriate to the application. Do not simply cast unknown input to a trusted interface.",
+            "For an AI request, the model name and prompt must match configured rules, and maximum tokens must be a positive integer within a permitted range. The sample validates a simple shape in memory; a real API also checks identity, allowed model IDs, payload size and authorization before contacting a backend.",
+            "Exercise: try a null value, an empty prompt, a fractional token count and one beyond the maximum. Verify each is rejected without the code throwing an unexpected TypeError. A production contract might use a dedicated schema validator, but the same trust-boundary principles apply."
+          ],
+          "sources": [
+            [
+              "TypeScript narrowing",
+              "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+            ]
+          ]
+        },
+        {
+          "title": "Promises, async functions, errors and cancellation",
+          "paragraphs": [
+            "A Promise represents an asynchronous computation that may resolve with a value or reject with an error. An async function returns a Promise, and await suspends that function until a Promise settles. The event loop can continue other operations while I/O waits.",
+            "Use Promise.all only when the tasks can safely run together and the desired behavior is to fail when any rejects. Other coordination strategies are useful if partial results are acceptable. Do not launch an unbounded number of remote requests since the provider can rate-limit or overload the application.",
+            "Use abort signals for request cancellation and deadlines when the API supports them. Cancelling a client wait does not guarantee the remote system stopped an already-issued write. Request retries need separate rules for reads, idempotent writes and uncertain outcomes. Never report success simply because a Promise was created.",
+            "Exercise: run the deterministic Promise example, then add an independent rejected Promise and catch its error explicitly. Replace one mock operation with a cancellable local timer while studying AbortController. Verify that a loading flag clears on both success and failure rather than leaving the UI permanently busy."
+          ],
+          "sources": [
+            [
+              "MDN Using Promises",
+              "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises"
+            ],
+            [
+              "MDN AbortController",
+              "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+            ]
+          ]
+        },
+        {
+          "title": "Generics, discriminated unions and explicit outcomes",
+          "paragraphs": [
+            "A generic function or type is parameterized by another type, allowing one definition to express related shapes without sacrificing type information. For instance, Result<T> can keep the actual type of the successful value and also represent a failure with its reason.",
+            "A discriminated union gives each alternative a shared property with different literal values, such as ok: true or ok: false. TypeScript narrows the type when code checks that property. This makes error states visible to callers instead of encouraging them to read fields that only exist for success.",
+            "An AI service may return an accepted model response, refused content, missing evidence or a temporary backend error. Avoid conflating these states into an empty string. The client should display the actual supported state and retain a request ID where necessary, while keeping private operational data out of user-facing messages.",
+            "Exercise: add a cancellation result and make a display function handle each branch. Intentionally omit a branch in an exhaustive switch and use the never type to detect that omission. Do not turn a refusal or error into an apparently successful assistant message."
+          ],
+          "sources": [
+            [
+              "TypeScript generics",
+              "https://www.typescriptlang.org/docs/handbook/2/generics.html"
+            ],
+            [
+              "Discriminated unions",
+              "https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions"
+            ]
+          ]
+        },
+        {
+          "title": "Design a streaming chat interface as a state machine",
+          "paragraphs": [
+            "A UI state machine defines possible states and the events that move an interface between them. A chat screen might be idle, streaming, complete, cancelled or failed. Keeping these states explicit prevents a late response from an old request overwriting a newer request's result.",
+            "During token streaming, the frontend receives incremental text and displays it. The final assistant message should be committed only after the correct completion event, not after every partial fragment. A response identifier can associate events with the currently active turn and let the interface discard stale updates.",
+            "A transport error can occur after some text is received. Retain the partial message if useful, report the interrupted state honestly and provide a safe retry mechanism. Never interpret generated HTML or tool output as DOM instructions; use text rendering or carefully controlled sanitization and do not expose privileged tool calls directly to the client.",
+            "Exercise: send a token event for an old request ID and confirm it is ignored. Add cancel and error events, and test that a cancelled request cannot become complete later. Use the state machine to drive UI controls so buttons and loading indicators reflect actual workflow status."
+          ],
+          "sources": [
+            [
+              "TypeScript union types",
+              "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#union-types"
+            ],
+            [
+              "MDN Streams API",
+              "https://developer.mozilla.org/en-US/docs/Web/API/Streams_API"
+            ]
+          ]
+        },
+        {
+          "title": "Server-side TypeScript: contracts, testing and release",
+          "paragraphs": [
+            "A server accepts network requests, validates them, controls identity, calls trusted dependencies and constructs results. A model API key belongs in the server's protected configuration, not in browser assets. Keep authentication and permissions in deterministic application code rather than expecting the model to infer who is allowed to do something.",
+            "Use explicit request and response types together with runtime schema validation. Do not build file paths, database queries or shell commands by concatenating untrusted input. Restrict operation names to an allowlist and check that the authenticated caller can access each target resource before executing it.",
+            "Use a test runner and mock dependencies for deterministic boundary tests. Test valid requests, invalid input, unauthorized resource access, repeated operations and backend failures. In production, collect error categories and latency without storing private request contents unnecessarily. Set bounded payload sizes, concurrency limits and timeouts.",
+            "Exercise: run the sample policy assertions and add an incorrect ownership claim that must fail. Then separate argument validation from authorization in two functions and test each independently. Later build a mock HTTP handler without contacting a real provider, and verify its response status and content contract."
+          ],
+          "sources": [
+            [
+              "Node.js test runner",
+              "https://nodejs.org/api/test.html"
+            ],
+            [
+              "Node.js HTTP",
+              "https://nodejs.org/api/http.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "SQL — reliable data, analytics and evaluation records",
+      "sections": [
+        {
+          "title": "SQL from zero: tables, rows, columns and queries",
+          "paragraphs": [
+            "SQL is a language for querying and updating relational data. A database table represents records as rows and properties as columns. A declared schema defines the columns and their intended types, and constraints can reject records that do not satisfy requirements. Different database engines differ in type enforcement and supported SQL features.",
+            "Start with a local practice database containing synthetic data. SQLite is a convenient choice because it can operate in memory or use a single local file. It is not necessary to create an account or connect to a production service to learn SELECT, INSERT and CREATE TABLE. Keep the learning database separate from valuable files.",
+            "An AI product may persist request IDs, model versions, timestamps, token counts and permitted metadata. A table lets the application query these values consistently instead of manually parsing every log file. Do not store private prompts by default simply because the database could hold them.",
+            "Exercise: create the example in a fresh in-memory SQLite session, insert one more synthetic request and select all rows. Add a duplicate value for the primary key to observe constraint enforcement. Reset the practice session before running the sample again, because the same table creation will fail if it already exists."
+          ],
+          "sources": [
+            [
+              "SQLite CREATE TABLE",
+              "https://www.sqlite.org/lang_createtable.html"
+            ],
+            [
+              "SQLite SELECT",
+              "https://www.sqlite.org/lang_select.html"
+            ]
+          ]
+        },
+        {
+          "title": "Filters, sorting, limiting and NULL values",
+          "paragraphs": [
+            "SELECT chooses columns to return and WHERE filters rows according to a boolean condition. ORDER BY controls result order; without it, a database is not generally required to return rows in a particular sequence. LIMIT bounds the number of rows returned after ordering where supported by the database.",
+            "SQL distinguishes NULL, representing a missing or unknown value, from a zero count or empty string. Many comparisons with NULL do not evaluate to true or false in the ordinary two-valued way; use IS NULL and IS NOT NULL to test missing values. Decide whether missing values are expected or indicate an incomplete input record.",
+            "For a service dashboard, filtering for successful requests with a latency below a threshold can identify a subset for investigation, but it cannot establish overall performance. Record excluded outcomes separately, because incomplete requests may have no measured latency and must not disappear from reliability metrics.",
+            "Exercise: change the threshold and examine which rows appear. Add a request with a NULL latency and query it explicitly using IS NULL. Select both success and error statuses to compute reliability later. Verify that ORDER BY is present when you expect a stable top-N result."
+          ],
+          "sources": [
+            [
+              "SQLite SELECT and ordering",
+              "https://www.sqlite.org/lang_select.html"
+            ],
+            [
+              "SQLite expressions and NULL",
+              "https://www.sqlite.org/lang_expr.html"
+            ]
+          ]
+        },
+        {
+          "title": "Relationships, foreign keys and joins",
+          "paragraphs": [
+            "A relational database can store information about entities in separate tables. A primary key uniquely identifies a row; a foreign key declaration relates a column to a referenced key. Enable and verify foreign-key enforcement where required, including SQLite connections that do not already enforce it by default.",
+            "An INNER JOIN returns matched pairs according to its join condition. A LEFT JOIN keeps every row from the left table and fills unmatched right-side fields with NULL. When a relationship is one-to-many, a join can produce multiple rows for each left record, so verify counts and the intended cardinality.",
+            "Suppose an application stores each model configuration in one table and individual calls in another. Joining calls to model configurations associates a stable model name or version with the measured call. Do not rely on a join alone for access control; filter or scope data using the authenticated caller and required policy.",
+            "Exercise: add a model that has no requests and use a LEFT JOIN to show it alongside models with activity. Compare the results with INNER JOIN. Add another call for the same model and explain why the join has more rows than the model table."
+          ],
+          "sources": [
+            [
+              "SQLite join syntax",
+              "https://www.sqlite.org/lang_select.html"
+            ],
+            [
+              "SQLite foreign keys",
+              "https://www.sqlite.org/foreignkeys.html"
+            ]
+          ]
+        },
+        {
+          "title": "Aggregates, grouping and operational reports",
+          "paragraphs": [
+            "Aggregate functions summarize several rows into quantities such as COUNT, SUM, AVG, MIN or MAX. GROUP BY computes a separate summary for each group, and HAVING filters groups by aggregate conditions after grouping. WHERE instead filters individual rows before aggregates are computed.",
+            "Be explicit about what you count. COUNT(*) counts rows, whereas COUNT(column) counts non-NULL column values. An average that ignores missing values might represent only successful measured requests. A report should name its population and limitations, especially when data includes failed and incomplete calls.",
+            "In an AI dashboard, group token usage by model and status to understand actual workload. Use consistent time units and cost currency, and do not treat illustrative token estimates as a real provider's bill. For classified metrics, preserve the error group and inspect counts and denominators independently.",
+            "Exercise: add a new failed call for the small model and compare grouping with and without the status column. Add a call with NULL tokens and compare COUNT(*) to COUNT(tokens). Think through whether missing measurements should be excluded from a particular report or represented by a separate metric."
+          ],
+          "sources": [
+            [
+              "SQLite aggregate functions",
+              "https://www.sqlite.org/lang_aggfunc.html"
+            ]
+          ]
+        },
+        {
+          "title": "Common table expressions and window functions",
+          "paragraphs": [
+            "A common table expression, introduced with WITH, names an intermediate query inside a statement. It helps organize multi-step transformations into readable layers. It is not automatically a permanent table, and a database optimizer may choose different execution strategies for a CTE than the source code's apparent order.",
+            "Window functions produce values over a specified set of rows while retaining each row in the output. ROW_NUMBER can assign an order within each partition, whereas SUM with an explicit frame can produce a running total. Always specify an unambiguous ordering, including a secondary key when ties are possible.",
+            "For an evaluation pipeline, a CTE can select eligible test events, then a window function can select the first event for every synthetic user or establish a per-user timeline. This avoids counting many nearly identical repeated events as if they were unrelated observations.",
+            "Exercise: add a duplicate timestamp for one user and keep the event ID as the tie-breaker. Filter to only the first event per user after ranking and check the result. A production split should additionally prevent information from a future event entering a feature calculated for an earlier prediction."
+          ],
+          "sources": [
+            [
+              "SQLite WITH clause",
+              "https://www.sqlite.org/lang_with.html"
+            ],
+            [
+              "SQLite window functions",
+              "https://www.sqlite.org/windowfunctions.html"
+            ]
+          ]
+        },
+        {
+          "title": "Transactions, constraints and parameterized queries",
+          "paragraphs": [
+            "A transaction groups operations into a unit that can commit or roll back according to the database's guarantees. For an operation that changes two related records, a failure between updates should not leave a partially applied outcome. Consider concurrency, isolation and error handling rather than relying on transactions alone to solve every race condition.",
+            "Use uniqueness, foreign key and other appropriate constraints to prevent invalid states. A transaction can combine validation and updates while respecting the engine's locking and isolation semantics. When an application retries a write after an uncertain response, an idempotency key and a transactionally enforced uniqueness constraint can help avoid duplicate processing.",
+            "Parameterized queries pass application values separately from SQL statement text. Use the database driver's binding API rather than concatenating strings containing untrusted input, and do not treat manual escaping as a substitute. SQL identifiers such as column names often cannot be parameterized; allowlist them when constructing such queries.",
+            "Exercise: run the sample inside a fresh local session and observe that the rolled-back row remains absent. Repeat with COMMIT, then test a duplicate primary key. In Python use sqlite3 parameter binding with a value containing an apostrophe, and verify that the literal data is stored without altering the statement."
+          ],
+          "sources": [
+            [
+              "SQLite transactions",
+              "https://www.sqlite.org/lang_transaction.html"
+            ],
+            [
+              "Python sqlite3 parameter binding",
+              "https://docs.python.org/3/library/sqlite3.html"
+            ]
+          ]
+        },
+        {
+          "title": "Indexes, query plans and leakage-free AI data",
+          "paragraphs": [
+            "An index is an auxiliary data structure that can improve queries matching its indexed fields and ordering. Maintaining indexes requires storage and additional work when rows are inserted or updated. Select indexes using representative queries and measurements, not because every column must be indexed.",
+            "Inspect a query plan using the database's documented explanation mechanism. In SQLite, EXPLAIN QUERY PLAN provides a high-level description of the selected approach; its output format can change across releases, so automated tests should not depend on an exact human-readable plan string.",
+            "For machine learning feature extraction, ensure that joins and filters respect a prediction cutoff. An index may accelerate a leakage-prone query just as easily as a valid one. Build the correct time-bounded query first, then measure it. A test example from the future must not influence training features.",
+            "Exercise: run the sample with and without its index, compare identical query results, then inspect the plan manually. Insert an event after the cutoff and confirm it is excluded by the time condition. Measure latency only with a data volume and query pattern representative of the intended workload."
+          ],
+          "sources": [
+            [
+              "SQLite query planner",
+              "https://www.sqlite.org/queryplanner.html"
+            ],
+            [
+              "SQLite EXPLAIN QUERY PLAN",
+              "https://www.sqlite.org/eqp.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bash — command-line automation for AI engineering",
+      "sections": [
+        {
+          "title": "Bash from zero: commands, arguments and directories",
+          "paragraphs": [
+            "A shell is an environment for invoking programs and combining their inputs and outputs. Bash is a widely used shell language; a terminal is the interface that displays its interaction. In a command, the first word often identifies the executable and following arguments are values provided to it.",
+            "Learn to navigate a small practice directory with pwd, ls and cd. A relative path is interpreted from the current working directory, whereas an absolute path identifies a location independently of that directory. Paths with spaces need quoting. Do not run commands copied from an unfamiliar source without understanding their purpose.",
+            "AI engineering uses shells to create isolated environments, start services, check process status, run tests and invoke data-processing tools. A notebook may hide the execution environment, but a reproducible shell command is helpful when moving the same task to a server or continuous integration runner.",
+            "Exercise: run the print-only example in Bash, then inspect the current working directory separately with pwd. Create a disposable practice directory rather than modifying actual project files. Compare a quoted two-word argument with an unquoted command and explain how the shell splits it."
+          ],
+          "sources": [
+            [
+              "GNU Bash reference manual",
+              "https://www.gnu.org/software/bash/manual/html_node/Basic-Shell-Features.html"
+            ]
+          ]
+        },
+        {
+          "title": "Variables, quoting, expansion and argument safety",
+          "paragraphs": [
+            "A shell variable associates a name with a string. Assign it without spaces around the equals sign and reference its value with dollar expansion. Double quotes permit expansion while preserving the result as a single argument; single quotes preserve text literally, including dollar signs.",
+            "Unquoted expansion can trigger word splitting and filename expansion. A path, model identifier or arbitrary tool output containing spaces or wildcard characters may become several unexpected arguments. Use quoted variables and arrays for arguments; avoid eval and avoid generating an executable command from untrusted strings.",
+            "For a local model script, store a directory name or a configuration identifier in a variable and then pass it as a separate quoted argument to a program. Keep credentials in an approved secret store or appropriate protected environment and never print them during debugging.",
+            "Exercise: run the sample with a string containing a space and a wildcard. Add another argument containing quotation marks and verify that its value remains literal. Avoid experimenting with unquoted destructive commands; use only print assertions while studying how shell expansion works."
+          ],
+          "sources": [
+            [
+              "GNU Bash shell expansions",
+              "https://www.gnu.org/software/bash/manual/html_node/Shell-Expansions.html"
+            ],
+            [
+              "GNU Bash quoting",
+              "https://www.gnu.org/software/bash/manual/html_node/Quoting.html"
+            ]
+          ]
+        },
+        {
+          "title": "Exit statuses, conditions, loops and explicit failures",
+          "paragraphs": [
+            "Programs return an integer exit status to the shell. Zero generally represents success and nonzero represents an error or another defined outcome. Inspect the documented status for each command rather than treating every nonzero status as the same reason.",
+            "An if statement can execute one command and choose another branch based on that command's status. Bash also has conditional expressions using [[ ... ]]. For loops process a finite set of items, and quoted array expansion preserves each original item even if it contains whitespace.",
+            "A training or evaluation script should not continue to publication merely because a command was invoked. Check whether the intended operation exited successfully and verify required artifacts or test results. Strict shell options can catch some mistakes, but their behavior has exceptions; explicit handling is better for important boundaries.",
+            "Exercise: add another item and check that the loop visits every intended item. Replace the test command with a known nonzero status and verify the failure branch. In larger scripts, keep dependencies and prerequisites explicit, and never hide a failed release check by blindly forcing a successful exit."
+          ],
+          "sources": [
+            [
+              "GNU Bash exit status",
+              "https://www.gnu.org/software/bash/manual/html_node/Exit-Status.html"
+            ],
+            [
+              "GNU Bash conditional constructs",
+              "https://www.gnu.org/software/bash/manual/html_node/Conditional-Constructs.html"
+            ]
+          ]
+        },
+        {
+          "title": "Standard streams, pipelines and reliable filtering",
+          "paragraphs": [
+            "Programs commonly read standard input and write ordinary results to standard output, while diagnostic messages go to standard error. A pipeline connects one program's output to another program's input without necessarily creating an intermediate file. Redirection sends a stream to a defined destination.",
+            "With ordinary Bash pipeline behavior, the status of the last command may hide an earlier command's failure. The pipefail option changes status handling so failures elsewhere in a pipeline can be noticed. This still requires deciding how to handle legitimate statuses, such as grep returning one for no matches.",
+            "In an AI data workflow, filtering textual records can be useful for a quick inspection. Avoid treating plain text filters as complete JSON parsers; use a parser appropriate to structured data. Do not print private records or credentials just to confirm that a pipeline has input.",
+            "Exercise: process the sample data and compare the count against the original lines. Replace the filter with one that matches nothing and inspect the resulting status while handling that outcome intentionally. Later use a structured JSON parser when information is nested across multiple fields or records."
+          ],
+          "sources": [
+            [
+              "GNU Bash pipelines",
+              "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html"
+            ],
+            [
+              "GNU Bash redirections",
+              "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"
+            ]
+          ]
+        },
+        {
+          "title": "Temporary files, paths and reproducible jobs",
+          "paragraphs": [
+            "A script should handle files only in locations it is authorized to use. Prefer a newly created temporary directory for synthetic tests instead of overwriting known files. Use the platform's mktemp command carefully; exact option compatibility can vary, so check the installed implementation before portability-sensitive scripting.",
+            "Quote every expanded path that might contain spaces. Check existence and expected file types before use, and avoid unbounded glob patterns that can match more than anticipated. When cleanup is needed, remove only files created by the current job and avoid recursive deletion of paths derived from unverified variables.",
+            "For an AI experiment, the run directory may contain a versioned configuration, generated reports and checksums. Retain completed artifacts for reproducibility. A temporary practice job should not overwrite a previously trained model or dataset; use unique paths and explicit output names.",
+            "Exercise: run the example in a Bash shell. Inspect how a scoped subshell and temporary directory isolate the file. Try writing another synthetic record, verify its contents and then remove only that known practice file. A production pipeline should retain meaningful outputs instead of deleting them automatically."
+          ],
+          "sources": [
+            [
+              "GNU Bash compound commands",
+              "https://www.gnu.org/software/bash/manual/html_node/Compound-Commands.html"
+            ],
+            [
+              "GNU Bash redirections",
+              "https://www.gnu.org/software/bash/manual/html_node/Redirections.html"
+            ]
+          ]
+        },
+        {
+          "title": "Functions, configuration and transparent orchestration",
+          "paragraphs": [
+            "A Bash function groups commands into a named operation that can accept positional arguments. Values passed to functions are available through positional parameters such as $1. Prefer local variables inside functions to avoid accidental modification of unrelated global state, and quote those arguments when passing them onward.",
+            "Use explicit configuration for a script's workspace, expected environment and supported options. Validate required values before starting the workflow. A function that dispatches to an allowlisted name is easier to review than one that launches arbitrary command strings built from user input.",
+            "An AI project often trains, evaluates and exports artifacts through different commands. A shell wrapper can enforce their order and stop when a prerequisite fails. This does not grant permission to execute external tools, contact paid resources or expose credentials; the runtime and owner decide which actions are authorized.",
+            "Exercise: add a stage named export and reject a mistyped stage. Introduce a failing return status and confirm the caller stops the remaining sequence. Keep configuration values separate from commands, and do not run arbitrary text returned from a model as shell instructions."
+          ],
+          "sources": [
+            [
+              "GNU Bash shell functions",
+              "https://www.gnu.org/software/bash/manual/html_node/Shell-Functions.html"
+            ],
+            [
+              "GNU Bash positional parameters",
+              "https://www.gnu.org/software/bash/manual/html_node/Positional-Parameters.html"
+            ]
+          ]
+        },
+        {
+          "title": "Production scripts: observable checks, bounded actions and rollback",
+          "paragraphs": [
+            "A robust script documents the operations it expects to perform, validates prerequisites and exits nonzero when important checks fail. Commands should be narrowly scoped and reviewable. Inspect logs and process status before claiming that a service is healthy or a training run finished.",
+            "Use a separate deployment artifact or pinned version instead of downloading and replacing a live project in place during every startup. Checksums help verify file identity, but they do not prove correctness or generated output quality. Run the project's real tests and compare evidence before a release.",
+            "Coordinate execution with the application or service manager using configured timeouts, limited resources and graceful cancellation. Avoid unbounded background tasks and infinite retries, especially for model calls or paid infrastructure. Capture needed error categories and timing without printing environment variables or credentials.",
+            "Exercise: run the sample checks and then change one expected value to trigger a failed assertion and a nonzero status. Add a controlled status report listing what was actually checked. In real deployment, retain the previous verified artifact and stop rollout if any required check fails."
+          ],
+          "sources": [
+            [
+              "GNU Bash shell builtin commands",
+              "https://www.gnu.org/software/bash/manual/html_node/Bash-Builtins.html"
+            ],
+            [
+              "GNU Bash list constructs",
+              "https://www.gnu.org/software/bash/manual/html_node/Lists.html"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "programming-contract",
+      "title": "Write a testable request contract",
+      "intro": "Python 3 standard library only. This synthetic exercise recreates a request validation boundary that you can later implement in Rust, Go or TypeScript.",
+      "code": "from dataclasses import dataclass\n\n@dataclass(frozen=True)\nclass Request:\n    prompt: str\n    max_tokens: int\n\ndef validate(value):\n    if not isinstance(value, dict):\n        raise ValueError(\"request must be an object\")\n    prompt = value.get(\"prompt\")\n    tokens = value.get(\"max_tokens\")\n    if not isinstance(prompt, str) or not prompt.strip():\n        raise ValueError(\"invalid prompt\")\n    if type(tokens) is not int or not 1 <= tokens <= 512:\n        raise ValueError(\"invalid token budget\")\n    return Request(prompt.strip(), tokens)\n\nassert validate({\"prompt\": \" hi \", \"max_tokens\": 32}) == Request(\"hi\", 32)\nbad = [None, {\"prompt\": \"\", \"max_tokens\": 32}, {\"prompt\":\"hi\",\"max_tokens\": True}, {\"prompt\":\"hi\",\"max_tokens\":513}]\nfor case in bad:\n    try:\n        validate(case)\n    except ValueError:\n        continue\n    raise AssertionError(\"accepted invalid request\")\nprint(\"All contract checks passed\")\n",
+      "explain": [
+        "A frozen dataclass represents a validated request without allowing its fields to be silently reassigned. The validator checks untrusted runtime values before constructing that object.",
+        "A boolean is a subclass of int in Python; explicit type checking avoids accepting True as a token budget. The upper limit is a synthetic application rule, not a universal context size.",
+        "Reimplement the contract in another course language and use the same success and failure fixtures. Do not include live credentials or model calls in this lab."
+      ]
+    },
+    {
+      "id": "programming-sql-transactions",
+      "title": "Store synthetic request outcomes in SQLite",
+      "intro": "Use the built-in Python sqlite3 module with an in-memory database. Learn actual SQL from a host application while keeping your real databases untouched.",
+      "code": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE calls (id TEXT PRIMARY KEY, tokens INTEGER CHECK(tokens>=0), status TEXT NOT NULL)\")\ndb.execute(\"INSERT INTO calls VALUES (?,?,?)\", (\"a\", 40, \"ok\"))\ndb.commit()\ntry:\n    with db:\n        db.execute(\"INSERT INTO calls VALUES (?,?,?)\", (\"b\", 10, \"ok\"))\n        db.execute(\"INSERT INTO calls VALUES (?,?,?)\", (\"a\", 50, \"retry\"))\nexcept sqlite3.IntegrityError:\n    pass\nassert db.execute(\"SELECT COUNT(*) FROM calls\").fetchone()[0] == 1\nassert db.execute(\"SELECT SUM(tokens) FROM calls\").fetchone()[0] == 40\nprint(\"Duplicate transaction rolled back\")\ndb.close()\n",
+      "explain": [
+        "The connection uses an in-memory database; no project or user database is touched. SQL placeholders bind values separately from the statement text.",
+        "The second transaction tries to insert an already-used primary key, so both changes within that transaction are rolled back. The earlier committed row survives.",
+        "Try adding an explicit UNIQUE idempotency key for a simulated request. Explain how conflict handling might differ from an external operation that cannot be undone by a database rollback."
+      ]
+    },
+    {
+      "id": "programming-async-queue",
+      "title": "Bound simulated model calls",
+      "intro": "Python asyncio and standard-library synchronization only. This lab demonstrates bounded request concurrency without any model server, networking or paid API.",
+      "code": "import asyncio\n\nasync def main():\n    running = peak = 0\n    slots = asyncio.Semaphore(2)\n    async def task(n):\n        nonlocal running, peak\n        async with slots:\n            running += 1\n            peak = max(peak, running)\n            try:\n                await asyncio.sleep(0.005)\n                return n * 2\n            finally:\n                running -= 1\n    results = await asyncio.wait_for(asyncio.gather(*(task(n) for n in range(4))), timeout=2.0)\n    assert results == [0, 2, 4, 6]\n    assert peak <= 2 and running == 0\n    print(\"Ordered results:\", results)\n    print(\"Concurrency bound respected\")\n\nasyncio.run(main())\n",
+      "explain": [
+        "The semaphore limits how many coroutines enter the mocked inference section. The counter measures concurrency in this controlled sample rather than claiming a real throughput number.",
+        "A finally block decrements the counter even on cancellation or an exception. The overall wait has a finite deadline, and gather preserves result order.",
+        "Translate the design to a bounded Go worker pool or Rust channel. In a real service, independently limit request bodies and downstream resource usage."
+      ]
+    },
+    {
+      "id": "programming-evaluation-report",
+      "title": "Build a deterministic evaluation summary",
+      "intro": "Generate a short operational report from synthetic test fixtures. The exercise mirrors the collection and aggregation patterns in Python, Rust, Go and SQL.",
+      "code": "from collections import Counter\nfrom statistics import mean\n\nrecords = [\n    {\"outcome\": \"ok\", \"latency_ms\": 20},\n    {\"outcome\": \"error\", \"latency_ms\": None},\n    {\"outcome\": \"ok\", \"latency_ms\": 40},\n]\ncounts = Counter(row[\"outcome\"] for row in records)\nlatencies = [row[\"latency_ms\"] for row in records if row[\"outcome\"] == \"ok\"]\nassert counts[\"ok\"] == 2 and counts[\"error\"] == 1\nassert mean(latencies) == 30\nfor outcome in sorted(counts):\n    print(outcome, counts[outcome])\nprint(\"Mean successful latency:\", mean(latencies), \"ms\")\n",
+      "explain": [
+        "The report separates outcomes instead of reporting a successful latency metric as if all requests succeeded. Sorting keys produces deterministic report ordering.",
+        "This toy mean is computed only from successful, measured requests. Real percentile claims require sufficient observations and consistent measurement definitions.",
+        "Extend the records with timeout and refusal outcomes, decide how each is counted, and recreate the summary using a SQL GROUP BY query."
+      ]
+    },
+    {
+      "id": "programming-local-artifact",
+      "title": "Verify a small versioned artifact safely",
+      "intro": "Use only the standard library and a freshly created disposable workspace. The artifact stands in for an exported model manifest, not a real model.",
+      "code": "from pathlib import Path\nfrom tempfile import TemporaryDirectory\nimport hashlib\nimport json\n\ndef digest(path):\n    return hashlib.sha256(path.read_bytes()).hexdigest()\n\nwith TemporaryDirectory() as folder:\n    root = Path(folder)\n    path = root / \"sample.txt\"\n    path.write_text(\"synthetic output\\n\", encoding=\"utf-8\")\n    manifest = {\"artifact\": path.name, \"sha256\": digest(path)}\n    (root / \"manifest.json\").write_text(json.dumps(manifest), encoding=\"utf-8\")\n    stored = json.loads((root / \"manifest.json\").read_text(encoding=\"utf-8\"))\n    assert stored[\"sha256\"] == digest(path)\n    path.write_text(\"changed\\n\", encoding=\"utf-8\")\n    assert stored[\"sha256\"] != digest(path)\nprint(\"Integrity checks passed\")\n",
+      "explain": [
+        "The temporary directory contains only lab-generated data and is removed automatically when the context exits. No real project paths are reused.",
+        "A checksum detects whether bytes changed relative to a recorded value. It does not tell you whether an inference result or training report is factually correct.",
+        "Add artifact version and expected format to the manifest, then require both to match on load. Apply similar checks to a safe Bash release wrapper without downloading untrusted code."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "Harvard CS50's Introduction to Programming with Python — full course",
+      "https://www.youtube.com/watch?v=nLRL_NcnK-4"
+    ],
+    [
+      "freeCodeCamp — Learn Rust Programming, Arfan Zubi",
+      "https://www.youtube.com/watch?v=BpPEoZW5IiY"
+    ],
+    [
+      "freeCodeCamp — Go Programming, Lane Wagner",
+      "https://www.youtube.com/watch?v=un6ZyFkqFKo"
+    ],
+    [
+      "freeCodeCamp — Learn TypeScript, Hitesh Choudhary",
+      "https://www.youtube.com/watch?v=30LWjhZzg50"
+    ],
+    [
+      "Harvard CS50 — SQL and SQLite introduction",
+      "https://www.youtube.com/watch?v=TplT4qjz1RQ"
+    ],
+    [
+      "freeCodeCamp — Bash Scripting Tutorial for Beginners",
+      "https://www.youtube.com/watch?v=tK9Oc6AEnR4"
+    ]
+  ]
+}

@@ -1315,5 +1315,182 @@ window.knowledgeCourseCatalog = [
         "title": "41. Release gates, rollback and environment cleanup"
       }
     ]
+  },
+  {
+    "id": "programming-languages",
+    "title": "Programming Languages",
+    "label": "Programming Languages",
+    "path": "content/courses/programming-languages.json",
+    "source_sha256": "67cec7b4b7a1a8ddfb0793ddb4ae3c08f975a0b11767f4519e3f446e98f78a9b",
+    "chapters": [
+      {
+        "id": "programming-languages-chapter-0-0",
+        "title": "Python from zero: run your first program"
+      },
+      {
+        "id": "programming-languages-chapter-0-1",
+        "title": "Variables, types, functions and decisions"
+      },
+      {
+        "id": "programming-languages-chapter-0-2",
+        "title": "Collections, loops and data transformations"
+      },
+      {
+        "id": "programming-languages-chapter-0-3",
+        "title": "Read structured data and handle errors"
+      },
+      {
+        "id": "programming-languages-chapter-0-4",
+        "title": "Modules, types, tests and reproducible projects"
+      },
+      {
+        "id": "programming-languages-chapter-0-5",
+        "title": "Async I/O, bounded concurrency and deadlines"
+      },
+      {
+        "id": "programming-languages-chapter-0-6",
+        "title": "Numerical foundations for AI pipelines"
+      },
+      {
+        "id": "programming-languages-chapter-1-0",
+        "title": "Rust from zero: build and run a program"
+      },
+      {
+        "id": "programming-languages-chapter-1-1",
+        "title": "Variables, arithmetic, borrowing and ownership"
+      },
+      {
+        "id": "programming-languages-chapter-1-2",
+        "title": "Structs, enums, pattern matching and explicit errors"
+      },
+      {
+        "id": "programming-languages-chapter-1-3",
+        "title": "Traits, generics and testable service boundaries"
+      },
+      {
+        "id": "programming-languages-chapter-1-4",
+        "title": "Iterators, collections and parsing data"
+      },
+      {
+        "id": "programming-languages-chapter-1-5",
+        "title": "Threads, message passing and bounded work"
+      },
+      {
+        "id": "programming-languages-chapter-1-6",
+        "title": "Production Rust: validate, test, profile and release"
+      },
+      {
+        "id": "programming-languages-chapter-2-0",
+        "title": "Go from zero: packages and your first program"
+      },
+      {
+        "id": "programming-languages-chapter-2-1",
+        "title": "Types, control flow, slices and maps"
+      },
+      {
+        "id": "programming-languages-chapter-2-2",
+        "title": "Structs, JSON, functions and error returns"
+      },
+      {
+        "id": "programming-languages-chapter-2-3",
+        "title": "Interfaces, methods and dependency injection"
+      },
+      {
+        "id": "programming-languages-chapter-2-4",
+        "title": "Goroutines, channels and bounded worker pools"
+      },
+      {
+        "id": "programming-languages-chapter-2-5",
+        "title": "Contexts, HTTP deadlines and safe cancellation"
+      },
+      {
+        "id": "programming-languages-chapter-2-6",
+        "title": "Testing and releasing an AI service"
+      },
+      {
+        "id": "programming-languages-chapter-3-0",
+        "title": "JavaScript and TypeScript: how they fit together"
+      },
+      {
+        "id": "programming-languages-chapter-3-1",
+        "title": "Values, arrays, objects and transformation functions"
+      },
+      {
+        "id": "programming-languages-chapter-3-2",
+        "title": "Validate unknown data at runtime"
+      },
+      {
+        "id": "programming-languages-chapter-3-3",
+        "title": "Promises, async functions, errors and cancellation"
+      },
+      {
+        "id": "programming-languages-chapter-3-4",
+        "title": "Generics, discriminated unions and explicit outcomes"
+      },
+      {
+        "id": "programming-languages-chapter-3-5",
+        "title": "Design a streaming chat interface as a state machine"
+      },
+      {
+        "id": "programming-languages-chapter-3-6",
+        "title": "Server-side TypeScript: contracts, testing and release"
+      },
+      {
+        "id": "programming-languages-chapter-4-0",
+        "title": "SQL from zero: tables, rows, columns and queries"
+      },
+      {
+        "id": "programming-languages-chapter-4-1",
+        "title": "Filters, sorting, limiting and NULL values"
+      },
+      {
+        "id": "programming-languages-chapter-4-2",
+        "title": "Relationships, foreign keys and joins"
+      },
+      {
+        "id": "programming-languages-chapter-4-3",
+        "title": "Aggregates, grouping and operational reports"
+      },
+      {
+        "id": "programming-languages-chapter-4-4",
+        "title": "Common table expressions and window functions"
+      },
+      {
+        "id": "programming-languages-chapter-4-5",
+        "title": "Transactions, constraints and parameterized queries"
+      },
+      {
+        "id": "programming-languages-chapter-4-6",
+        "title": "Indexes, query plans and leakage-free AI data"
+      },
+      {
+        "id": "programming-languages-chapter-5-0",
+        "title": "Bash from zero: commands, arguments and directories"
+      },
+      {
+        "id": "programming-languages-chapter-5-1",
+        "title": "Variables, quoting, expansion and argument safety"
+      },
+      {
+        "id": "programming-languages-chapter-5-2",
+        "title": "Exit statuses, conditions, loops and explicit failures"
+      },
+      {
+        "id": "programming-languages-chapter-5-3",
+        "title": "Standard streams, pipelines and reliable filtering"
+      },
+      {
+        "id": "programming-languages-chapter-5-4",
+        "title": "Temporary files, paths and reproducible jobs"
+      },
+      {
+        "id": "programming-languages-chapter-5-5",
+        "title": "Functions, configuration and transparent orchestration"
+      },
+      {
+        "id": "programming-languages-chapter-5-6",
+        "title": "Production scripts: observable checks, bounded actions and rollback"
+      }
+    ]
   }
 ];
