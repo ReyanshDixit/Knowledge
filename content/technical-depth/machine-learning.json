@@ -1,0 +1,254 @@
+{
+  "machine-learning-chapter-0-0": {
+    "paragraphs": [
+      "Represent the learning problem as a function fθ: X → Y, where X describes observable inputs and θ denotes the learned parameters. A regression model, for example, might compute fθ(x) = w₁x₁ + w₂x₂ + b. An objective defines which parameter values produce acceptable behavior, while constraints define where automation should not operate.",
+      "An engineer can build a first ticket-routing baseline by encoding the word counts of each labelled ticket, training logistic regression with model.fit(X_train, y_train), and calling model.predict(X_valid). The same interface works for many estimator families, but inputs and prediction semantics differ. The fitted vocabulary belongs with the model artifact because a different feature order changes the predictions.",
+      "Before using the model, define a measurable acceptance test, such as recall for urgent tickets at a maximum false alarm rate. Compare against the current routing rule on exactly the same untouched test examples. If the rule already meets requirements more cheaply, machine learning may be unnecessary."
+    ]
+  },
+  "machine-learning-chapter-0-1": {
+    "paragraphs": [
+      "Suppose each row records predicted delivery time at order creation. Inputs include distance, current traffic estimate and time of order; the target is minutes until actual delivery. A feature timestamp records when information became observable. The delivery completion timestamp is a label source, not an inference feature.",
+      "Map categories using a training-fitted OneHotEncoder rather than arbitrary integers that imply magnitude. Keep numerical feature names, units and order explicit in the serving contract. A linear coefficient or tree threshold is learned during fit; a maximum-depth setting is chosen externally using a validation procedure.",
+      "Use an executable feature contract: reject unknown fields, validate distance is nonnegative and the category is supported or maps to an explicit unknown state. Test a reconstructed row at its historical prediction timestamp. If the training representation cannot be recreated using only knowledge available then, investigate leakage before training."
+    ]
+  },
+  "machine-learning-chapter-0-2": {
+    "paragraphs": [
+      "For binary classification with logits z and labels y in {0,1}, the logistic objective for one sample is log(1 + exp(z)) − yz, computed in a numerically stable form. A classifier learns from labelled observations even when its optimization algorithm is different, such as maximizing information gain in a tree.",
+      "Implement a reproducible workflow with a training split, a preprocessing pipeline and a classifier. Fit the pipeline on training features and labels; then compute predict_proba on validation examples. Choose a decision threshold based on the validation trade-off between missed positives and false alarms.",
+      "Label semantics should determine the evaluation design. A ticket marked \"resolved\" is not necessarily satisfied, and an unreviewed item is not automatically negative. Train with precisely defined labels, sample borderline examples for review, and verify results separately for common and rare classes."
+    ]
+  },
+  "machine-learning-chapter-0-3": {
+    "paragraphs": [
+      "Unsupervised objectives create a definition of useful structure. K-means minimizes Σᵢ||xᵢ−μ_c(i)||². PCA chooses orthogonal projection directions that capture variance. An anomaly detector estimates atypicality under some representation. None of these methods directly establishes a named category or real-world cause.",
+      "A practical exploratory implementation standardizes numerical features, fits k-means with multiple initializations and computes cluster membership and centroid coordinates. Repeat with different k values and inspect stability on another time window. Use PCA only when dimensionality or visualization warrants it; evaluate whether important signals are discarded.",
+      "For a real segmentation workflow, record the feature definition, distance metric, population and random seeds. Validate whether the clusters support a pre-specified downstream decision, rather than treating the silhouette score as proof of usefulness. Reference: https://scikit-learn.org/stable/modules/clustering.html"
+    ]
+  },
+  "machine-learning-chapter-0-4": {
+    "paragraphs": [
+      "In pseudo-labelling, train a teacher on labelled rows, infer class distributions over unlabelled rows, and accept only examples satisfying a confidence policy. Refit a student using both labelled and selected pseudo-labelled examples, keeping the original reviewed validation set disjoint. A confidence threshold controls selection noise but can suppress rare classes.",
+      "FixMatch combines a prediction from a weakly augmented view with a consistency objective on a strongly augmented view when the confidence criterion passes. Self-supervised masked-token training instead hides selected tokens from an observed sequence and uses the original tokens as targets. Neither method means the collected data is automatically licensed or accurate.",
+      "Compare a labelled-only baseline, a pseudo-labelled variant and the effect of additional reviewed examples on an unchanged evaluation split. Track pseudo-label acceptance by class and manually audit a sample. Papers: https://arxiv.org/abs/2001.07685 and https://arxiv.org/abs/1810.04805"
+    ]
+  },
+  "machine-learning-chapter-0-5": {
+    "paragraphs": [
+      "In tabular Q-learning, maintain Q(s,a) for each observed state-action pair. After taking action a in s, receiving reward r and reaching s′, update Q(s,a) ← Q(s,a) + α[r + γ maxₐ′ Q(s′,a′) − Q(s,a)]. For a terminal transition, omit the discounted future term.",
+      "Experiment with a small grid world where legal actions and walls are represented explicitly. The policy could choose a random action with probability ε, otherwise one maximizing Q. Track return per episode, episode length and constraint violations across different environment seeds; learning curves on training episodes alone are not proof of robust navigation.",
+      "Reward design matters: an immediate reward for faster completion can encourage behavior that violates a safety boundary. Keep hard action constraints outside the reward model when possible. Evaluate a frozen policy against simple planning baselines and previously unseen scenarios. Reference: https://mitpress.mit.edu/9780262039246/reinforcement-learning/"
+    ]
+  },
+  "machine-learning-chapter-1-0": {
+    "paragraphs": [
+      "Consider X = [[1,2],[3,4],[5,6]], w = [2,−1], b = 1. Matrix-vector multiplication produces Xw = [0,2,4]; adding b yields [1,3,5]. In NumPy the operation is X @ w + b, not X * w, which multiplies corresponding elements using broadcasting.",
+      "A matrix loaded from a dataset must preserve row-to-label alignment and the feature-coordinate order. Shape [N,D] describes N observations with D features. A batch model can emit [N,C] class logits, with logits[i,k] representing sample i and class k; normalization over samples instead of classes changes the meaning.",
+      "Before computing features or predictions, inspect shape, dtype, missing values and units. Include an explicit check that the feature schema agrees with training. Distance calculations in high-dimensional feature spaces also require considering scale, irrelevant dimensions and the metric."
+    ]
+  },
+  "machine-learning-chapter-1-1": {
+    "paragraphs": [
+      "Suppose an event prevalence is 1%, the observed signal occurs for 90% of events, and it also occurs for 5% of nonevents. Bayes gives P(event|signal) = (0.90 × 0.01)/(0.90 × 0.01 + 0.05 × 0.99) ≈ 0.154. A positive signal is informative, not decisive.",
+      "A Bernoulli random variable takes value 0 or 1; its expected value is p and variance p(1−p). A Gaussian distribution is parameterized by mean and variance, but real measurements may have heavy tails or mixtures. Do not fit a normal model without checking appropriate assumptions.",
+      "Estimate conditional frequencies on representative historical outcomes, use smoothing when counts are sparse, and distinguish observed event prevalence from an assigned model score. Before changing a probability threshold, verify whether the deployment prevalence and score calibration match the evaluation population."
+    ]
+  },
+  "machine-learning-chapter-1-2": {
+    "paragraphs": [
+      "The sample mean is Σxᵢ/n. The sample variance with the usual unbiased denominator is Σ(xᵢ−x̄)²/(n−1), provided observations are sampled under suitable independent and identically distributed assumptions. For skewed data compare the median, quartiles and robust statistics rather than interpreting mean and standard deviation alone.",
+      "A percentile bootstrap for mean error can repeatedly sample evaluation units with replacement, recompute the metric, and take empirical 2.5th and 97.5th percentiles. If data includes repeated measurements from the same person, resample people as clusters rather than individual rows. The interval's coverage depends on assumptions and sample size.",
+      "For a latency estimate, use enough requests under controlled load, report p50 and p95, and explain the workload. Engineering decisions require measurement uncertainty as well as a point estimate. When comparing two models on identical records, a paired analysis is often more informative than separate unpaired metrics."
+    ]
+  },
+  "machine-learning-chapter-1-3": {
+    "paragraphs": [
+      "For two training examples (x,y) = (1,3),(2,5), start w=1, b=0. Predictions [1,2] create residuals [−2,−3]. Mean squared loss is 6.5. The mean weight derivative is 2(−2×1−3×2)/2 = −8 and bias derivative is −5.",
+      "With learning rate α=0.1, update w=1.8 and b=0.5, then recompute loss using the updated model. A gradient uses the parameters before the update, so update both simultaneously rather than recomputing one derivative after updating another.",
+      "To test derivatives, perturb a parameter by ε and compare the analytic gradient against [L(w+ε)−L(w−ε)]/(2ε), within a numerical tolerance and away from nonsmooth points. Run this check on a tiny deterministic example and monitor finite losses in full training. Reference: https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent"
+    ]
+  },
+  "machine-learning-chapter-1-4": {
+    "paragraphs": [
+      "Create an immutable raw-data manifest with source identifier, extraction time, collection scope, licence or authorization, checksum and processing code revision. A derived dataset records the parent snapshot and transformations. A checksum detects byte changes, but authenticity additionally requires a trusted manifest source.",
+      "Define annotation instructions with a class ontology, positive and negative examples, explicit ambiguous categories and review escalation. Use overlapping labels to estimate agreement and examine systematic disagreements. A second reviewer should not simply copy the first review because that hides inconsistency.",
+      "At publication, calculate row counts, missingness, class distribution, repeated IDs and group overlaps for each split. Quarantine problematic records with a minimal reason code and source reference. Store the acceptance decision and dataset version, not unnecessary copies of private content."
+    ]
+  },
+  "machine-learning-chapter-1-5": {
+    "paragraphs": [
+      "For training values [10,20,30], mean = 20 and population standard deviation ≈ 8.165. Standardization maps 10 to about −1.225 and 30 to +1.225. If a later input is 40, transform it using those frozen statistics, yielding approximately 2.449; do not update the scale from that new input.",
+      "A scikit-learn ColumnTransformer can apply SimpleImputer and StandardScaler to selected numeric columns, and OneHotEncoder with a defined unknown-category policy to categorical columns. Chain this transformer and the model in a Pipeline so cross-validation fits preprocessing independently inside each training fold.",
+      "Test the pipeline using a missing numeric value, an unseen category, a constant numeric column and a wrong-unit input. A missing value can be imputed under policy; an invalid unit should often be rejected. Serialize the fitted transformer with trusted provenance and retain the original schema. Reference: https://scikit-learn.org/stable/modules/preprocessing.html"
+    ]
+  },
+  "machine-learning-chapter-2-0": {
+    "paragraphs": [
+      "For one-dimensional ordinary least squares, the slope is covariance(x,y)/variance(x) if variance is nonzero; the intercept is mean(y) − slope × mean(x). For x=[1,2,3] and y=[3,5,7], these formulas yield slope 2 and intercept 1. Multiple regression generalizes the optimization to matrix features.",
+      "Directly inverting XᵀX can be numerically unstable when feature columns are nearly collinear. Prefer stable least-squares solvers using QR or singular-value decomposition. Ridge regularization changes the objective to penalize weight magnitude, improving stability for some correlated or weakly supported features.",
+      "Compare predictions against a training-mean or domain-specific baseline on held-out examples. Inspect residual correlation with features and time: structure can indicate missing terms, incorrect scale or distribution shift. Coefficients describe associations conditional on modeled features; they are not causal effects by themselves."
+    ]
+  },
+  "machine-learning-chapter-2-1": {
+    "paragraphs": [
+      "Binary logistic regression transforms score z into sigmoid(z)=1/(1+e^(−z)). A score of 0 gives probability 0.5; score ln(3) gives probability 0.75. The coefficient of feature x describes a change in log odds per unit, not a constant change in probability.",
+      "For n binary records, minimize stable cross-entropy plus the chosen regularizer. In a scikit-learn implementation, fit LogisticRegression using a training-fitted preprocessing pipeline and retrieve probabilities with predict_proba. Check classes_ to ensure a selected probability column refers to the intended positive class.",
+      "Use validation probabilities to examine a precision-recall curve and choose a policy threshold. If a review team can handle a limited number of flags, enforce that capacity independently of the raw probabilities. Measure calibration and confusion counts separately on the held-out population. Reference: https://scikit-learn.org/stable/modules/linear_model.html"
+    ]
+  },
+  "machine-learning-chapter-2-2": {
+    "paragraphs": [
+      "With Euclidean distance, distances from query (1,1) to examples (0,0), (2,2) and (10,10) are √2, √2 and √162. The first two examples are tied; specify how ties are handled and avoid interpreting distance as calibrated confidence. Feature scaling changes the resulting neighborhood.",
+      "A basic implementation computes each training point's distance, sorts candidates and selects the nearest k labels for voting. Naive prediction work is O(nd) to calculate distances for n records with d features, plus selection or sorting cost. High-dimensional inputs can make index acceleration less effective.",
+      "Choose k using validation and evaluate both accuracy and query latency as training size increases. Test duplicated feature vectors with conflicting targets and new inputs outside the supported range. A production system may abstain when the nearest observations are too distant under a validated policy."
+    ]
+  },
+  "machine-learning-chapter-2-3": {
+    "paragraphs": [
+      "For a multinomial text classifier, estimate a class prior P(c) and token probabilities P(t|c) from training counts. With Laplace smoothing α, use (count(t,c)+α)/(total token count(c)+αV), where V is the training vocabulary size. Score a document by adding the logarithms of the prior and repeated token contributions.",
+      "Consider class A with prior 0.6 and likelihoods 0.2 and 0.1 for two observed words. Its unnormalized probability is 0.012; class B with prior 0.4 and likelihoods 0.1 and 0.3 also yields 0.012. A tie reflects the specified model assumptions, not semantic equivalence.",
+      "Fit vocabulary extraction and MultinomialNB inside one pipeline to keep vocabulary independent of validation and test rows. Handle unseen words consistently. Measure errors for repeated template words or correlated expressions, because conditional independence can cause overconfidence even when classification ranking remains useful."
+    ]
+  },
+  "machine-learning-chapter-2-4": {
+    "paragraphs": [
+      "At a node containing six positive and four negative labels, Gini impurity is 1−0.6²−0.4² = 0.48. A hypothetical split yielding a pure group of four positives and a second group with two positives and four negatives reduces weighted impurity to about 0.267; the greedy algorithm prefers larger reductions.",
+      "Inference visits only the sequence of nodes on the selected path. Training evaluates candidate thresholds and chooses locally useful splits; perfectly fitting data can create tiny leaves sensitive to noise. Control capacity using max_depth, min_samples_leaf or pruning chosen on independent validation.",
+      "Check performance across relevant slices and inspect representative paths with tree visualization. For safety-sensitive decisions, do not regard a leaf as proof of a real-world event; evaluate its error and sample support. Reference: https://scikit-learn.org/stable/modules/tree.html"
+    ]
+  },
+  "machine-learning-chapter-2-5": {
+    "paragraphs": [
+      "For three trees returning positive-class probabilities 0.2, 0.8 and 0.5, averaging yields 0.5. Random forests normally average individual tree probability estimates for classification; class decisions then use a policy such as argmax or an independently selected binary threshold.",
+      "A bootstrap sample draws training rows with replacement, creating duplicates and leaving some original rows out. Random feature subsets per tree split reduce dependencies between trees. Out-of-bag estimates use only trees which excluded a given example, but they are not a substitute for a truly appropriate future or grouped holdout.",
+      "Start with a limited number of shallow trees and compare against a single tree. Record model artifact size, fit duration, inference latency and out-of-bag metrics if enabled; then evaluate on the same independent examples. More trees stabilize averaging but cannot repair biased data or a wrong target."
+    ]
+  },
+  "machine-learning-chapter-2-6": {
+    "paragraphs": [
+      "For squared-error gradient boosting, initialize predictions at the training target mean. Fit a weak regressor to residual y−ŷ, then add η times its prediction to the ensemble. For other differentiable losses the weak learner approximates the negative gradient of the loss rather than necessarily a simple residual.",
+      "If an initial model predicts 10 and the target is 14, a subsequent correction tree predicting 3.5 with learning rate 0.1 changes the estimate to 10.35. Small updates accumulate over many iterations; strong learners or excessive iteration counts may fit noise.",
+      "Fit a candidate using a predefined validation strategy and select tree count by monitored validation loss or early stopping where supported. Optimize depth and learning rate under a search budget. Keep the final test untouched, compare fit time and serving cost, and verify probability calibration for classification. Reference: https://scikit-learn.org/stable/modules/ensemble.html"
+    ]
+  },
+  "machine-learning-chapter-2-7": {
+    "paragraphs": [
+      "For linear soft-margin SVM classification, the objective balances ½||w||² and CΣ max(0,1−yᵢ(w·xᵢ+b)) for labels ±1. The hinge loss penalizes points inside the margin or misclassified. Scaling features changes w and therefore the geometry of the margin.",
+      "An RBF kernel computes similarity exp(−γ||x−x′||²). Large γ produces sharply local similarity and may form complex boundaries; small γ produces broader similarity. C and γ should be tuned jointly using independent validation and feature scaling fit inside each fold.",
+      "Compare a linear classifier and kernel SVM using the same split and metrics. Large nonlinear kernel datasets may become expensive in memory or computation, so measure fit and prediction resource use before deployment. A probability estimate generally requires an additional calibrated model. Reference: https://scikit-learn.org/stable/modules/svm.html"
+    ]
+  },
+  "machine-learning-chapter-3-0": {
+    "paragraphs": [
+      "Using points 0,1,8,9 and initial centers 0 and 8, assign the first two to center 0, last two to center 8. Updating means gives 0.5 and 8.5; squared-distance objective decreases from 2 to 1. Repeat assignments until convergence or the maximum iteration limit.",
+      "The assignment step costs approximately O(nkd) for n points, k clusters and d features; centroid updates aggregate assigned vectors. Standard k-means permits local solutions and depends on feature scale. k-means++ initialization and repeated fits can improve reliability, not guarantee a globally optimal partition.",
+      "Examine cluster sizes, representative members and centroid coordinates. A silhouette score helps compare compactness and separation according to a chosen geometry, but useful domain segments require independent evidence. Re-evaluate stability across time and test which assignments change when scaling or k changes."
+    ]
+  },
+  "machine-learning-chapter-3-1": {
+    "paragraphs": [
+      "DBSCAN identifies core points when at least min_samples observations (including the point itself under the usual definition) fall within eps. Connected neighborhoods of core points form clusters; border points can join nearby clusters, while remaining points receive a noise designation. Unlike k-means, DBSCAN need not specify cluster count.",
+      "Isolation Forest detects unusual observations using random splits: anomalies tend to require shorter isolation paths. A reconstruction-based detector instead learns usual patterns and flags high reconstruction error. Their scores describe different properties and require different threshold calibration.",
+      "Construct a validation set with confirmed unusual cases where available and measure false alerts at candidate operating thresholds. Distinguish missing sensor data, seasonal regime changes and known maintenance conditions. Use anomaly flags for review, not as conclusive evidence of wrongdoing or equipment failure."
+    ]
+  },
+  "machine-learning-chapter-3-2": {
+    "paragraphs": [
+      "Center the feature matrix X by subtracting the training feature means. Its singular-value decomposition is X_c = UΣVᵀ; the columns of V represent orthonormal directions and singular values squared divided by n−1 are sample covariance eigenvalues. Project onto the first k directions to obtain an n×k representation.",
+      "With correlated variables that change together, the first component can capture most variance. But a rare fault signal may contribute little variance while carrying critical predictive information. Explained variance is therefore a compression measure, not direct proof of classification usefulness.",
+      "Fit PCA only on train, transform independent examples using the same fitted means and directions, and compare reconstruction error or downstream prediction quality at several retained-component counts. Scaling is a choice depending on feature units and intended geometry. Reference: https://scikit-learn.org/stable/modules/decomposition.html"
+    ]
+  },
+  "machine-learning-chapter-3-3": {
+    "paragraphs": [
+      "For input width d, hidden width h and output width c, a two-layer network can compute H = ReLU(XW₁+b₁) and logits = HW₂+b₂. With a batch of n examples, X has shape [n,d], H [n,h] and logits [n,c]. The nonlinearity prevents the two linear maps from collapsing into one.",
+      "Training computes an objective such as cross-entropy from logits and class indices, calls backward to accumulate parameter gradients, and performs an optimizer step. For classification, the loss implementation may already combine logarithmic softmax with the class-index objective; applying softmax twice can change the optimization.",
+      "Start with a small network and test whether it can overfit a tiny known batch, which can expose incorrect labels, device placement or a disconnected gradient. Restore a proper train-validation split afterward. Compare generalization and runtime against simpler models before increasing depth."
+    ]
+  },
+  "machine-learning-chapter-3-4": {
+    "paragraphs": [
+      "A pretrained encoder maps examples to feature vectors learned during a source task. To transfer it, first define a compatible target task and output head. Frozen-feature transfer trains only the head; full fine-tuning updates chosen existing weights. LoRA instead adds trainable low-rank matrices to selected projections while retaining frozen base weights.",
+      "In supervised instruction tuning, a formatted prompt and answer can be tokenized together while masking tokens excluded from the desired loss. Only unmasked target tokens contribute to cross-entropy. The checkpoint and tokenizer must agree on special tokens and formatting; otherwise incorrect boundaries can corrupt adaptation.",
+      "Record the exact base revision, dataset checksum, objective, random seed and adapter target modules. Test against the unchanged base and held-out target behavior, including regressions on unrelated capabilities. Ensure runtime loading really activates the adapter; a saved file or system prompt alone does not prove learned behavior."
+    ]
+  },
+  "machine-learning-chapter-4-0": {
+    "paragraphs": [
+      "With related observations, use grouped splitting by actual independence unit such as account, equipment or document family. For forecasting, use chronological boundaries and feature timestamps. Random row splitting can put nearly identical or future information on both sides, inflating measured performance.",
+      "A practical experiment uses GroupKFold or an appropriate time-series splitter for development. For each fold, train all learned preprocessing and the estimator on fold-training data only. Measure candidate configurations on fold-validation data; freeze the final design before evaluating the independent test set.",
+      "Maintain a split manifest containing stable record IDs, group IDs and source versions; implement assertions for overlap and chronology. Never choose thresholds or features based on the final test results while still declaring that test independent. A meaningful test redesign requires a new held-out set. Reference: https://scikit-learn.org/stable/modules/cross_validation"
+    ]
+  },
+  "machine-learning-chapter-4-1": {
+    "paragraphs": [
+      "For TP=30, FP=10, TN=50, FN=10, accuracy is 80/100=0.80, precision 30/40=0.75, recall 30/40=0.75 and F1=0.75. Specificity is 50/60≈0.833. Always state how the positive class is defined and how a zero denominator is handled.",
+      "Changing the decision threshold changes counts; it does not change the underlying ranking of scores. A precision-recall curve reveals detection and alert burden for rare positives. ROC-AUC compares ranking across classes but cannot substitute for reporting the actual deployed decision threshold and class prevalence.",
+      "For multiclass tasks use a confusion matrix with a defined label order, and distinguish macro averaging (each class equal weight) from weighted averaging (support-based). Review incorrect records and bootstrap appropriate evaluation units to characterize uncertainty. Reference: https://scikit-learn.org/stable/modules/model_evaluation.html"
+    ]
+  },
+  "machine-learning-chapter-4-2": {
+    "paragraphs": [
+      "Consider truth [10,20,30] and predictions [9,24,30]. Absolute errors [1,4,0] give MAE=5/3≈1.667; MSE=(1+16+0)/3≈5.667 and RMSE≈2.380. Large discrepancies increase squared-error metrics disproportionately, while MAE stays in original target units.",
+      "Forecast measures require time alignment: compare predictions generated at an actual historical cutoff to outcomes for the specified horizon. A seasonal baseline might predict the same hour of the previous week. Compare errors for one-hour and one-day horizons separately when different decisions use them.",
+      "Percentage metrics behave poorly with zero or tiny targets and are not universally comparable between datasets. Inspect residuals by time, geography and target magnitude, report relevant quantiles, and measure asymmetric costs when underprediction differs operationally from overprediction."
+    ]
+  },
+  "machine-learning-chapter-4-3": {
+    "paragraphs": [
+      "Estimate learning curves by selecting multiple increasing subsets of training data, fitting identical pipelines, and measuring both training and fixed validation performance. If both curves plateau poorly, reconsider representation, objective or model capacity. If the gap remains large, test regularization, data collection or a simpler model.",
+      "The familiar squared-error decomposition is conditional on a fixed input and random training datasets: expected prediction error equals irreducible noise, squared systematic bias and variance across fitted estimators. It is an explanatory decomposition under stated assumptions, not directly observable from a single fitted model.",
+      "Inspect error clusters rather than blindly adding parameters. If all errors occur on a new device family, more examples from old device types may not solve the problem. Verify input support, label consistency and real deployment conditions before attributing every performance gap to statistical variance."
+    ]
+  },
+  "machine-learning-chapter-4-4": {
+    "paragraphs": [
+      "For linear regression with MSE, L2 regularization adds λΣwⱼ², producing an extra derivative 2λwⱼ. L1 adds λΣ|wⱼ|, permitting exact zero coefficients for some optimizers. The choice of penalty, scaling and treatment of the intercept varies with the implementation.",
+      "Search hyperparameters with a predefined set or random distribution under a fixed resource budget. Use nested cross-validation when reporting development performance after substantial search: inner folds select settings; outer folds estimate the whole selection procedure. An unbounded search can itself overfit validation.",
+      "Record candidate configurations, fold assignments, seeds, metrics and resource use. Compare multiple meaningful baselines and inspect whether apparent gains exceed variability. After selecting a configuration, retrain according to documented policy and evaluate once on the untouched holdout."
+    ]
+  },
+  "machine-learning-chapter-4-5": {
+    "paragraphs": [
+      "Suppose a validation bucket contains 100 predictions near probability 0.8, but only 55 events occur. This bucket indicates overconfidence in the observed sample, though uncertainty must be considered. A reliability diagram compares predicted score averages and event frequencies across score bins; Brier score averages (p−y)².",
+      "Calibrate model probabilities on an independent calibration or appropriately cross-validated development set. A sigmoid calibration fits a smooth transformation; isotonic regression fits a monotonic flexible mapping and may overfit when calibration data is small. Changing class sampling rates can invalidate calibration on the actual population.",
+      "Set a policy with an abstention zone, such as sending uncertain predictions for review, and measure both coverage and error among automated decisions. Report overall error, expected review load and outcome quality by relevant slices. Calibration does not guarantee that individual high-confidence answers are correct."
+    ]
+  },
+  "machine-learning-chapter-5-0": {
+    "paragraphs": [
+      "Create an experiment manifest with fields for git revision, dataset and split digests, feature pipeline ID, estimator configuration, seed, library versions, evaluation metrics and artifact hash. Persist it alongside the artifact, and assign a run identifier that can connect a published decision back to the exact inputs.",
+      "Define one change per experiment where practical, and compare candidates on the same independent data. Record elapsed fit time, memory peaks and serving latency, not just a selected accuracy metric. A fixed seed controls some randomness but does not necessarily guarantee reproducibility across devices and library versions.",
+      "Test reconstructing a run from its manifest in an isolated environment with the same inputs and dependencies. If exact bitwise reproduction is unrealistic, define an acceptable measured numerical tolerance. Include the baseline and failed trials to avoid selecting only favorable results."
+    ]
+  },
+  "machine-learning-chapter-5-1": {
+    "paragraphs": [
+      "A common deployment separates offline training from online serving: ingest and validate data, create a versioned snapshot, fit and evaluate a candidate, register an approved artifact, then load that artifact in a serving process. The serving process should not silently retrain or switch to a random model when the expected artifact is absent.",
+      "Define a prediction interface with explicit model revision, feature schema, authorization and bounded latency. Validate before inference, apply the saved transform once, handle missing categories according to the trained policy, and return predicted probabilities plus the appropriate decision or review outcome.",
+      "Run integration tests with malformed inputs, unavailable artifacts, invalid checksums and incompatible schema versions. Benchmark at realistic concurrency using bounded queues and deadlines. Deploy gradually, monitor by model revision, and retain a previous verified deployment for rollback where safe."
+    ]
+  },
+  "machine-learning-chapter-5-2": {
+    "paragraphs": [
+      "Monitor data distributions such as feature missingness, ranges and category frequencies; compare current summaries against the appropriate historical baseline. A two-sample statistic or histogram divergence can indicate possible distribution shift but not necessarily a degradation in prediction outcomes.",
+      "Once delayed ground-truth labels arrive, join them to original event IDs and prediction timestamps. Measure the same operational metrics and calibration used before deployment, segment by important populations, and exclude records without known outcomes from denominator definitions unless explicitly intended.",
+      "Alert on sustained deviations with minimum sample counts and ownership. Examine upstream data changes and collection failures before retraining. A safe monitoring response might pause automatic decisions or roll back; a new training run must still pass release gates and should not automatically replace the current model."
+    ]
+  },
+  "machine-learning-chapter-5-3": {
+    "paragraphs": [
+      "Document which data fields are necessary for each prediction and enforce access boundaries throughout collection, model training, serving and logging. A dataset with removed names may still contain identifying combinations. Restrict raw examples, establish retention policies, and test unauthorized requests against the service.",
+      "Select fairness measurements based on the actual decision and harms: false positive and false negative disparities, coverage, or calibration for relevant slices may reveal different issues. Report sample counts and uncertainty, and seek appropriate domain expertise because fairness criteria cannot always be simultaneously satisfied.",
+      "Build a release checklist with measurable acceptance thresholds, critical prohibited failures, resource limits, access tests and rollback ownership. Record observed failures and block unsafe promotion. A small evaluation set cannot prove absence of every harmful behavior, so combine evidence with controlled deployment and ongoing monitoring."
+    ]
+  },
+  "machine-learning-chapter-5-4": {
+    "paragraphs": [
+      "Construct a minimal ticket-routing pipeline using revised labels for billing, technical and account support. Use a chronological or customer-group split, fit TfidfVectorizer and LogisticRegression inside one Pipeline, and evaluate a majority baseline plus an independent keyword-rule baseline on the same examples.",
+      "Choose a review policy using validation probabilities: require a chosen confidence threshold and compare automated coverage with routing error by team. Evaluate the frozen pipeline on the independent test set and report confusion counts, per-team recall, latency and representative misclassifications. Write provenance and artifact checksum information.",
+      "Create a prediction endpoint that loads the approved artifact, validates request size and schema, predicts a label or review outcome, and records only permitted diagnostics. Test wrong input types, model absence, unauthorized use, high concurrency and rollback. This converts a notebook experiment into an observable, reproducible service."
+    ]
+  }
+}
