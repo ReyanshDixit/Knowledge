@@ -1,0 +1,188 @@
+{
+  "data-engineering-chapter-0-0": {
+    "paragraphs": [
+      "Consider three tables: raw_ticket(event_id, received_at, payload), validated_ticket(ticket_id, message, category, event_time), and training_example(example_id, text, target, split). Their keys describe different entities. Preserve event_id through transformation so a bad prediction can be traced to the exact original input without copying private content into reports.",
+      "Implement ingestion and dataset construction as separately testable functions. The ingestion function yields raw records and source metadata; the validation function yields accepted or rejected records; publication consumes accepted examples only. A test can assert accepted_count + rejected_count = input_count, then check that rerunning with the same snapshot creates the same example IDs."
+    ]
+  },
+  "data-engineering-chapter-0-1": {
+    "paragraphs": [
+      "A Python list preserves order and is suitable for a batch of records; a dict maps an ID to its latest accepted record; a set provides membership tests for seen IDs. For ten million records, loading every dict into memory may be unacceptable; build a generator or process partitions.",
+      "Use an iterator yielding one parsed record at a time and a bounded batch buffer, rather than read().splitlines() over an arbitrarily large file. Validate each record type before accessing fields. Pass data paths and schema into functions explicitly so unit tests can supply in-memory fixtures instead of touching production data."
+    ]
+  },
+  "data-engineering-chapter-0-2": {
+    "paragraphs": [
+      "CSV columns are positional until the header maps them to names; quoting matters if a cell contains commas, quotation marks, or a newline. A CSV parser must handle quoting rather than splitting each physical line on commas. JSON objects also permit nested arrays and fields, making them convenient for message records.",
+      "JSON Lines stores one JSON value per line. Read each line using json.loads, record its line number, and route parse failures to quarantine with an error code. Write valid records through json.dumps plus a newline; use UTF-8 encoding and disable non-standard NaN or Infinity values when publishing interoperable training data."
+    ]
+  },
+  "data-engineering-chapter-0-3": {
+    "paragraphs": [
+      "A relational database separates values into rows and columns; primary keys enforce entity identity, foreign keys encode relationships, and indexes give the engine alternate access paths. An index on (tenant_id, event_time) helps a query that first restricts a tenant and then searches a time interval.",
+      "Try a SQLite fixture with a unique ticket_id constraint and parameterized SELECT category, COUNT(*) FROM tickets WHERE created_at >= ? GROUP BY category. Supply the timestamp as a bound parameter. Verify that duplicate insert attempts fail, that NULL is handled deliberately, and that EXPLAIN QUERY PLAN reflects the intended lookup."
+    ]
+  },
+  "data-engineering-chapter-0-4": {
+    "paragraphs": [
+      "A join can multiply records if both sides contain repeated keys. For example, one customer with three tickets and four orders can become twelve rows in an unconstrained join. Aggregate orders per customer before joining if the training unit is a customer, or use event-level keys when the unit is an event.",
+      "Design a rolling feature as the count of events within [prediction_time-7 days, prediction_time). Exclude events at or after the cutoff unless the prediction contract explicitly includes them. Test repeated timestamps, missing relationships and time zones; store times consistently and document whether interval endpoints are inclusive."
+    ]
+  },
+  "data-engineering-chapter-0-5": {
+    "paragraphs": [
+      "A transactional database is useful for modifying individual records while preserving constraints. A warehouse optimizes analytical queries, while object storage can retain immutable files independently of compute. Parquet stores typed data in columnar form, and readers can often avoid scanning irrelevant columns or row groups.",
+      "Partition a dataset by event month when most queries use date windows, not by unique ticket ID, which can produce millions of tiny files. Compare projected columns and filtered queries against full scans. Keep schemas, decoding requirements and snapshot IDs in a manifest so a future reader reconstructs exactly the intended input."
+    ]
+  },
+  "data-engineering-chapter-1-0": {
+    "paragraphs": [
+      "Define a source contract with source_id, owner, event_id, schema_version, event_time, acquired_at, license_status and an allowed field list. A connector should reject a missing required field and explicitly account for unexpected fields instead of automatically exposing them to the model pipeline.",
+      "Build a synthetic input fixture for every supported source version. Store the source payload's hash and approved transformation version. If a producer changes an integer category to a string, the validation stage should raise an identified version mismatch or use a documented migration rather than silently coercing an ambiguous value."
+    ]
+  },
+  "data-engineering-chapter-1-1": {
+    "paragraphs": [
+      "A daily batch can process a complete bounded interval using [start, end) timestamps. Streaming processes records continuously, often assigning each event a partition and offset. Distinguish event time from arrival time: a record created yesterday may reach the system today, requiring a late-event policy.",
+      "Choose the checkpoint semantics deliberately. Commit a batch manifest only after durable output succeeds; a consumer should acknowledge an offset only when the corresponding downstream effect is recoverable. Simulate a crash between output write and checkpoint update, then verify replay does not duplicate committed examples."
+    ]
+  },
+  "data-engineering-chapter-1-2": {
+    "paragraphs": [
+      "Implement a cursor loop that records requested_cursor, returned_cursor and page IDs. Stop only at a provider-defined end marker. Detect a repeated cursor as a protocol error, set a maximum page limit, and avoid storing authorization headers in diagnostic data.",
+      "Use a staging file and a uniqueness constraint on (source_id,event_id). On temporary network failure, retry the same cursor within a bounded deadline; on schema failure, preserve the failed page reference and block publication. Test a fake client returning page A, page B, then page B again."
+    ]
+  },
+  "data-engineering-chapter-1-3": {
+    "paragraphs": [
+      "An ETL pipeline transforms data before loading a target table, whereas ELT loads source data before transformations run in a target compute system. Neither acronym guarantees reliability: interfaces, lineage, atomic writes and tests still define whether the materialized result is usable.",
+      "Represent pipeline dependencies as raw snapshot → validated records → clean table → split dataset → manifest. Each stage receives an immutable input version and creates a new output version. If the validation stage fails, downstream stages must not consume a previous output that happens to have the same filename."
+    ]
+  },
+  "data-engineering-chapter-1-4": {
+    "paragraphs": [
+      "A schema can validate field presence and primitive types; domain rules need additional checks, such as nonnegative durations, unique IDs or a defined category vocabulary. Optional fields may be added compatibly, but changing currency units or the meaning of labels requires a migration.",
+      "Add a version field to each record or dataset manifest, then implement explicit readers for supported versions. Test old and new fixtures through the same normalization path and reject an unknown version. Do not reinterpret historical labels after a new taxonomy appears without recording a separate transformation."
+    ]
+  },
+  "data-engineering-chapter-1-5": {
+    "paragraphs": [
+      "Define checks at two levels. A record check can quarantine invalid type or missing text; a dataset check may reject a release if labels are absent, duplicate IDs exist or required coverage is below a declared threshold. Quarantined records should carry reason codes and restricted source references.",
+      "Write a summary with input_count, accepted_count, rejected_count_by_reason and release_decision. Assert accounting consistency before writing an atomic completed manifest. Use synthetic bad records to demonstrate every failure branch, rather than choosing thresholds after observing which records your current pipeline rejects."
+    ]
+  },
+  "data-engineering-chapter-1-6": {
+    "paragraphs": [
+      "A scheduler should execute a directed acyclic graph whose dependencies reflect data availability. Retry an independently safe task using the same logical interval and partition, not the current wall-clock date; otherwise a retry can silently transform different source records.",
+      "For historical backfills, enumerate explicit intervals and isolate each output version. Limit concurrency to protect databases and serving traffic, and reconcile the final manifest against expected intervals. Inject a transient failure after two successful partitions and verify a subsequent run resumes or safely reuses committed work."
+    ]
+  },
+  "data-engineering-chapter-1-7": {
+    "paragraphs": [
+      "Partition processing can group records by date or a stable hash of the relevant entity. A heavy key may produce skew so that one worker processes disproportionate data; measure maximum partition size as well as average. Avoid parallel execution of conflicting writes to the same output.",
+      "Before increasing worker count, measure input bytes, output bytes, peak memory, processing duration and repeated scans. Project only needed columns, filter early where semantics permit, and batch writes. Compare correctness checksums and row counts between sequential and parallel execution before claiming that optimization preserves results."
+    ]
+  },
+  "data-engineering-chapter-2-0": {
+    "paragraphs": [
+      "A supervised classifier example might contain sample_id, features and label; a chat demonstration instead has an ordered message list with roles and content. For image-text pairs, independently verify the image artifact and the caption's association with that image. Different tasks require different validation rules.",
+      "For language-model training, define whether a record is a plain continuation, instruction and completion, preference pair or multi-turn dialogue. A converter should reject missing assistant responses, inconsistent role sequences or mismatched pairs rather than inventing targets. Retain the original modality and source identifier in the approved manifest."
+    ]
+  },
+  "data-engineering-chapter-2-1": {
+    "paragraphs": [
+      "Create a source register with asset_id, provider, provenance URL, acquisition time, license, consent basis or usage authorization, permitted purposes and deletion status. A publicly visible file is not necessarily available for model training; separate access permission from rights to reproduce or publish.",
+      "Before release, join every accepted example with its source register and reject unknown or incompatible permissions. Keep private source identifiers in tightly scoped metadata and avoid copying unnecessary personal identifiers into training text. Test revocation by removing one source and rebuilding all dependent partitions."
+    ]
+  },
+  "data-engineering-chapter-2-2": {
+    "paragraphs": [
+      "A uniform random row sample estimates behavior under the collected row population, not necessarily deployment traffic. If long conversations yield hundreds of examples while short ones yield one, row sampling can overrepresent a few users or tasks. Select and measure an appropriate sampling unit.",
+      "For a multilingual support dataset, count examples by language and task before sampling. Specify target coverage, generate a reproducible random order within each stratum and cap repeated groups. Keep an independently representative evaluation set so training oversampling does not artificially change how deployment quality is measured."
+    ]
+  },
+  "data-engineering-chapter-2-3": {
+    "paragraphs": [
+      "An annotation specification should define positive and negative examples, edge-case rules, permitted evidence and what to do when uncertain. A versioned label taxonomy prevents annotators from making different implicit assumptions about overlapping categories such as account access versus account billing.",
+      "Assign a synthetic sample to two independent reviewers, record each original label and route disagreements to adjudication. Calculate agreement by category, not just total agreement. Persist the final label, guideline revision and reviewer decision reference; never silently overwrite disagreements without an audit trail."
+    ]
+  },
+  "data-engineering-chapter-2-4": {
+    "paragraphs": [
+      "Represent missing values distinctly from empty meaningful strings and invalid values. For instance, an empty ticket body is a validation error, a missing optional agent note may be allowed, and an unknown category may require a reviewed mapping. Do not collapse all three into the string 'unknown'.",
+      "Create a transformation table mapping old category values to explicitly reviewed canonical values. Unit-test that unmapped labels enter quarantine and Unicode text is preserved rather than stripped. If a numeric feature is later imputed from training data, save the fitted statistic with the preprocessing artifact."
+    ]
+  },
+  "data-engineering-chapter-2-5": {
+    "paragraphs": [
+      "Exact duplicates can be detected by hashing a canonical representation, such as normalized line endings plus ordered message roles and content. Do not remove whitespace indiscriminately because spacing can change code or mathematics. Near duplicates require a separate similarity method and manual audit of boundary cases.",
+      "Construct a connected group of related records where A resembles B and B resembles C even if A and C are less similar. Assign the entire group to one split. Check redaction before publishing, because a duplicate detector alone does not identify credentials, private information or unauthorized source text."
+    ]
+  },
+  "data-engineering-chapter-2-6": {
+    "paragraphs": [
+      "Split stable source groups before fitting a tokenizer vocabulary, feature scaler, learned imputer or other data-dependent preprocessing. Even computing feature-frequency rankings over the full corpus changes a training-derived transformation using held-out information.",
+      "Use a transform interface that stores state during fit(train) and never updates it during transform(validation). Challenge the interface with a held-out extreme value or unseen category and assert that saved means and vocabulary remain unchanged. Treat unsupported inputs as documented errors or map them through a predefined fallback."
+    ]
+  },
+  "data-engineering-chapter-2-7": {
+    "paragraphs": [
+      "Given message tokens and a model context limit, count prompt and target tokens using the exact tokenizer and template. A chat training record may include system, user and assistant spans; loss labels for excluded positions must be masked using the training framework's convention.",
+      "Packing short sequences reduces padding but can introduce accidental cross-example attention or label boundaries. Verify separator tokens, causal masks, positions and target-label alignment with a tiny decoded batch. Reject or explicitly truncate over-length examples according to a documented policy; do not remove all assistant answer tokens accidentally."
+    ]
+  },
+  "data-engineering-chapter-3-0": {
+    "paragraphs": [
+      "Select the split unit before allocating examples. For an email dataset, a conversation thread may include repeated quoted content; splitting individual messages can leak content across partitions. Allocate stable thread IDs to train, validation and test, then expand each split into records.",
+      "Use a stable hash of group_id plus a recorded split seed to generate deterministic assignments, or stratify groups when category coverage matters. Verify pairwise group intersections are empty and publish split sizes by category. Existing assignments should not silently change when new source groups are added."
+    ]
+  },
+  "data-engineering-chapter-3-1": {
+    "paragraphs": [
+      "List the event time and availability time separately for each feature. A backfilled fraud flag may refer to yesterday's transaction but become known only next week. A point-in-time training sample constructed for yesterday must not use that later flag.",
+      "Implement a fixture with a feature recorded at 09:01 for a prediction made at 09:00 and assert exclusion. Add duplicated document groups and a validation-only category to detect group and preprocessing leakage. A regression gate should fail when any of these invariants breaks."
+    ]
+  },
+  "data-engineering-chapter-3-2": {
+    "paragraphs": [
+      "A cryptographic digest verifies that a file's bytes match an expected digest, but a trusted publication or signature establishes where that expected digest came from. Record dependencies as an explicit graph so a single dataset artifact can be linked to all inputs and transformation revisions.",
+      "Hash raw and output artifacts in chunks to avoid loading large files into memory. Write a manifest containing path, bytes, SHA-256 digest and source snapshot IDs, then independently verify it before training. Changing a single byte must fail verification even if the file still parses successfully."
+    ]
+  },
+  "data-engineering-chapter-3-3": {
+    "paragraphs": [
+      "A dataset release should describe intended tasks, prohibited or out-of-scope uses, collection rights, known coverage gaps, transformations and evaluation splits. Record language and category counts, not just a total example count, so consumers can identify unsupported use cases.",
+      "Publish into a version-specific temporary directory and only mark the release complete after every artifact and manifest has been written and verified. Consumers select an explicit version and refuse incomplete releases. A corrected label requires a new version with a change record instead of silently altering the old artifact."
+    ]
+  },
+  "data-engineering-chapter-3-4": {
+    "paragraphs": [
+      "A feature-store system coordinates a historical feature representation for training and a current feature representation for inference. Both must define entity keys, event timestamps, source availability times and feature versions. A single name does not guarantee equivalent behavior across the two stores.",
+      "For an order-risk model, retrieve the most recent customer feature whose event and availability times precede each order's prediction cutoff. In a small fixture, sort source events by time and match per customer. Compare online and offline computation on shared examples to detect train-serve skew."
+    ]
+  },
+  "data-engineering-chapter-3-5": {
+    "paragraphs": [
+      "The retrieval unit should have a stable chunk_id derived from document identity, version and position. Store original text or a restricted pointer, embedding model revision, vector dimension and access scope. Index metadata must resolve every neighbor to the current authorized source.",
+      "Run a tiny exact-vector search before experimenting with approximate retrieval. Test that document updates remove or invalidate obsolete chunk IDs from search, a dimension mismatch fails, and unauthorized documents never enter context. Rebuild embeddings when model revisions change rather than mixing incompatible vector spaces."
+    ]
+  },
+  "data-engineering-chapter-4-0": {
+    "paragraphs": [
+      "Measure freshness as the time between the latest expected event boundary and the latest successfully published boundary. Monitor completeness by expected partitions and record counts, and quality by rates of schema, duplicate and missing-field failures. A recent pipeline execution can still serve stale data if publication failed.",
+      "Establish a reference window and compare current categorical counts or numeric distributions within the same source and time context. Investigate abrupt changes with producer metrics before retraining. Track alert owner, affected partition and last approved snapshot rather than logging full example payloads."
+    ]
+  },
+  "data-engineering-chapter-4-1": {
+    "paragraphs": [
+      "Apply scoped access to raw, cleaned and published layers; raw ingest often contains more sensitive fields than training data. Use encryption and controlled credentials, and keep retention and deletion obligations attached to source identifiers. Restrict a consumer to only the required data scope.",
+      "Test recovery from a damaged partition through a previous verified snapshot and rebuild procedure. Simulate revoking one document or deleting one source group; verify derived records and index entries follow the approved deletion workflow. Availability should not override a failed permission or integrity check."
+    ]
+  },
+  "data-engineering-chapter-4-2": {
+    "paragraphs": [
+      "Implement the capstone as commands such as ingest --source snapshot.jsonl, validate --input raw.jsonl, split --seed 42 and publish --manifest release.json. Every stage accepts explicit paths, emits machine-readable counts and returns a nonzero exit code on a release-blocking error.",
+      "Write a test that creates a temporary directory, runs all commands twice over the same synthetic fixtures, compares output hashes and injects a duplicate, bad label and future timestamp. Package an example dataset card and quality report with measured counts from that fixture; label toy results as educational, not production evidence."
+    ]
+  }
+}
