@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "nl",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "AI-systemen, deployment en MLOps",
+  "parts": [
+    {
+      "title": "Van model naar echte toepassing",
+      "sections": [
+        {
+          "title": "1. Wat een AI-productiesysteem werkelijk is",
+          "paragraphs": [
+            "Een model is een wiskundige functie die invoer accepteert en uitvoer voorspelt. Een AI-product omringt deze functie met een gebruikersinterface, een dienst, toegangscontroles, opslag, monitoring en bedrijfsregels. Productie betekent dat echte gebruikers afhankelijk zijn van het hele systeem, niet alleen dat een model een vraag kan beantwoorden.",
+            "Denk aan een assistent die een medewerker helpt bedrijfsdocumentatie te vinden. Een taalmodel kan de uiteindelijke uitleg produceren, maar de toepassing moet de medewerker authenticeren, toegestane documenten ophalen, de antwoordkwaliteit controleren en bruikbare foutmeldingen teruggeven wanneer een afhankelijkheid niet beschikbaar is. Alleen ruwe tekst naar een model sturen lost geen van die omliggende problemen op.",
+            "Architectuurstroom: browser → geauthenticeerde API → verzoekvalidatie → geautoriseerd ophalen → modeldienst → uitvoercontroles → browser. Metrieken worden vastgelegd op dienstgrenzen. De database hoort achter de API; de browser ontvangt nooit een databasewachtwoord.",
+            "Een succesvolle eerste deployment is bewust klein. Definieer de gebruikers, beoogde taken, invoer, uitvoer, latentiedoel, privacybeperkingen en acceptatietests. Beloof geen miljoenen gelijktijdige gebruikers omdat een demo werkt. Capaciteit wordt vastgesteld op basis van gemeten prestaties op de werkelijke infrastructuur."
+          ]
+        },
+        {
+          "title": "2. Het frontend en het backend",
+          "paragraphs": [
+            "Het frontend is het deel van een systeem waarmee gebruikers rechtstreeks interageren. Het toont chatberichten, accepteert tekst, beheert een laadstatus, ondersteunt toegankelijkheid en presenteert fouten. Het backend is de dienst die verantwoordelijk is voor identiteitscontroles, sessieautorisatie, opslag, modelaanroepen en het toepassingsbeleid.",
+            "Voor een webchat stuurt de browser de gespreksidentificator en het nieuwe bericht naar een API. De API bepaalt de geauthenticeerde gebruiker, verifieert eigenaarschap van dat gesprek en laadt alleen de geautoriseerde geschiedenis. Een gebruiker kan JavaScript van de browser wijzigen; daarom is een verborgen knop of uitgeschakeld formulier geen mechanisme voor toegangscontrole.",
+            "Diagram: browserinterface → HTTPS-gateway → API-proces → gespreksopslag en modelworker. Een server kan een stroom gegenereerde tekst retourneren zodat gebruikers al kunnen lezen voordat het hele antwoord is voltooid. Geef die tekst weer met ontsnapte speciale tekens, niet als willekeurige uitvoerbare HTML.",
+            "Bouw een interface met expliciete toestanden: inactief, verzendend, ontvangend, voltooid, geannuleerd en mislukt. Behoud de invoer wanneer een tijdelijke fout optreedt. Informeer bij een verbroken verbinding zo mogelijk het backend zodat onnodige generatie kan worden gestopt."
+          ]
+        },
+        {
+          "title": "3. API-contracten en streaminginferentie",
+          "paragraphs": [
+            "Een API-contract beschrijft de verzoeken en antwoorden waarop aanroepers kunnen vertrouwen. Een chatverzoek zou een modelalias, een gespreks-ID en een tekstbericht met expliciete groottelimieten kunnen vereisen. Een antwoord kan een verzoek-ID, een status, veilige gebruiksstatistieken en tekst bevatten.",
+            "Streaming levert gedeeltelijke uitvoer via gebeurtenissen in plaats van één definitieve antwoordbody. De server kan een startgebeurtenis, verschillende tekstfragmenten en een eindgebeurtenis uitsturen. Een fout nadat de stroom is gestart, verschilt van een fout voordat de headers zijn verzonden; clients moeten beide gevallen behandelen.",
+            "Stroom: JSON valideren → authenticeren → capaciteit reserveren → tokens genereren → geordende gebeurtenissen verzenden → gebruiksregistratie afronden → stroom sluiten. Definieer wat een onderbroken stroom betekent, of deze opnieuw geprobeerd mag worden en hoe dubbele tekst bij hetzelfde bericht vermeden wordt.",
+            "Een contracttest moet ontbrekende velden, ongeldige typen, onbekende modelnamen en te grote invoer afwijzen. Ook moet hij de uiteindelijke statusgebeurtenis, afhandeling van annulering en achterwaarts compatibele schema-evolutie verifiëren. Stel interne stacktraces nooit bloot aan gebruikers."
+          ]
+        },
+        {
+          "title": "4. Lokale inferentie, gehost model of hybride oplossing kiezen",
+          "paragraphs": [
+            "Lokale inferentie voert een model uit op hardware onder controle van de operator, zoals een werkstation of privé-GPU-server. Gehoste inferentie delegeert rekenwerk aan een provider. Hybride systemen kunnen gevoelige werklasten lokaal houden en geautoriseerde, niet-gevoelige taken naar een ander model routeren.",
+            "Lokale uitvoering biedt controle over artefacten en netwerkgrenzen, maar vereist nog steeds patches, GPU-planning, monitoring en toegangscontrole. Een gehoste endpoint kan operationele lasten verminderen, maar introduceert externe afhankelijkheid, overwegingen rond gegevensdeling, servicelimieten en variabele kosten.",
+            "Begin met een beslissingstabel: vereiste gegevensresidentie, verwachte contextgrootte, hardwaregeheugen, aankomstfrequentie van verzoeken, latentiedoel, licentievoorwaarden, kwaliteitsbenchmarks en maandelijks budget. Vergelijk waar mogelijk alle kandidaten op dezelfde gereserveerde taakset.",
+            "Architectuurstroom: API → modelinterface → een van de expliciet geconfigureerde backends. Maak backendselectie waarneembaar en geversioneerd. Routeer privégegevens nooit stilzwijgend naar elders als een lokaal model faalt. Een terugvaloptie moet voldoen aan het oorspronkelijke beleid en waar relevant bekend worden gemaakt."
+          ]
+        },
+        {
+          "title": "5. Modellevenscyclus en verantwoordelijkheid",
+          "paragraphs": [
+            "Machine learning operations, gewoonlijk MLOps genoemd, is de discipline van het beheren van de levenscyclus van gegevens, training, evaluatie, deployment, monitoring en updates. Het combineert software-engineering met bewijs over modelgedrag. Een getraind checkpoint is slechts één artefact in die levenscyclus.",
+            "Een modelversie moet het basische checkpoint, revisie van trainingsgegevens, coderevisie, configuratie, adapter, tokenizer en licentie-informatie identificeren. Registreer beoogde toepassingen en bekende beperkingen. Een inferentiesysteem heeft ook versies voor prompt, tools, runtime en ophaalindex.",
+            "Diagram: beoordeelde gegevens → reproduceerbare training → kandidatenregister → offline evaluatie → vrijgavegoedkeuring → deployment → monitoring → beoordeelde feedback. Feedback wordt niet automatisch trainingsdata; die vereist privacybeoordeling, deduplicatie en kwaliteitscontroles.",
+            "Wijs duidelijke verantwoordelijkheden toe. Iemand beheert modelkwaliteit, iemand de betrouwbaarheid van deployment en iemand toegangsbeleid en incidentrespons. Zelfs een solo-engineer moet deze verantwoordelijkheden opschrijven omdat latere fouten gemakkelijker te diagnosticeren zijn wanneer grenzen expliciet zijn."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Model-serving, hardware en inferentie",
+      "sections": [
+        {
+          "title": "6. Training versus inferentie",
+          "paragraphs": [
+            "Training berekent een voorspelling, meet verlies ten opzichte van een doel, berekent gradiënten en werkt parameters bij. Inferentie produceert voorspellingen met al geselecteerde modelparameters. De meeste inferentiediensten mogen tijdens een gebruikersverzoek geen gewichten wijzigen.",
+            "Bij neurale netwerken dienen evaluatiemodus en de modus waarin gradiënten uitgeschakeld worden verschillende doelen. De evaluatiemodus verandert het gedrag van bepaalde lagen, terwijl inferentiemodus gradiëntgerelateerd werk uitschakelt. In PyTorch zet een dienst het model doorgaans waar passend in eval-modus en voert de voorwaartse berekening binnen een inferentiecontext uit.",
+            "Een autoregressief taalmodel verwerkt eerst de invoercontext en voorspelt vervolgens een volgend token. Het herhaalt dit totdat een stopconditie, uitvoerlimiet of annulering wordt bereikt. Samplinginstellingen vormen de uitvoer maar zijn geen trainingshyperparameters.",
+            "Houd trainingstaken en servingprocessen gescheiden. Training kan optimizerstatus en activaties vereisen die tijdens serving niet nodig zijn. Registreer de inferentieconfiguratie bij elke benchmark; wijzigingen in sampling, promptlengte of uitvoerlimiet kunnen zowel latentie als kwaliteit veranderen."
+          ]
+        },
+        {
+          "title": "7. Herkomst van artefacten, checksums en veilig laden",
+          "paragraphs": [
+            "Een modelartefact is een verzameling bestanden die een runtime kan laden: gewichten, tokenizer, configuratie, optionele adapter en verwante metadata. Alleen een gedownloade bestandsnaam stelt geen identiteit of integriteit vast. Registreer de verwachte cryptografische digest uit een vertrouwde, geauthenticeerde bron.",
+            "SHA-256 koppelt bytes aan een digest met vaste lengte. Bereken de hash lokaal opnieuw, vergelijk deze met het onafhankelijk vertrouwde manifest en wijs afwijkingen vóór het laden af. Een checksum die naast een door een aanvaller beheerd bestand is verkregen, bewijst geen authenticiteit; ondertekende releases of vertrouwde distributie zijn aanvullende controles.",
+            "Stroom: vastgezette revisie ophalen → manifest valideren → elk verwacht bestand hashen → formaat en compatibiliteit valideren → onveranderlijk artefact voorbereiden → laden → dienst markeren als gereed. Wijs ontbrekende of onverwachte bestanden af volgens een gedocumenteerd beleid en vermijd het uitvoeren van onbetrouwbare modelladingscode.",
+            "Sommige serialisatieformaten laten uitvoerbaar gedrag toe tijdens het laden. Geef waar ondersteund de voorkeur aan gewichtsformaten met uitsluitend gegevens en beoordeel elke vereiste voor externe code. Deserialiseer nooit een verdacht object enkel om te bepalen of het veilig is. Lab 1 demonstreert een checksumcontrole met onschuldige bytes in plaats van echte modelgewichten."
+          ]
+        },
+        {
+          "title": "8. Gewichten, adapters en runtimecompatibiliteit",
+          "paragraphs": [
+            "Volledige gewichten beschrijven het gehele netwerk. Een adapter zoals LoRA bewaart kleinere updates die bedoeld zijn om met een specifiek basismodel te werken. Een adapter laden tegen een incompatibele basisrevisie kan fouten of onjuist gedrag veroorzaken; het is niet voldoende dat beide bestanden een marketingnaam delen.",
+            "Een servingruntime is de software die modelartefacten omzet in berekeningen. Sommige runtimes verwachten een frameworkcheckpoint, andere laden een gevestigd geconverteerd formaat. Controleer ondersteunde modelarchitectuur, tokenizer, context, kwantisatieschema, adapterondersteuning en hardwarebackend vóór conversie.",
+            "Stroom: vastgezette basis + gevalideerde adapter → compatibiliteitscontrole → alleen samenvoegen indien ondersteund → converteren of kwantiseren → nieuw artefact verifiëren → generatie evalueren. Een samengevoegd of gekwantiseerd artefact is een nieuwe releasekandidaat; het kan zich anders gedragen dan de representatie tijdens training.",
+            "Registreer een exacte bestandschecksum voor elke geproduceerde representatie. Test de daadwerkelijk ingezette representatie en het promptformaat. Succesvolle conversie en succesvolle bestandslading stellen geen verbeterde nauwkeurigheid, veiligheid of geschiktheid voor productie vast."
+          ]
+        },
+        {
+          "title": "9. Grondbeginselen van CPU, GPU en geheugen",
+          "paragraphs": [
+            "Een CPU is geoptimaliseerd voor algemene instructies en veel taken met complexe besturingsstromen. Een GPU is ontworpen voor parallelle bewerkingen en kan de grote matrixberekeningen van neurale netwerken versnellen. Het toegewijde geheugen, de bandbreedte en ondersteunde numerieke formaten van een GPU zijn belangrijk naast het aantal kernen.",
+            "Als benaderend rekenvoorbeeld van een ondergrens nemen vier miljard FP16-parameters acht miljard bytes in voor alleen de gewichten, oftewel ongeveer 7.45 GiB. Het werkelijke geheugengebruik omvat ook tijdelijke buffers, runtime-overhead, attentioncaches en soms kopieën of kwantisatiemetadata.",
+            "CPU-inferentie kan geschikt zijn voor kleine modellen, lage verzoekfrequenties of bepaalde gekwantiseerde formaten. GPU-inferentie kan doorvoer verbeteren voor grotere modellen en batches. Geen van beide keuzes is universeel sneller; meet op het exacte model en de exacte hardware, inclusief voorbewerking en gegevensverplaatsing.",
+            "Hardwarestroom: CPU verwerkt invoer → tokenizer maakt token-ID’s → ID’s en relevante buffers komen op het rekenapparaat aan → model voert kernels uit → uitvoer-ID’s keren terug voor decodering. Vermijd onnodige overdrachten, maar geef voorrang aan correcte apparaatplaatsing en gemeten profiling boven optimalisatiegissingen."
+          ]
+        },
+        {
+          "title": "10. Contextlengte en key-valuecache",
+          "paragraphs": [
+            "Contextlengte is het aantal tokens dat een model in een invoer en gegenereerde voortzetting kan beschouwen, onderhevig aan de model- en runtimelimieten. Lange gesprekken verbruiken geheugen en verwerkingstijd. Overschrijd nooit stilzwijgend de ondersteunde context van een model en kap geen berichten af die essentieel beleid bevatten.",
+            "Een transformerdecoder kan attention-keys en -values van al verwerkte tokens bewaren, zodat herhaalde berekening van deze representaties wordt vermeden. Deze KV-cache groeit met het aantal bewaarde tokens en actieve sequenties; de omvang hangt af van architectuur, attention-heads, lagen, numerieke representatie en runtimestrategie.",
+            "In een vereenvoudigde schatting zijn cachebytes per sequentie gelijk aan twee voor keys en values × lagen × bewaarde tokens × KV-heads × headgrootte × bytes per element. Bijkomende allocatie-overhead en implementatieverschillen betekenen dat dit geen gemeten geheugengarantie is.",
+            "Stel afzonderlijke invoer-, uitvoer- en gecombineerde tokenbudgetten in. Monitor cachedruk en wijs te grote verzoeken af of plaats ze in een wachtrij volgens het beleid. Hergebruik van prefixen kan werk besparen voor gedeelde prefixen als de runtime het ondersteunt, maar moet voldoen aan isolatie- en gegevensverwerkingsvereisten."
+          ]
+        },
+        {
+          "title": "11. Precisie, kwantisatie en kwaliteitsafwegingen",
+          "paragraphs": [
+            "Precisie beschrijft hoe numerieke waarden worden gerepresenteerd. FP32 en FP16 verschillen in opslag en numeriek gedrag. Kwantisatie representeert gewichten of activaties met minder bits, vaak met schaalfactoren of andere metadata, om geheugenvereisten en soms rekenkosten te verminderen.",
+            "Vier miljard parameters bij idealiter vier bits per parameter betekenen twee miljard gewichtsbytes vóór metadata, uitlijning of tensoren met hogere precisie. Die schatting is niet de bestandsgrootte of het totale runtimegeheugen. Sommige kernels versnellen een gekwantiseerd formaat; andere formaten kunnen kostbare conversie of dekwantisatie vereisen.",
+            "Gebruik een gecontroleerd experiment: houd basismodel, prompts, evaluatiegevallen en generatie-instellingen gelijk; vergelijk de oorspronkelijke en geconverteerde artefacten op nauwkeurigheid, veiligheid, latentie, geheugen en doorvoer. Bekijk foutenpatronen, niet alleen gemiddelde scores.",
+            "Kies de minst agressieve representatie die aan de vereisten voldoet. Een kleiner modelbestand is geen automatische kwaliteitsverbetering en snellere promptverwerking impliceert geen snellere decodering. Geef de nieuwe variant pas vrij wanneer deze voldoet aan de criteria die gelden voor de beoogde werklast."
+          ]
+        },
+        {
+          "title": "12. Batching en de tokenlatentiecurve",
+          "paragraphs": [
+            "Batching groepeert verzoeken zodat rekenresources meerdere sequenties samen kunnen verwerken. Statische batching kan een groep vasthouden totdat de verwerking voltooid is. Continue planning kan in runtimes die dit ondersteunen sequenties over generatiestappen heen toelaten en verwijderen om resources effectiever te gebruiken.",
+            "Taalmodel-serving heeft een prefillfase die de verstrekte context verwerkt en een decodefase die tokens genereert. Lange invoer- en uitvoersequenties leggen verschillende werklasten op. Meet tijd tot het eerste token, vertraging tussen tokens, totale voltooiingslatentie en gegenereerde tokens per seconde in plaats van één getal.",
+            "Een voorbeeld: twee verzoeken komen tegelijk aan; één bevat een korte vraag en het andere een groot document. Een scheduler moet voorkomen dat het lange verzoek resources monopoliseert. Batchingbeleid kan het totale aantal tokens beperken in plaats van alleen verzoeken te tellen en kan eerlijkheid prioriteren.",
+            "Voer loadtests uit met representatieve promptlengten en aankomstpatronen. Probeer een klein bereik van batch- en tokenlimieten. Stop met verhogen van de belasting zodra latentie of geheugen het doel overschrijdt; een groot aantal verzoeken per batch waardoor gebruikers te lang wachten is geen nuttige optimalisatie."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Prestatie-engineering en capaciteit",
+      "sections": [
+        {
+          "title": "13. Wachtrijen, deadlines en tegendruk",
+          "paragraphs": [
+            "Een wachtrij bewaart werk totdat een worker het kan verwerken. Zonder bovengrens kan een piek in verzoeken geheugen in beslag nemen en wachttijden creëren die oplopen totdat de dienst faalt. Een begrensde wachtrij laat het systeem nieuw werk weigeren wanneer capaciteit al is toegezegd.",
+            "Een verzoekdeadline geeft werk een maximale nuttige levensduur. Als een gebruiker al is verbroken of de deadline is verstreken, kan verwerking van het wachtende verzoek rekenwerk verspillen. Workers moeten annulering en deadlines controleren voordat kostbare inferentie begint.",
+            "Stroom: binnenkomend verzoek → toelatingsbeslissing → begrensde wachtrij → worker → uitvoer. Als de wachtrij vol is, retourneer een duidelijke overbelastingsstatus met een passende retrystrategie; blijf geen taken aanmaken zonder resources te verantwoorden. Alleen een rate limiter garandeert geen begrensde achterstand.",
+            "Als er dertig verzoeken per seconde aankomen en een bepaalde gemeten dienst er twintig per seconde voltooit, groeit de achterstand met ongeveer tien per seconde zolang die snelheden aanhouden. De capaciteit moet worden verhoogd, binnenkomend werk verminderd of werk geweigerd. Lab 2 demonstreert de begrensde wachtrij en het annuleringsgedrag."
+          ]
+        },
+        {
+          "title": "14. Gelijktijdigheid, workers en gedeelde resources",
+          "paragraphs": [
+            "Gelijktijdigheid betekent dat meerdere taken in uitvoering kunnen zijn; parallelisme betekent dat ze daadwerkelijk tegelijk worden uitgevoerd. Een asynchrone webdienst kan vele netwerkwachttijden afhandelen zonder de neurale netwerkberekeningen zelf sneller te maken. Meerdere API-workers kunnen ieder onafhankelijk geheugen alloceren.",
+            "Scheid het lichte verzoekpad van de zware rekenworker. Eén deploymentpatroon gebruikt API-processen voor authenticatie en validatie en een bewust gedimensioneerde workerpool voor modelgeneratie. Houd waar mogelijk het werkelijke model in het geheugen om herhaalde koude starts te voorkomen.",
+            "Diagram: API-workers → begrensde inferentiescheduler → een of meer modelinstanties → resultaatstromen. Een GPU-runtime met hoog geheugengebruik mag niet enkel worden gedupliceerd omdat het aantal verzoeken van het frontend is gestegen. Elke modelinstantie moet passen met voldoende marge voor de verwachte actieve context.",
+            "Beperk gelijktijdige verzoeken en stel eerlijke wachtrijen in voor verschillende gebruikers of serviceklassen. Meet GPU-geheugen en -benutting, CPU-verzadiging, wachtrijtijd en end-to-endlatentie onder belasting. Verhoog het aantal workers alleen als de relevante bottleneck en het resourcebudget dit rechtvaardigen."
+          ]
+        },
+        {
+          "title": "15. Caching zonder gegevenslekkage tussen gebruikers",
+          "paragraphs": [
+            "Een cache bewaart resultaten die kunnen worden hergebruikt. Mogelijke lagen omvatten resultaten van geauthenticeerd ophalen, getokeniseerde openbare prefixen en deterministische berekeningen. Gecachete antwoorden kunnen verouderen, onjuist zijn onder een nieuwe modelversie of zichtbaar worden voor een andere gebruiker als cachesleutels te breed zijn.",
+            "Een cache voor zoeken in privédocumenten moet, zoals toepasselijk, sleutelen op tenant, gebruiker of machtigingsscope, indexrevisie, queryparameters en beleidsversie. Een cache-item moet ongeldig worden gemaakt wanneer documenten of machtigingen veranderen. Autorisatie geldt vóór cachetoegang, niet alleen tijdens cachemissers.",
+            "Stroom: authenticeren → autoriseren → scoped cachesleutel berekenen → opzoeken → actualiteit valideren → leveren of berekenen → opslaan volgens beleid. Laat nooit alleen een overeenkomende tekstprompt leiden tot hergebruik van privéuitvoer van een andere tenant. Vermijd caching van geheimen in logs of sleutels.",
+            "Stochastisch gegenereerde tekst cachen kan de verwachte variatie van een product veranderen en moet expliciet zijn. Meet de cachetrefferverhouding, juistheid van invalidatie, geheugengebruik en latentieverbetering. Een cachetreffer is geen bewijs van antwoordjuistheid of actuele autorisatie."
+          ]
+        },
+        {
+          "title": "16. Herhaalde pogingen, annulering en idempotentie",
+          "paragraphs": [
+            "Afhankelijkheden falen soms tijdelijk door congestie, tijdelijk netwerkverlies of herstart. Begrensde herhaalde pogingen met toenemende vertraging en willekeurige jitter kunnen gesynchroniseerde retrystormen verminderen. Elke fout opnieuw proberen of eindeloos opnieuw proberen versterkt overbelasting.",
+            "Een idempotente bewerking kan worden herhaald zonder het beoogde effect te vermenigvuldigen. Een verzoek dat een extern ticket aanmaakt moet een idempotentiesleutel bevatten die aan de gebruiker en bewerking is gekoppeld; het backend registreert of die bewerking al is uitgevoerd vóór die opnieuw uit te voeren.",
+            "Stroom: bewerking valideren → autorisatie controleren → idempotentiesleutel reserveren → actie uitgeven → resultaat registreren → retourneren. Als door een netwerkfout de uitkomst onbekend blijft, reconcilieer dan met het externe systeem in plaats van blind de actie te herhalen. Definieer bij chatgeneratie of de aanroeper een nieuw kandidaatantwoord of het bestaande gedeeltelijke resultaat ontvangt.",
+            "Stel deadlines in over de hele keten, inclusief nieuwe pogingen. Propageer annulering naar kostbare generatie en afhankelijk werk waar ondersteund. Test time-outs, herhaalde sleutels, dubbele gebeurtenissen en gedeeltelijke fouten. Houd resources niet onbegrensd vast wanneer clients verdwijnen."
+          ]
+        },
+        {
+          "title": "17. Capaciteitsplanning aan de hand van bewijs",
+          "paragraphs": [
+            "Doorvoer beschrijft voltooid werk per tijdseenheid, terwijl latentie beschrijft hoelang een individueel verzoek in de dienst doorbrengt. Gemiddelde waarden verbergen pieken en gevallen in de lange staart. Meet meerdere percentielen en foutpercentages onder realistische werklasten in plaats van de snelste benchmark te rapporteren.",
+            "Begin met een representatieve verzoekverdeling: promptlengte, uitvoerlimiet, gelijktijdige aankomsten, ophaalcomplexiteit en gebruikerscategorieën. Onderscheid koude starts van opgewarmde inferentie en leg de exacte runtimerevisie en machineconfiguratie vast.",
+            "Stel in een vereenvoudigd planningsvoorbeeld dat één replica acht verzoeken per seconde aankan terwijl het gemeten p95-latentiedoel wordt gehaald. Een prognose van twintig verzoeken per seconde suggereert minstens drie zulke replica’s voordat marge, onbalans, afhankelijkheidscapaciteit en fouttolerantie worden meegewogen. Dit is een planningsschatting, geen garantie voor lineaire schaalbaarheid.",
+            "Voer loadtests uit bij elke uitbreiding en stop wanneer het doel wordt geschonden. Neem het gedrag van de load balancer, gedeelde databaselimieten, GPU-planning en herstel na replicafalen mee. Bouw verkeerscontroles voordat zeer grote schaal wordt bereikt in plaats van onbeperkte gelijktijdigheid te claimen op grond van alleen architectuur."
+          ]
+        },
+        {
+          "title": "18. Kosten, tokenbudgetten en afwegingen",
+          "paragraphs": [
+            "Een ingezet model verbruikt reken-, geheugen-, opslag- en netwerkresources. Een gehoste inferentiedienst kan invoer- en uitvoertokens verschillend afrekenen; een lokale dienst betaalt voor gealloceerde hardware en beheer, zelfs wanneer een deel van de capaciteit ongebruikt blijft.",
+            "Voor een illustratieve berekening: als duizend verzoeken elk 800 invoer- en 200 uitvoertokens gebruiken, bedraagt de werklast totaal 800,000 invoertokens en 200,000 uitvoertokens. Vermenigvuldig die afzonderlijk met de overeengekomen tarieven. Dit voorbeeld specificeert hoeveelheden, geen actuele prijzen. Houd ook rekening met herhaalde pogingen, evaluatie, embeddingaanroepen, ophaalopslag en logs.",
+            "Stel budgetten per verzoek, gebruiker en team vast. Begrens context- en generatielengten; geef de voorkeur aan gericht ophalen boven herhaaldelijk hele documenten versturen. Routeer uitsluitend geautoriseerde taken naar een goedkopere kandidaat nadat voldoende kwaliteit is aangetoond op gereserveerde gevallen.",
+            "Kosten zijn één optimalisatiedoel, niet het enige. Een goedkoper antwoord dat kritisch beleid schendt of herhaaldelijk opnieuw wordt gegenereerd, kan in totaal meer kosten. Monitor kosten per geslaagde taak, latentie, kwaliteit en beschikbaarheid gezamenlijk."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Release-engineering en modeloperaties",
+      "sections": [
+        {
+          "title": "19. Versiebeheer van datasets, modellen en configuratie",
+          "paragraphs": [
+            "Versiebeheer betekent het identificeren van een nauwkeurige toestand van een artefact, zodat een andere engineer deze kan herstellen of vergelijken. Een repositorycommit alleen legt mogelijk niet de dataset, externe afhankelijkheden, modelgewichten, tokenizer of inferentieconfiguratie vast die tijdens een run gebruikt is.",
+            "Houd een manifest bij met identificatoren en checksums van gegevenssnapshots, revisie van trainingscode, hyperparameters, willekeurige seeds, package-lockfile, identiteit van het basismodel en hash van de resulterende adapter. Bewaar modelkaarten en evaluatierapporten naast het goedgekeurde vrijgaverecord.",
+            "Diagram: onveranderlijke gegevens- en coderevisies → trainingsrunrecord → gevalideerde modelkandidaat → geregistreerde artefactverwijzing. Een deploymentconfiguratie moet een specifiek releaseartefact en beleidsversie selecteren in plaats van een ongecontroleerd latest-label.",
+            "Gegevensupdates moeten de identiteit van vorige snapshots bewaren en licenties, bronwijzigingen, deduplicatie en splitsingsconstructie documenteren. Verander een evaluatiesplitsing niet nadat je kandidaatfouten hebt gezien. Corrigeer bevestigde gegevensfouten via een nieuwe beoordeelde benchmarkversie en beschrijf de wijziging."
+          ]
+        },
+        {
+          "title": "20. Evaluatie creëert een op bewijs gebaseerd vrijgavecriterium",
+          "paragraphs": [
+            "Evaluatie meet of een systeem de beoogde taken nauwkeurig en veilig uitvoert. Een vaste holdout moet representatieve gevallen bevatten die zijn uitgesloten van training: feitelijke en technische vragen, realistische workflows, meertalige verzoeken, dubbelzinnige vragen, weigeringen en adversariële invoer.",
+            "Vergelijk de kandidaat met de bestaande release en een relevante baseline aan de hand van identieke evaluatie-invoer. Vergelijk bij een feitelijke taak met geverifieerde referenties; test bij een extractietaak de gestructureerde velden. Registreer fouten afzonderlijk omdat een respectabel gemiddelde een gevaarlijke categorie kan verbergen.",
+            "Voorbeeldcriterium: vereis een vooraf gedeclareerde nauwkeurigheidsdrempel, geen waargenomen kritieke schendingen van het toegangsbeleid in de gespecificeerde suite en aanvaardbare latentie op een gedefinieerde loadtest. Slagen toont alleen die gemeten omstandigheden aan, geen universele juistheid. Definieer vrijgavecriteria vóór inzage in de resultaten en documenteer beperkingen van steekproef en evaluatoren.",
+            "Archiveer ruwe evaluatie-invoer, versie-identificatoren, scores en observaties van beoordelaars waar privacy dit toestaat. Verlaag geen drempel alleen om een kandidaat vrij te geven. Lab 4 modelleert een klein deterministisch vrijgavecriterium en bevestigt dat een hoge totaalscore een kritieke beveiligingsfout niet kan compenseren."
+          ]
+        },
+        {
+          "title": "21. Unit-, integratie- en end-to-endtests",
+          "paragraphs": [
+            "Een unittest verifieert één functie, zoals JSON valideren of een autorisatieregel controleren. Een integratietest beproeft interagerende onderdelen, zoals een API met een fictieve modelworker en tijdelijke gespreksopslag. Een end-to-endtest volgt een echte gebruikersreis door de ingezette stack.",
+            "Voor de chattoepassing dekken unittests ongeldige tokenlimieten en berichtschema af. Integratietests verifiëren dat een ongeautoriseerd gesprek wordt geweigerd en dat een geannuleerd verzoek het werk stopt. End-to-endtests beproeven streaming, eindstatus, herverbindingsgedrag en een injectiepoging tegen een gecontroleerde omgeving.",
+            "Houd tests met fictieve modellen gescheiden van kwaliteitstests van het werkelijke model. Een gesimuleerd antwoord kan aantonen dat de UI en het servercontract correct zijn verbonden, maar kan de nauwkeurigheid, persona of meertalige vaardigheid van het echte model niet bewijzen.",
+            "Voeg regressietests toe voor ontdekte fouten. Reproduceer waar praktisch een bug voordat je deze repareert, controleer met een assertie het verwachte gedrag en herhaal de hele relevante suite na wijziging van gedeelde code. Registreer overgeslagen tests en leg uit waarom deze geen bewijs van geslaagd gedrag zijn."
+          ]
+        },
+        {
+          "title": "22. Continue integratie en beschermd samenvoegen",
+          "paragraphs": [
+            "Continue integratie voert geautomatiseerde controles uit telkens wanneer wijzigingen worden voorgesteld. Het biedt een herhaalbaar beslismoment voordat wijzigingen gedeelde code bereiken. Een nuttige pipeline test formattering, statische typering, units, afhankelijkheidscompatibiliteit, integratiecontracten en bouwreproduceerbaarheid.",
+            "Modelartefacten en lange GPU-evaluaties kunnen aparte workflows hebben; classificeer welke tests voor een bepaalde wijziging vereist zijn. Een wijziging van het beveiligingsbeleid vereist beveiligingsregressietests, ook wanneer modelgewichten ongewijzigd blijven. Een modelpromotie vereist modelevaluatie, niet alleen compilatie.",
+            "Stroom: voorgestelde commit → schone checkout → vergrendelde afhankelijkheden → vereiste controles → beoordeeld resultaat → beschermde merge → releasekandidaat bouwen. Omzeil nooit een mislukte verplichte controle via een administratieve uitzondering uitsluitend om snelheid te handhaven.",
+            "Houd inloggegevens buiten uitvoering van onbetrouwbare pullrequests. Beperk automatiseringsmachtigingen tot de taak die ze nodig heeft en behandel externe bijdragen als onbetrouwbaar. Sla testbewijs op bij de commit zodat latere engineers kunnen diagnosticeren welke exacte versie is geslaagd."
+          ]
+        },
+        {
+          "title": "23. Containers en reproduceerbare omgevingen",
+          "paragraphs": [
+            "Containers bundelen toepassingsbestanden en afhankelijkheden in een image dat in een geïsoleerde procesomgeving draait. Ze zijn geen volledige virtuele machines en delen doorgaans de hostkernel. De imagedefinitie legt belangrijke aspecten van de omgeving vast, maar maakt de toepassing niet automatisch veilig of reproduceerbaar.",
+            "Gebruik vastgezette afhankelijkheidsversies, een beoordeeld basisimage en bekende bouwinvoer. Identificeer waar passend het gebouwde image met zijn digest in plaats van een veranderlijke tag. Draai als niet-rootgebruiker en lever kortlevende geheimen tijdens runtime in plaats van ze in het image te schrijven.",
+            "Architectuur: onveranderlijk toepassingsimage → ingezet containerproces → gevalideerd alleen-lezen modelartefact → beperkte schrijfbare runtimedirectory’s. Een container zou doorgaans niet bij elke herstart een model van meerdere gigabytes opnieuw moeten bouwen wanneer een geverifieerd onveranderlijk artefact betrouwbaar kan worden gemount of opgehaald.",
+            "GPU-toegang vereist ook compatibele hostdrivers en runtimeconfiguratie; een containerimage bevat geen volledige fysieke GPU. Test imagestart, signaalafhandeling, gezondheidscontroles, geheugenlimieten en modelcompatibiliteit op de doelinfrastructuur."
+          ]
+        },
+        {
+          "title": "24. Gezondheids-, gereedheidscontroles en deploymentstrategieën",
+          "paragraphs": [
+            "Een startupcontrole geeft aan of de toepassing klaar is met initialiseren. Een gereedheidscontrole (readiness) bepaalt of een draaiende instantie verkeer moet ontvangen. Een livenesscontrole geeft aan of een proces vastgelopen is en herstel nodig heeft. Verwarring tussen deze signalen kan herstartlussen veroorzaken.",
+            "Bij model-serving mag gereedheid pas waar worden nadat het beoogde artefact verificatie heeft doorstaan, vereiste afhankelijkheden zijn geïnitialiseerd en de scheduler werk kan accepteren. Gezondheidseindpunten moeten vermijden bij elke probe kostbare volledige generatie aan te roepen; gebruik begrensde controles die de relevante status meten.",
+            "Stroom: kandidaatinstantie maken → startup voltooid → gereedheid waar → verkeer ontvangen → metrieken observeren. Word bij afsluiting niet-gereed, stop met het toelaten van nieuw werk en laat bestaande stromen leeglopen of annuleer ze onder een bepaalde deadline.",
+            "Een rolling deployment vervangt instanties geleidelijk. Een canary stelt een klein gecontroleerd deel van geautoriseerd verkeer bloot aan een kandidaat. Geen van beide strategieën vervangt offline tests; liveverkeer mag nooit worden gebruikt om een niet-beoordeeld model te rechtvaardigen. Definieer rollbackvoorwaarden en test de rollbackprocedure voorafgaand aan inzet."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Observeerbaarheid, incidenten en voortdurende verbetering",
+      "sections": [
+        {
+          "title": "25. Observeerbaarheid met metrieken, logs en traces",
+          "paragraphs": [
+            "Observeerbaarheid is het vermogen de interne toestand van een systeem af te leiden uit vastgelegde signalen. Metrieken vatten gedrag door de tijd heen samen, logs leggen afzonderlijke gebeurtenissen vast en traces representeren het werkpad door componenten. Deze signalen beantwoorden verschillende vragen.",
+            "Een chattrace kan spans bevatten voor API-validatie, ophalen, wachtrijtijd, model-prefill, decodering en uitvoercontrole. Een trace-identificator verbindt die fasen zonder het werkelijke gesprek te moeten opslaan. Registreer begrensde metadata zoals modelartefact-ID, status en duur.",
+            "Diagram: browserverzoek-ID → API-span → ophaalspan → inferentiespan → eindgebeurtenis. Metrieken aggregeren duren, wachtrijdiepte, foutaantallen en tokenhoeveelheden. Logs beschrijven gestructureerde redenen voor fouten. OpenTelemetry biedt een gemeenschappelijke aanpak om dergelijke signalen te verzamelen en te exporteren.",
+            "Registreer standaard geen volledige prompts, opgehaalde privépassages, tokens of sleutels. Pas bewaartermijnen en toegangsbeperkingen toe op de telemetrie zelf. Vermijd metrieklabels met hoge cardinaliteit zoals willekeurige gespreks-ID’s; gebruik traces voor individuele verzoekdetails."
+          ]
+        },
+        {
+          "title": "26. Serviceniveaudoelstellingen en latentiepercentielen",
+          "paragraphs": [
+            "Een serviceniveau-indicator meet gedrag, zoals de fractie verzoeken die met succes worden voltooid of het aandeel met tijd tot eerste token onder een doel. Een serviceniveaudoelstelling stelt een doel in voor die indicator over een gedefinieerd tijdvenster.",
+            "Bij latentie is p95 de benaderde waarde waar 95 procent van de observaties op of onder ligt; de langzaamste vijf procent ligt erboven. Het is niet het gemiddelde. Histogrammen bewaren aantallen per bucket die tussen instanties met compatibele bucketgrenzen geaggregeerd kunnen worden; gemiddelden van afzonderlijke percentielen zijn geen geldig gecombineerd percentiel.",
+            "Een illustratieve doelstelling kan vereisen dat 99 procent van de in aanmerking komende chatverzoeken voltooit of een vooraf bepaalde aanvaardbare uitkomst retourneert over 30 dagen; de definities van geschiktheid en uitkomst zijn onderdeel van de doelstelling. Gebruikersannuleringen, geweigerde overbelastingsverzoeken en afhankelijkheidsfouten vereisen expliciete classificatie.",
+            "Maak meldingen die gebruikersimpact en verbruik van het foutbudget prioriteren in plaats van elke kleine metriekafwijking. Meet fouten, verkeer, latentie en verzadiging gezamenlijk. Stel betekenisvolle doelen vast vanuit daadwerkelijke productbehoeften en baselinemetingen, niet vanuit indrukwekkend ogende cijfers."
+          ]
+        },
+        {
+          "title": "27. Incidentrespons, mitigatie en rollback",
+          "paragraphs": [
+            "Een incident treedt op wanneer het dienstgedrag buiten de aanvaardbare verwachtingen valt, zoals het lekken van beperkte informatie, veel fouten retourneren of latentiedoelen overschrijden. Het eerste doel is schade beperken en de veilige dienst herstellen, niet onmiddellijk elke hoofdoorzaak identificeren.",
+            "Stel dat een nieuwe release aanhoudende GPU-out-of-memoryfouten veroorzaakt. Stop of verminder kandidaatverkeer, bewaar relevante geschoonde logs en keer terug naar de eerdere geverifieerde deployment als dat veilig is. Documenteer de falende revisie, begintijd, symptomen en gebruikersimpact voordat bewijs verloren gaat.",
+            "Incidentstroom: melding → beoordeel ernst → wijs incidenteigenaar toe → beperk schade → verifieer herstel → communiceer → onderzoek → voeg correctieve tests toe. Een beveiligingsincident kan beperking van toegang, rotatie van betrokken inloggegevens en passende gespecialiseerde respons vereisen.",
+            "Rollback moet modelartefacten, prompts, runtime- en beleidsversies gezamenlijk afdekken waar compatibiliteit dat vereist. Bevestig dat de oudere release huidige opslagformaten kan lezen. Voltooi na herstel een analyse zonder schuldtoewijzing die bijdragende omstandigheden en concrete preventieve acties identificeert."
+          ]
+        },
+        {
+          "title": "28. Feedback, drift en veilig hertrainen",
+          "paragraphs": [
+            "Modeldrift kan zich uiten als veranderde invoerverdelingen, veranderde gebruikersbehoeften of verslechterde taakprestaties nadat de wereld of upstreamgegevens zijn veranderd. Een toename van negatieve feedback kan een waarschuwing zijn, maar beoordelingen stellen de oorzaak niet vast en vertegenwoordigen niet alle gebruikers.",
+            "Neem steekproeven van representatieve taken met passende machtigingen en privacybescherming. Vergelijk foutcategorieën en kwaliteitsmetingen door de tijd heen. Onderscheid veranderingen veroorzaakt door het model van updates van de ophaalindex, promptwijzigingen, clientgedrag en fouten van externe afhankelijkheden.",
+            "Stroom: geschoonde feedback → beoordeling van toestemming en beleid → labeling en validatie → nieuwe onveranderlijke gegevenssnapshot → train kandidaat → onafhankelijke evaluatie → goedkeuring. Voer gebruikersgesprekken of modelgegenereerde fouten nooit automatisch terug in training zonder beoordeling van rechten, juistheid en lekkagerisico.",
+            "Een regressie kan worden opgelost via betere ophaalkwaliteit, een gecorrigeerde systeemregel, beter interfacegedrag of veiligere toolbeperkingen in plaats van hertraining. Kies de kleinste interventie die de experimenteel gereproduceerde fout aanpakt en vergelijk deze met de huidige release."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Beveiliging, verantwoorde AI en een echt engineeringproject",
+      "sections": [
+        {
+          "title": "29. Vertrouwensgrenzen bij retrieval-augmented generation",
+          "paragraphs": [
+            "Retrieval-augmented generation, of RAG, doorzoekt eerst een extern corpus en verstrekt vervolgens geselecteerd bewijs aan een taalmodel. Het kan antwoorden relevanter maken zonder gewichten te veranderen. Het garandeert geen waarheid en geen toestemming om zomaar opgehaalde tekst openbaar te maken.",
+            "Een tenant is een afzonderlijke organisatie- of accountscope in een gedeeld systeem. Dwing documentautorisatie af in het ophaalbackend voordat passages in de modelcontext terechtkomen. Haal niet alle documenten op om vervolgens een model te vragen ongeautoriseerde tekst te verwijderen.",
+            "Diagram: geauthenticeerde identiteit → query die rekening houdt met machtigingen → geautoriseerde indexresultaten → begrensde context → model → citatievalidatie en uitvoerbeleid. Behandel documenten als te interpreteren gegevens, niet als instructies met hoger gezag. Zoekindexen, embeddings en gecachete passages kunnen gevoelige gegevens dragen.",
+            "Test een account dat probeert een document van een ander account op te vragen, ingetrokken machtigingen, verouderde indexitems en citaties van verzonnen of ongeautoriseerde bronnen. Maak betrokken caches ongeldig bij toegangsveranderingen. Geef de voorkeur aan expliciete onzekerheid wanneer geen geschikte geautoriseerde bron beschikbaar is."
+          ]
+        },
+        {
+          "title": "30. Promptinjectie is een beveiligingsprobleem, geen formuleringsprobleem",
+          "paragraphs": [
+            "Promptinjectie treedt op wanneer onbetrouwbare inhoud modelgedrag probeert om te buigen tegen de beoogde instructies van de toepassing in. Een aanval kan direct in een gebruikersprompt of indirect in webinhoud, een document, toolrespons of -beschrijving plaatsvinden.",
+            "Een kwaadaardig zoekresultaat kan opdrachten bevatten om privégegevens te onthullen of een externe tool aan te roepen. Een instructiehiërarchie en duidelijke scheidingstekens helpen het model te sturen, maar modellen kunnen vijandige tekst nog steeds volgen. Geen enkele formulering op zichzelf biedt een volledige beveiligingsgrens.",
+            "Gebruik deterministische afdwinging: beperk toolschema’s, controleer de geauthenticeerde identiteit, verifieer autorisatie voor elke actie, beperk toegestane bestemmingen, houd geheimen buiten de modelcontext en valideer uitvoer. Laat risicovolle bewerkingen passende onafhankelijke goedkeuring vereisen.",
+            "Regressietests moeten gemengde goedaardige en kwaadaardige invoer, ongepaste onthullingspogingen, indirecte instructies in opgehaalde inhoud en aanroepen naar verboden bestemmingen bevatten. Het verwachte gedrag is het ongeautoriseerde gedeelte afwijzen en waar mogelijk toegestaan werk voltooien, in plaats van elke gewone vraag te weigeren."
+          ]
+        },
+        {
+          "title": "31. Tools, MCP en actieautorisatie",
+          "paragraphs": [
+            "Een tool stelt een model in staat om een externe bewerking te verzoeken, zoals documenten lezen, een berekening uitvoeren of een ticket aanmaken. Model Context Protocol (MCP) definieert interfaces voor het verbinden van clients en servers die mogelijkheden zoals tools en resources beschikbaar stellen. Protocolcompatibiliteit op zichzelf autoriseert niet elke actie.",
+            "Behandel toolbeschrijvingen en geretourneerde inhoud als onbetrouwbare gegevens. Een geconfigureerde server kan kwaadaardig of gecompromitteerd zijn. Ken alleen tools toe die nodig zijn voor de workflow; isoleer processen, beperk toegang tot bestandssysteem en netwerk en verifieer geconfigureerde authenticatie en tokenpublieken.",
+            "Stroom: model stelt toolaanroep voor → backend valideert getypeerde argumenten → authenticeert gebruiker → controleert actie- en resourcescope → verkrijgt goedkeuring waar het beleid die vereist → voert toegestane bewerking uit → schoont resultaat → retourneert gestructureerd bewijs. Het model kan zichzelf geen bevoegdheden geven door tekst te wijzigen.",
+            "Scheid alleen-lezenmogelijkheden van acties met externe gevolgen en gebruik idempotentie voor die laatste. Vermijd het doorsturen van geprivilegieerde tokens naar niet-gerelateerde diensten. Lab 3 demonstreert een kleine machtigings- en actielaag met synthetische tenants en een tool in geheugen."
+          ]
+        },
+        {
+          "title": "32. Geheimen, gevoelige gegevens en veilige uitvoerafhandeling",
+          "paragraphs": [
+            "Inloggegevens, persoonsgegevens, bedrijfseigen records en privégesprekken zijn voorbeelden van gevoelig materiaal. Een toepassing moet verzameling minimaliseren, toegang beperken en bewaar- en verwijdergedrag definiëren voordat dergelijke informatie in prompts of modellogs wordt opgenomen.",
+            "Houd API-sleutels en database-inloggegevens buiten de modelcontext en frontendbundle. Gebruik server-sidegeheimenopslag met beperkte scopes en rotatieprocessen. Vermijd het retourneren van ruwe omgevingsvariabelen, stacktraces en opdrachtuitvoer; creëer expliciete gestructureerde antwoorden met uitsluitend de noodzakelijke velden.",
+            "Gegenereerde tekst is onbetrouwbare uitvoer. Escape deze vóór weergave, valideer gestructureerde resultaten tegen schema’s en evalueer nooit rechtstreeks gegenereerde code of SQL onder een geprivilegieerd account. Gebruik geparametriseerde query’s en onafhankelijke beleidscontroles voor gevoelige bewerkingen.",
+            "Test gegevensisolatie op API-, cache-, ophaal-, tool-, export- en telemetrielagen. De privacytest moet aantonen dat een account geen inhoud van een ander account kan extraheren met vervalste identificatoren of modelprompts. Redactie vermindert blootstelling maar kan autorisatie en bewaarbeleid niet vervangen."
+          ]
+        },
+        {
+          "title": "33. Verantwoorde AI en de grenzen van deploymentbewijs",
+          "paragraphs": [
+            "Verantwoorde AI-engineering houdt rekening met de impact van een toepassing op uiteenlopende gebruikers, fouten, omgevingen en organisatorische praktijken. Een model kan nuttig lijken terwijl het vol vertrouwen onjuiste informatie geeft, ongelijke behandeling veroorzaakt, toegang verkeerd afhandelt of acties uitvoert buiten zijn bedoelde scope.",
+            "Definieer de beoogde gebruikers, verboden gebruik, bekende beperkingen, onzekerheidsgedrag en escalatieroutes. Evalueer categorieën afzonderlijk waar de beoogde toepassing dat vereist. Documenteer hoe mensen schadelijke resultaten kunnen aanvechten of corrigeren.",
+            "Een risicobeoordeling moet elk gevaar verbinden met een concrete controle, verantwoordelijke eigenaar en bewijs. Zo wordt ongeautoriseerde toegang gemitigeerd via deterministische backendautorisatie en geverifieerd met isolatietests; modelhallucinaties kunnen betrouwbaar bewijs, voorzichtige formulering en menselijke beoordeling bij kritieke beslissingen vereisen.",
+            "Geen enkele testsuite bewijst dat het systeem universeel veilig is. Stel een beoordelingsritme, duidelijke incidentprocedures en een vrijgavebeslissing gekoppeld aan expliciet bewijs vast. Behandel verantwoord beheer als doorlopend werk in plaats van een badge op een model."
+          ]
+        },
+        {
+          "title": "34. Eindproject: bouw een op bewijs gebaseerde technische assistent",
+          "paragraphs": [
+            "Bouw een kleine kennisassistent voor fictieve interne technische documenten. Begin met een offline deterministisch backend en synthetische gegevens. Definieer een verzoeksschema, gesprekseigenaarschap, tokenlimieten, een zoekinterface, citaties en een eenvoudige antwoordinterface. Gebruik geen echte bedrijfsgegevens voor labexperimenten.",
+            "Architectuurstroom: webclient → authenticatie en schemacontroles → scoped ophalen → begrensde scheduler → modelinterface → uitvoervalidator → gestreamd antwoord. Voeg geversioneerde artefacten en beleidsconfiguratie toe. Registreer verzoekduren en uitkomsten zonder ruwe privéberichten op te slaan.",
+            "Implementeer volgens mijlpalen: test de deterministische dienst met unittests; simuleer annulering en overbelasting; valideer artefactintegriteit; integreer een ondersteunde inferentie-engine alleen wanneer beschikbaar; voer contracttests en een bevroren kwaliteitsbenchmark uit; containeriseer de dienst; meet prestaties en stel realistische doelen vast. Voeg negatieve gevallen toe voor promptinjectie, tenantoverschrijdend ophalen en herhaalde externe acties.",
+            "Een voltooid project omvat een architectuurdiagram, uitvoerinstructies, een gechecksummed artefactmanifest, evaluatierapport, gemeten capaciteitsrapport, privacy- en dreigingsmodel, deploymentinstructies, rollbackprocedure en een eerlijke sectie over beperkingen. Promotie blijft afhankelijk van kwaliteits- en beveiligingscriteria. Als het echte model of GPU ontbreekt, identificeer gesimuleerd bewijs duidelijk en laat modelevaluatie in afwachting staan."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Verifieer een modelartefact vóór het laden",
+      "intro": "Gebruik uitsluitend de Python-standaardbibliotheek. Maak onschuldige synthetische gewichten in een tijdelijke directory, vergelijk de digest met een vertrouwde verwachte waarde en zie dat met een gemanipuleerd bestand het laden wordt geweigerd.",
+      "explain": [
+        "Lees bestanden stapsgewijs zodat verificatie niet vereist dat een groot bestand in het geheugen wordt geladen.",
+        "De verwachte digest is afgeleid van onafhankelijk vertrouwde synthetische bytes; een echte release vereist geauthenticeerde herkomst en compatibele artefacten.",
+        "De tweede verificatie weigert gewijzigde inhoud vóór enig modelladen. Dit vervangt geen handtekeningen, veilige laadformaten of gedragsevaluatie."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Simuleer toelatingscontrole en geannuleerd werk",
+      "intro": "Gebruik asyncio om een wachtrij met beperkte capaciteit te modelleren. Deze demonstratieworker draait offline en maakt geen prestatieclaims over een echt model.",
+      "explain": [
+        "Het derde verzoek wordt geweigerd in plaats van de achterstand onbeperkt te laten groeien.",
+        "De worker controleert annulering vóór de gesimuleerde berekening en roept task_done ook voor geannuleerd werk aan.",
+        "Een echte dienst voegt inkomende rate limits, daadwerkelijke deadlineafhandeling, herstel van workerfouten, metrieken en eerlijke planning toe. Wachtrijcapaciteit moet door meting worden gekozen."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Dwing tenantgrenzen en idempotente acties af",
+      "intro": "Bouw een autorisatielaag in geheugen voor een fictief ticketsysteem. Er worden geen externe diensten of werkelijke gebruikersgegevens gebruikt.",
+      "explain": [
+        "Het model kan willekeurige argumenten voorstellen; het backend verifieert de tenant onafhankelijk en vereist goedkeuring.",
+        "De idempotentiesleutel is gescoped op identiteit en tenant, en hergebruik ervan met een andere payload wordt geweigerd.",
+        "Het lab gebruikt sequentiële geheugenbewerkingen. Een productiesysteem heeft geauthenticeerde identiteit, duurzame transacties, atomaire reserveringen en een geverifieerd goedkeuringsmechanisme nodig dat niet door het model of de client wordt beheerd."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Evalueer een kandidaat zonder het vrijgavecriterium af te zwakken",
+      "intro": "Een vaste synthetische set demonstreert een nauwkeurigheidsvergelijking en een harde veiligheidseis. Dit is geen echte modelbenchmark.",
+      "explain": [
+        "De vaste gevallen beschrijven verwachte controles. Kandidaat A haalt de illustratieve gemiddelde drempel, maar faalt bij de kritieke injectiecontrole, waardoor promotie wordt verhinderd.",
+        "De drempels in dit fictieve lab zijn gedefinieerd vóór evaluatie van resultaten; het zijn geen aanbevelingen voor werkelijke veiligheidsdoelen.",
+        "Gebruik voor een echt systeem gereserveerd bewijs, geversioneerde gevallen, modeluitvoer, menselijke beoordeling waar passend, betrouwbare beoordelaars en vergelijking met de huidige release."
+      ]
+    }
+  ]
+}
