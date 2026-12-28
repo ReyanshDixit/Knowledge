@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "sv",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "AI-system, driftsättning och MLOps",
+  "parts": [
+    {
+      "title": "Från modell till verklig applikation",
+      "sections": [
+        {
+          "title": "1. Vad ett AI-system i produktion faktiskt är",
+          "paragraphs": [
+            "En modell är en matematisk funktion som tar emot indata och förutsäger utdata. En AI-produkt omger denna funktion med ett användargränssnitt, en tjänst, åtkomstkontroller, lagring, övervakning och affärsregler. Produktion innebär att verkliga användare är beroende av hela systemet, inte bara att en modell kan besvara en fråga.",
+            "Tänk på en assistent som hjälper en anställd att hitta företagsdokumentation. En språkmodell kan producera den slutliga förklaringen, men applikationen måste autentisera den anställde, hämta tillåtna dokument, kontrollera svarets kvalitet och returnera användbara fel när ett beroende är otillgängligt. Att bara skicka rå text till en modell löser inget av dessa kringliggande problem.",
+            "Arkitekturflöde: webbläsare → autentiserat API → begäranvalidering → behörig hämtning → modelltjänst → utdatakontroller → webbläsare. Mått registreras vid tjänstegränser. Databasen hör hemma bakom API:t; webbläsaren får aldrig ett databaslösenord.",
+            "En framgångsrik första driftsättning är avsiktligt liten. Definiera användare, avsedda uppgifter, indata, utdata, latensmål, integritetsbegränsningar och acceptanstester. Lova inte miljontals samtidiga användare för att en demonstration fungerar. Kapacitet fastställs med uppmätta prestanda på den faktiska infrastrukturen."
+          ]
+        },
+        {
+          "title": "2. Frontend och backend",
+          "paragraphs": [
+            "Frontend är den del av systemet som användare interagerar direkt med. Den återger chattmeddelanden, tar emot text, hanterar laddningstillstånd, stöder tillgänglighet och presenterar fel. Backend är tjänsten som ansvarar för identitetskontroller, sessionsbehörighet, lagring, modell-anrop och applikationspolicy.",
+            "För en webbchatt skickar webbläsaren konversationsidentifieraren och det nya meddelandet till ett API. API:t fastställer den autentiserade användaren, verifierar att användaren äger konversationen och laddar endast behörig historik. En användare kan ändra webbläsarens JavaScript; därför är en dold knapp eller ett inaktiverat formulär ingen åtkomstkontrollmekanism.",
+            "Diagram: webbläsargränssnitt → HTTPS-kantserver → API-process → konversationslager och modellworker. En server kan returnera en ström av genererad text så att användare kan börja läsa innan hela svaret är färdigt. Återge texten med specialtecken escapade, inte som godtycklig körbar HTML.",
+            "Bygg ett gränssnitt med uttryckliga tillstånd: inaktivt, skickar, tar emot, slutfört, avbrutet och misslyckat. Bevara indatan när ett tillfälligt fel inträffar. Informera vid frånkoppling om möjligt backend så att onödig generering kan stoppas."
+          ]
+        },
+        {
+          "title": "3. API-kontrakt och strömmande inferens",
+          "paragraphs": [
+            "Ett API-kontrakt beskriver de begäranden och svar som anropare kan lita på. En chattbegäran kan kräva ett modellalias, ett konversations-ID och ett textmeddelande med uttryckliga storleksgränser. Ett svar kan innehålla begäran-ID, status, säker användningsstatistik och text.",
+            "Strömning levererar partiell utdata genom händelser i stället för en enda slutlig svarskropp. Servern kan skicka en starthändelse, flera textdelar och en terminalhändelse. Ett fel efter att strömmen startat skiljer sig från ett fel innan HTTP-huvuden skickats; klienter måste hantera båda fallen.",
+            "Flöde: validera JSON → autentisera → reservera kapacitet → generera token → överföra ordnade händelser → slutföra användningsregistrering → stänga ström. Definiera vad en avbruten ström betyder, om den får prövas igen och hur duplicerad text undviks i samma meddelande.",
+            "Ett kontraktstest bör avvisa saknade fält, ogiltiga typer, okända modellnamn och för stor indata. Det bör också verifiera slutlig statushändelse, avbrottshantering och bakåtkompatibel schemautveckling. Exponera aldrig interna stackspår för användarna."
+          ]
+        },
+        {
+          "title": "4. Välj lokal inferens, en driftad modell eller en hybrid",
+          "paragraphs": [
+            "Lokal inferens kör en modell på hårdvara som kontrolleras av operatören, till exempel en arbetsstation eller privat GPU-server. Driftad inferens delegerar beräkningen till en leverantör. Hybridsystem kan hålla känsliga arbetslaster lokala och dirigera behöriga, okänsliga uppgifter till en annan modell.",
+            "Lokal körning erbjuder kontroll över artefakter och nätverksgränser men kräver fortfarande patchning, GPU-schemaläggning, övervakning och åtkomstkontroller. En driftad endpoint kan minska driftbördan, men introducerar ett externt beroende, överväganden om datadelning, tjänstegränser och varierande kostnader.",
+            "Börja med en beslutstabell: krav på datalokalisering, förväntad kontextstorlek, hårdvaruminne, ankomstfrekvens för begäranden, latensmål, licensvillkor, kvalitetsbenchmarkar och månadsbudget. Jämför om möjligt alla kandidater på samma undanhållna uppgiftsmängd.",
+            "Arkitekturflöde: API → modellgränssnitt → en av de uttryckligen konfigurerade backendtjänsterna. Håll backendval observerbart och versionerat. Dirigera aldrig privat information tyst någon annanstans om en lokal modell misslyckas. En reservlösning måste följa den ursprungliga policyn och redovisas när det är relevant."
+          ]
+        },
+        {
+          "title": "5. Modellens livscykel och ansvar",
+          "paragraphs": [
+            "Machine learning operations, vanligtvis kallat MLOps, är disciplinen för att hantera livscykeln för data, träning, utvärdering, driftsättning, övervakning och uppdateringar. Den kombinerar programvaruteknik med belägg om modellbeteende. En tränad checkpoint är bara en artefakt i denna livscykel.",
+            "En modellversion bör identifiera sin bascheckpoint, träningsdatarevision, kodrevision, konfiguration, adapter, tokenizer och licensinformation. Registrera avsedda användningar och kända begränsningar. Ett inferenssystem har också versioner för prompt, verktyg, körmiljö och hämtningsindex.",
+            "Diagram: granskade data → reproducerbar träning → kandidatregister → offlineutvärdering → godkännande av release → driftsättning → övervakning → granskad återkoppling. Återkoppling blir inte automatiskt träningsdata; den behöver integritetsgranskning, deduplicering och kvalitetskontroller.",
+            "Tilldela tydligt ansvar. Någon ansvarar för modellkvalitet, någon för driftsättningens tillförlitlighet och någon för åtkomstpolicy och incidenthantering. Även en ensam ingenjör bör skriva ned ansvaret eftersom senare fel är lättare att diagnostisera när gränserna är uttryckliga."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Modelldrift, hårdvara och inferens",
+      "sections": [
+        {
+          "title": "6. Träning kontra inferens",
+          "paragraphs": [
+            "Träning beräknar en prediktion, mäter förlust mot ett mål, beräknar gradienter och uppdaterar parametrar. Inferens producerar prediktioner med redan valda modellparametrar. De flesta inferenstjänster bör inte ändra vikter under en användarbegäran.",
+            "För neurala nätverk tjänar utvärderingsläge och läge för avstängda gradienter olika syften. Utvärderingsläget ändrar beteendet hos vissa lager, medan inferensläget stänger av gradientrelaterat arbete. I PyTorch sätter en tjänst normalt modellen i eval-läge där det är lämpligt och gör framåtberäkning i en inferenskontext.",
+            "En autoregressiv språkmodell bearbetar först indatakontexten och förutsäger sedan nästa token. Den upprepar processen tills ett stoppvillkor, en utdatagräns eller ett avbrott nås. Samplingsinställningar formar utdata men är inte träningshyperparametrar.",
+            "Håll träningsjobb och inferensprocesser åtskilda. Träning kan kräva optimerartillstånd och aktiveringar som inte behövs vid serving. Registrera inferenskonfigurationen vid varje benchmark; ändringar av sampling, promptlängd eller utdatagräns kan ändra både latens och kvalitet."
+          ]
+        },
+        {
+          "title": "7. Artefakters proveniens, kontrollsummor och säker inläsning",
+          "paragraphs": [
+            "En modellartefakt är en uppsättning filer som en körmiljö kan läsa in: vikter, tokenizer, konfiguration, valfri adapter och tillhörande metadata. En nedladdad fils namn i sig fastställer inte identitet eller integritet. Registrera det förväntade kryptografiska hashvärdet från en betrodd, autentiserad källa.",
+            "SHA-256 mappar byte till ett hashvärde med fast längd. Beräkna hashvärdet lokalt på nytt, jämför med det oberoende betrodda manifestet och avvisa avvikelser före inläsning. En kontrollsumma som erhållits bredvid en angriparkontrollerad fil bevisar inte autenticitet; signerade releaser eller betrodd distribution är ytterligare kontroller.",
+            "Flöde: hämta låst revision → validera manifest → hasha varje förväntad fil → validera format och kompatibilitet → förbered oföränderlig artefakt → läs in → markera tjänst som redo. Avvisa saknade eller oväntade filer enligt dokumenterad policy och undvik att köra obetrodd modellinläsningskod.",
+            "Vissa serialiseringsformat tillåter exekverbart beteende under inläsning. Föredra viktformat med enbart data när de stöds och granska eventuella krav på fjärrkod. Deserialisera aldrig ett misstänkt objekt bara för att avgöra om det är säkert. Laboration 1 demonstrerar kontrollsummegrind med ofarliga byte i stället för verkliga modellvikter."
+          ]
+        },
+        {
+          "title": "8. Vikter, adaptrar och körmiljökompatibilitet",
+          "paragraphs": [
+            "Fullständiga vikter beskriver hela nätverket. En adapter som LoRA lagrar mindre uppdateringar avsedda att fungera med en specifik basmodell. Att ladda en adapter mot en inkompatibel basrevision kan ge fel eller felaktigt beteende; det räcker inte att båda filerna delar marknadsföringsnamn.",
+            "En servingmiljö är programvaran som omvandlar modellartefakter till beräkning. Vissa körmiljöer förväntar sig en checkpoint från ett ramverk, medan andra läser in ett etablerat konverterat format. Kontrollera stöd för modellarkitektur, tokenizer, kontext, kvantiseringsschema, adapter och hårdvarubackend före konvertering.",
+            "Flöde: låst bas + validerad adapter → kompatibilitetskontroll → sammanfoga endast om det stöds → konvertera eller kvantisera → verifiera ny artefakt → utvärdera generering. En sammanfogad eller kvantiserad artefakt är en ny releasekandidat; den kan bete sig annorlunda än representationen under träning.",
+            "Registrera en exakt filkontrollsumma för varje producerad representation. Testa faktiskt driftsatt representation och promptformat. Lyckad konvertering och lyckad filinläsning fastställer inte förbättrad noggrannhet, säkerhet eller lämplighet för produktion."
+          ]
+        },
+        {
+          "title": "9. Grunderna i CPU, GPU och minne",
+          "paragraphs": [
+            "En CPU är optimerad för allmänna instruktioner och många uppgifter med komplext kontrollflöde. En GPU är utformad för parallella operationer och kan accelerera stora matrisberäkningar i neurala nätverk. GPU:ns dedikerade minne, bandbredd och stödda numeriska format spelar roll utöver antalet kärnor.",
+            "Som ett approximativt aritmetiskt exempel på en undre gräns upptar fyra miljarder FP16-parametrar åtta miljarder byte för enbart vikter, eller ungefär 7.45 GiB. Verklig minnesanvändning inkluderar även temporära buffertar, runtime-overhead, uppmärksamhetscacher och ibland kopior eller kvantiseringsmetadata.",
+            "CPU-inferens kan vara lämplig för små modeller, låga begärandefrekvenser eller vissa kvantiserade format. GPU-inferens kan förbättra genomströmningen för större modeller och batcher. Inget alternativ är universellt snabbare; mät på exakt modell och hårdvara, inklusive förbehandling och dataförflyttning.",
+            "Hårdvaruflöde: CPU tolkar indata → tokenizer skapar token-ID:n → ID:n och relevanta buffertar anländer till beräkningsenheten → modellen kör kärnor → utdata-ID:n återvänder för avkodning. Undvik onödiga överföringar, men prioritera korrekt enhetsplacering och uppmätt profilering framför optimeringsgissningar."
+          ]
+        },
+        {
+          "title": "10. Kontextlängd och nyckel-värdecache",
+          "paragraphs": [
+            "Kontextlängd är antalet token som en modell kan beakta i en indata och genererad fortsättning, med hänsyn till modellens och körmiljöns gränser. Långa konversationer förbrukar minne och bearbetningstid. Överskrid inte tyst en modells stödda kontext eller trunkera meddelanden som bär väsentlig policy.",
+            "En transformeravkodare kan bevara attention-nycklar och -värden från token som redan bearbetats, vilket undviker upprepad beräkning av dessa representationer. Denna KV-cache växer med antalet bevarade token och aktiva sekvenser; dess storlek beror på arkitektur, uppmärksamhetshuvuden, lager, numerisk representation och körmiljöstrategi.",
+            "I en förenklad uppskattning är cachebyte per sekvens lika med två för nycklar och värden × lager × bevarade token × KV-huvuden × huvudstorlek × byte per element. Ytterligare allokeringskostnader och implementationsskillnader innebär att detta inte är en uppmätt minnesgaranti.",
+            "Ange separata indata-, utdata- och kombinerade tokenbudgetar. Övervaka cachetryck och avvisa eller köa överdimensionerade begäranden enligt policy. Prefixåteranvändning kan spara arbete för gemensamma prefix om körmiljön stöder det, men återanvändning måste respektera isolerings- och datahanteringskrav."
+          ]
+        },
+        {
+          "title": "11. Precision, kvantisering och kvalitetsavvägningar",
+          "paragraphs": [
+            "Precision beskriver hur numeriska värden representeras. FP32 och FP16 skiljer sig i lagring och numeriskt beteende. Kvantisering representerar vikter eller aktiveringar med färre bitar, ofta med skalfaktorer eller andra metadata, för att minska minneskrav och ibland beräkningskostnader.",
+            "Fyra miljarder parametrar med idealt fyra bitar per parameter ger två miljarder byte för vikter före metadata, justering eller tensorer med högre precision. Den uppskattningen är inte filstorleken eller det totala körminnet. Vissa kärnor accelererar ett kvantiserat format; andra format kan kräva kostsam konvertering eller avkvantisering.",
+            "Använd ett kontrollerat experiment: håll basmodell, promptar, utvärderingsfall och genereringsinställningar fasta; jämför ursprunglig och konverterad artefakt avseende noggrannhet, säkerhet, latens, minne och genomströmning. Observera felmönster, inte bara medelpoäng.",
+            "Välj den minst aggressiva representation som uppfyller kraven. En mindre modellfil är ingen automatisk kvalitetsförbättring och snabbare promptbearbetning medför inte snabbare avkodning. Släpp den nya varianten endast när den klarar de kriterier som gäller för dess avsedda arbetslast."
+          ]
+        },
+        {
+          "title": "12. Batchbearbetning och tokenlatenskurvan",
+          "paragraphs": [
+            "Batchbearbetning grupperar begäranden så att beräkningsresurser kan arbeta med flera sekvenser tillsammans. Statisk batchbearbetning kan hålla en grupp tills bearbetningen slutförts. Kontinuerlig schemaläggning kan i körmiljöer som stöder det ta in och ta bort sekvenser över genereringssteg för att använda resurser effektivare.",
+            "Språkmodell-serving har en prefillfas som hanterar den givna kontexten och en decodefas som genererar token. Långa indata- och utdatasekvenser innebär olika arbetslaster. Mät tid till första token, fördröjning mellan token, total slutförandelatens och genererade token per sekund snarare än ett enda tal.",
+            "Ett exempel: två begäranden anländer samtidigt; den ena innehåller en kort fråga och den andra ett stort dokument. En schemaläggare måste hindra den långa begäran från att monopolisera resurser. Batchpolicyn kan begränsa det totala antalet token i stället för att bara räkna begäranden och kan prioritera rättvisa.",
+            "Kör belastningstester med representativa promptlängder och ankomstmönster. Prova ett litet urval av batch- och tokengränser. Sluta öka lasten när latens eller minne bryter mot målet; ett högt antal begäranden per batch som får användare att vänta för länge är ingen användbar optimering."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Prestandateknik och kapacitet",
+      "sections": [
+        {
+          "title": "13. Köer, tidsgränser och mottryck",
+          "paragraphs": [
+            "En kö håller arbete tills en worker kan bearbeta det. Utan en övre gräns kan en skur av begäranden förbruka minne och skapa väntetider som växer tills tjänsten misslyckas. En begränsad kö tillåter systemet att avvisa nytt arbete när kapaciteten redan är reserverad.",
+            "En tidsgräns för en begäran ger arbetet en maximal användbar livslängd. Om en användare redan kopplat från eller tidsgränsen passerats kan bearbetning av begäran i kön slösa beräkning. Workers bör kontrollera avbrott och tidsgränser innan kostsam inferens börjar.",
+            "Flöde: inkommande begäran → antagningsbeslut → begränsad kö → worker → utdata. Om kön är full, returnera tydlig överlaststatus med lämplig strategi för omförsök; fortsätt inte skapa uppgifter utan resursredovisning. Enbart frekvensbegränsning garanterar inte begränsad arbetskö.",
+            "Om trettio begäranden anländer per sekund och en viss uppmätt tjänst slutför tjugo per sekund, växer kötillväxten med ungefär tio per sekund så länge dessa hastigheter består. Kapaciteten måste ökas, inkommande arbete minskas eller arbete avvisas. Laboration 2 demonstrerar den begränsade kön och avbrottsbeteendet."
+          ]
+        },
+        {
+          "title": "14. Samtidighet, workers och delade resurser",
+          "paragraphs": [
+            "Samtidighet innebär att flera uppgifter kan pågå; parallellism innebär att de faktiskt körs samtidigt. En asynkron webbtjänst kan hantera många nätverksväntetider utan att själva neurala nätverkets beräkning blir snabbare. Flera API-workers kan var och en allokera oberoende minne.",
+            "Separera den lättviktiga vägen för begäranden från den tunga beräknings-workern. Ett driftsättningsmönster använder API-processer för autentisering och validering och en medvetet dimensionerad workerpool för modellgenerering. Håll om möjligt den faktiska modellen resident i minnet för att undvika upprepade kallstarter.",
+            "Diagram: API-workers → begränsad inferensschemaläggare → en eller flera modellinstanser → resultatströmmar. En minneskrävande GPU-körmiljö bör inte dupliceras bara för att frontends antal begäranden har ökat. Varje modellinstans måste få plats med tillräcklig marginal för sin förväntade aktiva kontext.",
+            "Begränsa samtidiga begäranden och ställ in rättvisa köer för olika användare eller tjänsteklasser. Mät GPU-minne och nyttjande, CPU-mättnad, köväntetid och latens från början till slut under belastning. Öka antalet workers endast när den relevanta flaskhalsen och resursbudgeten motiverar det."
+          ]
+        },
+        {
+          "title": "15. Cachning utan läckage mellan användare",
+          "paragraphs": [
+            "En cache lagrar resultat som kan återanvändas. Kandidatlager omfattar resultat från autentiserad hämtning, tokeniserade offentliga prefix och deterministisk beräkning. Cachade svar kan bli inaktuella, felaktiga under en ny modellversion eller synliga för en annan användare om cachenycklarna är för breda.",
+            "En cache för sökning i privata dokument bör använda nycklar baserade på tenant, användare eller behörighetsomfång där så är lämpligt, indexrevision, frågeparametrar och policyversion. En cachepost måste ogiltigförklaras när dokument eller behörigheter ändras. Behörighetskontroll gäller före cacheåtkomst, inte bara vid cachemissar.",
+            "Flöde: autentisera → behörighetskontrollera → beräkna omfångsbegränsad cachenyckel → söka upp → validera aktualitet → leverera eller beräkna → lagra enligt policy. Låt aldrig enbart en matchande textprompt orsaka återanvändning av en annan tenants privata utdata. Undvik att cacha hemligheter i loggar eller nycklar.",
+            "Cachning av stokastiskt genererad text kan ändra en produkts förväntade variation och bör vara uttrycklig. Mät cacheträffandel, korrekt ogiltigförklaring, minnesanvändning och latentidsförbättring. En cacheträff är inget bevis på svarets korrekthet eller aktuell behörighet."
+          ]
+        },
+        {
+          "title": "16. Omförsök, avbrott och idempotens",
+          "paragraphs": [
+            "Beroenden misslyckas ibland övergående på grund av trängsel, tillfälligt nätverksbortfall eller omstart. Ett begränsat omförsök med ökande fördröjning och slumpmässig variation (jitter) kan minska synkroniserade omförsöksstormar. Att försöka igen efter varje fel eller för evigt förstärker överbelastningen.",
+            "En idempotent operation kan upprepas utan att multiplicera dess avsedda effekt. En begäran som skapar ett externt ärende bör innehålla en idempotensnyckel bunden till användaren och operationen; backend registrerar om operationen redan skett innan den utförs på nytt.",
+            "Flöde: validera operation → kontrollera behörighet → reservera idempotensnyckel → utföra handling → registrera resultat → returnera. Om ett nätverksfel lämnar utfallet okänt, stäm av med det externa systemet i stället för att blint upprepa handlingen. För chattgenerering, definiera om anroparen får ett nytt kandidatsvar eller det befintliga partiella resultatet.",
+            "Ange tidsgränser över hela kedjan inklusive omförsök. Propagera avbrott till kostsam generering och beroende arbete där det stöds. Testa tidsgränser, upprepade nycklar, duplicerade händelser och partiella fel. Undvik att hålla resurser på obestämd tid när klienter försvinner."
+          ]
+        },
+        {
+          "title": "17. Kapacitetsplanering genom belägg",
+          "paragraphs": [
+            "Genomströmning beskriver slutfört arbete per tidsenhet, medan latens beskriver hur länge en enskild begäran upplever tjänsten. Medelvärden döljer belastningstoppar och fall i den långa svansen. Mät flera percentiler och felfrekvenser under realistiska arbetslaster i stället för att rapportera det snabbaste benchmarktalet.",
+            "Börja med en representativ begärandefördelning: promptlängd, utdatagräns, samtidiga ankomster, hämtningskomplexitet och användarkategorier. Skilj kallstarter från uppvärmd inferens och registrera exakt revision av körmiljön och maskinkonfiguration.",
+            "Anta i ett förenklat planeringsexempel att en replik klarar åtta begäranden per sekund samtidigt som det uppmätta p95-latensmålet uppnås. En prognos om tjugo begäranden per sekund antyder minst tre sådana repliker innan man beaktar marginal, obalans, beroendenas kapacitet och feltolerans. Detta är en planeringsuppskattning, inte en garanti för linjär skalning.",
+            "Belastningstesta varje utökning och stoppa när målet överträds. Inkludera lastbalanserarens beteende, delade databasgränser, GPU-schemaläggning och återhämtning från replikfel. Bygg trafikkontroller före mycket stor skala i stället för att hävda obegränsad samtidighet enbart utifrån arkitektur."
+          ]
+        },
+        {
+          "title": "18. Kostnad, tokenbudgetar och avvägningar",
+          "paragraphs": [
+            "En driftsatt modell förbrukar beräknings-, minnes-, lagrings- och nätverksresurser. En driftad inferenstjänst kan debitera indata- och utdatoken olika; en lokal tjänst betalar för allokerad hårdvara och drift även när viss kapacitet är oanvänd.",
+            "För en illustrativ beräkning: om tusen begäranden var och en använder 800 indatatoken och 200 utdatoken, blir arbetslasten totalt 800,000 indatatoken och 200,000 utdatoken. Multiplicera dessa separat med de avtalade taxorna. Exemplet anger mängder, inte aktuella priser. Beakta också omförsök, utvärdering, embeddinganrop, hämtningslagring och loggar.",
+            "Upprätta budgetar per begäran, användare och team. Begränsa kontext- och genereringslängder; föredra fokuserad hämtning framför att upprepat skicka hela dokument. Dirigera enbart behöriga uppgifter till en billigare kandidat efter att tillräcklig kvalitet visats på undanhållna fall.",
+            "Kostnad är ett optimeringsmål, inte det enda. Ett billigare svar som bryter mot en kritisk policy eller genereras om upprepade gånger kan totalt kosta mer. Övervaka kostnad per lyckad uppgift, latens, kvalitet och tillgänglighet tillsammans."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Release-teknik och modelldrift",
+      "sections": [
+        {
+          "title": "19. Versionering av datamängd, modell och konfiguration",
+          "paragraphs": [
+            "Versionering betyder att identifiera ett exakt tillstånd hos en artefakt så att en annan ingenjör kan återställa eller jämföra det. Enbart en repository-commit kanske inte fångar datamängden, externa beroenden, modellvikter, tokenizer eller inferenskonfiguration som används i en körning.",
+            "För ett manifest med datasnapshotidentifierare och kontrollsummor, träningskodrevision, hyperparametrar, slumpfrön, paketens låsfil, basmodellidentitet och resulterande adapterhash. Lagra modellkort och utvärderingsrapporter bredvid den godkända releaseposten.",
+            "Diagram: oföränderliga data- och kodrevisioner → träningskörningspost → validerad modellkandidat → registrerad artefaktreferens. En driftsättningskonfiguration bör välja en specifik releaseartefakt och policyversion i stället för en okontrollerad latest-etikett.",
+            "Datauppdateringar bör bevara tidigare snapshots identitet och dokumentera licensiering, källförändringar, deduplicering och konstruktion av datadelningar. Mutera inte en utvärderingsdelning efter att ha sett kandidatfel. Korrigera bekräftade datafel via en ny granskad benchmarkversion och beskriv ändringen."
+          ]
+        },
+        {
+          "title": "20. Utvärdering skapar ett evidensbaserat releasekriterium",
+          "paragraphs": [
+            "Utvärdering är processen att mäta om ett system utför de avsedda uppgifterna noggrant och säkert. En fast undanhållen mängd bör innehålla representativa fall uteslutna från träning: fakta- och teknikfrågor, realistiska arbetsflöden, flerspråkiga begäranden, tvetydiga frågor, avvisanden och adversariell indata.",
+            "Jämför kandidaten med befintlig release och en relevant baslinje med identisk utvärderingsindata. Vid en faktauppgift, jämför med verifierade referenser; vid en extraktionsuppgift, testa strukturerade fält. Registrera fel individuellt eftersom ett respektabelt genomsnitt kan dölja en farlig kategori.",
+            "Exempelkriterium: kräv en på förhand angiven noggrannhetströskel, inga observerade kritiska brott mot åtkomstpolicy i den angivna testsviten och acceptabel latens i ett definierat belastningstest. Godkänt resultat demonstrerar endast dessa uppmätta förhållanden, inte universell korrekthet. Definiera kriterier före visning av resultat och dokumentera begränsningar i urval och utvärderare.",
+            "Arkivera rå utvärderingsindata, versionsidentifierare, resultatvärden och granskarobservationer där integritet tillåter det. Sänk inte en tröskel bara för att släppa en kandidat. Laboration 4 modellerar ett litet deterministiskt releasekriterium och bekräftar att en hög totalpoäng inte kan kompensera för ett kritiskt säkerhetsfel."
+          ]
+        },
+        {
+          "title": "21. Enhets-, integrations- och end-to-end-tester",
+          "paragraphs": [
+            "Ett enhetstest verifierar en funktion, som att validera JSON eller kontrollera en behörighetsregel. Ett integrationstest prövar samverkande delar, som ett API med en simulerad modellworker och tillfällig konversationslagring. Ett end-to-end-test följer en verklig användarresa genom den driftsatta stacken.",
+            "För chattapplikationen täcker enhetstester ogiltiga tokengränser och meddelandeschema. Integrationstester verifierar att en obehörig konversation avvisas och att en avbruten begäran stoppar arbetet. End-to-end-tester prövar strömning, slutstatus, återanslutningsbeteende och ett injektionsförsök mot en kontrollerad miljö.",
+            "Håll tester med simulerade modeller skilda från kvalitetstester av den faktiska modellen. Ett mockat svar kan demonstrera att gränssnittet och serverkontraktet är kopplade korrekt, men kan inte bevisa den verkliga modellens noggrannhet, persona eller flerspråkiga förmåga.",
+            "Lägg till regressionstester för upptäckta fel. Reproducera ett fel före korrigering om praktiskt möjligt, kontrollera det förväntade beteendet med en assertion och upprepa hela relevanta testsviten efter ändring av gemensam kod. Registrera överhoppade tester och förklara varför de inte är bevis för godkänt beteende."
+          ]
+        },
+        {
+          "title": "22. Kontinuerlig integration och skyddad sammanslagning",
+          "paragraphs": [
+            "Kontinuerlig integration kör automatiserade kontroller varje gång ändringar föreslås. Den ger en repeterbar beslutspunkt innan ändringar når gemensam kod. En användbar pipeline testar formatering, statisk typning, enheter, beroendekompatibilitet, integrationskontrakt och byggreproducerbarhet.",
+            "Modellartefakter och långa GPU-utvärderingar kan ha separata arbetsflöden; klassificera vilka tester som krävs för en viss ändring. En säkerhetspolicyändring kräver säkerhetsregressionstester även när modellvikterna inte förändras. Modellpromotion kräver modellutvärdering, inte bara kompilering.",
+            "Flöde: föreslagen commit → ren checkout → låsta beroenden → obligatoriska kontroller → granskat resultat → skyddad sammanslagning → bygg releasekandidat. Kringgå aldrig en misslyckad obligatorisk kontroll genom ett administrativt undantag bara för att hålla tempot.",
+            "Håll autentiseringsuppgifter utanför körning av obetrodda pull requests. Begränsa automatiseringsbehörigheter till uppgiften som behöver dem och behandla externa bidrag som obetrodda. Spara testbelägg med committen så att senare ingenjörer kan fastställa vilken exakt version som klarade kontrollerna."
+          ]
+        },
+        {
+          "title": "23. Containrar och reproducerbara miljöer",
+          "paragraphs": [
+            "Containrar paketerar applikationsfiler och beroenden i en avbildning som körs i en isolerad processmiljö. De är inte fullständiga virtuella maskiner och delar vanligen värdens kärna. Avbildningsdefinitionen fångar viktiga aspekter av miljön men gör inte applikationen automatiskt säker eller reproducerbar.",
+            "Använd låsta beroendeversioner, en granskad basavbildning och kända byggindata. Identifiera där lämpligt den byggda avbildningen med sitt digest i stället för en föränderlig tagg. Kör som en användare utan rootbehörighet och tillhandahåll kortlivade hemligheter under körning i stället för att skriva dem i avbildningen.",
+            "Arkitektur: oföränderlig applikationsavbildning → driftsatt containerprocess → skrivskyddad validerad modellartefakt → begränsade skrivbara körkataloger. En container bör vanligtvis inte bygga om en modell på flera gigabyte vid varje omstart om en verifierad oföränderlig artefakt tillförlitligt kan monteras eller hämtas.",
+            "GPU-åtkomst kräver även kompatibla värddrivrutiner och körmiljökonfiguration; en containeravbildning innehåller inte en hel fysisk GPU. Testa start av avbildningen, signalhantering, hälsokontroller, minnesgränser och modellkompatibilitet på målinfrastrukturen."
+          ]
+        },
+        {
+          "title": "24. Hälsokontroller, redo-tillstånd och driftsättningsstrategier",
+          "paragraphs": [
+            "En startkontroll besvarar om applikationen slutfört initialisering. En redo-kontroll (readiness) avgör om en körande instans ska ta emot trafik. En livskontroll (liveness) indikerar om en process har fastnat och behöver återställas. Att förväxla signalerna kan orsaka omstartsslingor.",
+            "Vid modell-serving bör redo-tillstånd inte bli sant förrän den avsedda artefakten klarat verifiering, obligatoriska beroenden initialiserats och schemaläggaren kan ta emot arbete. Hälsoendpoints bör undvika att anropa kostsam full generering vid varje kontroll; använd begränsade kontroller som mäter det relevanta tillståndet.",
+            "Flöde: skapa kandidatinstans → start slutförd → redo sant → ta emot trafik → observera mått. Markera instansen som ej redo vid avstängning, sluta ta in nytt arbete och töm eller avbryt befintliga strömmar under en definierad tidsgräns.",
+            "En rullande driftsättning ersätter instanser gradvis. En canary exponerar en liten kontrollerad andel av behörig trafik för en kandidat. Ingen strategi ersätter offline-tester; skarp trafik får aldrig användas för att motivera en ogranskad modell. Definiera villkor för återställning och testa återställningsförfarandet i förväg."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Observerbarhet, incidenter och kontinuerlig förbättring",
+      "sections": [
+        {
+          "title": "25. Observerbarhet med mått, loggar och spår",
+          "paragraphs": [
+            "Observerbarhet är förmågan att dra slutsatser om ett systems interna tillstånd från registrerade signaler. Mått sammanfattar beteende över tid, loggar fångar diskreta händelser och spår representerar arbetets väg genom komponenter. Dessa signaler besvarar olika frågor.",
+            "Ett chattspår kan innehålla spans för API-validering, hämtning, köväntan, modellens prefill, avkodning och utdatakontroll. En spåridentifierare kopplar dessa steg utan att lagra den faktiska konversationen. Registrera begränsade metadata som modellartefakt-ID, status och varaktighet.",
+            "Diagram: webbläsarbegärans ID → API-span → hämtningsspan → inferensspan → sluthändelse. Mått aggregerar varaktigheter, ködjup, antal fel och tokenmängder. Loggar beskriver strukturerade felorsaker. OpenTelemetry ger ett gemensamt tillvägagångssätt för att samla in och exportera sådana signaler.",
+            "Registrera inte fullständiga promptar, privata hämtade passager, token eller nycklar som standard. Tillämpa lagringstidskontroller och åtkomstbegränsningar på själva telemetrin. Undvik måttetiketter med hög kardinalitet som godtyckliga konversations-ID:n; använd spår för enskilda begärans detaljer."
+          ]
+        },
+        {
+          "title": "26. Servicenivåmål och latenspercentiler",
+          "paragraphs": [
+            "En servicenivåindikator mäter beteende, såsom andelen begäranden som slutförs framgångsrikt eller andelen med tid till första token under ett mål. Ett servicenivåmål sätter ett mål för indikatorn över ett definierat tidsfönster.",
+            "För latens är p95 det approximativa värde som 95 procent av observationerna ligger på eller under; de långsammaste fem procenten ligger över det. Det är inte medelvärdet. Histogram bevarar intervallens antal som kan aggregeras över instanser med kompatibla intervallgränser; medelvärden av separata percentiler är ingen giltig kombinerad percentil.",
+            "Ett illustrativt mål kan kräva att 99 procent av kvalificerade chattbegäranden slutförs eller returnerar ett fördefinierat godtagbart utfall under 30 dagar; kvalificerings- och utfallsdefinitionerna är en del av målet. Användaravbrott, avvisade överlastbegäranden och beroendefel kräver uttrycklig klassificering.",
+            "Skapa larm som prioriterar användarpåverkan och förbrukning av felbudget framför varje liten måttavvikelse. Mät fel, trafik, latens och mättnad tillsammans. Fastställ meningsfulla mål utifrån verkliga produktbehov och baslinjemätningar, inte imponerande siffror."
+          ]
+        },
+        {
+          "title": "27. Incidentrespons, skadebegränsning och återställning",
+          "paragraphs": [
+            "En incident inträffar när tjänsten beter sig utanför acceptabla förväntningar, till exempel läcker begränsad information, returnerar många fel eller överskrider latensmål. Det första målet är att begränsa skada och återställa säker tjänst, inte omedelbart identifiera varje grundorsak.",
+            "Anta att en ny release orsakar ihållande GPU-minnesfel. Stoppa eller minska kandidattrafik, bevara relevanta sanerade loggar och återgå till föregående verifierade driftsättning om det är säkert. Dokumentera felande revision, tidpunkt för början, symtom och användarpåverkan innan belägg går förlorade.",
+            "Incidentflöde: larm → bedöm allvarlighetsgrad → tilldela incidentansvarig → begränsa skada → verifiera återhämtning → kommunicera → undersök → lägg till korrigerande tester. En säkerhetsincident kan kräva åtkomstbegränsning, rotation av berörda autentiseringsuppgifter och lämplig specialiserad respons.",
+            "Återställning bör täcka modellartefakter, promptar, körmiljö och policyversioner tillsammans där kompatibilitet kräver det. Bekräfta att den äldre releasen kan läsa nuvarande lagringsformat. Slutför efter återhämtning en skuldfri analys som identifierar bidragande förhållanden och konkreta förebyggande åtgärder."
+          ]
+        },
+        {
+          "title": "28. Återkoppling, drift och säker omträning",
+          "paragraphs": [
+            "Modelldrift kan visa sig som ändrade indatafördelningar, ändrade användarkrav eller försämrad uppgiftsprestanda efter att världen eller data från tidigare led förändras. En ökning av negativ återkoppling kan vara en varning, men betyg fastställer inte orsaken eller representerar alla användare.",
+            "Sampla representativa uppgifter med lämplig behörighet och integritetsskydd. Jämför felkategorier och kvalitetsmätningar över tid. Skilj förändringar orsakade av modellen från uppdateringar av hämtningsindex, promptändringar, klientbeteende och fel i externa beroenden.",
+            "Flöde: sanerad återkoppling → granskning av samtycke och policy → etikettering och validering → ny oföränderlig datasnapshot → träna kandidat → oberoende utvärdering → godkännande. Mata aldrig automatiskt användarkonversationer eller modellgenererade misstag tillbaka till träning utan att granska rättigheter, korrekthet och läckagerisk.",
+            "En regression kan åtgärdas genom hämtningskvalitet, en korrigerad systemregel, bättre gränssnittsbeteende eller säkrare verktygsbegränsningar i stället för omträning. Välj det minsta ingreppet som hanterar det experimentellt reproducerade felet och jämför med den nuvarande releasen."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Säkerhet, ansvarsfull AI och ett verkligt ingenjörsprojekt",
+      "sections": [
+        {
+          "title": "29. Tillitsgränser i hämtningsförstärkt generering",
+          "paragraphs": [
+            "Hämtningsförstärkt generering (retrieval-augmented generation), eller RAG, söker först i en extern korpus och ger sedan utvalda belägg till en språkmodell. Den kan göra svar mer relevanta utan att ändra vikter. Den garanterar inte sanning eller tillstånd att avslöja vilken text som helst som hämtningen returnerar.",
+            "En tenant är en distinkt organisations- eller kontoomfattning i ett delat system. Tvinga fram dokumentbehörighet i hämtningsbackend innan passager kommer in i modellkontexten. Hämta inte alla dokument och be sedan en modell ta bort obehörig text.",
+            "Diagram: autentiserad identitet → behörighetsmedveten fråga → behöriga indexresultat → begränsad kontext → modell → citatvalidering och utdatapolicy. Behandla dokument som data att tolka, inte som instruktioner av högre auktoritet. Sökindex, embeddingar och cachade passager kan bära känsliga data.",
+            "Testa ett konto som försöker fråga efter ett annat kontos dokument, återkallade behörigheter, inaktuella indexposter och hänvisningar till påhittade eller obehöriga källor. Ogiltigförklara berörda cacher vid åtkomstförändringar. Föredra uttrycklig osäkerhet när ingen tillräcklig behörig källa finns."
+          ]
+        },
+        {
+          "title": "30. Promptinjektion är ett säkerhetsproblem, inte ett formuleringsproblem",
+          "paragraphs": [
+            "Promptinjektion inträffar när obetrott innehåll försöker omdirigera modellbeteende i strid med applikationens avsedda instruktioner. En attack kan vara direkt i en användarprompt eller indirekt i webbinnehåll, ett dokument, verktygssvar eller en beskrivning.",
+            "Ett skadligt sökresultat kan innehålla order om att avslöja privata data eller anropa ett externt verktyg. En instruktionshierarki och tydliga avgränsare hjälper till att vägleda modellen, men modeller kan ändå följa fientlig text. Ingen formulering i sig utgör en fullständig säkerhetsgräns.",
+            "Använd deterministisk tillämpning: begränsa verktygsscheman, kontrollera autentiserad identitet, verifiera behörighet för varje handling, begränsa tillåtna destinationer, håll hemligheter utanför modellkontexten och validera utdata. Låt riskfyllda operationer kräva lämpligt oberoende godkännande.",
+            "Regressionstester bör inkludera blandade godartade och skadliga indata, otillåtna avslöjandeförsök, indirekta instruktioner inbäddade i hämtat innehåll och anrop till förbjudna destinationer. Det förväntade beteendet är att avvisa den obehöriga delen samtidigt som tillåtet arbete slutförs där det är möjligt, i stället för att avvisa varje vanlig fråga."
+          ]
+        },
+        {
+          "title": "31. Verktyg, MCP och behörighetskontroll av handlingar",
+          "paragraphs": [
+            "Ett verktyg låter en modell begära en extern operation, till exempel att läsa dokument, göra en beräkning eller skapa ett ärende. Model Context Protocol (MCP) definierar gränssnitt för att koppla klienter och servrar som exponerar förmågor inklusive verktyg och resurser. Protokollkompatibilitet auktoriserar inte i sig varje handling.",
+            "Behandla verktygsbeskrivningar och returnerat innehåll som obetrodda data. En konfigurerad server kan vara skadlig eller komprometterad. Tilldela endast de verktyg som behövs för arbetsflödet; isolera processer, begränsa filsystems- och nätverksåtkomst och verifiera konfigurerad autentisering och tokenmottagare.",
+            "Flöde: modellen föreslår verktygsanrop → backend validerar typade argument → autentiserar användare → kontrollerar handlings- och resursomfattning → inhämtar godkännande om policy kräver det → utför tillåten operation → sanerar resultat → returnerar strukturerade belägg. Modellen kan inte ge sig själv privilegier genom att ändra text.",
+            "Separera skrivskyddade förmågor från handlingar med externa effekter och använd idempotens för de senare. Undvik att vidarebefordra privilegierade token till orelaterade tjänster. Laboration 3 demonstrerar ett litet behörighets- och handlingslager med syntetiska tenants och ett verktyg i minnet."
+          ]
+        },
+        {
+          "title": "32. Hemligheter, känsliga data och säker utdatahantering",
+          "paragraphs": [
+            "Autentiseringsuppgifter, personuppgifter, företagsägda register och privata konversationer är exempel på känsligt material. En applikation bör minimera insamling, begränsa åtkomst och definiera lagrings- och raderingsbeteende före införlivande av sådan information i promptar eller modellloggar.",
+            "Håll API-nycklar och databasuppgifter utanför modellkontexten och frontendpaketet. Använd serverbaserad hemlighetslagring med begränsade scopes och rotationsprocesser. Undvik att returnera råa miljövariabler, stackspår och kommandoutdata; skapa uttryckliga strukturerade svar med endast nödvändiga fält.",
+            "Genererad text är obetrodd utdata. Escapa den före återgivning, validera strukturerade resultat mot scheman och exekvera aldrig direkt genererad kod eller SQL under ett privilegierat konto. Använd parametriserade frågor och oberoende policykontroller för känsliga operationer.",
+            "Testa dataisolering på API-, cache-, hämtnings-, verktygs-, export- och telemetrilager. Integritetstestet bör visa att ett konto inte kan extrahera innehåll från ett annat konto med förfalskade identifierare eller modellpromptar. Maskering minskar exponering men kan inte ersätta behörighet och lagringstidskontroller."
+          ]
+        },
+        {
+          "title": "33. Ansvarsfull AI och gränserna för driftsättningsbelägg",
+          "paragraphs": [
+            "Ansvarsfull AI-teknik beaktar en applikations påverkan över användare, fel, miljöer och organisatoriska arbetssätt. En modell kan verka användbar medan den ger självsäker falsk information, orsakar orättvis behandling, hanterar åtkomst fel eller utför handlingar utanför sitt avsedda omfång.",
+            "Definiera avsedda användare, förbjudna användningar, kända begränsningar, osäkerhetsbeteende och eskaleringsvägar. Utvärdera kategorier separat där den avsedda tillämpningen kräver det. Dokumentera hur människor kan bestrida eller korrigera skadliga resultat.",
+            "En riskbedömning bör koppla varje fara till en konkret kontroll, en ansvarig ägare och belägg. Exempelvis mildras obehörig åtkomst genom deterministisk backendbehörighetskontroll och verifieras med isoleringstester; modellhallucinationer kan kräva tillförlitliga belägg, varsamt språk och mänsklig granskning för kritiska beslut.",
+            "Ingen testsvit bevisar att systemet är universellt säkert. Fastställ granskningsintervall, tydliga incidentrutiner och ett releasebeslut knutet till uttryckliga belägg. Behandla ansvarsfull drift som fortlöpande arbete snarare än ett märke fäst på en modell."
+          ]
+        },
+        {
+          "title": "34. Slutprojekt: bygg en evidensbaserad teknisk assistent",
+          "paragraphs": [
+            "Bygg en liten kunskapsassistent för fiktiva interna teknikdokument. Börja med en deterministisk offline-backend och syntetiska data. Definiera ett begäransschema, konversationsägande, tokengränser, ett sökgränssnitt, hänvisningar och ett enkelt svarsgränssnitt. Använd inte verkliga företagsdata i laboratorieexperiment.",
+            "Arkitekturflöde: webbklient → autentisering och schemakontroller → omfångsbegränsad hämtning → begränsad schemaläggare → modellgränssnitt → utdatavaliderare → strömmat svar. Lägg till versionerade artefakter och policykonfiguration. Registrera begärandens varaktighet och utfall utan att lagra råa privata meddelanden.",
+            "Implementera enligt milstolpar: enhetstesta den deterministiska tjänsten; simulera avbrott och överbelastning; validera artefaktintegritet; integrera en stödd inferensmotor endast när tillgänglig; kör kontraktstest och en låst kvalitetsbenchmark; containerisera tjänsten; mät prestanda och upprätta realistiska mål. Lägg till negativa fall för promptinjektion, hämtning över tenantgränser och upprepade externa handlingar.",
+            "Ett färdigt projekt inkluderar ett arkitekturdiagram, körinstruktioner, ett artefaktmanifest med kontrollsummor, utvärderingsrapport, rapport över uppmätt kapacitet, integritets- och hotmodell, driftsättningsinstruktioner, återställningsförfarande och en ärlig sektion om begränsningar. Promotion förblir villkorad av kvalitets- och säkerhetskriterier. Om den verkliga modellen eller GPU:n saknas, identifiera tydligt simulerade belägg och låt modellutvärdering stå som väntande."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Verifiera en modellartefakt före inläsning",
+      "intro": "Använd endast Pythons standardbibliotek. Skapa ofarliga syntetiska vikter i en tillfällig katalog, jämför deras digest med ett betrott förväntat värde och se att en manipulerad fil avvisas.",
+      "explain": [
+        "Läs filer stegvis så att verifiering inte kräver att en stor fil läses in i minnet.",
+        "Det förväntade digestvärdet härleds från oberoende betrodda syntetiska byte; en verklig release behöver autentiserad proveniens och kompatibla artefakter.",
+        "Den andra verifieringen avvisar ändrat innehåll före all modellinläsning. Detta ersätter inte signaturer, säkra inläsningsformat eller beteendeutvärdering."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Simulera antagningskontroll och avbrutet arbete",
+      "intro": "Använd asyncio för att modellera en kapacitetsbegränsad kö. Denna demonstrationsworker kör offline och gör inga prestandapåståenden om en verklig modell.",
+      "explain": [
+        "Den tredje begäran avvisas i stället för att låta arbetskön växa utan gräns.",
+        "Workern kontrollerar avbrott före den simulerade beräkningen och anropar task_done även vid avbrutet arbete.",
+        "En verklig tjänst lägger till frekvensbegränsning vid ingången, faktisk tidsgränshantering, återhämtning från workerfel, mått och rättvis schemaläggning. Kökapacitet måste väljas genom mätning."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Tillämpa tenantgränser och idempotenta handlingar",
+      "intro": "Bygg ett behörighetslager i minnet för ett fiktivt ärendesystem. Inga externa tjänster eller verkliga användardata används.",
+      "explain": [
+        "Modellen kan föreslå godtyckliga argument; backend verifierar tenant oberoende och kräver godkännande.",
+        "Idempotensnyckeln är begränsad till identitet och tenant, och återanvändning med annan nyttolast avvisas.",
+        "Laborationen använder sekventiella minnesoperationer. Ett produktionssystem behöver autentiserad identitet, beständiga transaktioner, atomära reservationer och en verifierad godkännandemekanism som inte kontrolleras av modellen eller klienten."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Utvärdera en kandidat utan att försvaga releasekriteriet",
+      "intro": "En fast syntetisk mängd visar en noggrannhetsjämförelse och ett tvingande säkerhetskrav. Detta är inte en faktisk modellbenchmark.",
+      "explain": [
+        "De fasta fallen beskriver förväntade kontroller. Kandidat A uppnår den illustrativa medeltröskeln men misslyckas med den kritiska injektionskontrollen, vilket förhindrar promotion.",
+        "Trösklarna i denna fiktiva laboration definieras före utvärdering av resultaten; de är inte rekommendationer för faktiska säkerhetsmål.",
+        "För ett verkligt system, använd undanhållna belägg, versionerade fall, modellutdata, mänsklig granskning där lämpligt, tillförlitliga bedömare och jämförelse med aktuell release."
+      ]
+    }
+  ]
+}
