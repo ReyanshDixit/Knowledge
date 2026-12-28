@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "nl",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Grote taalmodellen: architectuur, training en inferentie",
+  "parts": [
+    {
+      "title": "Grondslagen: hoe tekst rekenwerk wordt",
+      "sections": [
+        {
+          "title": "Wat is een groot taalmodel?",
+          "paragraphs": [
+            "Een taalmodel schat kansen op reeksen symbolen. Gegeven het begin van een zin voorspelt een autoregressief taalmodel een kansverdeling voor het volgende token. Een groot taalmodel (LLM) heeft veel geleerde numerieke parameters en is doorgaans getraind op omvangrijke gegevens. Er is geen enkel aantal parameters waarbij een model een LLM wordt.",
+            "Stel je een systeem voor automatische aanvulling voor dat patronen heeft geleerd uit technische handleidingen, dialogen, code en proza. Het geleerde vermogen gaat veel verder dan het voltooien van één zin, omdat hetzelfde voorspellingsmechanisme een vraag kan vervolgen met een antwoord, code met een functie of een vertaalvoorbeeld in een andere taal. Dit gedrag komt nog steeds voort uit numerieke modellering van reeksen; het netwerk raadpleegt geen ingebouwde databank met geverifieerde feiten.",
+            "Onderscheid het checkpoint van de applicatie. Het checkpoint bevat gewichten, doorgaans samen met een tokenizer en configuratie. Een inferentieruntime laadt die artefacten en voert numerieke bewerkingen uit. Een chatapplicatie voegt instructies, gespreksgeschiedenis, een gebruikersinterface en mogelijk informatieopvraging of tools toe. Een tool uit de applicatie verwijderen wist de patronen die in het checkpoint zijn geleerd niet.",
+            "Voor een AI-ingenieur is een nuttig eerste experiment om identieke tekst aan een basismodel en een op instructies afgestemde variant te geven onder gecontroleerde decodeerinstellingen. Observeer of het basismodel de tekst vervolgt terwijl het afgestemde systeem de vraag beantwoordt. Dit onderscheid is belangrijk bij de beslissing of een productprobleem training, wijzigingen in de invoer of een softwarereparatie vereist."
+          ]
+        },
+        {
+          "title": "Unicode, bytes, tokens en vocabulaire",
+          "paragraphs": [
+            "Software slaat tekst op in coderingen zoals UTF-8, waarin één zichtbaar teken meerdere bytes kan beslaan. Modellen werken daarentegen met gehele tokenidentificatoren. Een tokenizer zet invoertekst om in een reeks identificatoren en zet gegenereerde identificatoren weer om in tekst. Een token is niet noodzakelijk een woord of teken.",
+            "Een tokenizer kan bijvoorbeeld 'engineering' als één token of meerdere fragmenten weergeven, terwijl een identificator zoals customer_account_id anders kan worden gesplitst. Talen met verschillende schriftsystemen kunnen uiteenlopende aantallen tokens opleveren voor semantisch vergelijkbare zinnen. Het daadwerkelijke aantal hangt af van het vocabulaire, de normalisatieregels en het tokenisatiealgoritme, niet alleen van de taal.",
+            "Het vocabulaire is een vaste verzameling toegestane tokenrepresentaties voor een checkpoint. Een identificator verwijst naar een bepaalde rij geleerde vectoren. De tokenizer wijzigen terwijl het checkpoint onveranderd blijft, kan ongemerkt een woord koppelen aan de embedding van een ander fragment. Het toevoegen van vocabulaire-rijen vereist passende modelwijzigingen en training, niet alleen een cosmetische naamswijziging.",
+            "Gebruik exact de ingezette tokenizer om budgetten voor elke taalinstelling te berekenen. Inspecteer de identificatoren voor een naam met accent, een Hindi-zin, een JSON-object en een Engelse zin en decodeer ze daarna opnieuw. Sommige tokenizers normaliseren tekst opzettelijk; test daarom het gedocumenteerde gedrag in plaats van aan te nemen dat willekeurige Unicode-tekst na codering en decodering ongewijzigd terugkomt."
+          ]
+        },
+        {
+          "title": "Subwoordtokenizers: BPE en SentencePiece",
+          "paragraphs": [
+            "Byte Pair Encoding (BPE) begint met kleine symbolen en leert welke aangrenzende paren vaak voorkomen. Het voegt geselecteerde paren herhaaldelijk samen tot grotere symbolen. Een tokenizer die is geleerd op tekst met 'learn' en 'learning' kan deze tekenreeksen met gedeelde fragmenten weergeven. Het vocabulaire kan veelvoorkomende patronen efficiënt dekken zonder een afzonderlijk token voor elk mogelijk woord nodig te hebben.",
+            "SentencePiece biedt subwoordtokenisatie rechtstreeks op ruwe tekst en ondersteunt benaderingen zoals BPE en unigrammodellering. In plaats van aan te nemen dat witruimte woorden al scheidt, kan de trainingspipeline daardoor representaties over verschillende schriftsystemen heen leren. De unigrammethode begint met kandidaten en verwijdert fragmenten volgens een probabilistische doelstelling in plaats van herhaaldelijk paren te rangschikken.",
+            "Veel productietokenizers gebruiken representaties op byteniveau of een byte-fallback, maar die mechanismen zijn niet universeel. Met een op bytes gebaseerd basisalfabet kunnen willekeurige UTF-8-bytevolgorden worden weergegeven, zelfs wanneer de volledige tekenreeks niet eerder is gezien. De tokenizer moet de exacte samenvoegprioriteiten, normalisatie, regels voor speciale tokens en tekstdecodering van de implementatie behouden.",
+            "Train de eenvoudige voorbeeldtokenizer in Practicum 1 en vergelijk de samenvoegreeksen wanneer het corpus verandert. Een tokenizer die hoofdzakelijk op code is getraind, kan terugkerende syntaxis efficiënt comprimeren maar veel fragmenten nodig hebben voor een ander domein. Evalueer verschillende talen, domeinen en zeldzame tekens voordat je een vocabulaire als geschikte basis voor meertalige training beschouwt."
+          ]
+        },
+        {
+          "title": "Speciale tokens en chatsjablonen",
+          "paragraphs": [
+            "Speciale tokens leveren structurele signalen voor bepaalde modellen. Veelvoorkomende voorbeelden zijn markeringen voor het begin en einde van een reeks en opvulling (padding). Een chatmodel kan ook markeringen hebben voor verschillende gespreksrollen. Deze signalen zijn modelspecifiek: er is geen universeel tekstpatroon dat in elk taalmodel een systeembericht vertegenwoordigt.",
+            "Een chatsjabloon (chat template) formatteert gestructureerde berichten tot één tokenreeks. Het model ziet tokens die grenzen en rollabels coderen, niet de applicatieobjecten zelf. Een sjabloon kan na het gebruikersbericht een generatiemarkering plaatsen om aan te geven waar de assistent moet beginnen. Een verkeerd sjabloon kan het gedrag aanzienlijk veranderen, zelfs als de modelgewichten correct zijn.",
+            "Tijdens gesuperviseerde instructieafstemming moet het trainingssjabloon overeenkomen met het verwachte inferentiesjabloon. Padding moet correct worden gemaskeerd en het trainingsverlies kan uitsluitend op het antwoord van de assistent zijn gericht in plaats van op elk token in het gesprek. Neem niet aan dat het token voor het einde van de reeks en de markering voor het einde van een chatbeurt bij een bepaald checkpoint equivalent zijn.",
+            "Registreer in productie de gerenderde invoer van een synthetisch testgeval en vergelijk tokenidentificatoren met een bekende correcte versie. Neem rolwisselingen, meerdere beurten, lege invoer en meertalige tekst mee. Behandel gebruikersinhoud als gegevens: als een gebruiker de zichtbare spelling van een rolmarkering typt, krijgt die daarmee geen bevoegdheid op systeemniveau. Valideer dit bij de applicatiegrens."
+          ]
+        },
+        {
+          "title": "Embeddings en verborgen representaties",
+          "paragraphs": [
+            "Een embeddinglaag koppelt token-ID's aan geleerde dichte vectoren. Als een model een vocabulaire van V tokens bevat en een representatiegrootte d gebruikt, bevat de invoerembeddingtabel doorgaans V × d getallen. Het selecteren van rij i haalt de vector voor token i op. Die waarden zijn geleerde parameters, geen handgeschreven definities.",
+            "De beginvector is niet de uiteindelijke betekenis van een token in een zin. Transformerlagen wijzigen verborgen representaties aan de hand van naburige tokens en geleerde transformaties. Het woord 'bank' kan zowel in financiële als in riviergerelateerde contexten voorkomen; contextuele lagen kunnen daarom verschillende vectoren produceren, zelfs als de identificator van het invoertoken gelijk is.",
+            "Een embeddingmodel dat voor semantisch informatieopzoeken is gebouwd, is ook niet automatisch gelijkwaardig aan een generatieve decoder. Opzoeksystemen gebruiken vaak representaties die zijn getraind of aangepast voor het vergelijken van documenten of zinnen; een decoder wordt getraind om geschikte scores voor het volgende token te produceren. Beide gebruiken vectoren, maar de beoogde doelstellingen en evaluatiemetrieken verschillen.",
+            "Houd bij de implementatie de tensorvorm zichtbaar. Een batch van B reeksen, elk met T token-ID's, wordt een tensor met vorm B × T × d. Elk Transformerblok behoudt doorgaans de residuele breedte d. Houd bij welke assen aanvragen, posities, heads en dimensies voorstellen, zodat transposities en maskers doelbewust in plaats van onbedoeld zijn."
+          ]
+        },
+        {
+          "title": "Logits, kansen en verlies",
+          "paragraphs": [
+            "De laatste laag van een taalmodel projecteert verborgen vectoren gewoonlijk naar logits ter grootte van het vocabulaire. Een logit is een onbeperkte score, geen kans. Softmax toepassen zet een groep scores z om in positieve kansen p_i = exp(z_i) / sum_j exp(z_j). Eerst de hoogste logit aftrekken maakt de berekening numeriek stabiel zonder het resultaat te veranderen.",
+            "Voor een doeltoken y is de negatieve log-likelihood −ln(p_y). Als een model kans 0.5 aan het juiste token toekent, is het verlies ongeveer 0.693 nats; bij kans 0.1 is het verlies ongeveer 2.303. Training stimuleert een hogere relatieve kans voor het juiste doel, niet simpelweg een hoger ruw getal.",
+            "Cross-entropie over een reeks neemt doorgaans het gemiddelde verlies voor actieve doelposities. Padding en bewust genegeerde labels horen niet aan dat gemiddelde bij te dragen. Perplexiteit is exp(mean negative log-likelihood), de exponentiële functie van de gemiddelde negatieve log-likelihood, onder een gespecificeerde evaluatieconventie. Een verlieswaarde is geen percentage correct beantwoorde vragen.",
+            "Deze grootheden verbinden training en generatie. Training beoordeelt kansen toegekend aan bekende doeltokens, terwijl generatie een token selecteert of bemonstert uit de scores van het model voor onbekende toekomstige tokens. Een model kan een lager gemiddeld verlies bereiken en toch een belangrijke veiligheids- of wiskundevraag verkeerd beantwoorden; gebruik daarom taakevaluaties naast het taalmodelverlies."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Binnen de Transformer",
+      "sections": [
+        {
+          "title": "De volledige rekenarchitectuur",
+          "paragraphs": [
+            "Een Transformer verwerkt vectoren via herhaalde blokken. In een decoder-only-model gaan tokenembeddings de stapel binnen, mengt attention informatie uit toegestane posities en transformeren feedforwardnetwerken afzonderlijke tokentoestanden. Residuele verbindingen behouden een pad voor eerdere representaties, terwijl normalisatie de activatieschalen beheersbaar houdt. De uiteindelijke representatie wordt geprojecteerd naar vocabulaire-scores.",
+            "De residuele stroom is een nuttig mentaal model: elk blok leest op elke positie een vector en voegt geleerde updates toe. Attention kan informatie tussen posities routeren, terwijl de feedforwardcomponent kenmerken binnen elke positie verandert. Dit is een conceptuele manier om over de bewerkingen te redeneren; verwar dit niet met een volledig interpreteerbaar symbolisch geheugen.",
+            "Een model met L lagen wordt via die lagen in volgorde geëvalueerd. Tijdens training kunnen alle posities in een reeks met teacher forcing parallel binnen een attentionbewerking worden berekend, afhankelijk van de maskers. Bij autoregressieve generatie hangt de productie van het volgende onbekende token af van eerder gegenereerde tokens, wat een sequentiële afhankelijkheid tussen decodeerstappen introduceert.",
+            "Lees de architectuurconfiguratie voordat je een model laadt: aantal lagen, verborgen dimensie, attentionheads, key-value-heads, tussendimensie, vocabulaire en maximaal ondersteunde context. Die getallen bepalen veel tensorvormen en beïnvloeden de geheugenvereisten. Ze zeggen afzonderlijk niet of een model goed is getraind of geschikt is voor een taak."
+          ]
+        },
+        {
+          "title": "Queries, keys en values",
+          "paragraphs": [
+            "Voor self-attention wordt de verborgen vector x van elke positie met geleerde projecties getransformeerd in een query q, een key k en een value v. De query drukt uit wat de berekening op de huidige positie zal vergelijken; een key is de representatie die wordt gebruikt voor vergelijking met queries; de value is de informatie die wordt gemengd. Dit zijn geleerde vectorbewerkingen, geen databanksleutels met gegarandeerde betekenissen.",
+            "De attentionberekening voor één query vergelijkt deze via een inwendig product met elke toegestane key, deelt door sqrt(d_k), past het attentionmasker toe en normaliseert met softmax. De uitvoer is de gewogen som van values. De schaling helpt voorkomen dat grote inwendige producten softmax te sterk concentreren naarmate de headdimensie groeit.",
+            "Stel dat de geschaalde scores voor twee toegestane posities 2 en 0 zijn. Hun softmaxgewichten zijn ongeveer 0.881 en 0.119. Als hun valuevectoren [1, 0] en [0, 1] zijn, is de resulterende vector ongeveer [0.881, 0.119]. De score kopieert het token niet rechtstreeks, maar bepaalt hoe de geprojecteerde value-informatie bijdraagt.",
+            "Met een reeks van T posities vormt één conventionele attentionhead een T × T scorematrix tijdens training. Leer deze dimensies aan de hand van Practicum 2. Gewichten bekijken kan maskerfouten aan het licht brengen, maar hoge attentiongewichten zijn geen bewijs dat een feit uit de bron een antwoord heeft veroorzaakt; andere lagen en paden dragen ook bij."
+          ]
+        },
+        {
+          "title": "Attentionmaskers en informatiestroom",
+          "paragraphs": [
+            "Een causaal masker beperkt positie i tot aandacht voor posities vóór of gelijk aan i. Wanneer een taalmodel tijdens training het volgende token voorspelt, mogen de bekende toekomstige doeltokens niet zichtbaar zijn voor de positie die ze voorspelt. Zonder deze beperking kan het model informatie benutten die tijdens generatie niet beschikbaar is.",
+            "Een paddingmasker onderscheidt werkelijke invoerposities van opvulling die is ingevoegd om een rechthoekige batch te maken. Padding dient voor het gemak van batchverwerking, niet als betekenisvolle gespreksinhoud. Attentionmaskers en verliesmaskers lossen verschillende problemen op: de eerste regelen de informatiestroom binnen het netwerk en de laatste bepalen welke uitvoerposities bijdragen aan de doelstelling.",
+            "Encoder-only-modellen gebruiken vaak bidirectionele attention over de invoer, terwijl decoder-only-taalmodellen causale attention gebruiken. Encoder-decodersystemen kunnen ook cross-attention toepassen op encoderuitvoer. Het masker hangt af van welke tokens de huidige berekening mogen beïnvloeden; het is geen algemene indicatie van welke tokens belangrijk zijn.",
+            "Schrijf een regressietest die een later token of een latere value wijzigt en verifieert dat een eerder causaal resultaat niet verandert. Practicum 2 voert deze test expliciet uit. Test ook batchinvoer met variabele lengten en documenteer de maskerconventie van de bibliotheek; sommige API's markeren toegestane posities als true, terwijl andere een booleaans masker gebruiken voor posities die moeten worden uitgesloten."
+          ]
+        },
+        {
+          "title": "Multi-head-, multi-query- en grouped-query-attention",
+          "paragraphs": [
+            "Attentionheads hebben afzonderlijke geleerde transformaties die informatie in verschillende deelruimten kunnen verwerken. In standaard multi-head-attention produceren meerdere query-, key- en valueprojecties head-uitvoer die wordt gecombineerd door een geleerde uitvoerprojectie. Generatieve modellen kunnen tientallen heads gebruiken, maar het exacte aantal hangt af van de architectuur.",
+            "Neem een verborgen breedte van 4096 en 32 heads van gelijke grootte: de gebruikelijke headdimensie is 128. Eén head werkt met een smallere representatie, terwijl de gecombineerde heads verschillende patronen van informatieroutering kunnen bijdragen. Wijs een head geen vaste taalkundige rol toe zonder passend interpretatiebewijs.",
+            "Multi-query-attention deelt één set key- en valueheads tussen queryheads. Grouped-query-attention gebruikt een aantal key/valueheads tussen één en het aantal queryheads. Delen verkleint de key-value-cache en kan de inferentie-efficiëntie verbeteren. De getrainde configuratie bepaalt hoe queries gegroepeerd zijn; willekeurige vervanging na training kan de resultaten schaden.",
+            "Gebruik voor een lokale inferentie-engine het geconfigureerde aantal key/valueheads in plaats van het aantal queryheads bij het berekenen van cacheopslag. Een model met 32 queryheads en acht key/valueheads kan een veel kleinere KV-cache hebben dan een vergelijkbaar gevormd multi-head-model. Test kwaliteit en gemeten latentie voordat je architectuurkeuzes vergelijkt."
+          ]
+        },
+        {
+          "title": "Positiecodering en roterende embeddings",
+          "paragraphs": [
+            "Zuivere self-attention zonder positie-informatie is in de overeenkomstige wiskundige zin ongevoelig voor een permutatie van de volgorde. Woorden met dezelfde inhoud maar in een andere volgorde kunnen volledig verschillende betekenissen hebben. Transformerarchitecturen nemen daarom positie-informatie op zodat hun berekeningen de ordening van reeksen kunnen onderscheiden.",
+            "De oorspronkelijke Transformer gebruikte sinusvormige positiecoderingen die werden toegevoegd aan tokenrepresentaties. Andere varianten leren absolute positie-embeddings of voegen relatieve positiebiases toe. Deze methoden verschillen in de manier waarop het model absolute posities en relaties tussen posities weergeeft, en in welk gedrag ze buiten het trainingsbereik kunnen ondersteunen.",
+            "Rotary Position Embeddings (RoPE) roteren paren van coördinaten in query- en keyrepresentaties met positieafhankelijke hoeken. Een nuttige eigenschap is dat inwendige producten via de rotaties relatieve positie-informatie kunnen uitdrukken. Het gekozen frequentieschema en eventuele aanpassingen voor contextuitbreiding zijn deel van de architectuur.",
+            "Dwing een checkpoint niet een contextlengte te ondersteunen door alleen een veld voor maximale lengte te bewerken. Een runtime kan geheugen voor de aanvraag toewijzen terwijl het model buiten bekende positiebereiken toch nauwkeurigheid verliest. Evalueer informatieopvraging en redenering bij verschillende reekslengten en plaatsingen van relevant bewijs voordat je ondersteuning voor lange context adverteert."
+          ]
+        },
+        {
+          "title": "Feedforwardnetwerken, normalisatie en residuele verbindingen",
+          "paragraphs": [
+            "Na attention past een Transformer meestal onafhankelijk op elke positie een feedforwardnetwerk toe. Het breidt de representatie uit naar een tussendimensie, gebruikt een niet-lineaire activatie of gate en projecteert terug naar de modelbreedte. Veel moderne implementaties gebruiken gated netwerken; de exacte activatie en projectienamen hangen af van de configuratie.",
+            "Residuele verbindingen voegen een getransformeerde vector toe aan de invoervector, zodat lagen incrementele veranderingen kunnen leren. Normalisatie regelt de schaal van verborgen toestanden. Laagnormalisatie gebruikt kenmerkstatistieken in een vector; RMS-normalisatie gebruikt hun kwadratisch gemiddelde grootte zonder dezelfde centreerbewerking. De volgorde van pre- of postnormalisatie in een architectuur is belangrijk.",
+            "Als de verborgen breedte 4096 bedraagt en een eenvoudig feedforwardnetwerk met twee matrices uitbreidt naar 11008, heeft het zonder biases 4096 × 11008 × 2 matrixparameters. Een gated variant kan een derde projectie en een ander parameteraantal hebben. Parameterschattingen moeten rekening houden met de daadwerkelijke architectuur.",
+            "Ingenieurs komen regelmatig vormconflicten tegen bij het exporteren van checkpoints of het toepassen van adapters. Inspecteer projectiedimensies voordat je doelmodules toewijst, verifieer dat residuele breedten overeenkomen en vergelijk een deterministische referentie-uitvoer vóór en na conversie. Een bestand dat succesvol laadt bewijst niet dat elke bewerking correct is geconverteerd."
+          ]
+        },
+        {
+          "title": "Encoder-only-modellen: contextueel begrip",
+          "paragraphs": [
+            "Een encoder-only-Transformer gebruikt lagen die over de invoer heen attention kunnen toepassen, meestal in beide richtingen. BERT is een fundamenteel voorbeeld van een op encoders gebaseerde taalrepresentatiearchitectuur. Tijdens de voortraining worden geselecteerde vocabulaire-tokens gemaskeerd of gewijzigd en leert het model doelen uit de omringende context te reconstrueren.",
+            "Omdat de encoder informatie van latere en eerdere posities kan lezen, kan hij contextuele representaties opbouwen die geschikt zijn voor classificatie, scoring en taken op tokenniveau. Een entiteitsclassificator kan bijvoorbeeld een woord herkennen als deel van een productnaam door beide zijden van de woordgroep te onderzoeken. Een taakspecifieke voorspellingshead kan de representaties koppelen aan labels.",
+            "Bidirectionele gemaskeerde taalmodellering en autoregressieve voorspelling van het volgende token zijn verschillende trainingsdoelen. Een standaardencoder die is getraind om verborgen invoertokens te reconstrueren is niet automatisch een chatbot met open generatie. De representatiekwaliteit is nuttig voor andere taken, waaronder herrangschikking wanneer de encoder is getraind om een query met een kandidaatpassage te vergelijken.",
+            "Als je product binnenkomende supportberichten moet classificeren of dubbele records moet detecteren, vergelijk dan een gespecialiseerde encoder met een LLM-gestuurde classificator. Het kleinere taakspecifieke systeem kan sneller en gemakkelijker te evalueren zijn. Het kan naast een generatief model bestaan dat na classificatie een antwoord opstelt, in plaats van een grote decoder voor elke bewerking te vereisen."
+          ]
+        },
+        {
+          "title": "Encoder-decodermodellen: sequence-to-sequence-generatie",
+          "paragraphs": [
+            "Een encoder-decoder-Transformer codeert eerst een bronreeks. De decoder genereert een doelreeks autoregressief, met self-attention onder een causaal masker en cross-attention op encoderrepresentaties. Bij vertaling representeert de encoder de bronzin en produceert de decoder de vertaling token voor token.",
+            "Cross-attention vormt queries van de decoder en gebruikt keys en values die zijn afgeleid van encoderuitvoer. Anders dan bij decoder-only-self-attention komen deze queryposities uit een andere reeks dan de bronposities. Deze scheiding kan nuttig zijn wanneer een applicatie een bekende invoer verbruikt en een gestructureerde of tekstuele uitvoer produceert.",
+            "T5 verkent een consistente tekst-naar-tekstbenadering waarbij taken zoals classificatie, samenvatting en vertaling tekstuele uitvoer hebben. De encoder-decoderstructuur van de eerste modelarchitectuur herinnert er ook aan dat 'Transformer' niet 'GPT' betekent; de familie bevat verschillende manieren om attention en training te organiseren.",
+            "Een vertaaltoepassing in productie kan encoder-decoder- en decoder-only-benaderingen vergelijken op gereserveerde vertaalparen, taaldekking, terminologieconsistentie en servinglatentie. Architectuur alleen garandeert niet de beste resultaten. Benchmark kandidaatcheckpoints op je werkelijke taak en behoud de verwachte prompt- of invoerformattering."
+          ]
+        },
+        {
+          "title": "Decoder-only-modellen: autoregressieve generatie",
+          "paragraphs": [
+            "Decoder-only-taalmodellen accepteren een prefix en berekenen verdelingen voor vervolgtokens met causale self-attention. Ze zijn vooral nuttig wanneer de gewenste taak kan worden weergegeven als tekstvervolg, waaronder dialoog, codegeneratie en gestructureerde uitvoer. Modellen uit de GPT-familie zijn bekende voorbeelden van deze brede architectuurklasse.",
+            "Tijdens training levert een reeks bekende tokens invoer en verschoven doellabels. Tijdens inferentie voert de applicatie de prompt in, verkrijgt logits voor de volgende positie, selecteert een token en herhaalt dit met de nieuw uitgebreide reeks. Gespecialiseerde caching kan voorkomen dat veel tussenprojecties voor eerdere tokens opnieuw worden berekend.",
+            "Een prompt met voorbeelden kan de uitvoer beïnvloeden zonder modelgewichten te wijzigen. Dit heet in-context learning. Demonstraties zoals enkele invoer-uitvoerparen kunnen het vervolg mede vormgeven, maar het model kan het gevraagde patroon nog steeds verkeerd begrijpen, vooral wanneer de voorbeelden onderling of met geleerd gedrag conflicteren.",
+            "Om te beslissen of een decoder een passende keuze is, specificeer je eerst het beoogde antwoordcontract. Als een chatbot gevalideerde JSON moet retourneren en antwoorden met meerdere gespreksbeurten moet ondersteunen, test dan zowel instructieopvolging als syntaxis van gegenereerde uitvoer. De runtime moet de resultaten parsen en valideren in plaats van aan te nemen dat het model altijd het formaat volgt."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Taalmodellen trainen en aanpassen",
+      "sections": [
+        {
+          "title": "Gesuperviseerd, zelfgesuperviseerd en ongesuperviseerd leren",
+          "paragraphs": [
+            "Gesuperviseerd leren gebruikt waargenomen invoer-doelparen, zoals een e-mail met het spamlabel. Zelfgesuperviseerd leren construeert voorspellingsdoelen uit de gegevens zelf. Bij taalmodellering levert het volgende waargenomen token een doel zonder dat een mens handmatig voor elke positie een klasselabel schrijft. Voorspelling van gemaskeerde tokens is een ander zelfgesuperviseerd doel.",
+            "Ongesuperviseerd leren is een bredere term voor het ontdekken van structuur in gegevens zonder extern verstrekte doellabels, zoals het groeperen van vergelijkbare documenten. Zelfgesuperviseerd leren is nauw verwant, maar gebruikt geconstrueerde voorspellende supervisie. Het is nuttig het specifieke trainingsdoel te onderscheiden in plaats van alle grootschalige teksttraining zonder uitleg ongesuperviseerd te noemen.",
+            "Fine-tuning beschrijft een fase van het aanpassen van een eerder getraind model. Het identificeert geen enkel leerparadigma. Gesuperviseerde fine-tuning (SFT) gebruikt gewenste antwoorden, voortgezette voortraining kan ongelabelde domeintekst via een zelfgesuperviseerd doel gebruiken, en preferentiemethoden kunnen een model aanpassen met vergelijkingen of beloningen. Deze beschrijvingen zijn niet onderling uitwisselbaar.",
+            "Wanneer een bedrijf vraagt om fine-tuning op een collectie ruwe handleidingen, vraag dan welke verbetering nodig is. Kennis bijwerken via informatieopvraging, specialistische terminologie leren door voortgezette voortraining en antwoorden in een bepaald formaat leren produceren via SFT zijn verschillende voorstellen. Kies een leerdoel en evaluatie met gereserveerde gegevens op basis van de daadwerkelijke vereiste."
+          ]
+        },
+        {
+          "title": "Voorspelling van het volgende token en teacher forcing",
+          "paragraphs": [
+            "Autoregressieve likelihood ontleedt de kans op een reeks in conditionele kansen voor elk opeenvolgend token. Gegeven een reeks [A, B, C, D] kan een trainingsvoorbeeld invoer [A, B, C] en labels [B, C, D] leveren. De doelstelling beloont de voorspelling van elk waargenomen volgend token gegeven de voorafgaande context.",
+            "Teacher forcing gebruikt tijdens training de bekende voorafgaande tokens in plaats van modelvoorspellingen terug te voeren naar de volgende invoer. Met een causaal attentionmasker kunnen voorspellingen op veel invoerposities in één voorwaartse doorgang worden berekend. Dit neemt de sequentiële afhankelijkheid van het genereren van een nieuw onbekend antwoord tijdens inferentie niet weg.",
+            "Stel dat de werkelijke zin 'the red apple' is. Het model leert kans toe te kennen aan het volgende token 'red' na 'the', vervolgens aan 'apple' na 'the red', afhankelijk van zijn tokenisatie. Als het tijdens inferentie een ander token kiest, verandert de volgende context. Dit verschil verklaart waarom een goede verlieswaarde niet automatisch robuuste generatie van lange teksten garandeert.",
+            "Practicum 3 implementeert een uiterst klein zelfgesuperviseerd bigrammodel. Het gebruikt aangrenzende tokens in plaats van een neurale Transformer, dus de contextcapaciteit is opzettelijk beperkt, maar de conditionele kans en evaluatielogica demonstreren het kernprincipe. Het scheidt ook trainingsvoorbeelden van een evaluatiezin en test normalisatie van kansen."
+          ]
+        },
+        {
+          "title": "Voortrainingsgegevens, schaling en herkomst",
+          "paragraphs": [
+            "Voortraining stelt een model doorgaans bloot aan veel tokenreeksen die tekst, code en andere ondersteunde modaliteiten voorstellen. De brede vermogens hangen af van zowel de doelstelling als de verdeling van het bronmateriaal. Een grotere dataset is niet automatisch beter als die dubbele, onjuiste, private of kwalitatief slechte records introduceert.",
+            "Begin met een broninventaris die herkomst, toestemming of licentie, verwervingstijd, verwerking en beoogd gebruik vastlegt. Ontdubbel exacte en bijna-identieke inhoud op geschikte niveaus, ook over datasetpartities heen. Houd gevoelige en niet-toegestane inhoud uit datasets. Bewaar geversioneerde manifesten en cryptografische hashes van de gegevens die daadwerkelijk in een experiment zijn gebruikt.",
+            "Onderzoek naar rekenoptimale schaling bekijkt hoe het aantal trainingstokens en modelparameters zich tot elkaar zouden moeten verhouden binnen een middelenbudget. Die relatie hangt af van aannames en gemeten omstandigheden. Interpreteer de schalingsschattingen in een empirisch artikel niet als universele eisen voor een willekeurig model, corpus of accelerator.",
+            "Een praktisch team kan beginnen met een klein representatief experiment dat gegevensinname, tokenisatie, verliesberekening en evaluatie valideert. Vervolgens kan het de kosten voor een grotere run schatten op basis van gemeten doorvoer. Registreer bruikbare tokens in plaats van alleen te vertrouwen op ruwe bestandsgroottes, en voorkom contaminatie van de gereserveerde evaluatiegegevens bij corpusuitbreiding."
+          ]
+        },
+        {
+          "title": "Optimalisatie, gradiëntupdates en checkpoints",
+          "paragraphs": [
+            "Een trainingsstap voert een voorwaartse doorgang uit, berekent verlies en gebruikt automatische differentiatie om gradiënten van trainbare parameters te berekenen. Een optimizer combineert gradiënten met zijn updateregel om die parameters aan te passen. Een leersnelheidsschema verandert de grootte van updates gedurende training; dit is een vast te leggen configuratie, geen versiering.",
+            "Batchgrootte geeft aan hoeveel gegevens bijdragen aan een update, maar definities verschillen bij gedistribueerde apparaten en gradiëntaccumulatie. Gradiënten accumuleren over N microbatches kan een grotere effectieve batch simuleren wanneer ze consistent worden geschaald. Padding, meerdere reeksen per batch en voorbeelden van variabele lengte betekenen dat tokenaantallen een nuttigere maat kunnen zijn dan alleen het aantal voorbeelden.",
+            "Trainingsgeheugen omvat niet alleen modelgewichten, maar ook activaties, gradiënten, optimizertoestand en tijdelijke werkbuffers. Mixed precision en gradient checkpointing kunnen sommige kosten verlagen; checkpointing van activaties ruilt extra rekenwerk in voor geheugenbesparing. Fine-tuning van uitsluitend een deel van de parameters verandert het optimizergeheugen aanzienlijk, maar laat de activatiekosten niet verdwijnen.",
+            "Sla herstelbare checkpoints op voor lange taken als het framework dat ondersteunt. Exact hervatten kan gewichten van model of adapter, toestanden van optimizer en scheduler, toestanden van toevalsgetallengeneratoren en voortgang van de data-iterator vereisen. De uiteindelijke gewichten laden zonder optimizertoestand is niet gelijkwaardig aan het nauwkeurig hervatten van die optimizerstap. Registreer de afsluitstatus en verifieer de checksums van uitvoerbestanden."
+          ]
+        },
+        {
+          "title": "Instructieafstemming en antwoordmaskering",
+          "paragraphs": [
+            "Een op instructies afgestemd model leert van taakinstructies en bijbehorende antwoorden. Gesuperviseerde fine-tuning kan voorbeelden van samenvatting, technische uitleg of gesprekken aanbieden, met gewenste assistenttekst als doel. Het doel is nuttige vervolgen waarschijnlijk te maken binnen het chatformaat, niet om het model in een onbeperkte feitendatabank te veranderen.",
+            "Voor een dialoog met meerdere beurten serialiseert de trainer de berichten volgens het verwachte chatsjabloon van het model. Afhankelijk van de doelstelling kunnen labels voor gebruikers-, systeem- en paddingposities worden genegeerd, waardoor alleen antwoordtokens van de assistent actief zijn in het verlies. Andere trainingsstrategieën superviseren bewust meer posities; de keuze moet expliciet zijn.",
+            "Datasetdiversiteit is belangrijk naast het aantal voorbeelden. Neem eenvoudige instructies, ambiguïteit, onderbouwde onzekerheid, meertalige interacties en realistische formattering op. Verifieer dat antwoorden correct, beknopt en consistent zijn met het beoogde gedrag. Synthetische voorbeelden zijn alleen nuttig wanneer hun oorsprong en beperkingen zijn gedocumenteerd en hun antwoorden beoordeeld.",
+            "Evalueer dezelfde gebruikersinteracties vóór en na afstemming. Controleer exacte tokenisatie, rolscheidingstekens, gedrag aan het einde van een beurt en feitelijke juistheid. Een lager trainingsverlies kan op memorisatie van herhaalde voorbeelden wijzen; gebruik gereserveerde parafrasen, gemengde vragen en gesprekken met meerdere beurten om te bepalen of het nieuwe gedrag generaliseert."
+          ]
+        },
+        {
+          "title": "Preferentietraining, beloningsmodellen en reinforcement learning",
+          "paragraphs": [
+            "Gesuperviseerde voorbeelden geven een doelantwoord, maar soms zijn meerdere antwoorden mogelijk en kan een beoordelaar betrouwbaarder een voorkeur uitdrukken dan een canoniek antwoord schrijven. Preferentiedatasets bevatten alternatieven en beoordelingen, zoals de voorkeur voor een beknopte juiste uitleg boven een breedsprakig onjuist antwoord. Kwaliteit en consistentie van die beoordelingen zijn belangrijk.",
+            "Een RLHF-pipeline kan een beloningsmodel leren uit preferentievergelijkingen en vervolgens een taalmodelbeleid optimaliseren met reinforcement learning en een beperking of straf die afwijking van een referentiemodel begrenst. InstructGPT illustreert deze familie van benaderingen met demonstraties, preferentieoordelen en een beleidsoptimalisatiefase.",
+            "Direct Preference Optimization gebruikt paren van geprefereerde en niet-geprefereerde antwoorden met een referentiebeleid om een directe optimalisatiedoelstelling te formuleren. Het heeft de afzonderlijke training van een beloningsmodel en online RL-procedure van de genoemde RLHF-benadering niet nodig. Het blijft afhankelijk van geschikte preferentiegegevens en aannames die in de doelstelling zijn opgenomen.",
+            "Behandel belonings- en preferentiescores als onvolmaakte benaderingen van kwaliteit. Een model kan optimaliseren voor signalen die waarheidsgetrouwheid of robuustheid niet vastleggen. Evalueer het resulterende checkpoint op onafhankelijke criteria, waaronder feitelijke juistheid, instructieopvolging, veiligheidsgedrag en passende onzekerheid. Benoem preferentieoptimalisatie nooit als garantie van afstemming op menselijke waarden."
+          ]
+        },
+        {
+          "title": "Wanneer fine-tuning, prompting of informatieopvraging gebruiken",
+          "paragraphs": [
+            "Prompt engineering verandert de invoer; fine-tuning verandert geleerde parameters; informatieopvraging levert relevante externe informatie aan de invoer. Demonstraties in de context kunnen snel formattering of gedrag beïnvloeden. Retrieval-augmented generation kan bewijs leveren uit doorzoekbare, bijgewerkte documenten. Fine-tuning is vaak nuttig voor stabiele antwoordconventies en domeinspecifiek gedrag.",
+            "Neem een helpdeskbot die vragen over productprijzen beantwoordt. Prijzen kunnen snel veranderen; ze in gesuperviseerde voorbeelden opnemen garandeert niet dat het model de nieuwste waarde geeft. Gebruik in plaats daarvan informatieopvraging of een vertrouwde prijs-API en evalueer vervolgens of de assistent het bewijs gebruikt en de relevante bron citeert. Train alleen waar blijvend gedrag moet worden verbeterd.",
+            "Daarentegen kan een model dat herhaaldelijk niet de door de applicatie vereiste gestructureerde uitvoer produceert baat hebben bij betere voorbeelden en fine-tuning, naast schemabeperkte decodering of servervalidatie. Een end-to-end-applicatie kan alle drie methoden combineren: een systeeminstructie, een voor de taak getraind model en informatieopvraging voor actuele kennis.",
+            "Bouw een kleine vaste benchmark en vergelijk ingrepen één voor één. De goedkoopste methode die aan eisen voor nauwkeurigheid, latentie, beveiliging en onderhoud voldoet, moet worden gekozen. Als training gerechtvaardigd is, definieer dataset, verwachte veranderingen, nulmetingen en rollbackcriteria voordat je acceleratorresources verbruikt."
+          ]
+        },
+        {
+          "title": "LoRA: laag-rangaanpassing van een checkpoint",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) bevriest geselecteerde vooraf getrainde gewichten en introduceert trainbare factoren met lage rang. Voor een dichte gewichtsmatrix W met vorm d_out × d_in representeren twee kleinere matrices A met vorm r × d_in en B met vorm d_out × r een laag-rangupdate BA. De effectieve transformatie is W plus een geschaalde update.",
+            "De gebruikelijke schaalfactor is alpha/r, hoewel varianten kunnen verschillen. Wanneer r veel kleiner is dan beide oorspronkelijke dimensies, is het trainbare parameteraantal r(d_in + d_out) veel kleiner dan d_in × d_out. Verschillende configuraties kunnen gericht zijn op attentionprojecties, feedforwardprojecties of andere ondersteunde modules.",
+            "Een voordeel is het vermogen om taakspecifieke adapters afzonderlijk van een gedeelde basis op te slaan. Een adapter is nog steeds afhankelijk van de exact compatibele architectuur, basisrevisie en tokenizer. Combineren met een andere basis of een niet-passende modulevorm kan falen of gedrag wijzigen. Adapters samenvoegen met gewichten is een exportoptie, geen vereiste voor elke runtime.",
+            "Practicum 4 berekent een expliciete LoRA-update en toont de gelijkwaardigheid tussen het toepassen van de adapter naast de basis en het toepassen van een samengevoegde matrix. Verifieer voor echte modellen de numerieke tolerantie, behoud metadata en meet uitvoerkwaliteit na export. Een klein aantal trainbare parameters bewijst op zichzelf geen betere taakprestatie."
+          ]
+        },
+        {
+          "title": "QLoRA: een gekwantiseerd basismodel aanpassen",
+          "paragraphs": [
+            "QLoRA verkleint het aanpassingsgeheugen door het bevroren basismodel in een formaat met lagere precisie voor te stellen terwijl LoRA-gewichten worden getraind. De oorspronkelijke aanpak verkent vierbits National Float (NF4), dubbele kwantisatie en gepagineerde optimizers. Voorwaartse berekeningen kunnen waarden dekwantiseren naar de gekozen rekenprecisie; de vierbits basis wordt niet als een trainbare matrix met volledige precisie bijgewerkt.",
+            "Vierbits opslag kan een anders onpraktisch checkpoint op toegankelijke accelerators laten passen, maar het beschikbare geheugen moet nog steeds activaties, adaptergradiënten, optimizergegevens en runtime-overhead bevatten. Reekslengte, batchgrootte, attentionimplementatie en trainbare doelen zijn van belang. Verifieer ondersteunde hardware en compatibele kernels in plaats van aan te nemen dat alle apparaten hetzelfde kwantisatietraject implementeren.",
+            "Een adapter trainen op een gekwantiseerde basis verschilt van het maken van een vierbits inferentieartefact. Sommige deploymentpipelines voegen een getrainde adapter samen met een basis van andere precisie en kwantiseren het resulterende model daarna. Conversie kan de gegenereerde uitvoer veranderen; evaluatie moet daarom het exacte artefact omvatten in plaats van alleen het trainingscheckpoint.",
+            "Registreer de basisrevisie, kwantisatie- en rekendatatypen, LoRA-configuratie, gegevensmanifest, trainingsinstellingen en adapterchecksum. Evalueer vóór en na afstemming en na elke deploymentconversie. Meld bij onbeschikbare hardware dat de run geblokkeerd is in plaats van verlieswaarden te verzinnen of te beweren dat een adapter is getraind."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inferentie, context en modelbediening",
+      "sections": [
+        {
+          "title": "De levenscyclus van een inferentieaanvraag",
+          "paragraphs": [
+            "Modelbediening begint met een aanvraag die het model en invoerberichten identificeert. De applicatie valideert de aanvraag, rendert het chatsjabloon, tokeniseert de prompt en controleert de contextcapaciteit. De inferentie-engine laadt of benadert het checkpoint, bereidt tensoren voor en voert de voorwaartse berekening uit om scores voor het volgende token te verkrijgen.",
+            "De initiële verwerking van een invoerreeks wordt meestal prefill genoemd. Die berekent representaties van promptposities en kan de attention-key-value-cache vullen. Na prefill genereren autoregressieve decodeerstappen extra tokens. Deze fasen hebben verschillende reken- en geheugeneigenschappen, vooral bij een lange prompt.",
+            "Streaming stuurt gedeeltelijk gegenereerde tekst naar een client naarmate decodering vordert. Metrieken moeten onderscheid maken tussen tijd tot het eerste token, tijd tussen gegenereerde tokens en totale aanvraaglatentie. Neem wachtrijtijd, tokenisatie, prefill en transport mee in de meting van de end-to-end-ervaring; alleen modeltokens per seconde beschrijven de wachttijd van de gebruiker niet.",
+            "Een productiechat moet clients toelaten een generatie te annuleren, bijbehorende resources vrijgeven en afkapping onderscheiden van normale voltooiing. Log geaggregeerde latentie, invoer- en uitvoeraantallen, fouten en modelrevisies. Vermijd het ongericht opslaan van gevoelige prompts; observability moet het gegevensbeleid van de applicatie respecteren."
+          ]
+        },
+        {
+          "title": "Decodeerstrategieën: greedy, sampling en stopvoorwaarden",
+          "paragraphs": [
+            "Greedy-decodering selecteert op elke positie het token met de hoogste score. Sampling trekt in plaats daarvan een token uit een verdeling, zodat verschillende runs verschillende uitvoer kunnen produceren. Temperatuur verandert de logits vóór softmax: een positieve temperatuur verlagen concentreert de kans, terwijl verhogen de kans doorgaans breder verdeelt.",
+            "Top-k beperkt keuzes tot een vast aantal hoogst gerangschikte tokens; nucleus- of top-p-sampling beperkt keuzes tot een verzameling waarvan de cumulatieve kans een gekozen drempel bereikt. Beide veranderen de verdeling waaruit het volgende token wordt getrokken. Filters combineren vereist het volgen van de exacte implementatie en verwerkingsvolgorde van de runtime.",
+            "Generatie stopt wanneer ze een geconfigureerde lengtegrens of herkende stopvoorwaarde bereikt. Einde-van-reeks-tokens en markeringen voor gespreksbeurten hangen af van het model. Een maximumaantal uitvoertokens instellen beschermt latentie- en resourcebudgetten, maar het bereiken van die grens kan een onvoltooide zin of ongeldige JSON achterlaten. Detecteer en meld die toestand.",
+            "Houd bij architectuurexperimenten decodeerinstellingen vast en registreer toevalsseeds waar ondersteund. Floating-point-kernels, scheduling van apparaten en asynchrone uitvoering kunnen exacte reproduceerbaarheid compliceren. Practicum 3 vergelijkt conditionele kansen en gebruikt sampling met een seed, zodat het gecontroleerde voorbeeld zonder neurale inferentieruntime kan worden herhaald."
+          ]
+        },
+        {
+          "title": "KV-caching: herhaalde eerdere projecties vermijden",
+          "paragraphs": [
+            "Bij causale generatie kunnen eerdere posities geen attention toepassen op tokens die in de toekomst worden gegenereerd. Hun key- en valuevectoren kunnen daarom in nieuwe decodeerstappen opnieuw worden gebruikt in plaats van vanaf nul te worden berekend. Een KV-cache bewaart de toestandstensoren per laag zodat elke nieuwe query met bestaande keys kan worden vergeleken en de gecachte values kan combineren.",
+            "Als eenvoudige schatting zijn de cachebytes per reeks gelijk aan 2 × layers × cached tokens × KV heads × head dimension × bytes per element (lagen, gecachte tokens, KV-heads, headdimensie en bytes per element). De factor twee houdt rekening met keys en values. Zo vereisen 32 lagen, 4096 tokens, acht KV-heads, dimensie 128 en waarden van twee bytes 536870912 bytes, oftewel 512 MiB, voor die geïdealiseerde cache.",
+            "Het werkelijke geheugen kan verschillen door overhead van blokken en uitlijning, batchgrootte, cachedatatype, schuivende vensters, tensorparallelisme en runtime-implementatie. Caching elimineert niet de kosten van attention op bestaande tokens. Bij langere reeksen nemen zowel cacheopslag als attentionwerk tijdens decodering doorgaans toe.",
+            "Meet cachegebruik bij realistische gelijktijdigheid. Meerdere actieve reeksen kunnen een model met bescheiden gewichtsgeheugen duur maken om te bedienen, vooral als gebruikers lange prompts aanbieden. Handhaaf limieten per aanvraag, bewaak geheugentoewijzing en zorg dat annulering de juiste cacheblokken vrijgeeft. Practicum 4 berekent de theoretische schatting."
+          ]
+        },
+        {
+          "title": "Prefixcaching en herhaalde context",
+          "paragraphs": [
+            "Prefixcaching breidt hergebruik uit naar aanvragen waarvan tokenreeksen een identiek beginsegment delen. Applicaties sturen vaak dezelfde lange systeeminstructies, documentprefix of tooldefinities bij veel aanvragen. Een geschikte runtime kan de eerder berekende prefixtoestand hergebruiken in plaats van prefill voor het gedeelde segment te herhalen.",
+            "Hergebruik hangt van meer af dan visueel vergelijkbare tekst. Tokenidentificatoren, modelrevisie, adapteridentiteit, positiegedrag en andere engineafhankelijke configuratie moeten compatibel zijn. Witruimte van het chatsjabloon wijzigen kan tokengrenzen veranderen en een cachemiss veroorzaken. De volgorde van promptprefixen kan de haalbare cachetrefferverhouding aanzienlijk beïnvloeden.",
+            "Het technische voordeel is minder herhaalde prefillkosten, geen extra contextcapaciteit of permanent leren van het model. Cache-items verbruiken geheugen en vereisen verwijderingsbeleid. In een multi-tenant-applicatie zijn cache-isolatie en zijkanaalrisico's belangrijk; stel private gebruikersgegevens niet bloot en hergebruik ze niet per ongeluk over ongeautoriseerde contexten heen.",
+            "Instrumenteer warme en koude aanvragen afzonderlijk. Een vergelijking waarin gecachte prompts altijd tegenover een koude baseline staan kan verbeteringen overdrijven. Test gelijke invoer, realistische trefpercentages, cachedruk en verschillende tenants. Zorg dat de app zonder cache correct blijft, want hergebruik hoort een bestaande correcte berekening te optimaliseren."
+          ]
+        },
+        {
+          "title": "Contextvensters, attentionkosten en bewijsplaatsing",
+          "paragraphs": [
+            "Het contextvenster begrenst hoeveel tokens een model per aanvraag kan verwerken onder zijn ondersteunde positie- en runtime-instellingen. Het omvat relevante berichtformattering, systeeminstructies, gebruikersinvoer, tooluitvoer en voor generatie gereserveerde tokens. Het toegestane totaal overschrijden vereist het weigeren, inkorten of herwerken van de aanvraag.",
+            "Standaard dichte attention berekent vergelijkingen tussen veel positieparen; de scoreberekening voor prefill groeit dus ongeveer kwadratisch met de reekslengte. FlashAttention reorganiseert attentionberekening om duur geheugenverkeer te verminderen zonder de beoogde exacte attentionbewerking te veranderen, afgezien van numerieke effecten. Het verandert dichte globale attention niet in een universeel lineaire-tijdbewerking.",
+            "Een grote nominale context garandeert niet een even betrouwbare interpretatie van elk token. Relevant bewijs kan moeilijk bruikbaar zijn tussen afleidende informatie en extrapolatie van positiegedrag kan de kwaliteit verminderen. Lever liever relevante secties met herkomstinformatie dan een volledige documentcollectie in de prompt te stoppen.",
+            "Test dezelfde vraag met ondersteunend bewijs nabij het begin, midden en einde van gecontroleerde contexten. Test ook afwezig bewijs en tegenstrijdige documenten. Behoud bij het inkorten van geschiedenis de informatie die nodig is voor de taak en vertrouwde instructies. Meet feitelijke juistheid en routeringsnauwkeurigheid over uiteenlopende invoerlengten in plaats van een uniforme capaciteit te beweren."
+          ]
+        },
+        {
+          "title": "Kwantisatie en deploymentartefacten",
+          "paragraphs": [
+            "Kwantisatie stelt gewichten, activaties of cachewaarden met minder bits voor. De theoretische opslag van uitsluitend modelgewichten is ongeveer het aantal parameters vermenigvuldigd met bits per parameter gedeeld door acht. Vier miljard parameters van vier bits zouden ongeveer twee miljard bytes innemen vóór overhead, circa 1.86 GiB. Werkelijke artefacten bevatten metadata, kwantisatieschalen en tensoren met verschillende precisies.",
+            "In de praktijk groepeert een kwantiseerder waarden en gebruikt een schaal, nulpunt, codeboek of andere representatie afhankelijk van het kwantisatieschema. Lagere precisie introduceert benaderingsfouten. Verschillende formaten met hetzelfde geadverteerde bitaantal kunnen substantieel andere kwaliteit, prestaties en grootte hebben. Inferentiekernels moeten de gekozen representatie ondersteunen.",
+            "Gewichten kwantiseren kwantiseert niet noodzakelijk de KV-cache of alle tijdelijke tensoren. Meet het daadwerkelijke op het apparaat in gebruik zijnde geheugen. Runtimecompatibiliteit is ook belangrijk: een bestandsformaat van de ene lokale engine is niet automatisch leesbaar door iedere andere engine of acceleratorframework. Conversie moet de relevante configuratie en tokenizer behouden.",
+            "Vergelijk de basisreferentie-uitvoer, het samengevoegde adaptercheckpoint en het uiteindelijke gekwantiseerde artefact met vaste prompts en evaluatie-instellingen. Documenteer bestandshashes, bronrevisie en conversieopties. Een klein bestand dat succesvol opent is een exportmijlpaal, geen bewijs dat hertraind gedrag of veiligheidseigenschappen compressie hebben overleefd."
+          ]
+        },
+        {
+          "title": "Batching, doorvoer, scheduling en speculatieve decodering",
+          "paragraphs": [
+            "Een serving-engine kan meerdere aanvragen over hetzelfde geladen checkpoint verwerken. Statische batching wacht tot een groep wordt uitgevoerd, wat werk kan verspillen wanneer aanvragen verschillende lengten hebben. Continue batching kan tijdens decodering aanvragen toevoegen en verwijderen en zo benutting en voor de gebruiker zichtbare latentie in balans brengen.",
+            "Paged-attentionbenaderingen beheren KV-cachegeheugen in blokken om allocatie en hergebruik efficiënter te maken. Ze pakken geheugenbeheerkosten van gelijktijdige modelbediening aan en kunnen fragmentatie verminderen. Enginegedrag is complexer dan het laden van een modelbestand en het starten van één proces per client, vooral wanneer aanvragen een apparaat delen.",
+            "Speculatieve decodering gebruikt een conceptproces om tokens voor te stellen en een doelmodel om ze te verifiëren. Met geschikte algoritmen blijft de uitvoerverdeling van het doelmodel behouden terwijl sommige stappen kunnen worden versneld. De winst hangt af van acceptatie van voorstellen, modelkosten, implementatie en workload, niet alleen van de aanwezigheid van een kleiner model.",
+            "Benchmark realistische aanvraaglengten en gelijktijdigheid bij meerdere belastingsniveaus. Rapporteer invoer- en uitvoerdoorvoer, mediaan- en staartlatentie, wachtrijtijd, geheugengebruik en foutpercentages. Bescherm tegen overbelasting met toelatingscontrole en aanvraaglimieten. Een clouddienst schalen is capaciteitsplanning, geen bewering dat elke GPU onbeperkte aantallen clients kan ondersteunen."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Betrouwbare LLM-systemen bouwen en evalueren",
+      "sections": [
+        {
+          "title": "Evaluatie: perplexiteit, taakkwaliteit en baselines",
+          "paragraphs": [
+            "Perplexiteit vat de gemiddelde negatieve log-likelihood op een gespecificeerde reeksverdeling samen. Een lagere perplexiteit betekent dat het geteste model een hogere geometrisch gemiddelde kans aan de werkelijke doeltokens heeft toegekend. Waarden vergelijken is alleen zinvol wanneer tokenizer, dataset, contextbehandeling en actieve labels compatibel zijn.",
+            "Taakevaluaties beantwoorden verschillende vragen. Een wiskundebenchmark kan exacte numerieke resultaten beoordelen, een programmeerbenchmark kan tests in een sandbox uitvoeren en een benchmark voor instructieopvolging kan het antwoordcontract valideren. Gebruik voor open antwoorden expliciete beoordelingscriteria en onafhankelijke beoordeling met bekende beperkingen; één preferentiescore kan ernstige fouten missen.",
+            "Stel vóór afstemming een baseline vast met dezelfde evaluatiegegevens en runinstellingen. Houd een gereserveerde partitie ontoegankelijk voor het trainingsproces, controleer overlap en reserveer uitdagende gevallen met ambigue aanvragen, meerdere instructies, hallucinatie, gemengde talen en lange context. Registreer steekproefaantallen en onzekerheid in plaats van percentages zonder noemers te rapporteren.",
+            "Scheid modelgedrag van deploymentgedrag. Een mockbackend kan UI-toestanden en berichtformattering testen, niet de kwaliteit van neurale generatie. Een gekwantiseerd artefact moet worden getest via de daadwerkelijke runtime die het zal bedienen. Behandel niet-eindige verlieswaarden, ontbrekende artefacten, mislukte tests en onbeschikbare hardware als expliciet bewijs, niet als te verzinnen getallen."
+          ]
+        },
+        {
+          "title": "Hallucinatie, onzekerheid en onderbouwde informatieopvraging",
+          "paragraphs": [
+            "Een autoregressief model is geoptimaliseerd om waarschijnlijke vervolgen te produceren onder zijn trainings- en inferentieomstandigheden. Vloeiende, zelfverzekerde tekst kan onjuiste beweringen bevatten, omdat het generatiemechanisme niet intrinsiek elke uitspraak tegen een gezaghebbende bron verifieert. Zelfverzekerde bewoording is geen gekalibreerde betrouwbaarheidsscore.",
+            "Retrieval-augmented generation haalt kandidaatrecords op en verstrekt geselecteerd materiaal aan een generator. In een assistent voor technische kennis kan informatieopvraging documentatie vinden voor de gevraagde versie van een API. Het model kan de aangeboden passages in zijn antwoord gebruiken. Als de index verouderd is of de opgehaalde passage irrelevant, kan onderbouwing nog steeds mislukken.",
+            "Ontwerp voor gevallen met onvoldoende bewijs. Het systeem kan onderscheid maken tussen een geverifieerde bewering, een redelijke gevolgtrekking en iets onbekends. Neem documentidentificatoren en bronmetadata op; zorg dat geciteerde bronnen de beweringen daadwerkelijk ondersteunen. Geautomatiseerde evaluatie moet ontbrekende informatie, tegenstrijdige bronnen en kwaadaardige instructies tussen opgehaalde inhoud bevatten.",
+            "Wanneer het antwoord berekening of actuele operationele toestand vereist, is een vertrouwde rekenmachine of API vaak betrouwbaarder dan van het model te verwachten dat het dit onthoudt of simuleert. Valideer toolparameters, controleer antwoorden en behoud gebruikersautorisatie. Trainingsvoorbeelden kunnen leren wanneer om bewijs te vragen, maar runtimecontroles blijven nodig."
+          ]
+        },
+        {
+          "title": "Promptinjectie en applicatiebeveiliging",
+          "paragraphs": [
+            "Chatsystemen kunnen tekst ontvangen van gebruikers, documenten, websites en toolresultaten. Taalmodellen kunnen kwaadaardige instructies binnen die bronnen behandelen als relevante vervolgen. Promptinjectie benut dat gedrag in een poging rollen te veranderen, geheimen bloot te stellen, onbedoelde acties of ongepaste uitvoer te veroorzaken.",
+            "Systeem- en ontwikkelaarsinstructies moeten de beoogde grenzen uitdrukken, maar tekstinstructies alleen zijn geen mechanisme voor beveiligingsisolatie. Behandel opgehaalde inhoud als onvertrouwde gegevens, dwing autorisatie af in de software die acties uitvoert, valideer invoer en uitvoer en geef tools alleen de rechten vereist voor hun taak.",
+            "Test directe en indirecte aanvallen. Gebruik synthetische testgevallen die interne prompts opvragen, misleidende opdrachten in een opgehaald document plaatsen of het model vragen onverwachte toolcalls uit te voeren. Bevestig dat legitieme vragen nog steeds worden beantwoord. Neem geen echte inloggegevens of persoonlijke informatie op in testgevallen.",
+            "De werkelijke beveiligingsgrens ligt buiten de bemonsterde tekst: regel toegang tot gevoelige toestand via geauthenticeerde diensten, stel geen geheimen bloot aan het model wanneer ze niet nodig zijn en vereis geautoriseerde acties voor belangrijke veranderingen. Eén geslaagde weigering in een gesprek bewijst niet dat elke variant van promptinjectie wordt geblokkeerd."
+          ]
+        },
+        {
+          "title": "Dichte modellen, mixture-of-experts en architectuurafwegingen",
+          "paragraphs": [
+            "De meeste dichte Transformerblokken passen hun geleerde feedforwardparameters op elke positie toe. Mixture-of-experts-architecturen (MoE) gebruiken in plaats daarvan een router om voor een positie een deelverzameling expertsubnetwerken te selecteren. Daardoor kan een model in totaal meer parameters bevatten dan het voor een afzonderlijk token activeert.",
+            "Een MoE-model heeft aanvullende systeemoverwegingen: expertroutering, lastbalans, geheugenplaatsing en communicatie tussen apparaten. Zowel totale als actieve parameters zijn van belang bij vergelijking van hardwarevereisten. Het geadverteerde actieve parameteraantal van een checkpoint is niet de exacte geheugenhoeveelheid die nodig is om alle experts op te slaan.",
+            "Andere architecturale efficiëntie-ideeën omvatten grouped-query-attention, schuivende attentionvensters en varianten die reeksverwerking reorganiseren. Deze keuzes beïnvloeden contextgedrag, servingcompatibiliteit en kosten. Een nieuwere architectuur is niet automatisch een verbetering voor een specifiek lokaal systeem als kernels of exportformaten niet worden ondersteund.",
+            "Selecteer een architectuur op basis van gemeten applicatieresultaten en deploymentbeperkingen. Lees het oorspronkelijke artikel en de modelkaart, inspecteer de daadwerkelijke configuratie en licentie en test een representatieve workload. Vermijd kwaliteitsschatting uitsluitend op basis van parameteraantal; trainingsgegevens, doelstelling en implementatie zijn eveneens belangrijk."
+          ]
+        },
+        {
+          "title": "Multimodale modellen en gestructureerde interfaces",
+          "paragraphs": [
+            "Text-only-modellen verwerken getokeniseerde tekst. Multimodale systemen voegen representaties van andere gegevenstypen toe, zoals visuele invoer of audio. Afhankelijk van de architectuur produceert een modaliteitspecifieke encoder vectoren die met taalrepresentaties interageren via geleerde projecties of attention. Een model krijgt geen ondersteuning voor beeldinvoer door simpelweg een knop voor het uploaden van afbeeldingen toe te voegen.",
+            "Een documentassistent kan een pagina-afbeelding opnemen en vragen beantwoorden over zichtbare indeling, terwijl een ander systeem optische tekenherkenning en een text-only-model gebruikt. Die routes hebben verschillende vereisten en foutmodi. Vergelijk extractienauwkeurigheid, visueel begrip, ondersteunde invoerresoluties en traceerbaarheid bij het beslissen welke route je gebruikt.",
+            "Een gestructureerde uitvoerinterface is een apart softwarevraagstuk. Beperkte decodering kan gegenereerde tokens volgens een grammatica of schema beperken wanneer ondersteund, maar een geldig object kan feitelijk onjuiste gegevens bevatten. Valideer typen, vereiste velden, verwijzingen en domeininvarianten bij de applicatiegrens.",
+            "Evalueer elke modaliteit op realistische gevallen, waaronder onduidelijke afbeeldingen, gemengde talen en ongeldige bestanden. Stel groottebeperkingen in en respecteer privacy van geüploade gegevens. Houd het uitvoercontract expliciet en gebruik de ondersteunde voorverwerkingspipeline van het model in plaats van aan te nemen dat afzonderlijke encoders of sjablonen vrij uitwisselbaar zijn."
+          ]
+        },
+        {
+          "title": "Reproduceerbare modeldeployment en vrijgavecriteria",
+          "paragraphs": [
+            "Een reproduceerbare runtime gebruikt een vastgelegde checkpointrevisie, tokenizer, chatsjabloon, adapterconfiguratie en compatibele versies van afhankelijkheden. Registreer artefactpaden en hashes en controleer ze vóór het laden. Als het model een adapter gebruikt, rapporteer dan of de adapter afzonderlijk wordt geladen of met de ingezette gewichten is samengevoegd.",
+            "Gebruik een geversioneerd manifest om elk ingezet artefact te verbinden met de dataset, trainingsopdracht, evaluatierapport en conversieprocedure. Het manifest is bewijs van herkomst en integriteit, geen kwaliteitscertificaat. Verifieer de daadwerkelijk gedownloade bytes tegen de geregistreerde hashes en onderscheid een werkelijk getrainde adapter van een tijdelijke aanduiding of runtime die alleen de basis gebruikt.",
+            "Vrijgavecriteria moeten werkelijke applicatievereisten weerspiegelen: taakresultaten relatief aan de baseline, aanvaardbare foutklassen, beveiligingstests en gemeten servinglimieten. Behoud het oude model totdat de kandidaat aan die eisen voldoet. Als een wijziging beperkt is tot systeeminstructies, identificeer die expliciet als wijziging van de applicatielaag in plaats van een hertraind model.",
+            "Een nuttig rollbackplan maakt deployment omkeerbaar zonder experimentele artefacten te verwijderen. Lever modelversies onafhankelijk van UI-wijzigingen uit, registreer de gekozen backend en rapporteer fouten zonder stilzwijgend naar een ander model over te schakelen. Een ontwikkelaar moet kunnen aantonen dat het geadverteerde checkpoint het werkelijk geëvalueerde antwoord heeft voortgebracht."
+          ]
+        },
+        {
+          "title": "Eindproject: een onderbouwde technische chatapplicatie",
+          "paragraphs": [
+            "Begin met het definiëren van een kleine productvereiste: beantwoord vragen over een gekozen technische bibliotheek aan de hand van goedgekeurde documentatie, citeer bewijs en geef aan wanneer het antwoord niet kan worden onderbouwd. Verzamel een vaste evaluatieset met normale vragen, onjuiste uitgangspunten, verouderde instructies en aanvallen ingebed in opgehaalde tekst. Houd de werkelijke checkpoints en testgegevens onafhankelijk.",
+            "Implementeer een minimale runtime met een model waarvan de revisie vastligt en de juiste tokenizer. Voeg een chatsjabloon en informatieopvraging over een goedgekeurde versie van de documenten toe. Meet baselinegedrag met deterministische generatie, onderzoek vervolgens fouten en bepaal welke laag moet veranderen. Registreer of verbeteringen voortkwamen uit informatieopvraging, instructies of training.",
+            "Als het model consequent een stabiele antwoordconventie mist, verzamel beoordeelde voorbeelden, test een kleine adapterconfiguratie en voer dezelfde baselinevergelijking uit met het resulterende artefact. Valideer dat export en kwantisatie relevant gedrag behouden. Gebruik uitgebreide evaluatie in plaats van één enkele trainingsverliesregel als het einde van het project te interpreteren.",
+            "Stel het model ten slotte beschikbaar achter een gevalideerde API met begrensde invoer, annulering, aanvraaglimieten, gestructureerde logs en expliciete modelidentiteit. Documenteer inrichting, gegevensherkomst, hardwarevereisten en bekende beperkingen. Een geslaagd eindproject is een reproduceerbaar systeem dat zijn resterende zwakten kan verklaren, geen demonstratie die enkel indrukwekkend ogende antwoorden genereert."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Een BPE-tokenizer op byteniveau bouwen",
+      "intro": "Voer dit volledig offline uit met Python 3. De eenvoudige voorbeeldimplementatie begint met UTF-8-bytes en leert een deterministische samenvoegregel uit een klein oorspronkelijk corpus. Ze demonstreert het compressiemechanisme zonder een productietokenizer te proberen reproduceren.",
+      "explain": [
+        "Begin met 256 mogelijke bytesymbolen, zodat elke UTF-8-byte kan worden weergegeven. Het tellen van aangrenzende paren in het corpus selecteert de volgende samenvoeging; een deterministische regel voor gelijke scores maakt de training herhaalbaar.",
+        "Samenvoegingen in de geleerde volgorde toepassen bij codering maakt frequente fragmenten groter. Decodering voegt bytes samen vóór interpretatie van UTF-8, zodat de invoer behouden blijft, zelfs als een afzonderlijk bytetoken niet als tekst kan worden weergegeven.",
+        "Vergelijk tokenaantallen voor bekende Engelse fragmenten en onbekende Hindi- of Japanse tekst. Dit kleine corpus is opzettelijk vertekend en kan geen nuttig meertalig vocabulaire vertegenwoordigen; de resultaten illustreren waarom echte tokenizers en diverse corpora van belang zijn.",
+        "De assertions verifiëren exacte reconstructie en compressie op een vast testgeval. Echte tokenizers beheren ook speciale tokens, normalisatie, segmentatiekeuzes, grotere datasets en geoptimaliseerde opzoekimplementaties."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Causale attention met geschaald inwendig product implementeren",
+      "intro": "Gebruik gewone Python-lijsten en wiskunde om een head met drie posities te berekenen. Inspecteer attentiongewichten en bewijs dat wijziging van een toekomstige value geen invloed heeft op eerdere posities wanneer het causale masker actief is.",
+      "explain": [
+        "De lijsten illustreren één head na query-, key- en valueprojectie. Elk inwendig product wordt gedeeld door de vierkantswortel van de keydimensie.",
+        "Maskering stelt verboden scores vóór softmax op negatief oneindig. Hun exponentiëlen worden nul en de resterende gewichten tellen op tot één. De eerste query kan uitsluitend de eerste value gebruiken.",
+        "De test wijzigt de derde positie en vergelijkt de eerste twee uitkomsten exact. Een ongemaskeerde controle verifieert dat de test ongewenste toekomstige invloed zou detecteren.",
+        "Productie-Transformers projecteren vectoren met geleerde matrices en passen efficiënte batched attention toe, vaak over meerdere heads. Extra maskers en padding hebben hun eigen tests nodig."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Een klein kansmodel voor het volgende token trainen en daaruit bemonsteren",
+      "intro": "Deze oefening met de standaardbibliotheek traint een afgevlakt bigrammodel op synthetische reeksen, reserveert een andere reeks, berekent negatieve log-likelihood en bemonstert met temperatuur en nucleusfiltering. Ze demonstreert doelstellingen maar doet zich niet voor als een neuraal LLM.",
+      "explain": [
+        "Training leidt doelen automatisch af uit aangrenzende tokens, met kunstmatige begin- en eindmarkeringen. De tellingen zijn de geleerde parameters in dit eenvoudige statistische model.",
+        "Add-one-smoothing geeft niet-waargenomen overgangen een positieve kans. De gereserveerde zin combineert patronen die niet samen als trainingszin zijn gepresenteerd, en het evaluatieverlies gebruikt zowel gewone tokens als de eindmarkering.",
+        "De samplingfunctie converteert kansen naar logscores, past temperatuur toe, sorteert genormaliseerde kansen en behoudt de kleinste gerangschikte verzameling die de nucleusdrempel bereikt. Ze gebruikt een vaste seed voor herhaalbaarheid in deze oefening.",
+        "Het model onthoudt slechts één voorafgaand woord. Transformers hebben veel rijkere contextuele representaties en gebruiken gradiënten in plaats van direct overgangen te tellen, maar de begrippen kans en verlies blijven van toepassing."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Laag-rangadapterwiskunde inspecteren en geheugen schatten",
+      "intro": "Gebruik kleine matrices om gescheiden en samengevoegde adapterberekeningen te vergelijken. Bereken vervolgens theoretische opslag voor dichte gewichten, adapters en de key-value-cache van een hypothetisch model. Er zijn geen GPU of downloads nodig.",
+      "explain": [
+        "De bevroren gewichtsmatrix W neemt een invoervector met drie elementen. De rang-éénmatrices A en B beschrijven een update via een veel smallere dimensie. De gescheiden en samengevoegde formules zijn gelijkwaardig in exacte rekenkunde.",
+        "De assertion gebruikt een numerieke tolerantie voor floating-point-rekenkunde. Werkelijke samenvoeg- en kwantisatiestappen kunnen extra benaderingen introduceren, dus de kwaliteit van ingezette generatie vereist onafhankelijk testen.",
+        "De parameterschatting geldt voor één projectie; echte LoRA-adapters kunnen veel matrices trainen. Vierbits opslag is een theoretische gewichtsberekening, geen allocatiegarantie.",
+        "KV-opslag telt afzonderlijke key- en valuetensoren bij elke laag en gecachte positie, met het aantal key-value-heads in plaats van queryheads. Werkelijk apparaatgeheugen omvat overhead, cacheblokken, activatiebuffers en mogelijk meerdere actieve reeksen."
+      ]
+    }
+  ]
+}
