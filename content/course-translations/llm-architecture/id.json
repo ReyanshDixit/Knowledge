@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "id",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Model Bahasa Besar: Arsitektur, Pelatihan, dan Inferensi",
+  "parts": [
+    {
+      "title": "Dasar-dasar: bagaimana teks menjadi komputasi",
+      "sections": [
+        {
+          "title": "Apa itu model bahasa besar?",
+          "paragraphs": [
+            "Model bahasa memperkirakan probabilitas urutan simbol. Dengan diberikan awal sebuah kalimat, model bahasa autoregresif memprediksi distribusi probabilitas token berikutnya. Model bahasa besar (LLM) memiliki banyak parameter numerik yang dipelajari dan umumnya dilatih dengan data yang luas. Tidak ada satu ambang jumlah parameter yang menentukan kapan model menjadi LLM.",
+            "Bayangkan pelengkapan otomatis yang telah mempelajari pola dalam panduan teknis, dialog, kode, dan prosa. Kemampuan yang dipelajari jauh melampaui melengkapi satu kalimat karena mekanisme prediksi yang sama dapat melanjutkan pertanyaan dengan jawaban, melanjutkan kode dengan fungsi, atau melanjutkan contoh terjemahan dalam bahasa lain. Perilaku tersebut tetap muncul dari pemodelan urutan numerik; jaringan tidak berkonsultasi dengan basis data bawaan berisi fakta yang telah diautentikasi.",
+            "Pisahkan checkpoint dari aplikasi. Checkpoint mencakup bobot, biasanya disertai tokenizer dan konfigurasi. Runtime inferensi memuat artefak tersebut dan menjalankan operasi numerik. Aplikasi percakapan menambahkan instruksi, riwayat percakapan, antarmuka pengguna, serta mungkin retrieval atau alat. Menghapus alat dari aplikasi tidak menghapus pola yang telah dipelajari dalam checkpoint.",
+            "Bagi insinyur AI, eksperimen awal yang bermanfaat adalah memberikan teks identik ke model dasar dan turunannya yang telah dituning dengan instruksi dalam pengaturan decoding terkendali. Amati apakah model dasar melanjutkan redaksi sementara sistem yang dituning menjawab pertanyaan. Perbedaan ini penting saat menentukan apakah masalah produk membutuhkan pelatihan, perubahan masukan, atau perbaikan perangkat lunak."
+          ]
+        },
+        {
+          "title": "Unicode, byte, token, dan kosakata",
+          "paragraphs": [
+            "Perangkat lunak menyimpan teks dalam pengodean seperti UTF-8, yang memungkinkan satu karakter tampak menempati beberapa byte. Model bekerja dengan pengenal token berupa bilangan bulat. Tokenizer mengubah teks masukan menjadi urutan pengenal dan memetakan kembali pengenal yang dihasilkan ke teks. Sebuah token tidak selalu berupa kata maupun karakter.",
+            "Misalnya, tokenizer dapat merepresentasikan 'engineering' sebagai satu token atau beberapa potongan, sementara pengenal seperti customer_account_id dapat terpecah dengan cara berbeda. Bahasa dengan sistem tulisan berbeda dapat memiliki jumlah token berbeda untuk kalimat yang setara secara semantik. Jumlah aktual bergantung pada kosakata, aturan normalisasi, dan algoritma tokenisasi, bukan semata-mata pada bahasa.",
+            "Kosakata adalah kumpulan tetap representasi token yang diizinkan untuk sebuah checkpoint. Suatu pengenal merujuk pada baris vektor tertentu yang telah dipelajari. Mengubah tokenizer tanpa mengubah checkpoint dapat secara diam-diam memetakan kata ke embedding potongan berbeda. Penambahan baris kosakata memerlukan perubahan model dan pelatihan yang sesuai, bukan sekadar penggantian nama.",
+            "Gunakan tokenizer persis seperti yang digunakan dalam penerapan untuk menghitung anggaran setiap lokal. Periksa pengenal untuk nama beraksen, kalimat Hindi, objek JSON, dan kalimat Inggris, lalu lakukan decoding kembali. Beberapa tokenizer sengaja menormalisasi teks, jadi uji perilaku terdokumentasi alih-alih mengasumsikan bahwa sembarang teks Unicode dapat dikodekan dan dikembalikan tanpa perubahan."
+          ]
+        },
+        {
+          "title": "Tokenizer subkata: BPE dan SentencePiece",
+          "paragraphs": [
+            "Byte pair encoding (BPE) dimulai dari simbol kecil dan mempelajari pasangan bersebelahan yang sering muncul. Algoritma ini berulang kali menggabungkan pasangan terpilih menjadi simbol lebih besar. Tokenizer yang dilatih pada teks berisi 'learn' dan 'learning' dapat merepresentasikan kedua string itu dengan potongan bersama. Kosakata dapat mencakup pola umum secara efisien tanpa memerlukan token terpisah bagi setiap kemungkinan kata.",
+            "SentencePiece menawarkan tokenisasi subkata langsung pada teks mentah dan mendukung pendekatan seperti BPE serta pemodelan unigram. Alih-alih mengasumsikan spasi telah memisahkan kata, pipeline pelatihannya dapat mempelajari representasi pada berbagai sistem tulisan. Metode unigram dimulai dengan kandidat dan memangkas potongan sesuai tujuan probabilistik, bukan berulang kali memeringkat pasangan.",
+            "Banyak tokenizer produksi menggunakan representasi tingkat byte atau fallback byte, tetapi mekanisme tersebut tidak universal. Alfabet dasar berbasis byte memungkinkan urutan byte UTF-8 sembarang direpresentasikan meskipun string lengkapnya belum pernah terlihat. Tokenizer harus mempertahankan secara tepat peringkat penggabungan, normalisasi, aturan token khusus, dan decoding teks dari implementasinya.",
+            "Latih tokenizer sederhana di Lab 1 dan bandingkan urutan penggabungan saat korpus berubah. Tokenizer yang sebagian besar dilatih dengan kode dapat memadatkan sintaks berulang secara efisien tetapi menggunakan banyak potongan untuk domain lain. Lakukan evaluasi lintas bahasa, domain, dan karakter langka sebelum menganggap kosakata layak menjadi dasar pelatihan multibahasa."
+          ]
+        },
+        {
+          "title": "Token khusus dan templat percakapan",
+          "paragraphs": [
+            "Token khusus memberikan sinyal struktural untuk model tertentu. Contoh umum meliputi penanda awal urutan, akhir urutan, dan padding. Model percakapan juga dapat memiliki penanda untuk berbagai peran percakapan. Sinyal tersebut bersifat spesifik model: tidak ada pola teks universal yang merepresentasikan pesan sistem di setiap model bahasa.",
+            "Templat percakapan memformat pesan terstruktur menjadi satu urutan token. Model melihat token yang mengodekan batas dan label peran, bukan objek aplikasi itu sendiri. Templat dapat menempatkan penanda generasi setelah pesan pengguna untuk menunjukkan tempat asisten harus mulai. Memberikan templat yang keliru dapat mengubah perilaku secara substansial walaupun bobot model benar.",
+            "Selama tuning instruksi tersupervisi, templat pelatihan harus sesuai dengan templat inferensi yang diharapkan. Padding harus dimask dengan benar, dan loss pelatihan dapat hanya menargetkan respons asisten alih-alih setiap token dalam percakapan. Jangan berasumsi token akhir urutan dan pengakhir giliran percakapan setara bagi suatu checkpoint tertentu.",
+            "Dalam produksi, rekam masukan yang telah dirender untuk fixture sintetis dan bandingkan pengenal token dengan versi yang diketahui benar. Sertakan transisi peran, beberapa giliran, masukan kosong, dan teks multibahasa. Perlakukan konten pengguna sebagai data; pengguna yang mengetik ejaan penanda peran yang terlihat tidak memperoleh otoritas tingkat sistem. Validasi hal ini pada batas aplikasi."
+          ]
+        },
+        {
+          "title": "Embedding dan representasi tersembunyi",
+          "paragraphs": [
+            "Lapisan embedding memetakan ID token ke vektor padat yang dipelajari. Jika model memuat kosakata V token dan memakai ukuran representasi d, tabel embedding masukan biasanya berisi V × d bilangan. Pemilihan baris i mengambil vektor untuk token i. Nilai tersebut adalah parameter yang dipelajari, bukan definisi yang ditulis tangan.",
+            "Vektor awal bukan makna akhir sebuah token dalam kalimat. Lapisan Transformer memodifikasi representasi tersembunyi menggunakan token di sekitarnya dan transformasi yang dipelajari. Kata 'bank' dapat muncul dalam konteks keuangan maupun sungai; karena itu lapisan kontekstual dapat menghasilkan vektor berbeda walaupun pengenal token masukannya sama.",
+            "Model embedding untuk retrieval semantik juga tidak otomatis setara dengan decoder generatif. Sistem retrieval sering memakai representasi yang dilatih atau diadaptasi untuk membandingkan dokumen atau kalimat; decoder dilatih menghasilkan skor token berikutnya yang sesuai. Keduanya memakai vektor, tetapi tujuan dan metrik evaluasinya berbeda.",
+            "Dalam implementasi, pastikan bentuk tensor selalu jelas. Batch berisi B urutan yang masing-masing memiliki T ID token menjadi tensor berbentuk B × T × d. Setiap blok Transformer biasanya mempertahankan lebar residual d. Lacak sumbu yang merepresentasikan permintaan, posisi, head, dan dimensi agar transpose serta mask diterapkan dengan sengaja, bukan tidak sengaja."
+          ]
+        },
+        {
+          "title": "Logit, probabilitas, dan loss",
+          "paragraphs": [
+            "Lapisan terakhir model bahasa biasanya memproyeksikan vektor tersembunyi menjadi logit berukuran kosakata. Logit adalah skor tanpa batasan, bukan probabilitas. Penerapan softmax mengubah sekelompok skor z menjadi probabilitas positif p_i = exp(z_i) / sum_j exp(z_j). Mengurangi setiap logit dengan logit maksimum terlebih dahulu membuat komputasi stabil secara numerik tanpa mengubah hasilnya.",
+            "Untuk token target y, log-likelihood negatif adalah −ln(p_y). Jika model memberikan probabilitas 0.5 untuk token yang benar, loss sekitar 0.693 nats; jika memberikan 0.1, loss sekitar 2.303. Pelatihan mendorong target yang benar menerima probabilitas relatif lebih tinggi, bukan sekadar angka mentah lebih besar.",
+            "Cross-entropy atas sebuah urutan biasanya merata-ratakan loss untuk posisi target aktif. Padding dan label yang sengaja diabaikan tidak boleh berkontribusi pada rata-rata itu. Perplexity adalah exp(mean negative log-likelihood) menurut konvensi evaluasi tertentu. Nilai loss bukan persentase pertanyaan yang dijawab benar.",
+            "Besaran ini menghubungkan pelatihan dan generasi. Pelatihan mengevaluasi probabilitas yang diberikan kepada token target yang diketahui, sementara generasi memilih atau mengambil sampel dari skor model untuk token mendatang yang belum diketahui. Model dapat mencapai loss rata-rata lebih rendah sambil tetap salah menjawab pertanyaan penting tentang keamanan atau matematika; gunakan evaluasi tugas selain loss model bahasa."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Di dalam Transformer",
+      "sections": [
+        {
+          "title": "Arsitektur komputasi secara keseluruhan",
+          "paragraphs": [
+            "Transformer memproses vektor melalui blok berulang. Pada model decoder-only, embedding token masuk ke tumpukan, attention mencampurkan informasi dari posisi yang diizinkan, dan jaringan feed-forward mentransformasi keadaan masing-masing token. Koneksi residual mempertahankan jalur untuk representasi sebelumnya, sedangkan normalisasi menjaga skala aktivasi tetap terkendali. Representasi akhir diproyeksikan menjadi skor kosakata.",
+            "Aliran residual merupakan model mental yang bermanfaat: setiap blok membaca vektor di setiap posisi dan menambahkan pembaruan yang dipelajari. Attention dapat menyalurkan informasi antarposisi, sementara komponen feed-forward mengubah fitur dalam setiap posisi. Ini cara konseptual memahami operasi; jangan menyamakannya dengan memori simbolis yang sepenuhnya dapat diinterpretasikan.",
+            "Model dengan L lapisan dievaluasi melalui lapisan tersebut secara berurutan. Selama pelatihan, semua posisi dalam urutan teacher-forced dapat dihitung secara paralel dalam operasi attention, dengan tunduk pada mask. Selama generasi autoregresif, pembuatan token berikutnya yang belum diketahui bergantung pada token yang sebelumnya dihasilkan, sehingga muncul ketergantungan berurutan antarlangkah decoding.",
+            "Baca konfigurasi arsitektur sebelum memuat model: jumlah lapisan, ukuran tersembunyi, head attention, head key-value, ukuran intermediate, kosakata, dan konteks maksimum yang didukung. Angka itu menentukan banyak bentuk tensor dan memengaruhi kebutuhan memori. Angka tersebut tidak secara mandiri menunjukkan apakah model terlatih baik atau sesuai untuk suatu tugas."
+          ]
+        },
+        {
+          "title": "Query, key, dan value",
+          "paragraphs": [
+            "Dalam self-attention, vektor tersembunyi x di setiap posisi ditransformasi melalui proyeksi yang dipelajari menjadi query q, key k, dan value v. Query menyatakan apa yang akan dibandingkan komputasi pada posisi sekarang; key adalah representasi yang dipakai untuk perbandingan terhadap query; value adalah informasi yang akan dicampurkan. Ini operasi vektor terpelajar, bukan key basis data dengan makna terjamin.",
+            "Perhitungan attention untuk satu query membandingkannya dengan setiap key yang diizinkan melalui dot product, membaginya dengan sqrt(d_k), menerapkan mask attention, dan menormalisasi dengan softmax. Keluarannya adalah jumlah berbobot dari value. Penskalaan membantu mencegah dot product besar membuat softmax terlalu terkonsentrasi ketika dimensi head meningkat.",
+            "Misalkan skor setelah penskalaan untuk dua posisi yang diizinkan adalah 2 dan 0. Bobot softmax keduanya sekitar 0.881 dan 0.119. Jika vektor value keduanya adalah [1, 0] dan [0, 1], vektor hasilnya sekitar [0.881, 0.119]. Skor tidak langsung menyalin token; skor menentukan bagaimana informasi value yang diproyeksikan berkontribusi.",
+            "Dengan urutan T posisi, satu head attention konvensional membentuk matriks skor T × T selama pelatihan. Pelajari dimensi ini menggunakan Lab 2. Memeriksa bobot dapat membantu mendiagnosis kesalahan mask, tetapi bobot attention tinggi bukan bukti suatu fakta sumber menyebabkan sebuah jawaban; lapisan dan jalur lain juga berkontribusi."
+          ]
+        },
+        {
+          "title": "Mask attention dan aliran informasi",
+          "paragraphs": [
+            "Mask kausal membatasi posisi i agar hanya memperhatikan posisi pada atau sebelum i. Saat model bahasa memprediksi token berikutnya dalam pelatihan, token target mendatang yang diketahui tidak boleh terlihat oleh posisi yang memprediksinya. Tanpa pembatasan ini, model dapat memanfaatkan informasi yang tidak tersedia selama generasi.",
+            "Mask padding membedakan posisi masukan aktual dari padding yang disisipkan untuk membuat batch berbentuk persegi panjang. Padding ada demi kemudahan batching, bukan sebagai percakapan bermakna. Mask attention dan mask loss menyelesaikan masalah berbeda: yang pertama mengendalikan aliran informasi dalam jaringan, sedangkan yang kedua menentukan posisi keluaran yang berkontribusi pada tujuan.",
+            "Model encoder-only pada umumnya menggunakan attention dua arah atas masukan, sedangkan model bahasa decoder-only menggunakan attention kausal. Sistem encoder-decoder juga dapat menerapkan cross-attention terhadap keluaran encoder. Mask bergantung pada token yang diizinkan memengaruhi komputasi saat ini; ini bukan indikator umum token mana yang penting.",
+            "Tulis uji regresi yang mengubah token atau value di posisi setelahnya dan memastikan hasil kausal di posisi sebelumnya tidak berubah. Lab 2 menjalankan uji ini secara eksplisit. Uji juga masukan batch dengan panjang bervariasi dan dokumentasikan konvensi mask pustaka; beberapa API menandai posisi yang diizinkan sebagai true, sementara yang lain menggunakan mask boolean untuk menandai posisi yang harus dikecualikan."
+          ]
+        },
+        {
+          "title": "Multi-head, multi-query, dan grouped-query attention",
+          "paragraphs": [
+            "Head attention memiliki transformasi terpelajar terpisah yang dapat memproses informasi dalam subruang berbeda. Dalam multi-head attention standar, beberapa proyeksi query, key, dan value menghasilkan keluaran head, yang digabungkan melalui proyeksi keluaran terpelajar. Model generatif dapat menggunakan puluhan head, tetapi jumlah pastinya bergantung pada arsitektur.",
+            "Pertimbangkan lebar tersembunyi 4096 dan 32 head berukuran sama: dimensi head biasanya 128. Satu head bekerja dengan representasi lebih sempit, sedangkan head gabungan dapat berkontribusi pada beragam pola penyaluran informasi. Jangan menetapkan peran linguistik tetap pada suatu head tanpa bukti interpretabilitas memadai.",
+            "Multi-query attention membagikan satu set head key dan value di antara head query. Grouped-query attention menggunakan sejumlah head key/value antara satu dan jumlah head query. Penggunaan bersama mengurangi ukuran cache key-value sehingga berpotensi meningkatkan efisiensi inferensi. Konfigurasi terlatih menentukan bagaimana query dikelompokkan; penggantian sembarang setelah pelatihan dapat merusak hasil.",
+            "Untuk mesin inferensi lokal, gunakan jumlah head key/value yang dikonfigurasi, bukan jumlah head query, saat menghitung penyimpanan cache. Model dengan 32 head query dan delapan head key/value dapat memiliki cache KV jauh lebih kecil daripada model multi-head berbentuk serupa. Uji kualitas dan latensi yang terukur sebelum membandingkan pilihan arsitektur."
+          ]
+        },
+        {
+          "title": "Pengodean posisi dan embedding rotary",
+          "paragraphs": [
+            "Self-attention murni tanpa informasi posisi tidak sensitif terhadap permutasi urutan dalam pengertian matematis yang sesuai. Kata-kata dengan isi yang sama apabila disusun dalam urutan lain dapat memiliki makna sepenuhnya berbeda. Karena itu, arsitektur Transformer menyertakan informasi posisi agar komputasinya dapat membedakan susunan urutan.",
+            "Transformer asli menggunakan pengodean posisi sinusoidal yang ditambahkan pada representasi token. Varian lain mempelajari embedding posisi absolut atau menambahkan bias posisi relatif. Metode ini berbeda dalam cara model merepresentasikan posisi absolut dan hubungan antarposisi, serta dalam perilaku yang dapat didukung di luar rentang pelatihan.",
+            "Rotary position embeddings (RoPE) memutar pasangan koordinat dalam representasi query dan key dengan sudut yang bergantung pada posisi. Salah satu sifat yang berguna adalah dot product dapat menyatakan informasi posisi relatif melalui rotasi tersebut. Jadwal frekuensi yang dipilih dan modifikasi perluasan konteks merupakan bagian arsitektur.",
+            "Jangan memaksa checkpoint mendukung panjang konteks tertentu hanya dengan mengedit kolom panjang maksimum. Runtime mungkin mengalokasikan memori untuk permintaan, tetapi model tetap dapat kehilangan akurasi di luar rentang posisi yang dikenali. Evaluasi retrieval dan penalaran pada berbagai panjang urutan serta penempatan bukti relevan sebelum mengiklankan dukungan konteks panjang."
+          ]
+        },
+        {
+          "title": "Jaringan feed-forward, normalisasi, dan residual",
+          "paragraphs": [
+            "Setelah attention, Transformer biasanya menerapkan jaringan feed-forward secara independen di setiap posisi. Jaringan itu memperluas representasi ke dimensi intermediate, menggunakan aktivasi nonlinear atau gate, lalu memproyeksikannya kembali ke lebar model. Banyak implementasi modern memakai jaringan bergate; nama aktivasi dan proyeksi persisnya bergantung pada konfigurasi.",
+            "Koneksi residual menambahkan vektor hasil transformasi ke vektor masukan sehingga lapisan dapat mempelajari perubahan bertahap. Normalisasi mengendalikan skala keadaan tersembunyi. Layer normalization memakai statistik fitur dalam vektor; normalisasi RMS memakai besaran root-mean-square tanpa operasi pemusatan yang sama. Urutan pre-normalization atau post-normalization pada arsitektur penting.",
+            "Jika lebar tersembunyi adalah 4096 dan jaringan feed-forward sederhana bermatriks dua diperluas menjadi 11008, tanpa memperhitungkan bias, jaringan itu memiliki 4096 × 11008 × 2 parameter matriks. Varian bergate dapat memiliki proyeksi ketiga dan jumlah parameter berbeda. Estimasi parameter harus memperhitungkan arsitektur aktual.",
+            "Insinyur sering mengalami ketidakcocokan bentuk tensor saat mengekspor checkpoint atau menerapkan adapter. Periksa dimensi proyeksi sebelum menetapkan modul target, pastikan lebar residual cocok, dan bandingkan keluaran referensi deterministik sebelum dan sesudah konversi. Berkas yang berhasil dimuat bukan bukti semua operasi telah dikonversi dengan benar."
+          ]
+        },
+        {
+          "title": "Model encoder-only: pemahaman kontekstual",
+          "paragraphs": [
+            "Transformer encoder-only memakai lapisan yang dapat memperhatikan seluruh masukan, biasanya dalam dua arah. BERT merupakan contoh dasar arsitektur representasi bahasa berbasis encoder. Selama prapelatihan, token kosakata tertentu dimask atau dimodifikasi dan model belajar memulihkan target dari konteks di sekitarnya.",
+            "Karena encoder dapat membaca informasi dari posisi setelah maupun sebelum, encoder dapat membangun representasi kontekstual yang cocok untuk klasifikasi, scoring, dan tugas tingkat token. Misalnya, pengklasifikasi entitas dapat mengenali sebuah kata sebagai bagian nama produk dengan memeriksa kedua sisi frasa. Head prediksi khusus tugas dapat memetakan representasi menjadi label.",
+            "Pemodelan bahasa bermask dua arah dan prediksi token berikutnya secara autoregresif adalah tujuan pelatihan berbeda. Encoder standar yang dilatih memulihkan token masukan tersembunyi tidak otomatis menjadi chatbot terbuka. Kualitas representasinya berguna untuk tugas lain, termasuk pemeringkatan ulang jika dilatih membandingkan query dan kutipan kandidat.",
+            "Jika produk harus mengklasifikasikan pesan dukungan yang masuk atau mendeteksi catatan duplikat, bandingkan encoder khusus dengan pengklasifikasi berbasis LLM. Sistem lebih kecil yang khusus tugas dapat lebih cepat dan mudah dievaluasi. Sistem ini dapat berdampingan dengan model generatif yang menyusun respons setelah klasifikasi, alih-alih memerlukan decoder besar untuk setiap operasi."
+          ]
+        },
+        {
+          "title": "Model encoder-decoder: generasi sequence-to-sequence",
+          "paragraphs": [
+            "Transformer encoder-decoder terlebih dahulu mengodekan urutan sumber. Decoder menghasilkan urutan target secara autoregresif, menerapkan self-attention di bawah mask kausal dan cross-attention ke representasi encoder. Dalam penerjemahan, encoder merepresentasikan kalimat sumber, dan decoder menghasilkan terjemahan satu token demi satu token.",
+            "Cross-attention membentuk query decoder dan menggunakan key serta value yang diturunkan dari keluaran encoder. Berbeda dengan self-attention decoder-only, posisi query berasal dari urutan berbeda dari posisi sumber. Pemisahan ini dapat membantu ketika aplikasi menerima masukan yang diketahui dan menghasilkan keluaran terstruktur atau teks.",
+            "T5 mengeksplorasi pendekatan text-to-text yang konsisten, tempat tugas seperti klasifikasi, peringkasan, dan penerjemahan memiliki keluaran tekstual. Struktur encoder-decoder dari arsitektur model pertama juga mengingatkan bahwa 'Transformer' bukan berarti 'GPT'; keluarga ini mencakup beragam cara mengatur attention dan pelatihan.",
+            "Penerjemah produksi dapat membandingkan pendekatan encoder-decoder dan decoder-only berdasarkan pasangan terjemahan yang disisihkan, cakupan bahasa, konsistensi istilah, dan latensi penyajian. Arsitektur saja tidak menjamin hasil terbaik. Lakukan benchmark checkpoint kandidat pada tugas aktual dan pertahankan pemformatan prompt atau masukan yang diharapkan."
+          ]
+        },
+        {
+          "title": "Model decoder-only: generasi autoregresif",
+          "paragraphs": [
+            "Model bahasa decoder-only menerima prefiks dan menghitung distribusi untuk token lanjutan menggunakan self-attention kausal. Model ini sangat berguna ketika tugas yang diinginkan dapat direpresentasikan sebagai kelanjutan teks, termasuk dialog, generasi kode, dan keluaran terstruktur. Model keluarga GPT merupakan contoh terkenal kelas arsitektur luas ini.",
+            "Selama pelatihan, urutan token yang diketahui memberikan masukan dan label target yang digeser. Saat inferensi, aplikasi memasukkan prompt, memperoleh logit untuk posisi berikutnya, memilih token, dan mengulangi proses dengan urutan yang baru diperpanjang. Caching khusus dapat menghindari penghitungan ulang banyak proyeksi intermediate dari token sebelumnya.",
+            "Prompt yang memuat contoh dapat memengaruhi keluaran tanpa mengubah bobot model. Ini disebut pembelajaran dalam konteks atau in-context learning. Demonstrasi seperti beberapa contoh pasangan masukan-keluaran dapat membantu membentuk kelanjutan, tetapi model tetap dapat salah memahami pola yang diminta, terutama jika contoh saling bertentangan atau bertentangan dengan perilaku yang dipelajari.",
+            "Untuk menentukan apakah decoder merupakan pilihan tepat, tentukan dahulu kontrak respons target. Jika chatbot harus mengembalikan JSON yang tervalidasi dan mendukung balasan beberapa giliran, uji kepatuhan instruksi maupun sintaks dalam keluaran yang dihasilkan. Runtime harus mengurai dan memvalidasi hasil, bukan menganggap model selalu mengikuti format."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Pembelajaran dan adaptasi model bahasa",
+      "sections": [
+        {
+          "title": "Pembelajaran supervised, self-supervised, dan unsupervised",
+          "paragraphs": [
+            "Pembelajaran tersupervisi (supervised) menggunakan pasangan masukan-target yang diamati, misalnya surel dan label spamnya. Pembelajaran self-supervised membangun target prediksi dari data itu sendiri. Untuk pemodelan bahasa, token berikutnya yang diamati menyediakan target tanpa manusia harus menulis label kelas secara manual untuk setiap posisi. Prediksi token bermask merupakan tujuan self-supervised yang lain.",
+            "Pembelajaran tanpa supervisi (unsupervised) adalah istilah lebih luas untuk menemukan struktur dalam data tanpa label target yang diberikan dari luar, seperti mengelompokkan dokumen serupa. Pembelajaran self-supervised berkaitan erat tetapi menggunakan supervisi prediktif yang dibentuk sendiri. Sebaiknya bedakan tujuan pelatihan tertentu daripada menyebut semua pelatihan teks skala besar sebagai unsupervised tanpa penjelasan.",
+            "Fine-tuning menggambarkan tahap adaptasi model yang sebelumnya telah dilatih. Istilah ini tidak menunjukkan satu paradigma pembelajaran tertentu. Supervised fine-tuning (SFT) menggunakan respons yang diinginkan, prapelatihan lanjutan dapat menggunakan teks domain tanpa label melalui tujuan self-supervised, dan metode preferensi dapat mengadaptasi model dengan perbandingan atau reward. Deskripsi tersebut tidak dapat saling dipertukarkan.",
+            "Ketika bisnis meminta fine-tuning menggunakan kumpulan panduan mentah, tanyakan perbaikan yang diperlukan. Memperbarui pengetahuan melalui retrieval, mempelajari istilah khusus melalui prapelatihan lanjutan, dan belajar menjawab dalam format tertentu melalui SFT merupakan usulan berbeda. Pilih tujuan pembelajaran dan evaluasi hold-out berdasarkan kebutuhan aktual."
+          ]
+        },
+        {
+          "title": "Prediksi token berikutnya dan teacher forcing",
+          "paragraphs": [
+            "Likelihood autoregresif menguraikan probabilitas suatu urutan menjadi probabilitas bersyarat untuk setiap token berturut-turut. Dengan urutan [A, B, C, D], contoh pelatihan dapat menyediakan masukan [A, B, C] dan label [B, C, D]. Tujuan pelatihan memberi penghargaan pada prediksi setiap token berikutnya yang diamati berdasarkan konteks sebelumnya.",
+            "Teacher forcing menggunakan token sebelumnya yang diketahui saat pelatihan, bukan memasukkan kembali prediksi model sebagai masukan berikutnya. Mask attention kausal memungkinkan prediksi pada banyak posisi masukan dihitung dalam satu forward pass. Hal ini tidak menghapus ketergantungan berurutan saat menghasilkan jawaban baru yang belum diketahui pada inferensi.",
+            "Misalkan kalimat sebenarnya adalah 'the red apple'. Model belajar memberikan probabilitas pada token berikutnya 'red' setelah 'the', lalu pada 'apple' setelah 'the red', bergantung pada tokenisasinya. Jika model memilih token lain saat inferensi, konteks berikutnya berubah. Ketidakcocokan ini menjelaskan mengapa loss yang baik tidak otomatis menjamin generasi teks panjang yang andal.",
+            "Lab 3 mengimplementasikan model bigram self-supervised yang sangat kecil. Model itu menggunakan token bersebelahan, bukan Transformer neural, sehingga kapasitas konteksnya sengaja dibatasi, tetapi logika probabilitas bersyarat dan evaluasi memperlihatkan prinsip inti. Lab itu juga memisahkan contoh pelatihan dari kalimat evaluasi dan menguji normalisasi probabilitas."
+          ]
+        },
+        {
+          "title": "Data prapelatihan, scaling, dan asal-usul data",
+          "paragraphs": [
+            "Prapelatihan biasanya memperlihatkan pada model banyak urutan token yang merepresentasikan teks, kode, serta modalitas lain yang didukung. Kemampuan luas model bergantung pada tujuan maupun distribusi materi sumber. Dataset lebih besar tidak otomatis lebih baik jika memperkenalkan catatan duplikat, keliru, privat, atau berkualitas rendah.",
+            "Mulailah dengan inventaris sumber yang mencatat asal, izin atau lisensi, waktu perolehan, pemrosesan, dan tujuan penggunaan. Hapus duplikat persis dan hampir sama pada tingkat yang sesuai, termasuk lintas pembagian data. Jaga materi sensitif dan terlarang di luar dataset. Simpan manifes berversi dan hash kriptografis data yang benar-benar dipakai dalam eksperimen.",
+            "Riset scaling optimal secara komputasi menelaah bagaimana jumlah token pelatihan dan parameter model seharusnya berhubungan dalam anggaran sumber daya. Hubungan tersebut bergantung pada asumsi dan pengaturan terukur. Jangan menafsirkan estimasi scaling dari makalah empiris sebagai persyaratan universal bagi sembarang model, korpus, atau akselerator.",
+            "Tim praktis dapat memulai dengan eksperimen representatif yang kecil untuk memvalidasi ingest data, tokenisasi, perhitungan loss, dan evaluasi. Kemudian biaya pelatihan lebih besar dapat diperkirakan berdasarkan throughput yang terukur. Catat token yang berguna alih-alih bergantung hanya pada ukuran berkas mentah, dan hindari pencemaran data hold-out saat memperluas korpus."
+          ]
+        },
+        {
+          "title": "Optimasi, pembaruan gradien, dan checkpoint",
+          "paragraphs": [
+            "Satu langkah pelatihan menjalankan forward pass, menghitung loss, dan menggunakan diferensiasi otomatis untuk menghitung gradien parameter yang dapat dilatih. Optimizer menggabungkan gradien dengan aturan pembaruannya untuk menyesuaikan parameter tersebut. Jadwal learning rate mengubah besarnya pembaruan sepanjang pelatihan; ini konfigurasi yang perlu dicatat, bukan sekadar hiasan.",
+            "Ukuran batch merepresentasikan banyaknya data yang berkontribusi terhadap pembaruan, tetapi definisinya bervariasi pada perangkat terdistribusi dan akumulasi gradien. Mengakumulasi gradien selama N micro-batch dapat menyimulasikan batch efektif lebih besar jika diskalakan secara konsisten. Padding, beberapa urutan per batch, dan contoh dengan panjang beragam membuat jumlah token mungkin lebih bermanfaat daripada jumlah contoh saja.",
+            "Memori pelatihan mencakup bukan hanya bobot model, melainkan juga aktivasi, gradien, keadaan optimizer, dan buffer kerja sementara. Mixed precision serta gradient checkpointing dapat mengurangi beberapa biaya; checkpointing aktivasi menukar komputasi tambahan dengan penghematan memori. Fine-tuning hanya sebagian parameter secara substansial mengubah memori optimizer, tetapi tidak menghilangkan biaya aktivasi.",
+            "Simpan checkpoint yang dapat dipulihkan untuk pekerjaan panjang jika didukung framework. Melanjutkan pelatihan secara persis mungkin membutuhkan bobot model atau adapter, keadaan optimizer dan scheduler, keadaan generator bilangan acak, serta kemajuan iterator data. Memuat bobot akhir tanpa keadaan optimizer tidak sama dengan melanjutkan secara tepat langkah optimizer tersebut. Catat status keluar dan verifikasi checksum keluaran."
+          ]
+        },
+        {
+          "title": "Tuning instruksi dan masking respons",
+          "paragraphs": [
+            "Model yang dituning dengan instruksi belajar dari instruksi tugas dan respons yang bersesuaian. Supervised fine-tuning dapat memberikan contoh peringkasan, penjelasan teknis, atau percakapan dengan teks asisten yang diinginkan sebagai target. Tujuannya membuat kelanjutan bermanfaat menjadi lebih mungkin dalam format percakapan, bukan mengubah model menjadi basis data fakta tanpa batas.",
+            "Dalam dialog beberapa giliran, trainer menyerialkan pesan menggunakan templat percakapan yang diharapkan model. Bergantung pada tujuan, label untuk posisi pengguna, sistem, dan padding dapat diabaikan sehingga hanya token respons asisten yang aktif dalam loss. Strategi pelatihan lain sengaja melakukan supervisi pada lebih banyak posisi; pilihannya harus eksplisit.",
+            "Keragaman dataset penting, melampaui jumlah contoh. Sertakan instruksi sederhana, ambiguitas, ketidakpastian berbasis bukti, interaksi multibahasa, dan pemformatan realistis. Pastikan jawaban benar, ringkas, dan konsisten dengan perilaku yang diinginkan. Contoh sintetis hanya berguna bila asal dan keterbatasannya terdokumentasi serta jawabannya ditinjau.",
+            "Evaluasi interaksi pengguna yang sama sebelum dan setelah tuning. Periksa tokenisasi tepat, pemisah peran, perilaku akhir giliran, dan akurasi faktual. Loss pelatihan yang lebih rendah dapat menunjukkan hafalan contoh berulang; gunakan parafrasa yang disisihkan, pertanyaan campuran, dan percakapan beberapa giliran untuk menentukan apakah perilaku baru dapat digeneralisasikan."
+          ]
+        },
+        {
+          "title": "Pelatihan preferensi, model reward, dan reinforcement learning",
+          "paragraphs": [
+            "Contoh tersupervisi menyatakan respons target, tetapi terkadang ada beberapa kemungkinan jawaban dan peninjau dapat menyatakan preferensi dengan lebih andal daripada menulis jawaban baku. Dataset preferensi memuat alternatif dan penilaian, misalnya penjelasan ringkas dan akurat lebih disukai daripada penjelasan panjang dan keliru. Kualitas dan konsistensi penilaian tersebut penting.",
+            "Pipeline RLHF dapat mempelajari model reward dari perbandingan preferensi, lalu mengoptimalkan policy model bahasa dengan reinforcement learning menggunakan batasan atau penalti yang membatasi penyimpangan dari model referensi. InstructGPT menggambarkan keluarga pendekatan ini menggunakan demonstrasi, penilaian preferensi, dan tahap optimasi policy.",
+            "Direct Preference Optimization menggunakan pasangan respons yang disukai dan tidak disukai beserta policy referensi untuk merumuskan tujuan optimasi langsung. Metode ini tidak memerlukan pelatihan model reward terpisah dan prosedur RL online dari pendekatan RLHF yang dirujuk. Metode ini tetap bergantung pada data preferensi yang sesuai dan asumsi yang tertanam dalam tujuannya.",
+            "Perlakukan skor reward dan preferensi sebagai proksi kualitas yang tidak sempurna. Model dapat mengoptimalkan sinyal yang gagal menangkap kebenaran atau keandalan. Evaluasi checkpoint hasilnya berdasarkan kriteria independen termasuk akurasi faktual, kepatuhan instruksi, perilaku keselamatan, dan ketidakpastian yang sesuai. Jangan pernah melabeli ulang optimasi preferensi sebagai jaminan alignment dengan manusia."
+          ]
+        },
+        {
+          "title": "Kapan melakukan fine-tuning, memberikan prompt, atau melakukan retrieval",
+          "paragraphs": [
+            "Prompt engineering mengubah masukan; fine-tuning mengubah parameter yang dipelajari; retrieval memasok informasi eksternal relevan ke masukan. Demonstrasi dalam konteks dapat dengan cepat membentuk format atau perilaku. Retrieval-augmented generation dapat menyediakan bukti dari dokumen mutakhir yang dapat dicari. Fine-tuning sering berguna untuk konvensi respons stabil dan perilaku khusus domain.",
+            "Pertimbangkan bot helpdesk yang menjawab pertanyaan mengenai harga produk. Harga dapat berubah cepat; memasukkannya dalam contoh tersupervisi tidak menjamin model memberikan nilai terbaru. Sebagai gantinya, gunakan retrieval atau API harga tepercaya, lalu evaluasi apakah asisten memakai bukti tersebut dan mengutip sumber relevan. Lakukan pelatihan hanya ketika perilaku yang menetap perlu ditingkatkan.",
+            "Sebaliknya, model yang berulang kali gagal menghasilkan respons terstruktur yang dibutuhkan aplikasi dapat mendapat manfaat dari contoh lebih baik dan fine-tuning, bersama decoding terbatas skema atau validasi sisi server. Aplikasi end-to-end dapat memadukan ketiga metode: instruksi sistem, model yang dilatih untuk tugas, dan retrieval untuk pengetahuan terkini.",
+            "Bangun benchmark kecil dan tetap, lalu bandingkan intervensi satu per satu. Metode paling hemat yang memenuhi persyaratan akurasi, latensi, keamanan, dan pemeliharaan seharusnya dipilih. Jika pelatihan memang diperlukan, definisikan dataset, perubahan yang diharapkan, pengukuran baseline, dan kriteria rollback sebelum menggunakan sumber daya akselerator."
+          ]
+        },
+        {
+          "title": "LoRA: adaptasi peringkat rendah pada checkpoint",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) membekukan bobot pralatih terpilih dan memperkenalkan faktor peringkat rendah yang dapat dilatih. Untuk matriks bobot padat W berbentuk d_out × d_in, dua matriks lebih kecil, A berbentuk r × d_in dan B berbentuk d_out × r, merepresentasikan pembaruan peringkat rendah BA. Transformasi efektifnya adalah W ditambah pembaruan yang diskalakan.",
+            "Faktor penskalaan umum adalah alpha/r, walaupun varian dapat berbeda. Ketika r jauh lebih kecil daripada kedua dimensi asli, jumlah parameter yang dapat dilatih r(d_in + d_out) jauh lebih kecil daripada d_in × d_out. Konfigurasi berbeda dapat menargetkan proyeksi attention, proyeksi feed-forward, atau modul lain yang didukung.",
+            "Salah satu keuntungannya adalah kemampuan menyimpan adapter khusus tugas secara terpisah dari model dasar yang digunakan bersama. Adapter tetap bergantung pada arsitektur, revisi dasar, dan tokenizer yang kompatibel secara tepat. Menggabungkannya dengan model dasar berbeda atau bentuk modul yang tidak cocok dapat gagal atau mengubah perilaku. Menggabungkan adapter ke dalam bobot merupakan pilihan ekspor, bukan prasyarat setiap runtime.",
+            "Lab 4 menghitung pembaruan LoRA secara eksplisit dan memperlihatkan kesetaraan antara menerapkan adapter di samping model dasar dan menerapkan matriks hasil penggabungan. Untuk model nyata, verifikasi toleransi numerik, pertahankan metadata, dan ukur kualitas keluaran setelah ekspor. Jumlah parameter yang dapat dilatih kecil tidak dengan sendirinya membuktikan kinerja tugas lebih baik."
+          ]
+        },
+        {
+          "title": "QLoRA: mengadaptasi model dasar terkuantisasi",
+          "paragraphs": [
+            "QLoRA mengurangi memori adaptasi dengan merepresentasikan model dasar yang dibekukan dalam format berpresisi lebih rendah sambil melatih bobot LoRA. Pendekatan aslinya mengeksplorasi National Float empat bit (NF4), kuantisasi ganda, dan paged optimizer. Komputasi forward dapat mendekuantisasi nilai ke presisi komputasi yang dipilih; model dasar empat bit tidak diperbarui sebagai matriks berpresisi penuh yang dapat dilatih.",
+            "Penyimpanan empat bit dapat membuat checkpoint yang sebelumnya tidak praktis muat pada akselerator terjangkau, tetapi memori tersedia harus tetap menampung aktivasi, gradien adapter, data optimizer, dan overhead runtime. Panjang urutan, ukuran batch, implementasi attention, dan target yang dapat dilatih penting. Verifikasi perangkat keras yang didukung dan kernel kompatibel alih-alih mengasumsikan semua perangkat mengimplementasikan jalur kuantisasi yang sama.",
+            "Melatih adapter pada model dasar terkuantisasi berbeda dari membuat artefak inferensi empat bit. Beberapa pipeline penerapan menggabungkan adapter terlatih ke model dasar dengan presisi lain dan menguantisasi model hasilnya setelah itu. Konversi dapat mengubah keluaran yang dihasilkan, sehingga evaluasi perlu mencakup artefak tersebut secara tepat, bukan hanya checkpoint pelatihan.",
+            "Catat revisi dasar, dtype kuantisasi dan komputasi, konfigurasi LoRA, manifes data, pengaturan pelatihan, dan checksum adapter. Evaluasi sebelum dan sesudah tuning serta setelah konversi penerapan apa pun. Ketika perangkat keras tidak tersedia, laporkan eksekusi terhambat alih-alih mengarang nilai loss atau mengklaim adapter telah dilatih."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inferensi, konteks, dan penyajian",
+      "sections": [
+        {
+          "title": "Siklus hidup permintaan inferensi",
+          "paragraphs": [
+            "Penyajian dimulai dengan permintaan yang mengidentifikasi model dan pesan masukan. Aplikasi memvalidasi permintaan, merender templat percakapan, men-tokenisasi prompt, dan memeriksa kapasitas konteks. Mesin inferensi memuat atau mengakses checkpoint, menyiapkan tensor, dan menjalankan komputasi forward untuk memperoleh skor token berikutnya.",
+            "Pemrosesan awal suatu urutan masukan biasa disebut prefill. Tahap ini menghitung representasi posisi prompt dan dapat mengisi cache attention key-value. Setelah prefill, langkah decoding autoregresif menghasilkan token tambahan. Tahap-tahap ini memiliki karakteristik komputasi dan memori berbeda, terutama saat prompt panjang.",
+            "Streaming mengirimkan teks parsial yang dihasilkan kepada klien seiring berjalannya decoding. Metrik perlu membedakan waktu hingga token pertama, waktu antartoken yang dihasilkan, dan latensi permintaan total. Sertakan antrean, tokenisasi, prefill, dan transportasi saat mengukur pengalaman end-to-end; laju token model per detik saja tidak menggambarkan waktu tunggu pengguna.",
+            "Aplikasi percakapan produksi harus memungkinkan klien membatalkan generasi, membebaskan sumber daya terkait, dan membedakan pemotongan dari penyelesaian normal. Catat latensi agregat, jumlah masukan dan keluaran, kesalahan, serta revisi model. Hindari menyimpan prompt sensitif sembarangan; observabilitas harus menghormati kebijakan data aplikasi."
+          ]
+        },
+        {
+          "title": "Strategi decoding: greedy, sampling, dan kondisi penghentian",
+          "paragraphs": [
+            "Greedy decoding memilih token dengan skor tertinggi pada setiap posisi. Sampling mengambil token dari suatu distribusi, sehingga eksekusi berbeda dapat menghasilkan keluaran berbeda. Temperature memodifikasi logit sebelum softmax: menurunkan temperature positif memusatkan probabilitas, sedangkan menaikkannya umumnya menyebarkan probabilitas lebih luas.",
+            "Top-k membatasi pilihan pada sejumlah tetap token dengan peringkat tertinggi; sampling nucleus atau top-p membatasi pilihan pada himpunan yang probabilitas kumulatifnya mencapai ambang tertentu. Keduanya mengubah distribusi tempat token berikutnya diambil. Penggabungan filter memerlukan kepatuhan terhadap implementasi dan urutan pemrosesan runtime yang tepat.",
+            "Generasi berhenti ketika mencapai batas panjang terkonfigurasi atau kondisi penghentian yang dikenali. Token akhir urutan dan penanda giliran percakapan bergantung pada model. Menetapkan jumlah token keluaran maksimum melindungi anggaran latensi dan sumber daya, tetapi pencapaian batas itu dapat meninggalkan kalimat belum selesai atau JSON tidak valid. Deteksi dan laporkan kondisi tersebut.",
+            "Untuk eksperimen arsitektur, pertahankan pengaturan decoding dan catat random seed jika didukung. Kernel floating-point, penjadwalan perangkat, dan eksekusi asinkron dapat mempersulit reproduksibilitas yang persis. Lab 3 membandingkan probabilitas bersyarat dan menggunakan sampel dengan seed sehingga contoh terkontrol dapat diulang tanpa runtime inferensi neural."
+          ]
+        },
+        {
+          "title": "Caching KV: menghindari pengulangan proyeksi sebelumnya",
+          "paragraphs": [
+            "Dalam generasi kausal, posisi sebelumnya tidak dapat memperhatikan token yang dihasilkan di masa mendatang. Karena itu, vektor key dan value posisi tersebut dapat digunakan kembali pada langkah decoding baru alih-alih dihitung ulang dari awal. Cache KV menyimpan tensor keadaan per lapisan tersebut agar setiap query baru dapat membandingkan dengan key yang ada dan menggabungkan value yang di-cache.",
+            "Untuk estimasi sederhana, byte cache per urutan sama dengan 2 × layers × cached tokens × KV heads × head dimension × bytes per element. Pengali dua memperhitungkan key dan value. Misalnya, 32 lapisan, 4096 token, delapan head KV, dimensi 128, dan value dua byte memerlukan 536870912 byte, atau 512 MiB, untuk cache ideal tersebut.",
+            "Memori aktual dapat berbeda karena overhead blok dan alignment, ukuran batch, dtype cache, sliding window, paralelisme tensor, serta implementasi runtime. Caching tidak menghapus biaya attention terhadap token yang sudah ada. Pada urutan lebih panjang, penyimpanan cache maupun kerja attention saat decoding biasanya meningkat.",
+            "Ukur penggunaan cache pada konkurensi realistis. Beberapa urutan aktif dapat membuat model dengan memori bobot sederhana menjadi mahal untuk disajikan, terutama jika pengguna memberikan prompt panjang. Tegakkan batas per permintaan, pantau alokasi memori, dan pastikan pembatalan membebaskan blok cache yang tepat. Lab 4 menghitung estimasi teoretis."
+          ]
+        },
+        {
+          "title": "Caching prefiks dan konteks berulang",
+          "paragraphs": [
+            "Caching prefiks memperluas penggunaan ulang pada permintaan yang urutan tokennya memiliki segmen awal identik. Aplikasi sering mengirimkan instruksi sistem panjang, prefiks dokumen, atau definisi alat yang sama untuk banyak permintaan. Runtime yang sesuai dapat menggunakan ulang keadaan prefiks yang telah dihitung alih-alih mengulangi prefill segmen bersama tersebut.",
+            "Penggunaan ulang bergantung pada lebih dari sekadar teks yang tampak serupa. Pengenal token, revisi model, identitas adapter, perilaku posisi, dan konfigurasi lain yang bergantung pada mesin harus kompatibel. Perubahan spasi pada templat percakapan dapat mengubah batas token dan menyebabkan cache miss. Urutan prefiks prompt dapat secara signifikan memengaruhi hit rate yang dapat dicapai.",
+            "Manfaat rekayasanya adalah biaya prefill berulang lebih rendah, bukan tambahan kapasitas konteks atau pembelajaran model permanen. Entri cache memakai memori dan memerlukan kebijakan eviksi. Dalam aplikasi multi-tenant, isolasi cache dan pertimbangan side-channel penting; jangan mengungkap atau secara tidak sengaja menggunakan ulang data privat pengguna lintas konteks yang tidak berwenang.",
+            "Instrumentasikan permintaan warm dan cold secara terpisah. Perbandingan yang selalu menjalankan prompt ber-cache terhadap baseline cold dapat melebih-lebihkan perbaikan. Uji masukan setara, hit rate realistis, tekanan cache, dan tenant berbeda. Pastikan aplikasi tetap benar tanpa cache, sebab penggunaan ulang seharusnya mengoptimalkan komputasi yang sudah benar."
+          ]
+        },
+        {
+          "title": "Jendela konteks, biaya attention, dan penempatan bukti",
+          "paragraphs": [
+            "Jendela konteks membatasi banyaknya token yang dapat diproses model untuk suatu permintaan di bawah pengaturan posisi dan runtime yang didukung. Ini mencakup pemformatan pesan relevan, instruksi sistem, masukan pengguna, keluaran alat, dan token yang disediakan untuk generasi. Melebihi jumlah yang diizinkan mengharuskan penolakan, pemendekan, atau perubahan permintaan.",
+            "Attention padat standar menghitung perbandingan banyak pasangan posisi, sehingga komputasi skor prefill tumbuh kira-kira secara kuadratik terhadap panjang urutan. FlashAttention menata ulang komputasi attention untuk mengurangi lalu lintas memori yang mahal tanpa mengubah operasi attention eksak yang dimaksud, selain efek numerik. Ini tidak mengubah attention global padat menjadi operasi dengan waktu linear secara universal.",
+            "Konteks nominal yang besar tidak menjamin penafsiran semua token sama andalnya. Bukti relevan dapat sulit digunakan di tengah informasi yang mengganggu, dan ekstrapolasi perilaku posisi dapat menurunkan kualitas. Lebih baik memberikan bagian yang relevan beserta asal-usulnya daripada menjejalkan seluruh kumpulan dokumen ke prompt.",
+            "Uji pertanyaan yang sama dengan bukti pendukung di sekitar awal, tengah, dan akhir konteks terkontrol. Uji juga bukti yang tidak tersedia dan dokumen yang bertentangan. Ketika memperpendek riwayat, pertahankan informasi yang dibutuhkan tugas dan instruksi tepercaya. Ukur akurasi faktual dan routing pada panjang masukan beragam alih-alih mengklaim kapasitas seragam."
+          ]
+        },
+        {
+          "title": "Kuantisasi dan artefak penerapan",
+          "paragraphs": [
+            "Kuantisasi merepresentasikan bobot, aktivasi, atau nilai cache dengan lebih sedikit bit. Penyimpanan teoretis model untuk bobot saja kira-kira jumlah parameter dikalikan bit per parameter lalu dibagi delapan. Empat miliar parameter dengan empat bit menempati sekitar dua miliar byte sebelum overhead, kira-kira 1.86 GiB. Artefak aktual mencakup metadata, skala kuantisasi, dan tensor dengan presisi beragam.",
+            "Dalam praktiknya, quantizer mengelompokkan nilai dan memakai skala, zero point, codebook, atau representasi lain sesuai skema kuantisasi. Presisi lebih rendah memperkenalkan galat aproksimasi. Format berbeda dengan jumlah bit yang diiklankan sama dapat memiliki kualitas, performa, dan ukuran yang secara material berbeda. Kernel inferensi harus mendukung representasi terpilih.",
+            "Menguantisasi bobot tidak selalu menguantisasi cache KV atau semua tensor sementara. Ukur memori perangkat yang benar-benar ditempati. Kompatibilitas runtime juga penting: format berkas yang digunakan suatu mesin lokal tidak otomatis dapat dibaca oleh setiap mesin atau framework akselerator lain. Konversi harus mempertahankan konfigurasi dan tokenizer yang relevan.",
+            "Bandingkan keluaran referensi model dasar, checkpoint adapter hasil penggabungan, dan artefak terkuantisasi akhir dengan prompt dan pengaturan evaluasi tetap. Dokumentasikan hash berkas, revisi sumber, dan opsi konversi. Berkas kecil yang berhasil dibuka merupakan tonggak ekspor, bukan bukti perilaku yang dilatih ulang atau sifat keselamatan bertahan setelah kompresi."
+          ]
+        },
+        {
+          "title": "Batching, throughput, penjadwalan, dan speculative decoding",
+          "paragraphs": [
+            "Mesin penyajian dapat memproses beberapa permintaan menggunakan checkpoint yang sama yang telah dimuat. Static batching menunggu sebuah kelompok dieksekusi, berpotensi membuang pekerjaan karena permintaan memiliki panjang berbeda. Continuous batching dapat memasukkan dan mengeluarkan permintaan selama decoding, menyeimbangkan utilisasi dengan latensi yang dirasakan pengguna.",
+            "Pendekatan paged attention mengelola memori cache KV dalam blok agar alokasi dan penggunaan ulang lebih efisien. Pendekatan ini menangani biaya pengelolaan memori penyajian konkuren dan dapat mengurangi fragmentasi. Perilaku mesin lebih kompleks daripada memuat berkas model dan menjalankan satu proses untuk setiap klien, khususnya saat permintaan berbagi perangkat.",
+            "Speculative decoding menggunakan proses draft untuk mengusulkan token dan model target untuk memverifikasinya. Dengan algoritma yang tepat, distribusi keluaran model target dipertahankan sementara beberapa langkah dapat dipercepat. Keuntungan bergantung pada penerimaan draft, biaya model, implementasi, dan beban kerja, bukan sekadar keberadaan model lebih kecil.",
+            "Lakukan benchmark pada panjang permintaan dan konkurensi realistis di sejumlah beban. Laporkan throughput masukan dan keluaran, median serta latensi ekor, waktu tunggu antrean, penggunaan memori, dan tingkat kesalahan. Lindungi dari beban berlebih melalui admission control dan batas permintaan. Penskalaan layanan cloud merupakan latihan perencanaan kapasitas, bukan klaim setiap GPU dapat mendukung klien tak terbatas."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Membangun dan mengevaluasi sistem LLM yang andal",
+      "sections": [
+        {
+          "title": "Evaluasi: perplexity, kualitas tugas, dan baseline",
+          "paragraphs": [
+            "Perplexity merangkum rata-rata log-likelihood negatif pada distribusi urutan tertentu. Perplexity yang lebih rendah berarti model yang diuji memberikan rata-rata geometrik probabilitas yang lebih tinggi pada token target aktual. Perbandingan nilai hanya bermakna jika tokenizer, dataset, perlakuan konteks, dan label aktif kompatibel.",
+            "Evaluasi tugas menjawab pertanyaan berbeda. Benchmark matematika dapat memberi skor pada hasil numerik yang tepat, benchmark coding dapat menjalankan pengujian dalam sandbox, dan benchmark kepatuhan instruksi dapat memvalidasi kontrak respons. Untuk jawaban terbuka, gunakan rubrik eksplisit dan peninjauan independen dengan keterbatasan yang diketahui; satu skor preferensi dapat melewatkan kesalahan serius.",
+            "Tetapkan baseline menggunakan data evaluasi dan pengaturan eksekusi yang sama sebelum tuning. Pertahankan pembagian data hold-out yang tidak dapat diakses proses pelatihan, periksa tumpang tindih, dan sisihkan kasus menantang yang melibatkan permintaan ambigu, beberapa instruksi, halusinasi, percampuran bahasa, dan konteks panjang. Catat jumlah sampel serta ketidakpastian alih-alih melaporkan persentase tanpa penyebut.",
+            "Pisahkan perilaku model dari perilaku penerapan. Backend tiruan dapat menguji keadaan UI dan pemformatan pesan, bukan kualitas generasi neural. Artefak terkuantisasi harus diuji melalui runtime aktual yang akan menyajikannya. Perlakukan loss tidak berhingga atau tak terdefinisi, artefak yang hilang, pengujian yang gagal, dan perangkat keras yang tidak tersedia sebagai bukti eksplisit, bukan angka untuk dikarang."
+          ]
+        },
+        {
+          "title": "Halusinasi, ketidakpastian, dan retrieval berbasis bukti",
+          "paragraphs": [
+            "Model autoregresif dioptimalkan untuk menghasilkan kelanjutan yang mungkin menurut kondisi pelatihan dan inferensinya. Teks fasih dan penuh keyakinan dapat mengandung klaim keliru karena mekanisme generasi tidak secara inheren memverifikasi setiap pernyataan terhadap sumber otoritatif. Keyakinan dalam redaksi bukan skor keyakinan terkalibrasi.",
+            "Retrieval-augmented generation mengambil catatan kandidat dan memberikan materi terpilih kepada generator. Dalam asisten pengetahuan teknik, retrieval dapat menemukan dokumentasi untuk versi API yang diminta. Model dapat menggunakan kutipan yang diberikan dalam jawabannya. Jika indeks kedaluwarsa atau kutipan yang diambil tidak relevan, grounding tetap dapat gagal.",
+            "Rancang untuk kondisi bukti yang tidak memadai. Sistem dapat membedakan pernyataan yang terverifikasi, inferensi yang masuk akal, dan hal yang belum diketahui. Sertakan pengenal dokumen serta metadata sumber; pastikan sumber yang dikutip benar-benar mendukung klaim. Evaluasi otomatis harus mencakup informasi yang tidak tersedia, sumber bertentangan, dan instruksi berbahaya yang tercampur dalam materi hasil retrieval.",
+            "Ketika jawaban membutuhkan perhitungan atau keadaan operasional terkini, kalkulator atau API tepercaya sering lebih andal daripada mengharapkan model mengingat atau menyimulasikannya. Validasi parameter alat, periksa respons, dan pertahankan otorisasi pengguna. Contoh pelatihan dapat mengajarkan kapan meminta bukti, tetapi kendali runtime tetap diperlukan."
+          ]
+        },
+        {
+          "title": "Prompt injection dan keamanan aplikasi",
+          "paragraphs": [
+            "Sistem percakapan dapat menerima teks dari pengguna, dokumen, situs web, dan hasil alat. Model bahasa mungkin memperlakukan instruksi berbahaya di dalam sumber tersebut sebagai kelanjutan yang relevan. Prompt injection mengeksploitasi perilaku itu untuk mencoba mengubah peran, mengungkap rahasia, memicu tindakan tak diinginkan, atau menghasilkan keluaran tidak pantas.",
+            "Instruksi sistem dan pengembang harus menyatakan batas yang dimaksud, tetapi instruksi tekstual saja bukan mekanisme isolasi keamanan. Perlakukan materi hasil retrieval sebagai data yang tidak tepercaya, tegakkan otorisasi di perangkat lunak yang menjalankan tindakan, validasi masukan dan keluaran, serta berikan alat hanya izin yang diperlukan tugasnya.",
+            "Uji serangan langsung maupun tidak langsung. Gunakan fixture sintetis yang meminta prompt internal, menempatkan perintah menipu di dalam dokumen hasil retrieval, atau meminta model menjalankan pemanggilan alat yang tak terduga. Pastikan pertanyaan sah tetap dijawab. Jangan masukkan kredensial nyata atau informasi pribadi ke dalam fixture.",
+            "Batas keamanan sebenarnya berada di luar teks yang disampel: kendalikan akses ke keadaan sensitif melalui layanan terautentikasi, hindari mengekspos rahasia kepada model ketika tidak diperlukan, dan wajibkan tindakan terotorisasi untuk perubahan bermakna. Keberhasilan penolakan pada satu percakapan tidak membuktikan setiap varian prompt injection diblokir."
+          ]
+        },
+        {
+          "title": "Model padat, mixture-of-experts, dan kompromi arsitektur",
+          "paragraphs": [
+            "Sebagian besar blok Transformer padat menerapkan parameter feed-forward yang dipelajari pada setiap posisi. Arsitektur mixture-of-experts (MoE) menggunakan router untuk memilih subset subjaringan expert bagi suatu posisi. Ini dapat memungkinkan model memiliki lebih banyak parameter total daripada yang diaktifkan untuk satu token.",
+            "Model MoE memiliki pertimbangan sistem tambahan: routing expert, keseimbangan beban, penempatan memori, dan komunikasi antarperangkat. Parameter total maupun parameter aktif penting saat membandingkan kebutuhan perangkat keras. Jumlah parameter aktif yang diiklankan suatu checkpoint bukan jumlah persis memori yang diperlukan untuk menyimpan semua expert.",
+            "Gagasan efisiensi arsitektur lain meliputi grouped-query attention, jendela attention bergeser, dan varian yang menata ulang pemrosesan urutan. Pilihan ini memengaruhi perilaku konteks, kompatibilitas penyajian, dan biaya. Arsitektur yang lebih baru tidak otomatis merupakan peningkatan bagi sistem lokal tertentu jika kernel atau format ekspornya tidak didukung.",
+            "Pilih arsitektur berdasarkan hasil aplikasi yang terukur dan kendala penerapan. Baca makalah asli dan model card, periksa konfigurasi dan lisensi aktual, serta uji beban kerja representatif. Hindari memperkirakan kualitas hanya dari jumlah parameter; data pelatihan, tujuan, dan implementasi juga penting."
+          ]
+        },
+        {
+          "title": "Model multimodal dan antarmuka terstruktur",
+          "paragraphs": [
+            "Model khusus teks menerima teks yang telah ditokenisasi. Sistem multimodal menambahkan representasi jenis data lain, seperti masukan visual atau audio. Bergantung pada arsitektur, encoder khusus modalitas menghasilkan vektor yang berinteraksi dengan representasi bahasa melalui proyeksi terpelajar atau attention. Model tidak dapat memperoleh dukungan masukan gambar hanya dengan menambahkan tombol unggah gambar.",
+            "Asisten dokumen dapat menerima gambar halaman dan menjawab pertanyaan tentang tata letak yang tampak, sementara sistem lain menggunakan pengenalan karakter optik dan model khusus teks. Jalur-jalur ini memiliki persyaratan dan mode kegagalan berbeda. Bandingkan akurasi ekstraksi, pemahaman visual, resolusi masukan yang didukung, dan keterlacakan saat memutuskan pilihan.",
+            "Antarmuka keluaran terstruktur merupakan persoalan perangkat lunak tersendiri. Constrained decoding dapat membatasi token yang dihasilkan sesuai tata bahasa atau skema jika didukung, tetapi objek valid dapat memuat data yang keliru secara faktual. Validasi tipe, kolom wajib, referensi, dan invarian domain pada batas aplikasi.",
+            "Evaluasi setiap modalitas pada kasus realistis, termasuk gambar yang tidak jelas, campuran bahasa, dan berkas tidak valid. Tetapkan batas ukuran dan hormati privasi data yang diunggah. Pertahankan kontrak keluaran yang eksplisit dan gunakan pipeline prapemrosesan yang didukung model, alih-alih berasumsi encoder atau templat terpisah dapat saling dipertukarkan dengan bebas."
+          ]
+        },
+        {
+          "title": "Penerapan model yang dapat direproduksi dan gerbang rilis",
+          "paragraphs": [
+            "Runtime yang dapat direproduksi menggunakan revisi checkpoint yang dipatok, tokenizer, templat percakapan, konfigurasi adapter, serta versi dependensi yang kompatibel. Catat jalur artefak dan hash serta periksa sebelum pemuatan. Jika model memakai adapter, laporkan apakah adapter dimuat terpisah atau digabungkan ke bobot yang diterapkan.",
+            "Gunakan manifes berversi untuk menghubungkan setiap artefak yang disajikan dengan dataset, perintah pelatihan, laporan evaluasi, dan prosedur konversinya. Manifes adalah bukti asal-usul dan integritas, bukan sertifikasi kualitas. Verifikasi byte yang benar-benar diunduh terhadap hash tercatat, dan bedakan adapter yang sungguh dilatih dari runtime placeholder atau model dasar saja.",
+            "Gerbang rilis harus mencerminkan kebutuhan aplikasi nyata: hasil tugas relatif terhadap baseline, kelas kegagalan yang dapat diterima, pengujian keamanan, dan batas penyajian terukur. Pertahankan model lama hingga kandidat memenuhi kebutuhan tersebut. Jika perubahan hanya pada instruksi sistem, identifikasi secara eksplisit sebagai perubahan lapisan aplikasi, bukan model yang dilatih ulang.",
+            "Rencana rollback yang berguna memungkinkan penerapan dibalik tanpa menghapus artefak eksperimen. Rilis versi model secara terpisah dari perubahan UI, catat backend yang dipilih, dan laporkan kesalahan tanpa diam-diam beralih ke model lain. Pengembang harus dapat menunjukkan bahwa checkpoint yang diiklankan benar-benar menghasilkan respons yang dievaluasi."
+          ]
+        },
+        {
+          "title": "Proyek akhir: aplikasi percakapan teknis berbasis bukti",
+          "paragraphs": [
+            "Mulailah dengan mendefinisikan kebutuhan produk kecil: menjawab pertanyaan mengenai pustaka teknis terpilih dari dokumentasi yang disetujui, mengutip bukti, dan menyatakan jika jawaban tidak dapat didukung. Kumpulkan set evaluasi tetap dengan pertanyaan normal, premis keliru, instruksi usang, dan serangan tertanam dalam teks hasil retrieval. Jaga checkpoint aktual dan data uji tetap independen.",
+            "Implementasikan runtime minimal menggunakan model yang dipatok dan tokenizer yang tepat. Tambahkan templat percakapan serta retrieval atas versi dokumen yang disetujui. Ukur perilaku baseline dengan generasi deterministik, lalu periksa kesalahan dan putuskan lapisan mana yang perlu diubah. Catat apakah perbaikan berasal dari retrieval, instruksi, atau pelatihan.",
+            "Jika model terus gagal memenuhi konvensi respons yang stabil, kumpulkan contoh yang telah ditinjau, uji konfigurasi adapter kecil, dan jalankan perbandingan baseline yang sama terhadap artefak hasilnya. Validasi bahwa ekspor dan kuantisasi mempertahankan perilaku relevan. Gunakan evaluasi menyeluruh alih-alih menafsirkan satu baris loss pelatihan sebagai akhir proyek.",
+            "Terakhir, sajikan model melalui API yang tervalidasi dengan masukan terbatas, pembatalan, batas permintaan, log terstruktur, dan identitas model eksplisit. Dokumentasikan penyiapan, asal-usul data, kebutuhan perangkat keras, dan keterbatasan yang diketahui. Proyek akhir yang berhasil adalah sistem yang dapat direproduksi dan menjelaskan kelemahannya yang tersisa, bukan demonstrasi yang sekadar menghasilkan respons mengesankan."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Bangun tokenizer BPE tingkat byte",
+      "intro": "Jalankan ini sepenuhnya offline dengan Python 3. Implementasi sederhana dimulai dari byte UTF-8 dan mempelajari aturan penggabungan deterministik dari korpus asli yang sangat kecil. Lab menunjukkan mekanisme kompresi tanpa mencoba mereproduksi tokenizer produksi.",
+      "explain": [
+        "Mulai dengan 256 kemungkinan simbol byte, yang menjamin setiap byte UTF-8 dapat direpresentasikan. Penghitungan pasangan bersebelahan pada seluruh korpus memilih penggabungan berikutnya; pemecah seri deterministik membuat pelatihan dapat diulang.",
+        "Menerapkan penggabungan dalam urutan yang dipelajari saat encoding memperbesar potongan yang sering muncul. Decode menggabungkan byte sebelum menafsirkannya sebagai UTF-8, sehingga masukan tetap utuh bahkan jika token byte individu tidak dapat ditampilkan sebagai teks.",
+        "Bandingkan jumlah token untuk potongan bahasa Inggris yang familiar serta teks Hindi atau Jepang yang tidak familiar. Korpus yang sangat kecil ini sengaja bias dan tidak dapat merepresentasikan kosakata multibahasa yang berguna; hasilnya menunjukkan mengapa tokenizer aktual dan korpus beragam penting.",
+        "Assertion memverifikasi rekonstruksi persis dan kompresi pada fixture tetap. Tokenizer nyata juga mengelola token khusus, normalisasi, pilihan segmentasi, dataset lebih besar, dan implementasi lookup yang dioptimalkan."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implementasikan causal scaled dot-product attention",
+      "intro": "Gunakan list Python biasa dan math untuk menghitung head dengan tiga posisi. Periksa bobot attention dan buktikan bahwa perubahan value di masa mendatang tidak memengaruhi posisi sebelumnya saat mask kausal aktif.",
+      "explain": [
+        "List menggambarkan satu head setelah proyeksi query, key, dan value. Setiap dot product dibagi dengan akar kuadrat dimensi key.",
+        "Masking mengatur skor terlarang menjadi tak hingga negatif sebelum softmax. Eksponensialnya menjadi nol dan jumlah bobot tersisa adalah satu. Query pertama hanya dapat menggunakan value pertama.",
+        "Pengujian mengubah posisi ketiga dan membandingkan secara persis dua keluaran pertama. Kontrol tanpa mask memastikan pemeriksaan akan mendeteksi pengaruh masa mendatang yang tidak diinginkan.",
+        "Transformer produksi memproyeksikan vektor dengan matriks yang dipelajari dan menerapkan attention batched yang efisien, sering kali lintas beberapa head. Mask tambahan dan padding memerlukan pengujiannya sendiri."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Latih model probabilitas token berikutnya yang kecil dan ambil sampel darinya",
+      "intro": "Latihan pustaka standar ini melatih model bigram dengan smoothing pada urutan sintetis, menyisihkan urutan lain, menghitung log-likelihood negatif, dan mengambil sampel menggunakan temperature serta filter nucleus. Latihan menunjukkan tujuan pembelajaran tetapi tidak berpura-pura menjadi LLM neural.",
+      "explain": [
+        "Pelatihan menurunkan target dari token bersebelahan secara otomatis, dengan penanda awal dan akhir buatan. Hitungan tersebut adalah parameter yang dipelajari dalam model statistik sederhana ini.",
+        "Add-one smoothing memberi transisi yang belum pernah terlihat probabilitas positif. Kalimat hold-out menggabungkan pola yang tidak disajikan bersama sebagai satu kalimat pelatihan, dan loss evaluasi menggunakan token biasa maupun penanda akhir.",
+        "Fungsi sampling mengubah probabilitas menjadi skor log, menerapkan temperature, mengurutkan probabilitas ternormalisasi, dan mempertahankan himpunan berperingkat terkecil yang mencapai ambang nucleus. Fungsi memakai seed tetap untuk keterulangan latihan ini.",
+        "Model hanya mengingat satu kata sebelumnya. Transformer memiliki representasi kontekstual yang jauh lebih kaya dan menggunakan gradien alih-alih menghitung transisi secara langsung, tetapi konsep probabilitas dan loss tetap berlaku."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Periksa matematika adapter peringkat rendah dan estimasi memori",
+      "intro": "Gunakan matriks kecil untuk membandingkan perhitungan adapter terpisah dan hasil penggabungan. Kemudian hitung penyimpanan teoretis bobot padat, adapter, serta cache key-value pada model hipotetis. Tidak diperlukan GPU maupun unduhan.",
+      "explain": [
+        "Matriks bobot beku W menerima vektor masukan tiga elemen. Matriks berperingkat satu A dan B menjelaskan pembaruan melalui dimensi yang jauh lebih sempit. Rumus terpisah dan hasil penggabungan setara dalam aritmetika eksak.",
+        "Assertion menggunakan toleransi numerik untuk aritmetika floating-point. Langkah penggabungan dan kuantisasi nyata dapat memperkenalkan aproksimasi tambahan, sehingga kualitas generasi dalam penerapan memerlukan pengujian independen.",
+        "Estimasi parameter berlaku bagi satu proyeksi; adapter LoRA nyata dapat melatih banyak matriks. Penyimpanan empat bit adalah perhitungan bobot teoretis, bukan jaminan alokasi.",
+        "Penyimpanan KV menghitung tensor key dan value terpisah pada setiap lapisan serta posisi yang di-cache, menggunakan jumlah head key-value alih-alih head query. Memori perangkat aktual mencakup overhead, blok cache, buffer aktivasi, dan kemungkinan beberapa urutan aktif."
+      ]
+    }
+  ]
+}
