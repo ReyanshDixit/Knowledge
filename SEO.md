@@ -1,19 +1,24 @@
-# Search and public hosting
+# Search and deployment readiness
 
-The interactive reader is unchanged in the repository. The static deployment builds directly from the canonical course files and validated translation manifests, so new published languages automatically receive crawlable pages when main is deployed.
+Knowledge generates crawlable HTML from its canonical course files and validated translation manifests. Every push and pull request validates the full static build, including newly published translations. GitHub Actions does not publish or host the website.
 
-Run locally:
+Use a reserved example URL for a local preview:
 
 ```sh
-python3 scripts/build_seo_site.py --output dist
-python3 scripts/verify_seo_site.py dist --base-url https://reyanshdixit.github.io/Knowledge/
+python3 scripts/build_seo_site.py --output dist --base-url https://knowledge.example/
+python3 scripts/verify_seo_site.py dist --base-url https://knowledge.example/
 python3 -m http.server --directory dist 8080
 ```
 
-Use a fresh output directory. The build emits real HTML routes for the topic directory, each original/translated course and chapter (Fine-tuning is a full static guide with section anchors), privacy and terms pages, self-canonical metadata, reciprocal language alternates, breadcrumbs, and an XML sitemap. The interactive app remains available with original navigation, runnable examples, reading progress and an explicit locale link. No incomplete translations are emitted; original English technical-depth supplements remain in the interactive app.
+Use a fresh output directory. Do not publish the example-domain build. Once the final custom domain and hosting provider are chosen, configure the provider to deploy only the `dist` directory on pushes to main, set `SITE_BASE` to the final canonical HTTPS URL ending with a slash, and run:
 
-The workflow publishes only generated public site assets, not the local runner, repository scripts, or private files. In Settings → Pages, select GitHub Actions. The default public project URL is the proposed GitHub Pages address above; set the repository variable KNOWLEDGE_BASE_URL to the canonical HTTPS URL ending in a slash if using a verified custom domain. Verify the live URL and sitemap before submitting them in Google Search Console. The project-path robots.txt is not the authoritative origin-level robots file, so submit the sitemap explicitly in Search Console.
+```sh
+python3 scripts/build_seo_site.py --output dist --base-url "$SITE_BASE"
+python3 scripts/verify_seo_site.py dist --base-url "$SITE_BASE"
+```
 
-The privacy notice describes the actual reader, local storage, optional runtime downloads and local code runner, and GitHub Pages hosting logs. The terms explain educational use and limitations. Have the maintainer review them for applicability before collecting personal data or adding analytics, accounts or hosted execution. These pages are not a legal compliance certification.
+The build emits real HTML routes for the topic catalog, all original and complete translated courses and chapters, privacy and terms pages, canonical metadata, reciprocal language alternates, breadcrumbs and an XML sitemap. Fine-tuning remains a full static guide with section anchors. The interactive reader preserves its navigation, runnable examples, progress and explicit locale links. Incomplete translations are not emitted. English technical-depth supplements remain in the interactive reader.
 
-Search visibility is not a ranking guarantee. Search engines decide indexing and ranking. Review Google Search Central's [JavaScript SEO](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), [localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions), [sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) and [structured data guidelines](https://developers.google.com/search/docs/appearance/structured-data/sd-policies). Continue improving source quality and usefulness; avoid duplicate doorway pages or artificial links.
+Before public launch, update the privacy notice with the actual hosting provider and data processing practices. Confirm that HTTPS works and only the final canonical domain serves indexable content. Serve `robots.txt` and `sitemap.xml` at the origin root. Verify the final domain in Google Search Console and submit its sitemap. Configure permanent redirects from any alternative public host URLs if applicable. No analytics or tracking is enabled.
+
+Search visibility is not a ranking guarantee. Search engines decide indexing and ranking. Follow Google's [SEO starter guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide), [localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions), [sitemaps](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) and [structured data guidelines](https://developers.google.com/search/docs/appearance/structured-data/sd-policies). Continue improving source quality, clear headings, practical examples and internal linking. Avoid duplicate doorway pages, keyword stuffing and artificial links.
