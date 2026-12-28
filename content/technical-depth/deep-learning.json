@@ -1,0 +1,233 @@
+{
+  "deep-learning-chapter-0-0": {
+    "paragraphs": [
+      "A neural network is a differentiable function composed from learned transformations. For a simple feed-forward layer, z = Wx + b and activation a = ReLU(z). Composing nonlinear layers creates functions more expressive than one affine transformation; the learned parameters specify the actual function, while the architecture specifies how those parameters participate.",
+      "For a batch of 32 images represented by 784 numerical features each, a small classifier could apply a linear transformation 784→128, ReLU, then 128→10 logits. Training adjusts the matrices and biases to reduce classification loss. Inference only computes the forward path using the saved parameter values.",
+      "Deep learning is not automatically appropriate for every problem. Start with simple statistical and rule-based baselines. Assess whether the learned representation improves held-out performance, and include training cost, inference latency, memory and failure consequences in the choice. Implementation guide: https://docs.pytorch.org/tutorials/beginner/basics/index.html"
+    ]
+  },
+  "deep-learning-chapter-0-1": {
+    "paragraphs": [
+      "Specify input and output contracts before defining layers: a batch of normalized images might have shape [B,3,224,224] while a classifier emits [B,C] logits, where C matches the ordered class vocabulary. The target is an integer class index per image for standard categorical cross-entropy.",
+      "Build a baseline from a small network with known feature dimensions, a training dataset and a separate validation split. Trace one record from decoding through preprocessing, model output, loss, backward computation and optimizer update. Confirm that class indices, dtype, batch size and device match each operation.",
+      "Choose a measurable quality threshold and operating cost target before scaling the architecture. Run independent evaluation and report failures by relevant population. Do not claim a higher-capacity network is superior because the training loss decreases faster; the deployment task and reproducibility matter."
+    ]
+  },
+  "deep-learning-chapter-0-2": {
+    "paragraphs": [
+      "A tensor contains values with a shape, dtype, device and stride description. Shape [16,3,32,32] means 16 images with 3 channels and spatial dimensions 32×32, using a common PyTorch convention. A batch of class indices usually has shape [16] and integer dtype; model activations commonly use floating point.",
+      "Transpose and permute can return strided views of the same underlying storage; not every view is contiguous. Reshape may return a view when possible or materialize a copy. Broadcasting aligns trailing dimensions: a feature bias of shape [128] can be added to a [32,128] matrix without explicitly tiling values.",
+      "Before multiplying tensors, assert expected shapes and devices. Move both model parameters and input tensors to an intended device, keeping label types compatible with the chosen loss. Track memory costs, because a float32 tensor with 1 million elements requires approximately 4 MB of raw storage before allocator and operation overhead."
+    ]
+  },
+  "deep-learning-chapter-0-3": {
+    "paragraphs": [
+      "For a batch matrix X with shape [B,D_in] and an output weight matrix W with shape [D_out,D_in], a PyTorch linear layer computes XWᵀ+b and returns [B,D_out]. Every output coordinate is a dot product between the input vector and one row of learned weights.",
+      "With X=[[1,2],[3,4]], W=[[2,−1],[1,1]] and b=[1,0], the operation yields [[1,3],[3,7]]. The first output for [1,2] is 2×1−1×2+1=1; the second is 1+2=3. This demonstrates why matrix orientation affects dimensions.",
+      "A dense matrix multiplication with dimensions B, D_in, D_out requires on the order of B×D_in×D_out scalar multiply-accumulate operations. Accelerator kernels optimize this operation by tiling data and reusing weights. FLOP counts alone do not predict actual speed, because memory bandwidth, layout and launch overhead also matter."
+    ]
+  },
+  "deep-learning-chapter-0-4": {
+    "paragraphs": [
+      "A dense layer of input width 784 and output width 128 contains 784×128=100,352 weights and 128 biases, totaling 100,480 parameters. A following 128→10 layer contains 1,290 parameters; the two-layer model contains 101,770 trainable parameters. Count them explicitly from parameter tensor sizes.",
+      "Hyperparameters such as layer width, learning rate, weight decay, batch size and number of epochs describe architecture or training procedure rather than being learned by ordinary optimizer updates. A module may also hold non-parameter buffers, such as batch-normalization running statistics, which affect inference and must be retained.",
+      "Capacity depends on architecture, data and regularization as well as parameter count. Train several predefined model sizes on comparable splits, record validation error and computational budgets, and inspect failure cases. A larger parameter count cannot compensate for incorrect labels or target leakage."
+    ]
+  },
+  "deep-learning-chapter-1-0": {
+    "paragraphs": [
+      "Trace a network through X → Z₁ → H₁ → Z₂, where Z₁=XW₁ᵀ+b₁, H₁=ReLU(Z₁), and Z₂=H₁W₂ᵀ+b₂. A batch of N samples is handled in parallel, while each row stays associated with its original target. Weights are shared across all rows.",
+      "A classifier emitting ten logits need not output normalized probabilities within forward(). CrossEntropyLoss expects unnormalized logits and applies the log-softmax formulation internally. For inference, optionally convert logits into probabilities using softmax over class dimension, then apply a decision or review policy.",
+      "Attach temporary forward hooks or inspect intermediate tensors while debugging; check shapes, activations, finite values and scale. Remove unnecessarily stored activations in production, because retaining large tensors and their graphs can increase memory use. Evaluate representations and predictions with appropriate independent examples."
+    ]
+  },
+  "deep-learning-chapter-1-1": {
+    "paragraphs": [
+      "ReLU(x)=max(0,x), with gradient 1 for positive x and 0 for negative x; the value at zero is handled by an implementation convention. Sigmoid compresses values to (0,1), while tanh to (−1,1), and both saturate at extremes, where derivatives become small.",
+      "Without a nonlinear activation, composing affine layers yields another affine map: W₂(W₁x+b₁)+b₂=(W₂W₁)x+W₂b₁+b₂. This limits the model to linear decision boundaries in the original feature space. Nonlinear activations permit richer combinations of features.",
+      "Network design may choose ReLU, GELU or other activations depending on architecture. Monitor distributions and gradient magnitudes across layers; a neuron that outputs zero for every example under ReLU may receive no gradient through that activation. Do not switch activation functions indiscriminately in a pretrained model, because architecture compatibility matters."
+    ]
+  },
+  "deep-learning-chapter-1-2": {
+    "paragraphs": [
+      "For logits z=[1000,1001], naïvely computing exp(z) causes overflow in common numeric formats. Subtract max(z)=1001 before exponentiating, giving [exp(−1),1], and normalize to probabilities [0.269,0.731]. A stable log-sum-exp computes max(z)+logΣexp(zᵢ−max(z)).",
+      "For a correct class with probability 0.731, cross-entropy is −log(0.731)≈0.313. Wrong confident predictions produce large loss. PyTorch categorical cross-entropy expects class indices or correctly formatted target distributions and logits, not a pre-applied softmax unless the loss explicitly expects probabilities.",
+      "Track non-finite values on input, output, loss and gradients. For padded sequences, define a mask and denominator using only valid target positions. Otherwise increasing padding can alter the reported loss. Test the objective on a small hand-calculable case before running costly training."
+    ]
+  },
+  "deep-learning-chapter-1-3": {
+    "paragraphs": [
+      "For L(w)=(2w−8)², derivative dL/dw=4(2w−8). Starting at w=3 gives loss 4 and gradient −8; an update with learning rate 0.1 gives w=3.8 and a new loss 0.16. Repeated updates approach the optimum w=4 under suitable step sizes.",
+      "When a function depends on many shared parameters, its gradient is a vector of partial derivatives, each describing sensitivity while holding the other coordinates fixed locally. A negative gradient direction decreases a smooth objective for a sufficiently small step; an excessively large step can increase loss or cause divergence.",
+      "Use a central finite difference to sanity-check a scalar derivative on toy tensors; compare within a tolerance accounting for finite precision. Automatic differentiation computes gradients through the actual operations, so detaching a tensor, using unsupported nondifferentiable operations or omitting a parameter can break intended gradient flow."
+    ]
+  },
+  "deep-learning-chapter-1-4": {
+    "paragraphs": [
+      "Let z=wx, ŷ=z² and L=(ŷ−t)². The derivative dL/dw is dL/dŷ × dŷ/dz × dz/dw = 2(ŷ−t) × 2z × x. Backpropagation reuses intermediates rather than independently perturbing every parameter. If an intermediate influences multiple later operations, its gradient contributions are added.",
+      "PyTorch builds an autograd graph while executing tracked operations. Calling a scalar loss's backward() seeds its derivative with one, traverses the graph and accumulates gradients into leaf parameters. Calling backward multiple times without clearing gradients changes the accumulated result unless intentional.",
+      "Inspect param.grad after backward and verify gradients are finite and present for all expected trainable layers. A frozen parameter may legitimately have grad=None. When implementing a custom differentiable operation, test gradients with small numerical comparisons before integrating it. Reference: https://docs.pytorch.org/tutorials/beginner/introyt/autogradyt_tutorial.html"
+    ]
+  },
+  "deep-learning-chapter-1-5": {
+    "paragraphs": [
+      "Initialization controls how signals propagate before meaningful training. Xavier initialization scales random weights using fan-in and fan-out, while Kaiming initialization uses fan-in or fan-out and an activation-dependent gain. Under simplified independence assumptions, these schemes help maintain reasonable activation or gradient variance through depth.",
+      "If all dense-layer weights and biases are identically initialized, neurons with identical inputs can receive identical gradients, preventing useful symmetry breaking. Random initial weights generally avoid this. A pretrained checkpoint already has learned parameters; reinitializing it destroys their learned behavior.",
+      "Inspect per-layer activation variance and gradient norms on early batches, compare distributions across layers and detect values collapsing near zero or exploding. Keep seeds and initialization configuration in experiment metadata. Correct numerical stability issues before raising the learning rate or adding depth. API: https://docs.pytorch.org/docs/stable/nn.init.html"
+    ]
+  },
+  "deep-learning-chapter-2-0": {
+    "paragraphs": [
+      "Full-batch gradient descent uses the entire training dataset for each update, while stochastic and mini-batch methods use samples or small subsets. For N=1000 examples, batch size 32 and no dropped last batch, one epoch contains ceil(1000/32)=32 mini-batches.",
+      "Gradient accumulation with four equal-sized mini-batches approximates an effective batch of 128 if gradients are scaled correctly and optimizer updates occur only after accumulation. A short final batch or varying token counts requires correct weighting by effective samples or valid tokens rather than blindly dividing by the accumulation count.",
+      "Shuffle training indices where appropriate, but preserve group and temporal boundaries when constructing splits. Measure throughput, memory and gradient behavior for candidate batch sizes. Increasing batch size can alter optimization dynamics, so compare effective updates and the actual training schedule."
+    ]
+  },
+  "deep-learning-chapter-2-1": {
+    "paragraphs": [
+      "A momentum update maintains a smoothed direction, for example vₜ=βvₜ₋₁+gₜ, followed by θₜ=θₜ₋₁−ηvₜ. Adam additionally tracks exponential averages of gradient and squared gradient; bias-corrected moments scale each parameter update approximately by m̂/(√v̂+ε).",
+      "A schedule changes the learning rate over optimizer updates: warmup starts with smaller steps, cosine schedules reduce the rate over a specified horizon, and plateau schedules respond to validation metrics. The unit must be explicit: scheduler steps per mini-batch, optimizer step or epoch are not interchangeable.",
+      "Record optimizer, learning-rate settings, schedule state, gradient clipping and accumulation policy in experiment logs. When restoring, reload optimizer and scheduler if exact training continuation is required. Without these states, loading identical weights can produce a different subsequent optimization trajectory."
+    ]
+  },
+  "deep-learning-chapter-2-2": {
+    "paragraphs": [
+      "For image datasets, near duplicates or frames from one video must remain in the same independent split or the model may memorize shared visual information. For time-series or user-account data, split by time or relevant group. Fit normalization statistics and tokenization vocabulary where learned only on training data.",
+      "Define development and test procedures before selecting architecture and stopping checkpoints. Validation may be measured every epoch, but repeated choices based on test scores contaminate the final estimate. Report split identifiers and include untouched sources when collecting realistic future examples.",
+      "Implement checks for group overlap, duplicate content hashes where appropriate and chronological availability. Augment training inputs according to the task; evaluation transforms should follow the defined deterministic or explicitly stochastic evaluation procedure. Evaluate metrics by relevant slices to detect performance masked by aggregate results."
+    ]
+  },
+  "deep-learning-chapter-2-3": {
+    "paragraphs": [
+      "A standard PyTorch training step uses model.train(), optimizer.zero_grad(), logits=model(x), loss=criterion(logits,y), loss.backward(), and optimizer.step(). Validate tensor shapes and loss finiteness before stepping when required. Accumulation or automatic mixed precision changes the order and scaling of operations, so follow the chosen implementation carefully.",
+      "Evaluation switches model.eval() to control modules such as dropout and batch normalization, and uses torch.no_grad() or torch.inference_mode() when appropriate to disable gradient tracking. These are separate controls. Compute evaluation metrics over independent data and do not call optimizer.step() or fit preprocessing.",
+      "Aggregate losses with a denominator matching the objective, such as examples or valid tokens, rather than averaging unequal-sized batches equally. Save the selected checkpoint based on a predefined validation criterion, and verify that loading it reproduces expected predictions before running the final test."
+    ]
+  },
+  "deep-learning-chapter-2-4": {
+    "paragraphs": [
+      "Weight decay discourages large learned weights. Dropout randomly masks activations during training and scales retained values according to its probability; evaluation mode uses the documented deterministic behavior. Augmentation encodes task-specific invariances, such as a modest valid image crop, but invalid transformations can alter labels.",
+      "Early stopping uses independent validation metrics and a predefined patience rule to limit continued training. Regularization can increase training loss while improving validation performance. Overly strong regularization can cause underfitting, so compare controlled candidates rather than assuming more penalty is always helpful.",
+      "Track learning curves across model sizes and data quantities; inspect errors on relevant data slices. For neural models that predict probabilities, evaluate calibration as well as task accuracy. Keep the final test separate from regularization choices and avoid selecting only one favorable random run."
+    ]
+  },
+  "deep-learning-chapter-2-5": {
+    "paragraphs": [
+      "Start debugging by verifying data examples and targets, checking that input tensors match the model's expected shape and normalizing policy. Then attempt to overfit a tiny deterministic batch with regularization reduced where appropriate. Failure to memorize a trivial dataset may expose broken gradient flow, wrong loss or incorrect labels.",
+      "For numerical errors, check whether inputs, activations, loss or gradients first become non-finite. Inspect optimizer state, learning rate and unexpected device or dtype conversions. Enable targeted debugging on a small run rather than attaching full activation dumps to production traffic.",
+      "Capture a reproducibility manifest including code revision, dataset split digests, random seeds, framework and driver versions, model configuration and optimizer schedule. Deterministic settings can reduce variability but may reduce performance or lack support for specific operators. Compare repeated controlled runs and document uncertainty."
+    ]
+  },
+  "deep-learning-chapter-3-0": {
+    "paragraphs": [
+      "For an input height H, kernel size K, padding P, stride S and dilation D, output height is floor((H+2P−D(K−1)−1)/S+1). The same formula applies to width with corresponding dimensions. A 5×5 input and 3×3 kernel with no padding, dilation 1 and stride 1 yields a 3×3 output.",
+      "A conventional Conv2d layer with 3 input channels, 16 output channels and 3×3 kernels contains 16×3×3×3=432 weights plus 16 biases if enabled. Filters reuse their parameters across spatial locations, allowing local feature detection without a separate weight for every pixel position.",
+      "Use preprocessing with documented image channel order, resolution and normalization. Inspect intermediate feature-map shapes and check that padding and stride preserve intended geometry. For deployment, compare performance on different image conditions and benchmark CPU or accelerator latency instead of relying on FLOP estimates. Reference: https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d"
+    ]
+  },
+  "deep-learning-chapter-3-1": {
+    "paragraphs": [
+      "A residual block computes y=x+F(x), enabling gradients to propagate through a direct identity contribution as well as the learned residual function. If the residual path changes spatial size or channel count, a compatible projection or other documented shortcut is needed before addition.",
+      "Transfer a pretrained vision backbone by replacing the classification head with an output dimension matching the new class vocabulary. Start with frozen weights and train the head, then selectively unfreeze layers if validation supports it. Frozen parameters require attention to normalization buffers and training-mode behavior, since those can change independently of gradient updates.",
+      "Use the preprocessing expected by the pretrained checkpoint, including color channels, resolution and normalization. Evaluate target accuracy against a small baseline, and check robustness across capture conditions or devices not seen in training. Do not overstate model transfer when the source and target distributions differ substantially."
+    ]
+  },
+  "deep-learning-chapter-3-2": {
+    "paragraphs": [
+      "An ordinary recurrent neural network updates hidden state hₜ=tanh(W_xxₜ+W_hhₜ₋₁+b), where xₜ is the current input. Parameters are reused at each time step. A prediction may use the final state for sequence classification or states at each position for tagging.",
+      "Backpropagation through time unrolls recurrent dependencies into a computation graph. Multiplying many derivative factors across steps can cause gradients to vanish or explode, limiting learning over long sequences. Truncated backpropagation uses limited segments and detached recurrent state under a deliberate training policy.",
+      "For variable-length batches, mask padded positions and ensure final hidden states correspond to actual sequence lengths. Avoid carrying hidden state between unrelated requests unless explicitly needed and authorized. Evaluate both short and long input sequences, and compare with non-recurrent baselines or attention-based architectures."
+    ]
+  },
+  "deep-learning-chapter-3-3": {
+    "paragraphs": [
+      "An LSTM computes learned input, forget and output gates using sigmoids, plus a candidate cell update. Its cell state follows cₜ=fₜ⊙cₜ₋₁+iₜ⊙gₜ, and its hidden state hₜ=oₜ⊙tanh(cₜ). The additive memory path helps regulate information retention across time.",
+      "A GRU combines update and reset gates with a candidate hidden state rather than maintaining a separate cell state. Conventions for exact equations can differ across libraries. The practical comparison depends on sequence lengths, representation size and task rather than assuming one gate architecture wins universally.",
+      "In a forecasting model, initialize state consistently, mask padded timesteps and use chronological evaluation. Inspect long-range error behavior and apply gradient clipping when justified by measurements. A learned memory gate does not guarantee that the model remembers all earlier events correctly."
+    ]
+  },
+  "deep-learning-chapter-3-4": {
+    "paragraphs": [
+      "Scaled dot-product attention computes S=QKᵀ/√dₖ. The softmax of each query's accessible key scores yields attention weights A, and AV combines the corresponding value vectors. For one query with two equal accessible scores, each weight is 0.5, so the output averages the two values.",
+      "In batch-first multi-head attention, projected tensors can be reshaped to [B,H,T,D_h] for batch size B, heads H, sequence length T and head dimension D_h. Score tensors are [B,H,T,T] for self-attention; causal masking excludes later token positions and padding masks exclude invalid keys.",
+      "For a full sequence, dense pairwise attention grows quadratically in sequence length in its score computations. Optimized kernels reduce intermediate memory use, not the need for a compatible attention computation. Test mask semantics directly by changing future tokens and checking that earlier causal outputs do not depend on them. Paper: https://arxiv.org/abs/1706.03762"
+    ]
+  },
+  "deep-learning-chapter-3-5": {
+    "paragraphs": [
+      "A typical decoder-only Transformer embeds token IDs, applies positional information, then repeats masked multi-head self-attention and a feed-forward block with residual connections and normalization. A final projection maps hidden vectors to vocabulary logits. Architectures differ in pre- versus post-normalization, positional encodings and feed-forward gating.",
+      "For autoregressive training, align inputs and targets so that each position predicts the next token. A causal attention mask prevents future target tokens from influencing earlier predictions. Compute loss over the target positions selected by the task; padding and instruction context may be masked depending on the objective.",
+      "During generation, take logits for the current last position, select a token according to the decoding configuration, append it and continue until a stop condition. Key-value caches reuse past projected keys and values where supported, trading memory for less repeated computation. Verify checkpoint configuration and tokenizer compatibility before loading."
+    ]
+  },
+  "deep-learning-chapter-4-0": {
+    "paragraphs": [
+      "Supervised classification maps examples to externally assigned labels. An autoencoder can use observed inputs as reconstruction targets, creating supervision from data without manually assigned classes. Contrastive self-supervision constructs positive or related views and negative alternatives according to the chosen objective; details vary and can introduce false negatives.",
+      "Train a self-supervised encoder on appropriately sourced unlabelled observations and evaluate transfer with a frozen linear probe on separately labelled data. Compare against training a supervised network from scratch using the same label budget. Preserve independently reviewed holdouts and prevent source overlap.",
+      "Reinforcement learning instead uses outcomes generated by behavior in an environment, optimizing expected return. Fine-tuning describes adaptation of pretrained parameters and is orthogonal to the source of supervision. A fine-tuned network can use supervised, self-supervised or reinforcement-based objectives depending on its design."
+    ]
+  },
+  "deep-learning-chapter-4-1": {
+    "paragraphs": [
+      "An autoencoder comprises encoder z=fθ(x) and decoder x̂=gφ(z). Reconstruction loss compares x̂ and x, such as mean squared error for appropriate continuous features. A small latent dimension constrains capacity, but high capacity or shortcut paths may allow memorization instead of a useful compact representation.",
+      "A variational autoencoder predicts latent distribution parameters μ and log σ², then samples z=μ+σ⊙ε with ε drawn from a standard normal distribution. Its objective typically combines expected reconstruction loss and a KL divergence toward the prior. The reparameterization enables gradient-based training through the sampling computation.",
+      "Evaluate reconstruction quality and downstream transfer on held-out observations, and inspect the latent space under meaningful perturbations. Low reconstruction error is not proof of valid generation, and unusual samples may reconstruct well. For anomaly detection, calibrate reconstruction-error thresholds on independent relevant data."
+    ]
+  },
+  "deep-learning-chapter-4-2": {
+    "paragraphs": [
+      "A generative adversarial network has a generator G(z) producing samples from noise z and a discriminator D(x) estimating whether an input resembles real training samples under its classification objective. The original minimax objective balances log D(x) and log(1−D(G(z))).",
+      "In practice, alternate discriminator and generator updates. For discriminator training, detach generated samples from the generator graph; for generator training, propagate gradients through the discriminator to the generator while not updating discriminator parameters in that step. A widely used non-saturating generator loss optimizes −log D(G(z)).",
+      "GAN training can oscillate, collapse to limited outputs or produce visually plausible but memorized samples. Inspect generated diversity and held-out comparisons, use metrics with documented limitations, and verify provenance and licensing of training examples. Original paper: https://arxiv.org/abs/1406.2661"
+    ]
+  },
+  "deep-learning-chapter-4-3": {
+    "paragraphs": [
+      "In a standard diffusion formulation, the forward process constructs noisy xₜ = √(ᾱₜ)x₀ + √(1−ᾱₜ)ε, where ε is Gaussian noise and ᾱₜ encodes the cumulative schedule. A network receives xₜ and timestep t and may learn to predict ε under a mean squared objective.",
+      "Training samples noise levels and known noise targets from appropriate data. Generation instead starts from random noise, uses the trained denoiser and selected sampler to iteratively reduce noise, then returns the final sample. Latent diffusion operates in a learned latent space with encoder/decoder components rather than directly on every pixel.",
+      "Classifier-free or other guidance changes conditioning behavior and can affect quality, diversity and computational cost. Record scheduler, sampling steps, guidance settings, model revision and random seed. Evaluate generated samples for intended content and diversity rather than treating training loss as conclusive proof. Paper: https://arxiv.org/abs/2006.11239"
+    ]
+  },
+  "deep-learning-chapter-4-4": {
+    "paragraphs": [
+      "Begin adaptation with a pinned pretrained checkpoint and matching tokenizer or input processor. Freeze the base for feature extraction or parameter-efficient tuning, or unfreeze chosen layers for full fine-tuning. LoRA represents a low-rank update ΔW=BA, optionally scaled, while original W stays frozen; the forward linear projection includes both contributions.",
+      "For a weight matrix with input width 1024 and output width 1024, full weights contain about 1.05 million parameters; rank-8 factors contain 8×1024+1024×8=16,384 trainable scalars before any other modules. Memory savings depend on optimizer state, activations and which base representation is loaded.",
+      "Record adapter target modules, rank, scaling, base revision, dataset manifest and exact trainable parameter count. Compare final behavior with the unchanged base under the same independent prompts. Validate that serving really loads the trained adapter, using compatible checkpoint and tokenizer settings. Avoid automatically promoting a candidate."
+    ]
+  },
+  "deep-learning-chapter-5-0": {
+    "paragraphs": [
+      "A model with P float32 parameters requires four bytes per parameter for raw weights; 1 billion parameters therefore occupy roughly 4 GB before gradients, optimizer state and activations. Training with Adam-like optimizers may maintain additional moment buffers and possibly master weights depending on precision implementation.",
+      "Accelerators are efficient for parallel tensor operations, but device memory, bandwidth and supported kernels constrain workloads. Mixed precision uses lower precision for selected operations while retaining higher precision where stability requires it. FP16 can need dynamic loss scaling; BF16 has a wider exponent range but lower significand precision.",
+      "Profile peak device memory during representative batches. Reduce sequence length, activation storage, micro-batch size or trainable parameters only under a documented experimental policy, and check the effect on quality. Do not silently continue on non-finite loss, and report resource failures with the exact observed conditions."
+    ]
+  },
+  "deep-learning-chapter-5-1": {
+    "paragraphs": [
+      "Distributed data parallel training typically replicates model parameters across workers and gives each a distinct subset of data. Each worker computes local gradients; collective operations such as all-reduce aggregate gradients before equivalent optimizer updates. This differs from tensor or pipeline parallelism, which distributes parts of the model or computation.",
+      "For world size 4, per-device micro-batch 8 and accumulation 2, the nominal effective batch is 64 examples per optimizer update, assuming all ranks receive equal valid samples. If sequence lengths differ or final batches are uneven, correct normalization may require total valid-token or sample counts.",
+      "Record world size, per-rank seeds, sampler epoch handling, checkpoint ownership and collective configuration. Measure communication overhead and per-device memory. Test recovery from worker failure according to the orchestration design rather than assuming a multi-GPU job resumes automatically. Reference: https://docs.pytorch.org/tutorials/intermediate/ddp_series_minGPT.html"
+    ]
+  },
+  "deep-learning-chapter-5-2": {
+    "paragraphs": [
+      "A resumable training checkpoint includes model parameters, optimizer state, scheduler state, completed optimizer step or epoch, and the random and data-iterator state required by the implementation. A deployment artifact may contain only the model parameters and inference configuration. Do not confuse those two release objects.",
+      "Write checkpoint data to a temporary path, validate expected files and hashes, and publish atomically or with a transaction-like manifest when supported. Keep earlier verified checkpoints until the new one is confirmed. A hash must be compared with a trusted expected manifest, not accepted from an untrusted artifact by itself.",
+      "Test restoration by interrupting a small run at a documented point, reloading saved state and comparing subsequent training behavior within an appropriate numerical tolerance. Avoid untrusted executable deserialization formats; use supported safer state-loading methods and verify architecture compatibility. Reference: https://docs.pytorch.org/tutorials/beginner/saving_loading_models"
+    ]
+  },
+  "deep-learning-chapter-5-3": {
+    "paragraphs": [
+      "Quantization represents weights or activations using fewer bits plus scale metadata. In a simple symmetric scheme, an approximate weight is ŝ·q, where q is a bounded integer and ŝ is a learned or measured scale. Actual memory consumption includes scale information, padding and runtime structures, not only the nominal weight bits.",
+      "For language-model inference, attention caching, batch scheduling and efficient matrix kernels affect token latency and throughput. KV-cache memory grows with batch, cached sequence length, layer count, key-value head count, head dimension and dtype. Quantized weights may still use higher-precision intermediate activations or caches depending on runtime support.",
+      "Evaluate quantized or optimized artifacts under the exact intended runtime, including its tokenizer, decoding settings and hardware. Measure quality against the original artifact, first-token latency, tokens per second and peak memory across realistic workloads. A successful conversion or smaller model file does not imply unchanged output quality."
+    ]
+  },
+  "deep-learning-chapter-5-4": {
+    "paragraphs": [
+      "A model server loads a specific verified artifact, initializes preprocessing, then exposes readiness only when it can accept supported work. Apply authentication, schema checks, input limits and bounded admission before expensive inference. Route requests by explicit model revision and avoid silent backend changes.",
+      "Measure p50 and p95 latency, time to first token for streaming, completion time, queue wait, errors and hardware utilization. Use fixed representative requests and known concurrency levels, record warm-up behavior, and monitor cancellation handling. A throughput improvement may trade against tail latency or per-request memory.",
+      "Deploy candidates gradually with rollback controls, monitor both system metrics and independently measured model behavior, and retain provenance for all responses where permitted. Keep private model inputs out of unrestricted logs. A trained network is production-ready only under a documented scope supported by the actual deployment evidence."
+    ]
+  }
+}
