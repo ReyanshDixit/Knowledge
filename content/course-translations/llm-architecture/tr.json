@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "tr",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "Büyük Dil Modelleri: Mimari, Eğitim ve Çıkarım",
+  "parts": [
+    {
+      "title": "Temeller: metin nasıl hesaplamaya dönüşür?",
+      "sections": [
+        {
+          "title": "Büyük dil modeli nedir?",
+          "paragraphs": [
+            "Bir dil modeli, sembol dizileri üzerindeki olasılıkları tahmin eder. Bir cümlenin başlangıcı verildiğinde otoregresif dil modeli bir sonraki token için olasılık dağılımını öngörür. Büyük dil modeli (LLM) çok sayıda öğrenilmiş sayısal parametre içerir ve genellikle kapsamlı verilerle eğitilmiştir. Bir modelin LLM olmasını belirleyen tek bir parametre sayısı yoktur.",
+            "Teknik kılavuzlar, diyaloglar, kod ve düz yazıdaki örüntüleri öğrenmiş bir otomatik tamamlama sistemi düşünün. Öğrenilen yetenek, tek bir cümleyi tamamlamaktan çok daha kapsamlıdır; çünkü aynı tahmin mekanizması bir soruyu yanıtla, kodu işlevle veya bir çeviri örneğini başka bir dilde sürdürebilir. Bu davranışlar yine sayısal dizi modellemesiyle ortaya çıkar; ağ, yerleşik bir doğrulanmış gerçekler veritabanına başvurmaz.",
+            "Modelin kontrol noktasını (checkpoint) uygulamadan ayırın. Kontrol noktası ağırlıkları içerir; bunlara genellikle bir tokenizer ve yapılandırma eşlik eder. Çıkarım çalışma zamanı bu artefaktları yükler ve sayısal işlemleri yürütür. Sohbet uygulaması talimatları, konuşma geçmişini, kullanıcı arayüzünü ve muhtemelen bilgi getirme veya araçları ekler. Uygulamadan bir aracın kaldırılması, kontrol noktasının öğrendiği örüntüleri silmez.",
+            "Bir AI mühendisi için yararlı ilk deney, aynı metni kontrollü kod çözme ayarlarında bir temel modele ve talimatlarla ince ayarlanmış türevine vermektir. Temel modelin ifadeyi sürdürüp sürdürmediğini, ince ayarlı sistemin ise soruyu yanıtlayıp yanıtlamadığını gözlemleyin. Bu ayrım, bir ürün sorununun eğitim, girdi değişikliği veya yazılım düzeltmesi gerektirip gerektirmediğine karar verirken önemlidir."
+          ]
+        },
+        {
+          "title": "Unicode, baytlar, tokenlar ve sözcük dağarcığı",
+          "paragraphs": [
+            "Yazılım metni UTF-8 gibi kodlamalarda saklar; tek bir görünür karakter birden fazla bayt kaplayabilir. Modeller ise tamsayı token tanımlayıcılarıyla çalışır. Tokenizer, girdi metnini tanımlayıcı dizisine ve üretilen tanımlayıcıları tekrar metne dönüştürür. Tokenın bir sözcük ya da bir karakter olması garanti değildir.",
+            "Örneğin tokenizer 'engineering' sözcüğünü tek bir token veya birkaç parça olarak temsil ederken customer_account_id gibi bir tanımlayıcı farklı şekilde bölünebilir. Farklı yazı sistemlerini kullanan dillerde anlamsal açıdan karşılaştırılabilir cümleler farklı sayıda token içerebilir. Gerçek sayı yalnızca dile değil; sözcük dağarcığına, normalleştirme kurallarına ve tokenizasyon algoritmasına bağlıdır.",
+            "Sözcük dağarcığı, bir kontrol noktasının izin verilen token temsillerinin sabit kümesidir. Bir tanımlayıcı, belirli bir öğrenilmiş vektör satırına başvurur. Kontrol noktası değiştirilmeden tokenizer değiştirilirse bir sözcük sessizce başka bir parçanın gömme vektörüne eşlenebilir. Sözcük dağarcığına satır eklemek, yalnızca görünüşte bir yeniden adlandırma değil, uygun model değişiklikleri ve eğitim gerektirir.",
+            "Her dil ve bölge için token bütçesini hesaplamak üzere dağıtımdaki tokenizerın aynısını kullanın. Aksanlı bir adın, Hintçe bir cümlenin, JSON nesnesinin ve İngilizce bir cümlenin tanımlayıcılarını inceleyip sonra bunları yeniden çözün. Bazı tokenizerlar metni bilinçli olarak normalleştirir; herhangi bir Unicode metnin değişmeden gidip geleceğini varsaymak yerine belgelenmiş davranışı test edin."
+          ]
+        },
+        {
+          "title": "Alt sözcük tokenizerları: BPE ve SentencePiece",
+          "paragraphs": [
+            "Bayt çifti kodlaması (BPE) küçük sembollerle başlar ve hangi bitişik çiftlerin sıkça ortaya çıktığını öğrenir. Seçilen çiftleri tekrar tekrar daha büyük sembollerde birleştirir. 'learn' ve 'learning' içeren metinle öğrenilmiş bir tokenizer bu dizeleri ortak parçalarla temsil edebilir. Sözcük dağarcığı, olası her sözcük için ayrı token gerektirmeden sık görülen örüntüleri verimli biçimde kapsayabilir.",
+            "SentencePiece doğrudan ham metin üzerinde alt sözcük tokenizasyonu sunar ve BPE ile unigram modellemesi gibi yaklaşımları destekler. Boşlukların sözcükleri zaten ayırdığını varsaymak yerine bu özellik, eğitim işlem hattının farklı yazı sistemlerinde temsiller öğrenmesini sağlar. Unigram yöntemi adaylarla başlayıp çiftleri tekrar tekrar sıralamak yerine parçaları olasılıksal bir amaç doğrultusunda eler.",
+            "Birçok üretim tokenizerı bayt düzeyindeki temsilleri veya bayta geri dönüşü kullanır ancak bu mekanizmalar evrensel değildir. Bayt tabanlı bir temel alfabe, tüm dize daha önce görülmemiş olsa bile rastgele UTF-8 bayt dizilerinin temsil edilmesini sağlar. Tokenizer, uygulamanın tam birleştirme sıralarını, normalleştirmesini, özel token kurallarını ve metin çözümleme biçimini korumalıdır.",
+            "Lab 1'deki basit tokenizerı eğitin ve derlem değiştiğinde birleştirme sıralarını karşılaştırın. Ağırlıklı olarak kod üzerinde eğitilen bir tokenizer tekrarlanan sözdizimini verimli biçimde sıkıştırırken başka bir alanda çok sayıda parça kullanabilir. Sözcük dağarcığını çok dilli eğitim için uygun temel kabul etmeden önce diller, alanlar ve nadir karakterler üzerinde değerlendirin."
+          ]
+        },
+        {
+          "title": "Özel tokenlar ve sohbet şablonları",
+          "paragraphs": [
+            "Özel tokenlar belirli modellere yapısal sinyaller verir. Yaygın örnekler arasında dizi başlangıcı, dizi sonu ve dolgu işaretleri vardır. Sohbet modelinin farklı konuşmacı rolleri için de işaretleri olabilir. Bu sinyaller modele özgüdür: her dil modelinde sistem iletisini temsil eden evrensel bir metin örüntüsü yoktur.",
+            "Sohbet şablonu, yapılandırılmış iletileri tek bir token dizisine dönüştürür. Model uygulamadaki nesnelerin kendisini değil, sınırları ve rol etiketlerini kodlayan tokenları görür. Şablon, asistanın nerede başlaması gerektiğini göstermek için kullanıcı iletisinden sonra bir üretim işareti yerleştirebilir. Yanlış şablon sağlamak model ağırlıkları doğru olsa bile davranışı önemli ölçüde değiştirebilir.",
+            "Denetimli talimat ince ayarı sırasında eğitim şablonu beklenen çıkarım şablonuyla eşleşmelidir. Dolgu doğru biçimde maskelenmeli; eğitim kaybı konuşmadaki her token yerine yalnızca asistan yanıtını hedefleyebilir. Belirli bir kontrol noktası için dizi sonu tokenının ve sohbet sırası bitiricisinin eşdeğer olduğunu varsaymayın.",
+            "Üretimde sentetik bir test örneği için oluşturulan girdiyi kaydedip token tanımlayıcılarını doğruluğu bilinen bir sürümle karşılaştırın. Rol geçişlerini, birden fazla konuşma sırasını, boş girdileri ve çok dilli metni dahil edin. Kullanıcı içeriğini veri olarak ele alın; kullanıcının bir rol işaretinin görünür yazılışını yazması sistem düzeyinde yetki vermez. Bunu uygulama sınırında doğrulayın."
+          ]
+        },
+        {
+          "title": "Gömmeler ve gizli temsiller",
+          "paragraphs": [
+            "Gömme (embedding) katmanı token ID'lerini öğrenilmiş yoğun vektörlere eşler. Model V tokenlık sözcük dağarcığına ve d temsil boyutuna sahipse girdi gömme tablosu normalde V × d sayı içerir. i satırını seçmek i tokenının vektörünü getirir. Bu değerler elle yazılmış tanımlar değil, öğrenilmiş parametrelerdir.",
+            "Başlangıç vektörü, cümledeki tokenın nihai anlamı değildir. Transformer katmanları komşu tokenları ve öğrenilmiş dönüşümleri kullanarak gizli temsilleri değiştirir. 'bank' sözcüğü hem finans hem nehir bağlamında geçebilir; dolayısıyla girdi token tanımlayıcısı aynı olsa bile bağlamsal katmanlar farklı vektörler üretebilir.",
+            "Anlamsal bilgi getirme için oluşturulmuş gömme modeli de otomatik olarak üretici bir kod çözücüyle eşdeğer değildir. Bilgi getirme sistemleri sıklıkla belge veya cümleleri karşılaştırmak için eğitilmiş ya da uyarlanmış temsiller kullanır; kod çözücü uygun sonraki token skorları üretmek için eğitilir. Her ikisi de vektör kullanır fakat amaçları ve değerlendirme ölçütleri farklıdır.",
+            "Uygulamada tensör şeklini görünür tutun. Her biri T token ID'si içeren B dizilik bir batch, B × T × d şeklinde bir tensöre dönüşür. Her Transformer bloğu genellikle artık bağlantı (residual) genişliği d'yi korur. Transpoz ve maskelerin kazara değil bilinçli yapılması için hangi eksenlerin istekleri, konumları, başlıkları ve boyutları temsil ettiğini takip edin."
+          ]
+        },
+        {
+          "title": "Logitler, olasılıklar ve kayıp",
+          "paragraphs": [
+            "Bir dil modelinin son katmanı genellikle gizli vektörleri sözcük dağarcığı boyutunda logitlere yansıtır. Logit bir olasılık değil, kısıtlanmamış skordur. Softmax uygulamak z skor grubunu pozitif p_i = exp(z_i) / sum_j exp(z_j) olasılıklarına dönüştürür. Önce maksimum logiti çıkarmak sonucu değiştirmeden hesabı sayısal olarak kararlı kılar.",
+            "Hedef token y için negatif log-olabilirlik −ln(p_y) olur. Model doğru tokena 0.5 olasılık atarsa kayıp yaklaşık 0.693 nats; 0.1 atarsa yaklaşık 2.303 olur. Eğitim, doğru hedefin yalnızca daha büyük ham sayı değil, daha yüksek göreli olasılık almasını teşvik eder.",
+            "Bir dizi üzerindeki çapraz entropi genellikle etkin hedef konumlarının kaybını ortalar. Dolgu ve bilinçli olarak yok sayılan etiketler bu ortalamaya katkıda bulunmamalıdır. Perplexity, belirli değerlendirme kuralı altında exp(mean negative log-likelihood) değeridir. Kayıp değeri doğru yanıtlanan soruların yüzdesi değildir.",
+            "Bu nicelikler eğitimle üretimi birbirine bağlar. Eğitim, bilinen hedef tokenlara atanan olasılıkları değerlendirirken üretim bilinmeyen gelecek tokenlar için model skorlarından seçim yapar veya örnekler. Model daha düşük ortalama kayıp elde ederken önemli bir güvenlik ya da matematik sorusunu yanlış yanıtlayabilir; dil modeli kaybına ek olarak görev değerlendirmeleri kullanın."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Transformer'ın iç yapısı",
+      "sections": [
+        {
+          "title": "Tam hesaplama mimarisi",
+          "paragraphs": [
+            "Transformer vektörleri tekrarlanan bloklar aracılığıyla işler. Yalnızca kod çözücülü bir modelde token gömmeleri yığına girer, dikkat mekanizması (attention) izinli konumlardan gelen bilgiyi karıştırır ve ileri beslemeli ağlar tekil token durumlarını dönüştürür. Artık bağlantılar önceki temsiller için bir yol korurken normalleştirme aktivasyon ölçeklerini yönetilebilir tutar. Son temsil sözcük dağarcığı skorlarına yansıtılır.",
+            "Artık akış yararlı bir zihinsel modeldir: her blok her konumda bir vektör okur ve öğrenilmiş güncellemeleri ekler. Dikkat, konumlar arasında bilgi yönlendirebilirken ileri besleme bileşeni her konumdaki özellikleri değiştirir. Bu, işlemler üzerine düşünmenin kavramsal bir yoludur; tamamen yorumlanabilir sembolik bellekle karıştırılmamalıdır.",
+            "L katmanlı model bu katmanlar boyunca sırayla değerlendirilir. Eğitim sırasında teacher forcing uygulanan dizinin tüm konumları, maskelere bağlı olarak dikkat işlemi içinde paralel hesaplanabilir. Otoregresif üretimde bir sonraki bilinmeyen tokenı üretmek önceki üretilmiş tokenlara bağlıdır ve kod çözme adımları arasında sıralı bağımlılık oluşturur.",
+            "Model yüklemeden önce mimari yapılandırmayı okuyun: katman sayısı, gizli boyut, dikkat başlıkları, key-value başlıkları, ara boyut, sözcük dağarcığı ve desteklenen azami bağlam. Bu sayılar pek çok tensör şeklini belirler ve bellek gereksinimlerini etkiler. Bir modelin iyi eğitildiğini veya göreve uygun olduğunu tek başlarına göstermezler."
+          ]
+        },
+        {
+          "title": "Sorgular, anahtarlar ve değerler",
+          "paragraphs": [
+            "Öz dikkat (self-attention) için her konumun gizli x vektörü, öğrenilmiş izdüşümlerle sorgu (query) q, anahtar (key) k ve değer (value) v olarak dönüştürülür. Sorgu, hesaplamanın mevcut konumda neyi karşılaştıracağını ifade eder; anahtar, sorgularla karşılaştırmada kullanılan temsil; değer ise karıştırılan bilgidir. Bunlar garantili anlamlar taşıyan veritabanı anahtarları değil, öğrenilmiş vektör işlemleridir.",
+            "Bir sorgunun dikkat hesabı, onu nokta çarpımı ile izin verilen her anahtarla karşılaştırır, sqrt(d_k) değerine böler, dikkat maskesini uygular ve softmax ile normalleştirir. Çıktı değerlerin ağırlıklı toplamıdır. Ölçekleme, başlık boyutu büyüdükçe büyük nokta çarpımlarının softmax'ı aşırı yoğunlaştırmasını önlemeye yardımcı olur.",
+            "İzin verilen iki konumun ölçeklenmiş skorlarının 2 ve 0 olduğunu varsayın. Softmax ağırlıkları yaklaşık 0.881 ve 0.119 olur. Değer vektörleri [1, 0] ve [0, 1] ise sonuç vektörü yaklaşık [0.881, 0.119] olur. Skor tokenı doğrudan kopyalamaz; yansıtılmış değer bilgisinin nasıl katkıda bulunacağını belirler.",
+            "T konumlu dizide geleneksel bir dikkat başlığı eğitimde T × T skor matrisi oluşturur. Bu boyutları Lab 2 ile öğrenin. Ağırlıkları incelemek maske hatalarını teşhis edebilir ancak yüksek dikkat ağırlıkları bir kaynak bilgisinin yanıtı oluşturduğunun kanıtı değildir; diğer katmanlar ve yollar da katkıda bulunur."
+          ]
+        },
+        {
+          "title": "Dikkat maskeleri ve bilgi akışı",
+          "paragraphs": [
+            "Nedensel maske, i konumunun yalnızca i ve öncesindeki konumlara dikkat etmesini sağlar. Dil modeli eğitim sırasında sonraki tokenı tahmin ederken bilinen gelecek hedef tokenlar onları tahmin eden konum tarafından görülmemelidir. Bu kısıtlama olmadan model üretim sırasında bulunmayacak bilgiden yararlanabilir.",
+            "Dolgu maskesi gerçek girdi konumlarıyla dikdörtgen batch oluşturmak için eklenmiş dolguyu ayırır. Dolgu anlamlı konuşma değil, batch oluşturma kolaylığı içindir. Dikkat maskeleri ve kayıp maskeleri farklı sorunları çözer: ilki ağ içindeki bilgi akışını, ikincisi hangi çıktı konumlarının amaca katkıda bulunacağını denetler.",
+            "Yalnızca kodlayıcılı modeller genellikle girdi üzerinde çift yönlü dikkat, yalnızca kod çözücülü dil modelleri ise nedensel dikkat kullanır. Kodlayıcı-kod çözücü sistemleri kodlayıcı çıktılarına çapraz dikkat (cross-attention) de uygulayabilir. Maske hangi tokenların mevcut hesaplamayı etkileyebileceğine bağlıdır; hangi tokenların önemli olduğunu belirten genel gösterge değildir.",
+            "Daha sonraki bir tokenı veya değeri değiştirip önceki nedensel sonucun değişmediğini doğrulayan regresyon testi yazın. Lab 2 bu testi açıkça yapar. Değişken uzunluklu batch girdilerini de test edin ve kütüphanenin maske kuralını belgeleyin; bazı API'ler izin verilen konumları true olarak işaretlerken diğerleri dışlanması gereken konumları işaretlemek için boolean maske kullanır."
+          ]
+        },
+        {
+          "title": "Çok başlıklı, çok sorgulu ve gruplandırılmış sorgulu dikkat",
+          "paragraphs": [
+            "Dikkat başlıkları farklı alt uzaylarda bilgiyi işleyebilen ayrı öğrenilmiş dönüşümlere sahiptir. Standart multi-head attention'da birden fazla sorgu, anahtar ve değer izdüşümü, öğrenilmiş çıktı izdüşümüyle birleştirilen başlık çıktıları üretir. Üretici modeller onlarca başlık kullanabilir, ancak kesin sayı mimariye bağlıdır.",
+            "4096 gizli genişliğe ve eşit boyutlu 32 başlığa sahip bir model düşünün: olağan başlık boyutu 128'dir. Tek başlık daha dar temsille çalışır, birleşik başlıklar ise farklı bilgi yönlendirme örüntülerine katkıda bulunabilir. Uygun yorumlanabilirlik kanıtı olmadan başlığa sabit dilsel rol atfedilmemelidir.",
+            "Multi-query attention, tek anahtar ve değer başlığı kümesini sorgu başlıkları arasında paylaşır. Grouped-query attention, bir ile sorgu başlığı sayısı arasında anahtar/değer başlığı kullanır. Paylaşım key-value önbellek boyutunu azaltarak çıkarım verimliliğini artırabilir. Eğitilmiş yapılandırma sorguların nasıl gruplandırılacağını belirler; eğitimden sonra keyfi değiştirme sonuçlara zarar verebilir.",
+            "Yerel çıkarım motorunda önbellek depolamasını hesaplarken sorgu başlığı sayısı yerine yapılandırılmış anahtar/değer başlığı sayısını kullanın. 32 sorgu başlığı ve sekiz anahtar/değer başlığı olan modelin KV önbelleği benzer şekilli multi-head modelinkinden çok daha küçük olabilir. Mimari tercihleri karşılaştırmadan önce kaliteyi ve ölçülmüş gecikmeyi test edin."
+          ]
+        },
+        {
+          "title": "Konum kodlaması ve döner gömmeler",
+          "paragraphs": [
+            "Konum bilgisi olmayan saf öz dikkat, uygun matematiksel anlamda sıralama permütasyonuna duyarsızdır. Aynı içeriğe sahip sözcükler farklı sırayla dizildiğinde tamamen farklı anlam taşıyabilir. Transformer mimarileri bu nedenle hesaplamaların dizi düzenlerini ayırt edebilmesi için konum bilgisi içerir.",
+            "Orijinal Transformer, token temsillerine eklenen sinüzoidal konum kodlamalarını kullanıyordu. Diğer çeşitler mutlak konum gömmeleri öğrenir veya göreli konum sapmaları ekler. Yöntemler, modelin mutlak konumları ve konumlar arasındaki ilişkileri nasıl temsil ettiği ve eğitim aralığı dışında destekleyebilecekleri davranış açısından farklıdır.",
+            "Döner konum gömmeleri (RoPE), sorgu ve anahtar temsillerindeki koordinat çiftlerini konuma bağlı açılarla döndürür. Yararlı bir özellik, nokta çarpımlarının bu döndürmeler yoluyla göreli konum bilgisi ifade edebilmesidir. Seçilen frekans çizelgesi ve varsa bağlam genişletme değişiklikleri mimarinin parçasıdır.",
+            "Sadece maksimum uzunluk alanını değiştirerek kontrol noktasını bir bağlam uzunluğunu desteklemeye zorlamayın. Çalışma zamanı istek için bellek ayırsa da model alışık olduğu konum aralıkları dışında doğruluğunu kaybedebilir. Uzun bağlam desteğini duyurmadan önce farklı dizi uzunluklarında ve ilgili kanıtların yerleşimlerinde bilgi getirme ve akıl yürütmeyi değerlendirin."
+          ]
+        },
+        {
+          "title": "İleri beslemeli ağlar, normalleştirme ve artık bağlantılar",
+          "paragraphs": [
+            "Dikkatten sonra Transformer genellikle her konumda bağımsız olarak ileri beslemeli ağ uygular. Temsili bir ara boyuta genişletir, doğrusal olmayan aktivasyon veya geçit kullanır ve model genişliğine geri yansıtır. Birçok modern uygulama geçitli ağlar kullanır; kesin aktivasyon ve izdüşüm adları yapılandırmaya bağlıdır.",
+            "Artık bağlantılar, katmanların artımlı değişiklikleri öğrenebilmesi için dönüştürülmüş vektörü girdi vektörüne ekler. Normalleştirme gizli durumların ölçeğini denetler. Katman normalleştirme vektördeki özellik istatistiklerini kullanır; RMS normalleştirmesi ise aynı merkezleme işlemi olmadan kök ortalama kare büyüklüğünü kullanır. Mimarinin ön veya son normalleştirme sırası önemlidir.",
+            "Gizli genişlik 4096 ise ve basit iki matrisli ileri beslemeli ağ 11008 boyutuna genişliyorsa bias değerleri hariç 4096 × 11008 × 2 matris parametresi vardır. Geçitli çeşit üçüncü bir izdüşüme ve farklı parametre sayısına sahip olabilir. Parametre tahminleri gerçek mimariyi hesaba katmalıdır.",
+            "Mühendisler kontrol noktalarını dışa aktarırken veya adaptör uygularken sıklıkla şekil uyuşmazlıklarıyla karşılaşır. Hedef modülleri atamadan önce izdüşüm boyutlarını inceleyin, artık genişliklerin eşleştiğini doğrulayın ve dönüştürme öncesi ve sonrasında deterministik referans çıktısını karşılaştırın. Dosyanın başarıyla yüklenmesi her işlemin doğru dönüştürüldüğünün kanıtı değildir."
+          ]
+        },
+        {
+          "title": "Yalnızca kodlayıcılı modeller: bağlamsal anlama",
+          "paragraphs": [
+            "Yalnızca kodlayıcılı Transformer, girdinin tamamına genellikle iki yönde dikkat edebilen katmanlar kullanır. BERT, kodlayıcı tabanlı dil temsili mimarisinin temel örneğidir. Ön eğitimi sırasında seçilmiş sözcük dağarcığı tokenları maskelenir veya değiştirilir ve model çevredeki bağlamdan hedefleri geri elde etmeyi öğrenir.",
+            "Kodlayıcı sonraki ve önceki konumlardan bilgi okuyabildiği için sınıflandırma, puanlama ve token düzeyindeki görevler için uygun bağlamsal temsiller oluşturabilir. Örneğin varlık sınıflandırıcısı ifadenin iki tarafını inceleyerek bir sözcüğü ürün adının parçası olarak tanıyabilir. Göreve özgü tahmin başlığı temsilleri etiketlere eşleyebilir.",
+            "Çift yönlü maskeli dil modellemesi ve otoregresif sonraki token tahmini farklı eğitim amaçlarıdır. Gizli girdi tokenlarını geri elde etmek için eğitilmiş standart kodlayıcı otomatik olarak açık uçlu sohbet robotu değildir. Temsil kalitesi başka görevlerde, sorgu ve aday metin parçasını karşılaştırmak üzere eğitildiğinde yeniden sıralama dahil, işe yarar.",
+            "Ürününüz gelen destek iletilerini sınıflandıracak veya yinelenen kayıtları saptayacaksa uzmanlaşmış kodlayıcıyı LLM destekli sınıflandırıcıyla karşılaştırın. Daha küçük göreve özgü sistem daha hızlı ve değerlendirmesi kolay olabilir. Her işlem için büyük kod çözücü gerektirmek yerine sınıflandırma sonrası yanıt taslağı oluşturan üretici modelle birlikte çalışabilir."
+          ]
+        },
+        {
+          "title": "Kodlayıcı-kod çözücü modelleri: diziden diziye üretim",
+          "paragraphs": [
+            "Kodlayıcı-kod çözücülü Transformer önce kaynak dizisini kodlar. Kod çözücü nedensel maske altında öz dikkat ve kodlayıcı temsillerine çapraz dikkat uygulayarak hedef dizisini otoregresif biçimde üretir. Çeviride kodlayıcı kaynak cümleyi temsil ederken kod çözücü çeviriyi token token üretir.",
+            "Çapraz dikkat kod çözücü sorguları oluşturur ve kodlayıcı çıktılarından türetilen anahtarları ve değerleri kullanır. Yalnızca kod çözücülü öz dikkatten farklı olarak bu sorgu konumları kaynak konumlarından farklı bir diziden gelir. Ayrım, uygulama bilinen bir girdiyi tüketip yapılandırılmış veya metinsel çıktı ürettiğinde yararlı olabilir.",
+            "T5, sınıflandırma, özetleme ve çeviri gibi görevlerin metinsel çıktılara sahip olduğu tutarlı metinden metne yaklaşımı araştırır. İlk model mimarisinin kodlayıcı-kod çözücü yapısı ayrıca 'Transformer' sözcüğünün 'GPT' anlamına gelmediğini hatırlatır; aile, dikkati ve eğitimi düzenlemenin farklı yollarını içerir.",
+            "Üretimde çalışan bir çeviri sistemi, kodlayıcı-kod çözücü ve yalnızca kod çözücülü yaklaşımları ayrılmış çeviri çiftleri, dil kapsamı, terminoloji tutarlılığı ve sunum gecikmesi üzerinde karşılaştırabilir. Mimari tek başına en iyi sonucu garanti etmez. Aday kontrol noktalarını gerçek görevinizde performans testine tabi tutun ve beklenen istem veya girdi biçimlendirmesini koruyun."
+          ]
+        },
+        {
+          "title": "Yalnızca kod çözücülü modeller: otoregresif üretim",
+          "paragraphs": [
+            "Yalnızca kod çözücülü dil modelleri bir önek kabul eder ve nedensel öz dikkat kullanarak devam tokenlarının dağılımlarını hesaplar. Diyalog, kod üretimi ve yapılandırılmış çıktı dahil istenen görev metin devamı olarak temsil edilebildiğinde özellikle yararlıdırlar. GPT ailesi modelleri bu geniş mimari sınıfın bilinen örnekleridir.",
+            "Eğitim sırasında bilinen token dizisi girdileri ve kaydırılmış hedef etiketlerini sağlar. Çıkarımda uygulama istemi besler, sonraki konumun logitlerini alır, token seçer ve yeni uzatılmış diziyle işlemi tekrarlar. Özel önbelleğe alma, önceki tokenlar için birçok ara izdüşümün yeniden hesaplanmasını önleyebilir.",
+            "Örnek içeren istem model ağırlıklarını değiştirmeden çıktıyı etkileyebilir. Buna bağlam içinde öğrenme (in-context learning) denir. Birkaç girdi-çıktı çifti gibi gösterimler devamı şekillendirmeye yardımcı olabilir, ancak özellikle örnekler birbiriyle veya öğrenilmiş davranışla çelişiyorsa model istenen örüntüyü yine yanlış anlayabilir.",
+            "Kod çözücünün uygun seçim olup olmadığına karar vermek için önce hedef yanıt sözleşmesini belirleyin. Sohbet robotu doğrulanmış JSON döndürmeli ve çok sıralı yanıtları desteklemeliyse üretilen çıktıda hem talimatlara uyumu hem sözdizimini test edin. Çalışma zamanı, modelin biçime her zaman uyduğunu varsaymak yerine sonuçları ayrıştırmalı ve doğrulamalıdır."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dil modellerini eğitmek ve uyarlamak",
+      "sections": [
+        {
+          "title": "Denetimli, öz denetimli ve denetimsiz öğrenme",
+          "paragraphs": [
+            "Denetimli öğrenme, bir e-posta ve onun spam etiketi gibi gözlemlenmiş girdi-hedef çiftlerini kullanır. Öz denetimli öğrenme tahmin hedeflerini verinin kendisinden oluşturur. Dil modellemesinde sonraki gözlemlenen token bir insanın her konum için elle sınıf etiketi yazmasına gerek kalmadan hedef sağlar. Maskeli token tahmini başka bir öz denetimli amaçtır.",
+            "Denetimsiz öğrenme, dışarıdan sağlanan hedef etiketleri olmadan verideki yapıyı keşfetmenin daha geniş adıdır; benzer belgeleri gruplandırmak gibi. Öz denetimli öğrenme bununla yakından ilişkilidir fakat oluşturulmuş tahmine dayalı denetimi kullanır. Tüm büyük ölçekli metin eğitimini açıklamasız biçimde denetimsiz olarak adlandırmak yerine belirli eğitim amacını ayırt etmek yararlıdır.",
+            "İnce ayar (fine-tuning) daha önce eğitilmiş modeli uyarlama aşamasını tanımlar. Tek bir öğrenme paradigmasını belirtmez. Denetimli ince ayar (SFT) istenen yanıtları kullanır, devam eden ön eğitim öz denetimli amaçla etiketsiz alan metni kullanabilir ve tercih yöntemleri karşılaştırmalar veya ödüllerle modeli uyarlayabilir. Bu tanımlar birbirinin yerine geçmez.",
+            "Bir işletme ham kılavuzlar koleksiyonu üzerinde ince ayar isterse hangi iyileştirmenin gerekli olduğunu sorun. Bilgi getirmeyle bilgiyi güncellemek, devam eden ön eğitimle özel terminolojiyi öğrenmek ve SFT yoluyla belirli biçimde yanıtlamayı öğrenmek farklı önerilerdir. Gerçek gereksinime göre öğrenme amacını ve ayrılmış veri değerlendirmesini seçin."
+          ]
+        },
+        {
+          "title": "Sonraki token tahmini ve teacher forcing",
+          "paragraphs": [
+            "Otoregresif olabilirlik, dizinin olasılığını birbirini izleyen her tokenın koşullu olasılığına ayırır. [A, B, C, D] dizisi verildiğinde eğitim örneği [A, B, C] girdilerini ve [B, C, D] etiketlerini sağlayabilir. Amaç, önceki bağlam göz önüne alındığında gözlemlenen her sonraki tokenı tahmin etmeyi ödüllendirir.",
+            "Teacher forcing, eğitimde model tahminlerini bir sonraki girdiye geri beslemek yerine bilinen önceki tokenları kullanır. Nedensel dikkat maskesi, tek ileri geçişte birçok girdi konumunda tahmin hesaplamayı mümkün kılar. Bu, çıkarımda bilinmeyen yeni yanıt üretmenin sıralı bağımlılığını ortadan kaldırmaz.",
+            "Gerçek cümlenin 'the red apple' olduğunu varsayın. Model tokenizasyonuna bağlı olarak 'the' sonrasında 'red' tokenına, sonra 'the red' sonrasında 'apple' tokenına olasılık atamayı öğrenir. Çıkarımda farklı token seçerse sonraki bağlam değişir. Bu uyumsuzluk, iyi kaybın neden otomatik olarak dayanıklı uzun metin üretimini garanti etmediğini açıklar.",
+            "Lab 3 küçük bir öz denetimli bigram modeli uygular. Sinir ağı temelli Transformer yerine bitişik tokenları kullanır; bu yüzden bağlam kapasitesi bilinçli biçimde sınırlıdır, ancak koşullu olasılık ve değerlendirme mantığı temel ilkeyi gösterir. Ayrıca eğitim örneklerini değerlendirme cümlesinden ayırır ve olasılık normalleştirmesini test eder."
+          ]
+        },
+        {
+          "title": "Ön eğitim verisi, ölçekleme ve veri kökeni",
+          "paragraphs": [
+            "Ön eğitim genellikle modeli metin, kod ve desteklenen diğer modaliteleri temsil eden çok sayıda token dizisine maruz bırakır. Geniş yetenekleri hem amaca hem kaynak materyalin dağılımına bağlıdır. Daha büyük veri kümesi, yinelenen, hatalı, özel veya düşük kaliteli kayıtlar getiriyorsa otomatik olarak daha iyi değildir.",
+            "Kökeni, izin veya lisansı, edinme zamanını, işlemeyi ve amaçlanan kullanımı kaydeden kaynak envanteriyle başlayın. Bölümler arası da dahil olmak üzere uygun düzeylerde tam ve yakın kopya içeriği ayıklayın. Hassas ve yasaklı materyali veri kümelerinden uzak tutun. Deneyde gerçekten kullanılan verilerin sürümlü manifestolarını ve kriptografik özetlerini saklayın.",
+            "Hesaplama açısından optimal ölçekleme araştırması, kaynak bütçesi altında eğitim tokenı ve model parametresi sayılarının nasıl ilişkilendirilmesi gerektiğini inceler. İlişki varsayımlara ve ölçülen koşullara bağlıdır. Deneysel bir makaledeki ölçekleme tahminlerini herhangi bir model, derlem veya hızlandırıcı için evrensel gereksinimler olarak yorumlamayın.",
+            "Pratik çalışan bir ekip, veri alımını, tokenizasyonu, kayıp hesaplamasını ve değerlendirmeyi doğrulayan küçük ve temsilî deneyle başlayabilir. Sonra ölçülen iş hacmine (throughput) göre daha büyük çalışmanın maliyetini tahmin edebilir. Yalnızca ham dosya boyutlarına dayanmak yerine yararlı tokenları kaydedin ve derlemi genişletirken ayrılmış değerlendirme verisini kirletmeyin."
+          ]
+        },
+        {
+          "title": "Optimizasyon, gradyan güncellemeleri ve kontrol noktaları",
+          "paragraphs": [
+            "Eğitim adımı ileri geçiş yapar, kaybı hesaplar ve eğitilebilir parametrelerin gradyanlarını hesaplamak için otomatik türev kullanır. Optimize edici, gradyanları kendi güncelleme kuralıyla birleştirerek bu parametreleri ayarlar. Öğrenme hızı çizelgesi eğitim boyunca güncellemelerin büyüklüğünü değiştirir; kaydedilecek bir yapılandırmadır, süs değildir.",
+            "Batch boyutu bir güncellemeye ne kadar veri katkıda bulunduğunu temsil eder ancak dağıtık cihazlar ve gradyan biriktirme ile tanımlar değişebilir. N mikro-batch boyunca gradyanları biriktirmek, bunlar tutarlı ölçeklendiğinde daha büyük etkin batch'i taklit edebilir. Dolgu, batch başına birden fazla dizi ve değişken uzunluklu örnekler nedeniyle token sayısı tek başına örnek sayısından daha yararlı ölçü olabilir.",
+            "Eğitim belleği yalnızca model ağırlıklarını değil; aktivasyonları, gradyanları, optimize edici durumunu ve geçici çalışma tamponlarını da içerir. Karma hassasiyet ve gradyan kontrol noktası alma bazı maliyetleri düşürebilir; aktivasyonlar için kontrol noktası kullanmak bellek tasarrufu karşılığında ek hesaplama gerektirir. Yalnızca parametrelerin alt kümesine ince ayar yapmak optimize edici belleğini önemli ölçüde değiştirir ama aktivasyon maliyetlerini yok etmez.",
+            "Çerçeve destekliyorsa uzun işler için geri yüklenebilir kontrol noktaları kaydedin. Tam olarak devam etmek model veya adaptör ağırlıkları, optimize edici ve zamanlayıcı durumları, rastgele sayı üreteci durumları ve veri yineleyicisinin ilerlemesini gerektirebilir. Son ağırlıkları optimize edici durumu olmadan yüklemek o optimize edici adımını aslına uygun sürdürmekle eşdeğer değildir. Çıkış durumunu kaydedin ve çıktı sağlama toplamlarını doğrulayın."
+          ]
+        },
+        {
+          "title": "Talimat ince ayarı ve yanıt maskeleme",
+          "paragraphs": [
+            "Talimatlarla ince ayarlanmış model görev talimatlarından ve karşılık gelen yanıtlardan öğrenir. Denetimli ince ayar, hedef olarak istenen asistan metniyle özetleme, teknik açıklama veya konuşma örnekleri sunabilir. Amaç modeli sınırsız gerçekler veritabanına dönüştürmek değil, sohbet biçimi altında yararlı tamamlamaları olası kılmaktır.",
+            "Çok sıralı diyalog için eğitim yazılımı, iletileri modelin beklediği sohbet şablonuyla serileştirir. Amaca bağlı olarak kullanıcı, sistem ve dolgu konumlarının etiketleri yok sayılarak asistan yanıtının tokenları kayıpta etkin bırakılabilir. Başka eğitim stratejileri bilinçli olarak daha fazla konumu denetler; seçim açıkça belirtilmelidir.",
+            "Örnek sayısının ötesinde veri kümesi çeşitliliği önemlidir. Basit talimatları, belirsizliği, kanıta dayalı belirsizliği, çok dilli etkileşimleri ve gerçekçi biçimlendirmeyi dahil edin. Yanıtların doğru, öz ve amaçlanan davranışla tutarlı olduğunu doğrulayın. Sentetik örnekler yalnızca kökenleri ve kısıtları belgelendiğinde ve yanıtları gözden geçirildiğinde yararlıdır.",
+            "İnce ayar öncesi ve sonrasında aynı kullanıcı etkileşimlerini değerlendirin. Tam tokenizasyonu, rol ayırıcılarını, konuşma sırası sonu davranışını ve olgusal doğruluğu kontrol edin. Daha düşük eğitim kaybı tekrarlanan örneklerin ezberlendiğini gösterebilir; yeni davranışın genelleşip genelleşmediğini belirlemek için ayrılmış yeniden ifade edilmiş örnekleri, karma soruları ve çok sıralı konuşmaları kullanın."
+          ]
+        },
+        {
+          "title": "Tercih eğitimi, ödül modelleri ve pekiştirmeli öğrenme",
+          "paragraphs": [
+            "Denetimli örnekler hedef yanıtı belirtir fakat bazen birden fazla yanıt mümkündür ve değerlendirici standart yanıt yazmaktan daha güvenilir biçimde tercih bildirebilir. Tercih veri kümeleri, uzun ve hatalı açıklama yerine kısa ve doğru olanı tercih etmek gibi alternatifler ve yargılar içerir. Bu yargıların kalitesi ve tutarlılığı önemlidir.",
+            "RLHF işlem hattı tercih karşılaştırmalarından ödül modeli öğrenebilir, ardından referans modelden sapmayı sınırlayan kısıt veya ceza ile pekiştirmeli öğrenme kullanarak dil modeli politikasını optimize edebilir. InstructGPT bu yaklaşım ailesini gösterimler, tercih yargıları ve politika optimizasyonu aşaması kullanarak örnekler.",
+            "Direct Preference Optimization, doğrudan optimizasyon amacı oluşturmak için referans politikayla tercih edilen ve edilmeyen yanıt çiftlerini kullanır. Atıf yapılan RLHF yaklaşımının ayrı ödül modeli eğitimi ve çevrimiçi RL prosedürüne ihtiyaç duymaz. Yine de uygun tercih verilerine ve amacına yerleşik varsayımlara dayanır.",
+            "Ödül ve tercih skorlarını kusurlu kalite göstergeleri olarak değerlendirin. Model doğruluğu veya dayanıklılığı yakalayamayan sinyaller için optimize olabilir. Ortaya çıkan kontrol noktasını olgusal doğruluk, talimatlara uyum, güvenlik davranışı ve uygun belirsizlik dahil bağımsız ölçütlerle değerlendirin. Tercih optimizasyonunu asla insanlarla uyumun garantisi olarak yeniden adlandırmayın."
+          ]
+        },
+        {
+          "title": "Ne zaman ince ayar, istem veya bilgi getirme kullanılmalı?",
+          "paragraphs": [
+            "İstem mühendisliği girdiyi değiştirir; ince ayar öğrenilmiş parametreleri değiştirir; bilgi getirme (retrieval) ilgili dış bilgileri girdiye sağlar. Bağlam içi gösterimler biçimlendirmeyi veya davranışı hızlıca şekillendirebilir. Bilgi getirmeyle zenginleştirilmiş üretim (RAG), aranabilir güncellenmiş belgelerden kanıt sağlayabilir. İnce ayar çoğunlukla kararlı yanıt kuralları ve alana özgü davranış için yararlıdır.",
+            "Ürün fiyatlarıyla ilgili soruları yanıtlayan yardım masası robotunu düşünün. Fiyatlar hızla değişebilir; bunları denetimli örneklere koymak modelin en yeni değeri vermesini garantilemez. Bunun yerine bilgi getirme veya güvenilir fiyatlandırma API'si kullanın, ardından asistanın kanıtı kullanıp ilgili kaynağa atıf yapıp yapmadığını değerlendirin. Yalnızca kalıcı davranış iyileştirmesi gerektiğinde eğitim yapın.",
+            "Buna karşılık uygulamanın gerektirdiği yapılandırılmış yanıtı tekrar tekrar üretemeyen model, şema kısıtlı kod çözme veya sunucu tarafı doğrulamanın yanında daha iyi örnekler ve ince ayardan yararlanabilir. Uçtan uca uygulama üç yöntemi de birleştirebilir: sistem talimatı, görev için eğitilmiş model ve güncel bilgiler için bilgi getirme.",
+            "Küçük sabit bir performans testi oluşturun ve müdahaleleri tek tek karşılaştırın. Doğruluk, gecikme, güvenlik ve bakım gereksinimlerini karşılayan en düşük maliyetli yöntem kazanmalıdır. Eğitim gerekliyse hızlandırıcı kaynaklarını harcamadan önce veri kümesini, beklenen değişiklikleri, başlangıç ölçümlerini ve geri alma ölçütlerini tanımlayın."
+          ]
+        },
+        {
+          "title": "LoRA: kontrol noktasını düşük rank ile uyarlamak",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) seçilmiş ön eğitimli ağırlıkları dondurur ve eğitilebilir düşük ranklı çarpanlar ekler. d_out × d_in şeklindeki yoğun ağırlık matrisi W için r × d_in şeklindeki A ve d_out × r şeklindeki B adlı iki küçük matris, düşük ranklı BA güncellemesini temsil eder. Etkin dönüşüm W ile ölçeklenmiş güncellemenin toplamıdır.",
+            "Yaygın ölçekleme çarpanı alpha/r'dir; ancak çeşitler farklı olabilir. r özgün boyutların her ikisinden de çok küçük olduğunda eğitilebilir parametre sayısı r(d_in + d_out), d_in × d_out değerinden çok daha küçüktür. Farklı yapılandırmalar dikkat izdüşümlerini, ileri besleme izdüşümlerini veya diğer desteklenen modülleri hedefleyebilir.",
+            "Avantajlarından biri göreve özgü adaptörlerin ortak temelden ayrı saklanabilmesidir. Adaptör yine tam uyumlu mimariye, temel model sürümüne ve tokenizera bağlıdır. Farklı temel modelle veya uyuşmayan modül şekliyle birleştirmek başarısız olabilir ya da davranışı değiştirebilir. Adaptörleri ağırlıklara birleştirmek dışa aktarma seçeneğidir, her çalışma zamanının ön koşulu değildir.",
+            "Lab 4 açık bir LoRA güncellemesi hesaplar ve adaptörü temel modelin yanında uygulamakla birleştirilmiş matrisi uygulamak arasındaki eşdeğerliği gösterir. Gerçek modellerde sayısal toleransı doğrulayın, meta verileri koruyun ve dışa aktarmadan sonra çıktı kalitesini ölçün. Az eğitilebilir parametre sayısı tek başına daha iyi görev performansını kanıtlamaz."
+          ]
+        },
+        {
+          "title": "QLoRA: nicemlenmiş temel modeli uyarlamak",
+          "paragraphs": [
+            "QLoRA LoRA ağırlıklarını eğitirken dondurulmuş temel modeli daha düşük hassasiyetli biçimde temsil ederek uyarlama belleğini azaltır. Orijinal yaklaşım dört bitlik National Float (NF4), çift nicemleme ve sayfalı optimize edicileri araştırır. İleri hesaplamalar değerleri seçilen hesaplama hassasiyetinde nicemlemeden çıkarabilir; dört bitlik temel model tam hassasiyetli eğitilebilir matris olarak güncellenmez.",
+            "Dört bitlik depolama başka türlü pratik olmayan kontrol noktasının erişilebilir hızlandırıcılara sığmasını sağlayabilir ancak mevcut bellek yine aktivasyonları, adaptör gradyanlarını, optimize edici verilerini ve çalışma zamanı ek yükünü karşılamalıdır. Dizi uzunluğu, batch boyutu, dikkat uygulaması ve eğitilebilir hedefler önemlidir. Tüm cihazların aynı nicemleme yolunu uyguladığını varsaymak yerine desteklenen donanımı ve uyumlu çekirdekleri doğrulayın.",
+            "Nicemlenmiş temel model üzerinde adaptör eğitmek dört bitlik çıkarım artefaktı oluşturmaktan farklıdır. Bazı dağıtım işlem hatları eğitilmiş adaptörü alternatif hassasiyetteki temel modelle birleştirir ve elde edilen modeli sonradan nicemler. Dönüştürme üretilen çıktıları değiştirebilir; değerlendirme yalnızca eğitim kontrol noktasını değil tam olarak o artefaktı kapsamalıdır.",
+            "Temel model sürümünü, nicemleme ve hesaplama veri türlerini (dtypes), LoRA yapılandırmasını, veri manifestosunu, eğitim ayarlarını ve adaptör sağlama toplamını kaydedin. İnce ayar öncesinde ve sonrasında, ayrıca her dağıtım dönüşümünden sonra değerlendirin. Donanım mevcut değilse kayıp uydurmak veya adaptörün eğitildiğini iddia etmek yerine çalışmanın engellendiğini bildirin."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Çıkarım, bağlam ve sunum",
+      "sections": [
+        {
+          "title": "Çıkarım isteğinin yaşam döngüsü",
+          "paragraphs": [
+            "Sunum, modeli ve girdi iletilerini tanımlayan bir istekle başlar. Uygulama isteği doğrular, sohbet şablonunu oluşturur, istemi tokenlara böler ve bağlam kapasitesini kontrol eder. Çıkarım motoru kontrol noktasını yükler veya ona erişir, tensörleri hazırlar ve sonraki token skorlarını elde etmek için ileri hesaplamayı yürütür.",
+            "Girdi dizisinin ilk işlenmesine genellikle prefill denir. İstem konumlarının temsillerini hesaplar ve dikkat key-value önbelleğini doldurabilir. Prefill sonrasında otoregresif kod çözme adımları ek tokenlar üretir. Özellikle istem uzun olduğunda bu aşamaların farklı hesaplama ve bellek özellikleri vardır.",
+            "Akış (streaming), kod çözme ilerledikçe istemciye kısmi üretilmiş metin gönderir. Ölçütler ilk tokena kadar geçen süreyi, üretilen tokenlar arasındaki süreyi ve toplam istek gecikmesini ayırmalıdır. Uçtan uca deneyimi ölçerken kuyrukta bekleme, tokenizasyon, prefill ve aktarımı dahil edin; modelin saniye başına token sayısı tek başına kullanıcının bekleme süresini tanımlamaz.",
+            "Üretimdeki sohbet uygulaması istemcilerin üretimi iptal etmesine, ilişkili kaynakların serbest bırakılmasına ve kesmenin normal tamamlanmadan ayırt edilmesine izin vermelidir. Toplu gecikme, girdi ve çıktı sayıları, hatalar ve model sürümlerini kaydedin. Hassas istemleri gelişigüzel saklamayın; gözlemlenebilirlik uygulamanın veri politikalarına uymalıdır."
+          ]
+        },
+        {
+          "title": "Kod çözme stratejileri: açgözlü seçim, örnekleme ve durma koşulları",
+          "paragraphs": [
+            "Açgözlü (greedy) kod çözme her konumda en yüksek skorlu tokenı seçer. Örnekleme ise dağılımdan token çeker ve farklı çalıştırmalar farklı çıktılar üretebilir. Sıcaklık (temperature) softmax öncesinde logitleri değiştirir: pozitif sıcaklığı düşürmek olasılığı yoğunlaştırırken artırmak genellikle olasılığı daha geniş dağıtır.",
+            "Top-k, seçimleri en yüksek sıradaki sabit sayıda tokenla sınırlar; nucleus veya top-p örneklemesi toplam olasılığı seçilen eşiğe ulaşan token kümesiyle sınırlar. Her ikisi de sonraki tokenın örneklendiği dağılımı değiştirir. Filtreleri birleştirmek, tam olarak kullanılan çalışma zamanının uygulamasına ve işleme sırasına uymayı gerektirir.",
+            "Üretim yapılandırılmış uzunluk sınırına veya tanınan durma koşuluna ulaşıldığında durur. Dizi sonu tokenları ve konuşma sırası işaretleri modele bağlıdır. Maksimum çıktı token sayısı belirlemek gecikme ve kaynak bütçelerini korur fakat bu sınıra ulaşmak tamamlanmamış cümle veya geçersiz JSON bırakabilir. Bu durumu tespit edip bildirin.",
+            "Mimari deneylerinde kod çözme ayarlarını sabit tutun ve desteklendiğinde rastgelelik tohumlarını kaydedin. Kayan nokta çekirdekleri, cihaz zamanlaması ve eşzamansız yürütme tam yeniden üretilebilirliği zorlaştırabilir. Lab 3 koşullu olasılıkları karşılaştırır ve kontrollü örneğin sinir ağı çıkarım çalışma zamanı olmadan tekrarlanabilmesi için sabit tohumlu örnek kullanır."
+          ]
+        },
+        {
+          "title": "KV önbelleğe alma: geçmiş izdüşümleri tekrarlamaktan kaçınmak",
+          "paragraphs": [
+            "Nedensel üretimde önceki konumlar gelecekte üretilecek tokenlara dikkat edemez. Dolayısıyla bunların anahtar ve değer vektörleri yeniden baştan hesaplanmak yerine yeni kod çözme adımlarında kullanılabilir. KV önbelleği her yeni sorgunun mevcut anahtarlarla karşılaştırma yapıp önbellekteki değerleri birleştirebilmesi için katman başına bu durum tensörlerini saklar.",
+            "Basit tahminde dizi başına önbellek baytı 2 × layers × cached tokens × KV heads × head dimension × bytes per element formülüne eşittir. İki çarpanı anahtarları ve değerleri hesaba katar. Örneğin 32 katman, 4096 token, sekiz KV başlığı, 128 boyut ve iki baytlık değerler bu idealleştirilmiş önbellek için 536870912 bayt veya 512 MiB gerektirir.",
+            "Gerçek bellek blok ve hizalama ek yükü, batch boyutu, önbellek veri türü (dtype), kayan pencereler, tensör paralelliği ve çalışma zamanı uygulaması nedeniyle farklı olabilir. Önbelleğe alma mevcut tokenlara dikkat etmenin maliyetini ortadan kaldırmaz. Uzun dizilerde hem önbellek depolaması hem kod çözme dikkat işi genellikle artar.",
+            "Gerçekçi eşzamanlılık için önbellek kullanımını ölçün. Birden fazla etkin dizi, özellikle kullanıcılar uzun istemler sağlarsa ağırlık belleği mütevazı olan modelin bile sunumunu pahalı hale getirebilir. İstek başına sınırlar uygulayın, bellek ayırmayı izleyin ve iptalin doğru önbellek bloklarını serbest bıraktığını doğrulayın. Lab 4 teorik tahmini hesaplar."
+          ]
+        },
+        {
+          "title": "Önek önbelleğe alma ve yinelenen bağlam",
+          "paragraphs": [
+            "Önek önbelleğe alma, token dizileri aynı başlangıç parçasını paylaşan istekler arasında yeniden kullanımı genişletir. Uygulamalar çoğunlukla birçok istek için aynı uzun sistem talimatlarını, belge önekini veya araç tanımlarını gönderir. Uygun çalışma zamanı ortak parçada prefill işlemini tekrarlamak yerine daha önce hesaplanan önek durumunu yeniden kullanabilir.",
+            "Yeniden kullanım görsel olarak benzer metinden fazlasına bağlıdır. Token tanımlayıcıları, model sürümü, adaptör kimliği, konumsal davranış ve motora bağlı diğer yapılandırmalar uyumlu olmalıdır. Sohbet şablonundaki boşlukları değiştirmek token sınırlarını değiştirebilir ve önbellek kaçırmasına yol açabilir. İstem öneki sırası ulaşılabilir isabet oranını önemli ölçüde etkileyebilir.",
+            "Mühendislik faydası ek bağlam kapasitesi veya kalıcı model öğrenimi değil, yinelenen prefill maliyetinin düşmesidir. Önbellek girdileri bellek tüketir ve çıkarma politikaları gerektirir. Çok kiracılı uygulamada önbellek yalıtımı ve yan kanal değerlendirmeleri önemlidir; yetkisiz bağlamlar arasında özel kullanıcı verilerini açığa çıkarmayın veya kazara yeniden kullanmayın.",
+            "Sıcak ve soğuk istekleri ayrı ayrı ölçümlemek üzere araçlandırın. Her zaman önbellekteki istemleri soğuk temel durumla karşılaştıran test iyileştirmeleri abartabilir. Eşit girdileri, gerçekçi isabet oranlarını, önbellek baskısını ve farklı kiracıları test edin. Uygulamanın önbellek olmadan doğru kaldığından emin olun çünkü yeniden kullanım mevcut doğru hesabı optimize etmelidir."
+          ]
+        },
+        {
+          "title": "Bağlam pencereleri, dikkat maliyeti ve kanıt yerleşimi",
+          "paragraphs": [
+            "Bağlam penceresi, modelin desteklenen konumsal ve çalışma zamanı ayarları altında istek için kaç token işleyebileceğini sınırlar. İlgili ileti biçimlendirmesi, sistem talimatları, kullanıcı girdisi, araç çıktıları ve üretime ayrılan tokenları içerir. İzin verilen toplamı aşmak isteği reddetmeyi, kısaltmayı veya yeniden düzenlemeyi gerektirir.",
+            "Standart yoğun dikkat birçok konum çifti arasında karşılaştırma hesapladığı için prefill skor hesabı dizi uzunluğuyla yaklaşık karesel büyür. FlashAttention, sayısal etkiler dışında amaçlanan kesin dikkat işlemini değiştirmeden pahalı bellek trafiğini azaltacak şekilde dikkat hesabını yeniden düzenler. Yoğun küresel dikkati evrensel olarak doğrusal zamanlı bir işleme dönüştürmez.",
+            "Büyük nominal bağlam her tokenın eşit güvenilir yorumlanmasını garanti etmez. Dikkat dağıtıcı bilgiler arasında ilgili kanıtları kullanmak zor olabilir ve konumsal davranışı eğitim aralığı dışında genişletmek kaliteyi düşürebilir. Tüm belge koleksiyonunu isteme doldurmak yerine köken bilgisiyle ilgili bölümleri sağlamayı tercih edin.",
+            "Aynı soruyu kontrollü bağlamların başlangıcı, ortası ve sonuna yakın destekleyici kanıtlarla test edin. Eksik kanıtları ve çelişkili belgeleri de test edin. Geçmişi kısaltırken görevin ihtiyaç duyduğu bilgiyi ve güvenilir talimatları koruyun. Her uzunlukta aynı kapasite olduğunu iddia etmek yerine değişken girdi uzunluklarında olgusal ve yönlendirme doğruluğunu ölçün."
+          ]
+        },
+        {
+          "title": "Nicemleme ve dağıtım artefaktları",
+          "paragraphs": [
+            "Nicemleme ağırlıkları, aktivasyonları veya önbellek değerlerini daha az bitle temsil eder. Modelin yalnızca ağırlıklar için teorik depolaması kabaca parametre sayısı ile parametre başına bit sayısının çarpımının sekize bölümüdür. Dört milyar parametre dört bitle ek yükten önce yaklaşık iki milyar bayt, yani yaklaşık 1.86 GiB kaplar. Gerçek artefaktlar meta verileri, nicemleme ölçeklerini ve farklı hassasiyetlerdeki tensörleri içerir.",
+            "Pratikte nicemleyici değerleri gruplandırır ve nicemleme şemasına göre ölçek, sıfır noktası, kod kitabı veya başka temsil kullanır. Daha düşük hassasiyet yaklaşım hatası doğurur. Aynı ilan edilmiş bit sayısına sahip farklı biçimler önemli ölçüde farklı kalite, performans ve boyuta sahip olabilir. Çıkarım çekirdekleri seçilen temsili desteklemelidir.",
+            "Ağırlıkları nicemlemek KV önbelleğini veya tüm geçici tensörleri zorunlu olarak nicemlemez. Cihazdaki gerçek yerleşik bellek kullanımını ölçün. Çalışma zamanı uyumu da önemlidir: bir yerel motorun kullandığı dosya biçimi diğer her motor veya hızlandırıcı çerçevesince otomatik okunamaz. Dönüştürme ilgili yapılandırmayı ve tokenizerı korumalıdır.",
+            "Sabit istemleri ve değerlendirme ayarlarını kullanarak temel referans çıktısını, birleştirilmiş adaptör kontrol noktasını ve nihai nicemlenmiş artefaktı karşılaştırın. Dosya özetlerini, kaynak sürümünü ve dönüştürme seçeneklerini belgeleyin. Başarıyla açılan küçük dosya dışa aktarma dönüm noktasıdır; yeniden eğitilmiş davranışın veya güvenlik özelliklerinin sıkıştırmadan sağ çıktığının kanıtı değildir."
+          ]
+        },
+        {
+          "title": "Batch oluşturma, iş hacmi, zamanlama ve spekülatif kod çözme",
+          "paragraphs": [
+            "Sunum motoru aynı yüklenmiş kontrol noktası üzerinde birden fazla istek işleyebilir. Sabit batch oluşturma bir grubun yürütülmesini bekler ve isteklerin farklı uzunlukları nedeniyle iş israfı oluşturabilir. Sürekli batch oluşturma, kullanım oranıyla kullanıcının gördüğü gecikmeyi dengelemek için kod çözme sırasında istek ekleyip çıkarabilir.",
+            "Sayfalı dikkat yaklaşımları, ayırmayı ve yeniden kullanımı daha verimli kılmak için KV önbellek belleğini bloklar halinde yönetir. Eşzamanlı sunumun bellek yönetimi maliyetlerini ele alır ve parçalanmayı azaltabilir. Özellikle istekler aynı cihazı paylaştığında motor davranışı model dosyası yüklemekten ve her istemci için işlem başlatmaktan daha karmaşıktır.",
+            "Spekülatif kod çözme, token önermek için taslak süreç, bunları doğrulamak için hedef model kullanır. Uygun algoritmalarda hedef modelin çıktı dağılımı korunurken bazı adımlar hızlandırılabilir. Kazanımlar sadece daha küçük modelin varlığına değil, taslağın kabul oranına, model maliyetlerine, uygulamaya ve iş yüküne bağlıdır.",
+            "Gerçekçi istek uzunluklarını ve eşzamanlılığı çeşitli yüklerde performans testine tabi tutun. Girdi ve çıktı iş hacmini, medyan ve üst uç gecikmesini, kuyrukta beklemeyi, bellek kullanımını ve hata oranlarını bildirin. Kabul denetimi ve istek sınırlarıyla aşırı yüklenmeyi önleyin. Bulut hizmetini ölçeklendirmek kapasite planlama çalışmasıdır, her GPU'nun sınırsız istemciyi destekleyebileceği iddiası değildir."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Güvenilir LLM sistemleri oluşturma ve değerlendirme",
+      "sections": [
+        {
+          "title": "Değerlendirme: perplexity, görev kalitesi ve başlangıç düzeyleri",
+          "paragraphs": [
+            "Perplexity, belirli dizi dağılımı üzerindeki ortalama negatif log-olabilirliği özetler. Daha düşük perplexity, test edilen modelin gerçek hedef tokenlara daha yüksek geometrik ortalama olasılık atadığı anlamına gelir. Değerleri karşılaştırmak yalnızca tokenizer, veri kümesi, bağlam işleme ve etkin etiketler uyumlu olduğunda anlamlıdır.",
+            "Görev değerlendirmeleri farklı soruları yanıtlar. Matematik performans testi kesin sayısal sonuçları puanlayabilir, kodlama performans testi yalıtılmış ortamda testler çalıştırabilir ve talimatlara uyma performans testi yanıt sözleşmesini doğrulayabilir. Açık uçlu yanıtlar için açık değerlendirme ölçütleri ve bilinen sınırlamaları olan bağımsız inceleme kullanın; tek tercih skoru ciddi hataları kaçırabilir.",
+            "İnce ayardan önce aynı değerlendirme verilerini ve çalışma ayarlarını kullanarak başlangıç düzeyi oluşturun. Ayrılmış veri bölümünü eğitim sürecine erişilemez tutun, örtüşmeyi kontrol edin ve belirsiz istekler, birden fazla talimat, halüsinasyon, dil karışımı ve uzun bağlam içeren zorlu durumları ayırın. Paydasız yüzdeler bildirmek yerine örnek sayılarını ve belirsizliği kaydedin.",
+            "Model davranışını dağıtım davranışından ayırın. Sahte arka uç UI durumlarını ve ileti biçimlendirmesini test edebilir, sinir ağı üretim kalitesini değil. Nicemlenmiş artefakt, onu sunacak gerçek çalışma zamanı üzerinden test edilmelidir. Sonlu olmayan kayıp değerlerini, eksik artefaktları, başarısız testleri ve bulunamayan donanımı uydurulacak sayılar değil, açık kanıtlar olarak ele alın."
+          ]
+        },
+        {
+          "title": "Halüsinasyon, belirsizlik ve kanıta dayalı bilgi getirme",
+          "paragraphs": [
+            "Otoregresif model, eğitim ve çıkarım koşulları altında olası devamları üretmek üzere optimize edilir. Akıcı ve kendinden emin metin, üretim mekanizması her ifadeyi yetkin bir kaynağa göre kendiliğinden doğrulamadığı için yanlış iddialar içerebilir. İfadelerdeki kendinden emin üslup kalibre edilmiş güven skoru değildir.",
+            "Bilgi getirmeyle zenginleştirilmiş üretim aday kayıtları getirir ve seçilen materyali üreticiye sağlar. Mühendislik bilgi asistanında bilgi getirme, API'nin istenen sürümüne ait belgeleri bulabilir. Model sağlanan metin parçalarını yanıtında kullanabilir. İndeks güncel değilse veya getirilen parça ilgisizse kanıta dayandırma yine başarısız olabilir.",
+            "Yetersiz kanıtı göz önünde bulundurarak tasarlayın. Sistem doğrulanmış ifadeyi, makul çıkarımı ve bilinmeyeni ayırt edebilir. Belge tanımlayıcılarını ve kaynak meta verilerini dahil edin; atıf yapılan kaynakların iddiaları gerçekten desteklediğinden emin olun. Otomatik değerlendirme eksik bilgiyi, çelişkili kaynakları ve getirilen içeriğe karışmış kötü amaçlı talimatları içermelidir.",
+            "Yanıt hesaplama veya güncel operasyonel durum gerektirdiğinde güvenilir hesap makinesi ya da API, modelin hatırlamasını veya taklit etmesini beklemekten genellikle daha güvenilirdir. Araç parametrelerini doğrulayın, yanıtları kontrol edin ve kullanıcı yetkilendirmesini koruyun. Eğitim örnekleri ne zaman kanıt isteneceğini öğretebilir, ancak çalışma zamanı denetimleri gerekli olmaya devam eder."
+          ]
+        },
+        {
+          "title": "İstem enjeksiyonu ve uygulama güvenliği",
+          "paragraphs": [
+            "Sohbet sistemleri kullanıcılardan, belgelerden, web sitelerinden ve araç sonuçlarından metin alabilir. Dil modelleri bu kaynaklardaki kötü amaçlı talimatları ilgili devamlar olarak görebilir. İstem enjeksiyonu bu davranışı kullanarak rol değişikliği, gizli bilgiyi açığa çıkarma, istenmeyen işlem veya uygunsuz çıktı oluşturmaya çalışır.",
+            "Sistem ve geliştirici talimatları amaçlanan sınırları ifade etmelidir ancak metinsel talimatlar tek başına güvenlik yalıtımı mekanizması değildir. Getirilen içeriği güvenilmeyen veri olarak ele alın, işlemleri yürüten yazılımda yetkilendirme uygulayın, girdi ve çıktıları doğrulayın ve araçlara yalnızca görevlerinin gerektirdiği izinleri verin.",
+            "Doğrudan ve dolaylı saldırıları test edin. Dahili istemleri talep eden, getirilen belgeye aldatıcı komutlar yerleştiren veya modelden beklenmedik araç çağrıları yürütmesini isteyen sentetik test örneklerini kullanın. Meşru soruların hâlâ yanıtlandığını doğrulayın. Test örneklerine gerçek kimlik bilgileri veya kişisel bilgi koymayın.",
+            "Gerçek güvenlik sınırı örneklenen metnin dışındadır: hassas duruma erişimi kimliği doğrulanmış hizmetler aracılığıyla denetleyin, gerekli olmayan sırları modele açmaktan kaçının ve anlamlı değişiklikler için yetkili işlemleri şart koşun. Bir konuşmada başarılı ret her istem enjeksiyonu çeşidinin engellendiğini kanıtlamaz."
+          ]
+        },
+        {
+          "title": "Yoğun modeller, uzmanlar karışımı ve mimari ödünleşimler",
+          "paragraphs": [
+            "Yoğun Transformer bloklarının çoğu öğrenilmiş ileri besleme parametrelerini her konuma uygular. Uzmanlar karışımı (MoE) mimarileri ise konum için uzman alt ağlarının bir alt kümesini seçen yönlendirici kullanır. Bu, modelin tekil bir token için etkinleştirdiğinden daha fazla toplam parametre içermesine izin verebilir.",
+            "MoE modelinde ek sistem değerlendirmeleri vardır: uzman yönlendirme, yük dengeleme, bellek yerleşimi ve cihazlar arası iletişim. Donanım gereksinimleri karşılaştırılırken toplam ve etkin parametrelerin ikisi de önemlidir. Kontrol noktasının ilan edilen etkin parametre sayısı tüm uzmanları saklamak için gereken tam bellek miktarı değildir.",
+            "Diğer mimari verimlilik fikirleri gruplandırılmış sorgulu dikkat, kayan dikkat pencereleri ve dizi işlemeyi yeniden düzenleyen çeşitleri içerir. Bu tercihler bağlam davranışını, sunum uyumluluğunu ve maliyeti etkiler. Çekirdekleri veya dışa aktarma biçimleri desteklenmiyorsa yeni mimari belirli yerel sistem için otomatik olarak yükseltme değildir.",
+            "Mimariyi ölçülmüş uygulama sonuçlarına ve dağıtım kısıtlarına göre seçin. Orijinal makalesini ve model kartını okuyun, gerçek yapılandırmayı ve lisanslamayı inceleyin ve temsilî iş yükünü test edin. Yalnızca parametre sayısından kalite tahmin etmekten kaçının; eğitim verisi, amaç ve uygulama da önemlidir."
+          ]
+        },
+        {
+          "title": "Çok modlu modeller ve yapılandırılmış arayüzler",
+          "paragraphs": [
+            "Yalnızca metin modelleri tokenlaştırılmış metni tüketir. Çok modlu sistemler görsel girdiler veya ses gibi başka veri türlerinin temsillerini ekler. Mimariye bağlı olarak modaliteye özgü kodlayıcı, dil temsilleriyle öğrenilmiş izdüşümler veya dikkat aracılığıyla etkileşime giren vektörler üretir. Model yalnızca resim yükleme düğmesi ekleyerek resim girdisi desteği kazanamaz.",
+            "Belge asistanı sayfa görselini alıp görünür yerleşimle ilgili soruları yanıtlayabilirken başka sistem optik karakter tanıma ve yalnızca metin modeli kullanabilir. Bu yolların farklı gereksinimleri ve başarısızlık biçimleri vardır. Hangisini kullanacağınıza karar verirken çıkarma doğruluğunu, görsel anlamayı, desteklenen girdi çözünürlüklerini ve izlenebilirliği karşılaştırın.",
+            "Yapılandırılmış çıktı arayüzü ayrı bir yazılım konusudur. Kısıtlı kod çözme, desteklendiğinde üretilen tokenları dilbilgisi veya şemaya göre sınırlayabilir ancak geçerli bir nesne olgusal olarak yanlış veri içerebilir. Türleri, zorunlu alanları, başvuruları ve alanın değişmez kurallarını uygulama sınırında doğrulayın.",
+            "Belirsiz görüntüler, karma diller ve geçersiz dosyalar dahil gerçekçi durumlarda her modaliteyi değerlendirin. Boyut sınırları koyun ve yüklenen verilerin gizliliğine saygı gösterin. Çıktı sözleşmesini açık tutun ve ayrı kodlayıcıların veya şablonların serbestçe değiştirilebileceğini varsaymak yerine modelin desteklenen ön işleme hattını kullanın."
+          ]
+        },
+        {
+          "title": "Yeniden üretilebilir model dağıtımı ve sürüm geçitleri",
+          "paragraphs": [
+            "Yeniden üretilebilir çalışma zamanı sabitlenmiş kontrol noktası sürümünü, tokenizerı, sohbet şablonunu, adaptör yapılandırmasını ve uyumlu bağımlılık sürümlerini kullanır. Artefakt yollarını ve özetlerini kaydedin, yüklemeden önce bunları kontrol edin. Model adaptör kullanıyorsa adaptörün ayrı mı yüklendiğini yoksa dağıtılan ağırlıklarla mı birleştirildiğini bildirin.",
+            "Her sunulan artefaktı veri kümesine, eğitim komutuna, değerlendirme raporuna ve dönüştürme prosedürüne bağlamak için sürümlü manifesto kullanın. Manifesto köken ve bütünlük kanıtıdır, kalite sertifikası değildir. Gerçekten indirilen baytları kaydedilmiş özetlerle karşılaştırın ve gerçekten eğitilmiş adaptörü yer tutucu ya da sadece temel model çalışma zamanından ayırın.",
+            "Sürüm geçitleri gerçek uygulama gereksinimlerini yansıtmalıdır: başlangıç düzeyine göre görev sonuçları, kabul edilebilir başarısızlık sınıfları, güvenlik testleri ve ölçülmüş sunum sınırları. Aday bunları karşılayana kadar eski modeli koruyun. Değişiklik sistem talimatlarıyla sınırlıysa onu yeniden eğitilmiş model değil, uygulama katmanı değişikliği olarak açıkça tanımlayın.",
+            "Yararlı geri alma planı, deneysel artefaktları silmeden dağıtımı geri döndürülebilir kılar. Model sürümlerini UI değişikliklerinden bağımsız yayınlayın, seçilen arka ucu kaydedin ve sessizce farklı modele geçmeden hataları bildirin. Geliştirici, ilan edilen kontrol noktasının değerlendirilmiş gerçek yanıtı ürettiğini gösterebilmelidir."
+          ]
+        },
+        {
+          "title": "Bitirme projesi: kanıta dayalı teknik sohbet uygulaması",
+          "paragraphs": [
+            "Küçük bir ürün gereksinimini tanımlayarak başlayın: seçilmiş teknik kitaplık hakkında onaylı belgelere dayanarak soruları yanıtlamak, kanıta atıf yapmak ve yanıt desteklenemediğinde bunu söylemek. Normal sorular, yanlış öncüller, güncelliğini yitirmiş talimatlar ve getirilen metne gömülü saldırılar içeren sabit değerlendirme kümesi toplayın. Gerçek kontrol noktalarını ve test verilerini bağımsız tutun.",
+            "Sabitlenmiş model ve ona uygun tokenizerla asgari çalışma zamanını uygulayın. Sohbet şablonu ve belgelerin onaylı sürümü üzerinde bilgi getirme ekleyin. Deterministik üretimle başlangıç davranışını ölçün, ardından hataları inceleyip hangi katmanın değişmesi gerektiğine karar verin. İyileştirmelerin bilgi getirmeden, talimatlardan veya eğitimden gelip gelmediğini kaydedin.",
+            "Model sürekli kararlı bir yanıt kuralını kaçırıyorsa gözden geçirilmiş örnekleri toplayın, küçük adaptör yapılandırmasını test edin ve ortaya çıkan artefakta karşı aynı başlangıç karşılaştırmasını yürütün. Dışa aktarma ve nicemlemenin ilgili davranışı koruduğunu doğrulayın. Tek eğitim kaybı satırını projenin sonu olarak yorumlamak yerine kapsamlı değerlendirme kullanın.",
+            "Son olarak modeli sınırlı girdi, iptal, istek sınırları, yapılandırılmış günlükler ve açık model kimliği içeren doğrulanmış API arkasında sunun. Kurulumu, veri kökenini, donanım gereksinimlerini ve bilinen kısıtları belgeleyin. Başarılı bitirme projesi yalnızca etkileyici görünen yanıtlar üreten bir gösterim değil, kalan zayıflıklarını açıklayabilen yeniden üretilebilir sistemdir."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Bayt düzeyinde BPE tokenizer oluşturun",
+      "intro": "Bunu Python 3 üzerinde tamamen çevrimdışı çalıştırın. Basit uygulama UTF-8 baytlarıyla başlar ve küçük özgün derlemden deterministik birleştirme kuralını öğrenir. Üretim tokenizerını yeniden oluşturmaya çalışmadan sıkıştırma mekanizmasını gösterir.",
+      "explain": [
+        "256 olası bayt sembolüyle başlayın; böylece herhangi bir UTF-8 baytı temsil edilebilir. Derlem boyunca bitişik çiftleri saymak sonraki birleştirmeyi seçer; deterministik eşitlik bozucu eğitimi tekrarlanabilir kılar.",
+        "Kodlamada birleştirmeleri öğrenilen sırada uygulamak sık görülen parçaları büyütür. Decode, UTF-8'i yorumlamadan önce baytları birleştirerek tekil bayt tokenı metin olarak görüntülenemese bile girdiyi korur.",
+        "Tanıdık İngilizce parçalarla yabancı Hintçe veya Japonca metinlerin token sayılarını karşılaştırın. Bu küçük derlem bilinçli biçimde yanlıdır ve yararlı çok dilli sözcük dağarcığını temsil edemez; sonuçlar gerçek tokenizerların ve çeşitli derlemlerin neden önemli olduğunu gösterir.",
+        "Assertion kontrolleri sabit test örneğinde tam geri oluşturmayı ve sıkıştırmayı doğrular. Gerçek tokenizerlar ayrıca özel tokenları, normalleştirmeyi, bölümleme seçimlerini, büyük veri kümelerini ve optimize edilmiş arama uygulamalarını yönetir."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Nedensel ölçeklenmiş nokta çarpımı dikkati uygulayın",
+      "intro": "Üç konumlu başlığı hesaplamak için basit Python listelerini ve math modülünü kullanın. Dikkat ağırlıklarını inceleyin ve nedensel maske etkinken gelecek değeri değiştirmenin önceki konumları etkilemediğini kanıtlayın.",
+      "explain": [
+        "Listeler sorgu, anahtar ve değer izdüşümünden sonraki tek bir başlığı gösterir. Her nokta çarpımı anahtar boyutunun kareköküne bölünür.",
+        "Maskeleme softmax öncesinde yasaklı skorları negatif sonsuzluğa ayarlar. Bunların üstel değerleri sıfır olur ve kalan ağırlıkların toplamı birdir. İlk sorgu yalnızca ilk değeri kullanabilir.",
+        "Test üçüncü konumu değiştirir ve ilk iki çıktıyı tam olarak karşılaştırır. Maskesiz kontrol, testin istenmeyen gelecek etkisini saptayacağını doğrular.",
+        "Üretimdeki Transformer modelleri vektörleri öğrenilmiş matrislerle yansıtır ve çoğunlukla birden fazla başlık üzerinde verimli batch dikkati uygular. Ek maskelerin ve dolguların kendi testlerine ihtiyacı vardır."
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "Küçük sonraki token olasılık modeli eğitin ve ondan örnek alın",
+      "intro": "Bu standart kütüphane alıştırması sentetik diziler üzerinde yumuşatılmış bigram modeli eğitir, bir başka diziyi ayırır, negatif log-olabilirliği hesaplar ve sıcaklık ile nucleus filtreleme kullanarak örnekler. Amaçları gösterir ama sinir ağı temelli LLM olduğunu iddia etmez.",
+      "explain": [
+        "Eğitim yapay başlangıç ve bitiş işaretleriyle bitişik tokenlardan otomatik olarak hedefleri türetir. Bu basit istatistiksel modelde sayımlar öğrenilmiş parametrelerdir.",
+        "Bir eklemeli yumuşatma daha önce görülmemiş geçişlere pozitif olasılık verir. Ayrılmış cümle, eğitim cümlesi olarak birlikte sunulmamış örüntüleri birleştirir ve değerlendirme kaybı hem olağan tokenları hem bitiş işaretini kullanır.",
+        "Örnekleme işlevi olasılıkları log skorlara dönüştürür, sıcaklık uygular, normalleştirilmiş olasılıkları sıralar ve nucleus eşiğine ulaşan en küçük sıralı kümeyi tutar. Bu alıştırmada tekrarlanabilirlik için sabit rastgelelik tohumu kullanır.",
+        "Model yalnızca bir önceki sözcüğü hatırlar. Transformer modelleri çok daha zengin bağlamsal temsillere sahiptir ve geçişleri doğrudan saymak yerine gradyanları kullanır, ancak olasılık ve kayıp kavramları hâlâ geçerlidir."
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Düşük ranklı adaptör matematiğini inceleyin ve belleği tahmin edin",
+      "intro": "Ayrı ve birleştirilmiş adaptör hesaplarını karşılaştırmak için küçük matrisleri kullanın. Sonra varsayımsal model için teorik yoğun ağırlık, adaptör ve key-value önbellek depolamasını hesaplayın. GPU veya indirme gerekmez.",
+      "explain": [
+        "Dondurulmuş ağırlık matrisi W üç elemanlı girdi vektörü alır. Rankı bir olan A ve B matrisleri çok daha dar boyut üzerinden güncellemeyi tanımlar. Ayrı ve birleştirilmiş formüller kesin aritmetikte eşdeğerdir.",
+        "Assertion, kayan nokta aritmetiği için sayısal tolerans kullanır. Gerçek birleştirme ve nicemleme adımları ek yaklaşım hatası getirebilir, dolayısıyla dağıtılmış üretimin kalitesi bağımsız test gerektirir.",
+        "Parametre tahmini tek izdüşüm için geçerlidir; gerçek LoRA adaptörleri çok sayıda matris eğitebilir. Dört bitlik depolama teorik ağırlık hesabıdır, bellek ayırma garantisi değildir.",
+        "KV depolaması her katmanda ve önbelleğe alınmış konumda ayrı anahtar ve değer tensörlerini, sorgu başlığı sayısı yerine key-value başlığı sayısını kullanarak sayar. Gerçek cihaz belleği ek yükü, önbellek bloklarını, aktivasyon tamponlarını ve potansiyel olarak birden fazla etkin diziyi içerir."
+      ]
+    }
+  ]
+}
