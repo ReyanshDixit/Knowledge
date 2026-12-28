@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light">
+<title>Deep learning workshop | Knowledge</title>
+<link rel="stylesheet" href="fine-tuning-lab.css"><link rel="stylesheet" href="ml-dl-lab.css">
+<script src="ml-dl-lab-model.js" defer></script><script src="ml-dl-lab.js" defer></script>
+<link rel="stylesheet" href="workshop-controls.css">
+</head>
+<body data-lab="dl">
+<header class="workshop-top"><a class="workshop-home" href="../index.html#deep-learning" aria-label="Return to Deep Learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C9.5 3.9 6.2 3.3 3.5 4.4v15c2.7-1.1 6-.5 8.5 1.1 2.5-1.6 5.8-2.2 8.5-1.1v-15c-2.7-1.1-6-.5-8.5 1.1Z"/><path d="M12 5.5v15"/></svg></a></header>
+<main>
+<div class="intro"><h1>Make a neural network learn XOR.</h1>
+<p class="lead">Watch a tiny two-layer network learn a non-linear pattern using real backpropagation, then investigate why a smaller network fails.</p>
+<p class="scope">English-only supplemental lab. Synthetic XOR points, real CPU gradient descent in your browser. A tiny educational neural network, not a GPU or LLM training service. No network or API required.</p>
+<nav aria-label="Workshop steps"><a href="#data">Understand data</a><a href="#fit">Train</a><a href="#evaluate">Inspect</a></nav></div>
+<section id="data"><h2>Understand the non-linear pattern</h2>
+<p>XOR outputs 1 when two binary inputs have different signs, and 0 when they have the same sign. A single linear boundary cannot separate this pattern.</p>
+<div class="xor-plot" role="img" aria-label="XOR training examples: top left and bottom right label 1; top right and bottom left label 0"><div class="xor-one">(-1, +1)<strong>1</strong></div><div>(+1, +1)<strong>0</strong></div><div>(-1, -1)<strong>0</strong></div><div class="xor-one">(+1, -1)<strong>1</strong></div></div>
+<p class="small">The four corner points form the entire training set. Eight nearby but different points are reserved for evaluation; they never participate in backpropagation.</p></section>
+<section id="fit"><h2>Train with backpropagation</h2>
+<p>The first layer calculates <strong>h = tanh(Wx + b)</strong>; the second computes <strong>p = sigmoid(v · h + c)</strong>. Binary cross-entropy measures the mistake. The chain rule sends derivatives through both layers and gradient descent updates each weight.</p>
+<div class="matrix" aria-label="Network flow from two inputs to a hidden layer and one output"><div><strong>2</strong><span>Inputs</span></div><span class="operator">→</span><div><strong id="hidden-shape">4</strong><span>Hidden tanh units</span></div><span class="operator">→</span><div><strong>1</strong><span>Sigmoid output</span></div></div>
+<p class="small" id="parameter-count"></p>
+<div class="controls"><label for="hidden">Hidden units<select id="hidden"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select><span>Capacity of the hidden layer</span></label><label for="rate">Learning rate<input id="rate" type="number" min=".01" max="1" step=".01" value=".5" required><span>0.01–1.00</span></label><label for="steps">Training steps<input id="steps" type="number" min="20" max="3000" step="1" value="1600" required><span>20–3,000 full-batch updates</span></label></div>
+<div class="choices"><button id="run" type="button" class="primary">Train network</button><button id="cancel" type="button" disabled>Cancel</button><button id="reset" type="button">Reset workshop</button></div>
+<p id="status" role="status"></p><progress id="progress" value="0" max="1600" aria-label="Training progress"></progress>
+<div class="metrics"><div><span>Step</span><strong id="step-value">—</strong></div><div><span>Training loss</span><strong id="loss-value">—</strong></div><div><span>Training accuracy</span><strong id="acc-value">—</strong></div></div>
+<figure class="chart"><svg id="loss-chart" viewBox="0 0 340 160" role="img" aria-label="No training loss measurements yet"><path d="M35 8 V136 H332" fill="none" stroke="#b7c0ba"/><text x="183" y="155" text-anchor="middle">Training step</text><g id="chart-grid"></g><polyline id="chart-line" fill="none" stroke="#21684c" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><figcaption>Real cross-entropy loss at each update.</figcaption></figure>
+</section>
+<section id="evaluate"><h2>Inspect gradients and predictions</h2><p>Why does a network improve? A gradient gives the local direction of change in loss. During one update, each parameter moves opposite to its derivative.</p>
+<p id="results-empty" class="scope">Complete a training run to inspect the learned parameters, gradients, and independent predictions.</p><div id="results" hidden>
+<div class="comparison"><div><span>Training accuracy</span><strong id="train-accuracy"></strong><p id="train-loss"></p></div><div><span>Held-out accuracy</span><strong id="test-accuracy"></strong><p id="test-loss"></p></div></div>
+<p class="scope" id="result-note"></p>
+<h3>Final gradient inspection</h3><p class="small">Derivatives computed from the training set at the final weights (not the held-out set).</p>
+<div class="lab-gradient"><p>First hidden weight ∂L/∂W₀₀ <strong id="grad-first"></strong></p><p>First output weight ∂L/∂v₀ <strong id="grad-out"></strong></p><p>Gradient L2 norm <strong id="grad-norm"></strong></p><p>Next first-weight update (−learning rate × gradient) <strong id="grad-update"></strong></p></div>
+<h3>Training predictions</h3><div id="train-predictions"></div><h3>Held-out predictions</h3><div id="predictions"></div>
+<details><summary>Inspect learned parameters</summary><pre id="weights"></pre></details>
+</div></section>
+<footer><p>Read more: <a href="https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html" target="_blank" rel="noopener noreferrer">PyTorch automatic differentiation</a> · <a href="https://docs.pytorch.org/tutorials/beginner/pytorch_with_examples.html" target="_blank" rel="noopener noreferrer">PyTorch with examples</a>.</p><p>Real deep models involve more layers, larger datasets, numerical stability, accelerators, regularization and validation.</p></footer>
+</main><noscript><p>JavaScript is required for this local exercise.</p></noscript></body></html>

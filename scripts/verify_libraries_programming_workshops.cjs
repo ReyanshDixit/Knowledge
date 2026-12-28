@@ -1,0 +1,80 @@
+"use strict";
+const assert=require("node:assert/strict");
+const libs=require("../content/ai-libraries-lab.js");
+const prog=require("../content/programming-languages-lab.js");
+const near=(a,b,tol=1e-10)=>assert.ok(Math.abs(a-b)<tol,`${a} vs ${b}`);
+const normal=libs.compute();
+assert.equal(normal.data.train.length,8);
+assert.equal(normal.data.eval.length,4);
+assert.equal(normal.data.filled.length,2);
+near(normal.data.means[1],670/7);
+near(normal.data.eval.find(r=>r.id==="T12").x[1],normal.data.means[1]);
+assert.equal(normal.groups.reduce((count,g)=>count+g.count,0),8);
+for(let j=0;j<2;j++){
+  near(normal.training.reduce((sum,r)=>sum+r.x[j],0)/8,0);
+  near(normal.training.reduce((sum,r)=>sum+r.x[j]**2,0)/8,1);
+}
+const constant=libs.compute({scenario:"constant"});
+assert.equal(constant.stats.sd[1],0);
+assert.ok(constant.training.every(row=>row.x[1]===0));
+const missing=libs.compute({scenario:"missing"});
+assert.equal(missing.data.means[1],null);
+assert.equal(missing.model.ready,false);
+const drop=libs.compute({missing:"drop"});
+assert.equal(drop.data.dropped.length,2);
+assert.deepEqual(libs.broadcast([[3,5],[7,9]],{avg:[5,7]},"center").result,[[-2,-2],[2,2]]);
+assert.deepEqual(libs.broadcast([[1,2],[3,4]],null,"scalar").result,[[3,4],[5,6]]);
+assert.deepEqual(libs.broadcast([[1,2],[3,4]],null,"column").result,[[2,3],[5,6]]);
+assert.ok(libs.broadcast([[1,2]],null,"incompatible").error);
+assert.deepEqual(libs.transform([0,0],null,"l2"),[0,0]);
+assert.deepEqual(libs.transform([3,4],null,"l2"),[.6,.8]);
+assert.deepEqual(libs.transform([20,9],{min:[0,5],range:[10,0]},"minmax"),[2,4]);
+assert.deepEqual(libs.makeBatches([1,2,3,4,5],2),[[1,2],[3,4],[5]]);
+assert.throws(()=>libs.makeBatches([],0),RangeError);
+const fixture=[{id:"one",x:[2,3],y:5}];
+assert.deepEqual(libs.gradient(fixture,[0,0],0),{weights:[-20,-30],bias:-10});
+const exact=libs.trainModel(fixture,[],{batch:1,rate:.01,epochs:1});
+assert.deepEqual(exact.weights,[.2,.3]);
+near(exact.bias,.1);
+near(exact.trainLoss,12.96);
+assert.equal(exact.evalLoss,null);
+assert.equal(normal.model.epochs,40);
+assert.equal(normal.model.steps,80);
+assert.ok(normal.model.trainLoss<normal.model.startLoss);
+assert.equal(libs.compute({scale:"raw"}).model.unstable,true);
+assert.equal(libs.compute({scale:"raw"}).model.steps,0);
+assert.deepEqual(libs.compute().model,normal.model);
+const changedEval=normal.evaluation.map(row=>({...row,y:row.y+1000}));
+const refit=libs.trainModel(normal.training,changedEval,normal.opts);
+assert.deepEqual(refit.weights,normal.model.weights);
+assert.equal(refit.bias,normal.model.bias);
+assert.notEqual(refit.evalLoss,normal.model.evalLoss);
+let cases=0;
+for(const scenario of ["regular","constant","missing"])for(const team of ["all","billing","technical"])for(const missingPolicy of ["mean","drop"])for(const scale of ["standard","minmax","l2","raw"])for(const batch of [1,2,4,8])for(const rate of [.00001,.001,.01,.05]){
+  const r=libs.compute({scenario,team,missing:missingPolicy,scale,batch,rate,epochs:2});
+  assert.equal(r.data.prepared.length+r.data.dropped.length,r.data.filtered.length);
+  assert.ok(r.training.every(row=>row.split==="train"&&row.x.every(Number.isFinite)));
+  assert.ok(r.evaluation.every(row=>row.split==="eval"&&row.x.every(Number.isFinite)));
+  if(r.model.ready){assert.ok(r.model.history.every(row=>Number.isFinite(row.train)));assert.ok(r.model.steps<=2*r.model.batches.length);}
+  cases++;
+}
+assert.equal(cases,1152);
+const base=prog.report(prog.records,24,2);
+assert.equal(base.output,"queue,eligible,breached\nBilling,2,2\nAccount,2,1\nTechnical,1,0\nTOTAL,5,3");
+assert.equal(prog.referenceChecks().filter(check=>check.pass).length,6);
+assert.equal(prog.report([],0,1).totals.breached,0);
+assert.equal(prog.report(prog.records,168,1).totals.breached,0);
+assert.equal(prog.report(prog.records,0,1).totals.breached,6);
+const row={...prog.records[0],age:169};
+assert.equal(prog.report([row],24,2).valid,false);
+assert.equal(prog.report([{...row,include:false}],24,2).valid,true);
+for(const invalid of [{...prog.records[0],age:"20"},{...prog.records[0],priority:5},{...prog.records[0],queue:"<script>"},{...prog.records[0],id:"T-1;"}])assert.equal(prog.report([invalid],24,2).valid,false);
+assert.equal(prog.report([prog.records[0],prog.records[0]],24,2).valid,false);
+assert.equal(prog.report(prog.records,-1,2).valid,false);
+for(const lang of Object.keys(prog.languages)){
+  const source=prog.source(lang,prog.records,24,2),empty=prog.source(lang,[],24,2);
+  assert.ok(source.length>80&&empty.length>80);
+  assert.equal(prog.source(lang,[row],24,2),"");
+  assert.ok(source.includes("TOTAL"));
+}
+console.log("PASS array math, train-only scaling and imputation, exact gradients, batching, deterministic training, divergence, 1152 library policy combinations, seven bounded source templates and six report checks");

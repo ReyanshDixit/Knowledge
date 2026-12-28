@@ -115,7 +115,7 @@ try:
             page.locator("#reset").click()
             assert page.locator("#results").is_hidden()
             assert page.locator("#learning-rate").input_value()=="0.35"
-            page.get_by_role("link",name="Back to fine-tuning").click()
+            page.get_by_role("link",name="Return to Fine-tuning").click()
             link.wait_for()
             assert progress(page)=={}
             assert not errors,errors
