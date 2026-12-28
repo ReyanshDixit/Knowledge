@@ -102,3 +102,13 @@ The following English-original courses complement the existing Harness, Fine-tun
 The reader includes 65 responsive, chapter-specific flowcharts across all twelve courses. The diagrams explain individual steps, decisions, feedback loops and real system boundaries. They use local SVG rendering, play/pause and manual step controls, an accessible text equivalent, and reduced-motion support. Small screens use readable stacked layouts. Diagram captions are English and supplemental; the original translated lesson blocks, references and lab code remain unchanged.
 
 Run `python scripts/verify_integrated_flowcharts.py` with Playwright and Chromium installed to check the diagrams inside the reader.
+
+## Worked examples
+
+Each of the twelve courses has two additional, original English worked-example lessons, with 12 responsive vector illustrations, concrete synthetic cases, arithmetic where useful, and independent reference links. These sections are rendered separately from the original course data; they do not change the Fine-tuning transcript, source hashes, code labs, or saved translation packs. The written supplements appear only on English lessons until reviewed language-specific supplements are available. Translation coverage continues to describe the canonical courses, not the supplemental examples. All diagrams are original, locally rendered illustrations; example numbers are explicitly illustrative, not measured product performance or live provider rates.
+
+Verify the supplements, original block invariants, direct navigation, language switching and diagrams at 320, 393, 768 and 1440 CSS pixels:
+
+```bash
+python scripts/verify_worked_examples.py
+```
