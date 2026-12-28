@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "ur",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "AI کے لیے Data Engineering",
+  "parts": [
+    {
+      "title": "بنیادیں: ڈیٹا کے ساتھ کام کرنا",
+      "sections": [
+        {
+          "title": "AI کے لیے data engineer کیا کرتا ہے",
+          "paragraphs": [
+            "Model صرف وہ patterns سیکھ سکتا ہے جن کی نمائندگی training examples کرتی ہیں۔ Data engineering ایسے systems بناتی ہے جو ان مثالوں کو جمع، منظم، validate اور فراہم کرتے ہیں۔ Data science پوچھتی ہے کون سے patterns موجود ہیں؛ machine learning engineering models بناتی اور deploy کرتی ہے؛ data engineering inputs کو قابل اعتماد بناتی ہے۔ چھوٹی teams میں ایک شخص تینوں کام کر سکتا ہے۔",
+            "Customer-support classifier پر غور کریں۔ اس کا source tickets کی stream، target مقرر category اور output نئے messages کی routing میں مدد دیتا ہے۔ Engineer source records سے ایسی pipeline بناتا ہے جو immutable raw layer، validation، cleaned tables، labeled datasets اور versioned training snapshot سے گزرتی ہے۔ Inference service کو وہی inputs اسی شکل میں ملنے چاہئیں۔",
+            "Data layer صرف notebook کے اندر preprocessing code نہیں۔ اس میں producers کے ساتھ contracts، authorization، schedules، recoverable writes، quality checks، logs اور یہ evidence شامل ہے کہ published snapshot دوبارہ تیار ہو سکتا ہے۔ ہوشیار neural network اس dataset کو درست نہیں کر سکتا جس کا target خراب labeling process سے آیا ہو۔",
+            "چھوٹے local project سے آغاز کریں: 20 مصنوعی tickets load کریں، IDs اور categories validate کریں، rejected rows ناپیں اور صاف JSONL file لکھیں۔ Cloud services شامل کرنے سے پہلے اپنا flow بنائیں۔ کامیابی یہ ہے کہ دوسرا یکساں run مساوی records بنائے، نہ کہ صرف پہلی script بغیر error کے ختم ہو۔"
+          ]
+        },
+        {
+          "title": "Python basics اور data structures",
+          "paragraphs": [
+            "Variable کسی object سے منسلک نام ہے۔ Numbers، strings، booleans اور None بنیادی values ظاہر کرتے ہیں؛ list میں ترتیب وار elements ہوتے ہیں، tuple ترتیب وار immutable collection ظاہر کرتا ہے، dictionary keys کو values سے جوڑتی ہے اور set منفرد hashable elements رکھتا ہے۔ Ticket ایک dictionary اور dataset ticket dictionaries کی list ہو سکتا ہے۔",
+            "Loops records process کرتے ہیں، conditions فیصلہ کرتی ہیں records کسی rule کو پورا کرتے ہیں یا نہیں، اور functions independently test ہونے والے operations کو پیک کرتی ہیں۔ Ticket normalizer کے لیے record قبول کریں، fields validate کریں، پھر calling code کے object کو غیر متوقع طور پر بدلنے کے بجائے نیا record واپس دیں۔ Exceptions میں invalid data اور infrastructure failure کا فرق ہونا چاہیے۔",
+            "بڑی files کے لیے تمام rows memory میں رکھنے سے بچیں جب تک ضرورت نہ ہو۔ Iterators اور generators ایک وقت میں ایک record yield کرتے ہیں، جس سے validation یا aggregation کی memory پوری dataset کی بجائے active batch کے تناسب میں رہتی ہے۔ Deduplication کا set پھر بھی unique keys کے ساتھ بڑھتا ہے، اس لیے بہت بڑے scale پر external sorting یا persistent keyed store کی ضرورت ہو سکتی ہے۔",
+            "Dictionary سے labels شمار، condition سے خالی texts filter اور دیکھے گئے record IDs کا set رکھ کر مشق کریں۔ خالی record اور repeated ID کے لیے unit test لکھیں۔ واضح نام منتخب کریں اور reading، transforming اور writing الگ رکھیں تاکہ متعلقہ boundary پر errors کی تشخیص ہو سکے۔"
+          ]
+        },
+        {
+          "title": "CSV، JSON اور JSON Lines",
+          "paragraphs": [
+            "CSV delimiters اور escaping rules کے ذریعے rectangular data محفوظ کرتا ہے۔ ہر line کو comma پر تقسیم کرنے کے بجائے csv module استعمال کریں: quoted name جائز طور پر commas یا line breaks رکھ سکتا ہے۔ CSV قابل اعتماد طور پر بھرپور type system encode نہیں کرتا، اس لیے schema یا validation step کو values کو numbers، dates یا strings کے طور پر interpret کرنا ہوتا ہے۔",
+            "JSON nested objects، arrays اور primitive values ظاہر کرتا ہے۔ JSON Lines (JSONL) کے رواج میں ہر line پر ایک آزاد JSON value رکھی جاتی ہے؛ یہ streaming chat records کے لیے مفید ہے کیونکہ ہر line الگ parse اور validate ہو سکتی ہے۔ پورا JSON array بھی valid JSON ہے مگر line-oriented dataset نہیں۔",
+            "Conversation example میں messages، locale، source identifier اور consent metadata ہو سکتے ہیں۔ UTF-8 واضح طور پر declare کریں اور Unicode برقرار رکھیں؛ normalization بدلنے سے user-visible text بدل سکتا ہے۔ Nested messages کو CSV میں process کرتے وقت ان کی hierarchy کھونے کی بجائے سوچ سمجھ کر flatten کریں۔",
+            "File publish کرنے سے پہلے شروع سے آخر تک parse کریں، duplicate IDs رد کریں، required fields document اور records شمار کریں۔ عین bytes کا checksum درج کریں۔ Line count valid records کا ثبوت نہیں، اور checksum مواد کے درست یا قانونی طور پر قابل دوبارہ استعمال ہونے کا ثبوت نہیں۔"
+          ]
+        },
+        {
+          "title": "Relational databases اور SQL",
+          "paragraphs": [
+            "Relational database fields، constraints اور relationships کے ساتھ structured rows محفوظ کرتی ہے۔ Primary key row کی شناخت، foreign key دوسری table کا حوالہ دیتی ہے۔ مثلاً ticket customer ID کا حوالہ دیتا ہے، اور الگ labels table ticket ID اور annotation result درج کرتی ہے۔ اس طرح customer attributes ہر ticket میں بار بار نقل نہیں کرنے پڑتے۔",
+            "SQL دستی iteration بتانے کے بجائے بیان کرتی ہے کون سی rows اور columns واپس آئیں۔ SELECT fields چنتا، WHERE rows filter اور ORDER BY explicit output ordering متعین کرتا ہے۔ GROUP BY، COUNT یا AVG جیسے aggregate functions کے لیے rows کو groups میں جمع کرتا ہے۔ Null نامعلوم یا غائب value ہے اور محتاط handling چاہتا ہے؛ COUNT(column) nulls خارج کرتا جبکہ COUNT(*) rows شمار کرتا ہے۔",
+            "Values کے لیے parameterized queries استعمال کریں، غیر معتبر strings جوڑ کر نہیں، اور جہاں مناسب ہو uniqueness checks متعین کریں۔ Transactions تبدیلیوں کو group کرتی ہیں تاکہ writes کا سلسلہ ایک unit کے طور پر کامیاب یا ناکام ہو۔ Training pipeline میں selection query کو input snapshot اور date bounds کے ساتھ version کریں۔",
+            "مقامی طور پر SQLite سے شروع کریں۔ Tickets table، labels table اور ہر منظور شدہ labeled example واپس دینے والی query بنائیں۔ کل اور per-class counts دیکھیں، پھر جان بوجھ کر duplicate label شامل کریں تاکہ database constraint کی اہمیت سمجھیں۔ کامیابی سے execute ہونے والی query پھر بھی سائنسی طور پر غلط training examples دے سکتی ہے۔"
+          ]
+        },
+        {
+          "title": "Joins، وقت اور aggregation",
+          "paragraphs": [
+            "Inner join وہ rows رکھتا ہے جن کی matching keys ہوں؛ left join بائیں طرف کی rows رکھتا ہے چاہے match غائب ہو۔ اگر کسی طرف repeated keys ہوں تو join rows کی تعداد بڑھا سکتا ہے۔ Merge سے پہلے relationship cardinality سمجھیں۔ Join سے پہلے اور بعد unique ticket IDs کی تعداد کا موازنہ بنیادی حفاظت ہے۔",
+            "Window functions متعلقہ rows پر values حساب کرتی ہیں، انہیں لازماً ہر group کی ایک row میں نہیں سمیٹتیں۔ یہ events کو rank کرنے یا rolling activity features نکالنے کے لیے مفید ہیں۔ Event timestamps میں timezone واضح ہو اور واقعہ کب ہوا اور producer نے کب پہنچایا، ان میں فرق ہو۔",
+            "Fraud prediction کی مثال میں transaction سے پہلے customer کی purchases کی تعداد valid feature ہے اگر prediction کے وقت معلوم ہو سکتی تھی۔ Transaction کے بعد purchases شمار کرنا future information leak کرتا ہے۔ ہمیشہ observation time متعین کریں اور delayed events ممکن ہوں تو event time اور availability time دونوں کو constrain کریں۔",
+            "ایک entity کو historical اور future events کے ساتھ، دوسری کو history کے بغیر، اور مساوی timestamps کو test کریں۔ درست feature table تمام prediction rows برقرار رکھتی، cutoff کا احترام کرتی اور خالی history کا معنی واضح کرتی ہے۔ Rows report یا materialize کرتے وقت explicit sorting اور deterministic tie-breaking استعمال کریں۔"
+          ]
+        },
+        {
+          "title": "Storage: databases، warehouses، lakes اور Parquet",
+          "paragraphs": [
+            "Product transactions serve کرنے والی database روزمرہ reads اور writes optimize کرتی ہے۔ Data warehouse تاریخی records پر analytical queries کے لیے design ہوتا ہے۔ Data lake اکثر files کو object storage میں رکھتا ہے، مختلف formats اور processing engines کی حمایت کرتے ہوئے۔ یہ architectural roles ہیں، ایک دوسرے سے مکمل الگ products نہیں۔",
+            "Row-oriented formats record-by-record ingestion کے لیے سیدھے ہیں۔ Parquet جیسے columnar formats values کو columns میں منظم کرتے ہیں اور metadata سے engines کو صرف متعلقہ fields پڑھنے یا rows کے groups چھوڑنے دے سکتے ہیں، موزوں queries کے لیے I/O گھٹاتے ہوئے۔ Compression کی افادیت encoding اور حقیقی data distribution پر منحصر ہے۔",
+            "بڑے dataset کو date کے لحاظ سے partition کرنے سے date filter کرنے والی jobs میں غیر ضروری reads کم ہو سکتی ہیں۔ حد سے زیادہ partitioning بہت سی چھوٹی files اور metadata overhead پیدا کرتی ہے۔ Immutable raw layer آنے والا مواد محفوظ رکھتی ہے؛ curated layer validated records دکھاتی اور release layer training snapshot رکھتی ہے۔",
+            "سادہ ترین storage منتخب کریں جو throughput، durability، privacy اور recovery requirements پوری کرے۔ Local prototype SQLite اور JSONL استعمال کر سکتا ہے۔ بڑے scale پر partitioned object storage، catalog metadata اور analytical query engine صرف تب شامل کریں جب ان کا operational overhead جائز ہو۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "قابل اعتماد ingestion اور transformation",
+      "sections": [
+        {
+          "title": "ڈیٹا جمع کرنا اور source contracts متعین کرنا",
+          "paragraphs": [
+            "کون سے fields جمع ہوں طے کرنے سے پہلے ڈیٹا کے مطلوبہ کام کی شناخت کریں۔ Source contract بیان کرتا ہے ڈیٹا کا مالک کون ہے، record shape، identifiers، timestamp semantics، قبول شدہ values، delivery cadence، متوقع volume اور تبدیلیوں کے اعلان کا طریقہ۔ اس سے downstream کے مبہم مفروضے کم ہوتے ہیں۔",
+            "مصنوعی support assistant کے sources میں اجازت یافتہ product documentation، مثال کے support conversations اور آزادانہ reviewed labels شامل ہو سکتے ہیں۔ ہر source قابل شناخت رکھیں، سب کو گمنام text file میں نہ ملائیں۔ Source IDs سے خراب batch کی تحقیق یا access rights بدلنے پر content ہٹانا ممکن ہوتا ہے۔",
+            "Collector کو اپنا scope منظور شدہ sources تک محدود اور غیر ضروری ذاتی شناختی attributes سے بچنا چاہیے۔ غائب authorization یا مبہم reuse terms رکاوٹ ہیں، مزید جارحانہ scraping کی دعوت نہیں۔ Collection میں API limits اور operational terms کا احترام بھی ضروری ہے۔",
+            "Source register بنائیں: source ID، owner، purpose، access method، license، expected fields، version، retention policy اور contact۔ Contract کے خلاف چھوٹا sample validate کریں، پھر automated connector بنائیں۔ Producers کے schemas یا collection conditions بدلنے پر ان تفصیلات کا review کریں۔"
+          ]
+        },
+        {
+          "title": "Batch اور streaming ingestion",
+          "paragraphs": [
+            "Batch ingestion محدود groups process کرتی ہے، مثلاً روزانہ exports۔ Streaming ingestion کم delay سے events کا جاری sequence consume کرتی ہے۔ روزانہ retraining کے لیے batch pipeline آسان ہو سکتی ہے؛ online feature service کو موجودہ event counts چاہیے ہوں تو streaming مفید ہو سکتی ہے۔ کوئی انتخاب real-time یا correctness کی ضمانت نہیں۔",
+            "Streaming architecture عموماً producers اور consumers کے درمیان durable event log رکھتی ہے۔ Consumers offsets جیسی progress information محفوظ رکھتے ہیں۔ Delivery guarantees اور application behavior کے مطابق failures، retries اور replay processing کو duplicate کر سکتے ہیں۔ Durable event IDs اور idempotent writes duplication محدود کرنے میں مدد دیتے ہیں۔",
+            "Event time درج شدہ activity سے متعلق timestamp ہے، جبکہ processing time وہ وقت ہے جب pipeline نے اسے handle کیا۔ دیر سے پہنچنے والا event تاریخی aggregate update کر سکتا ہے۔ Application کے business requirements کے مطابق انتظار، متاثرہ windows کا دوبارہ حساب یا انتہائی دیر کے events کو quarantine کرنے کا فیصلہ کریں۔",
+            "پہلے project کے لیے روزانہ JSONL batches کی directory consume کریں اور مکمل شدہ batch IDs persist کریں۔ گزشتہ batch retry کرنے کی simulation کریں۔ پھر دیر سے آنے والا record simulate کر کے دکھائیں resulting features amend یا freeze ہوتے ہیں۔ Streaming infrastructure ان semantics کو سمجھنے کے بعد ہی شامل کریں۔"
+          ]
+        },
+        {
+          "title": "APIs، pagination اور idempotence",
+          "paragraphs": [
+            "API ingestion client provider کے records کو local dataset میں بدلتا ہے۔ اسے pagination صحیح سمجھنی چاہیے: items کی تعداد کا اندازہ لگانے کے بجائے documented page token، cursor یا range استعمال کریں۔ Source version اور requested time range محفوظ کریں تاکہ ناکام fetch دہرایا جا سکے۔",
+            "Connection اور read timeout محدود رکھیں، rate limits لگائیں اور صرف وہ errors retry کریں جن میں retry مناسب ہو۔ عارضی service failures backoff سے retry ہو سکتے ہیں؛ invalid credentials یا schema violations میں عموماً لامتناہی retries نہیں بلکہ correction چاہیے۔ API tokens یا مکمل sensitive responses log نہ کریں۔",
+            "Idempotence کا مطلب ہے منطقی طور پر یکساں ingestion operation دوبارہ چلانے سے اضافی effects نہ ہوں۔ Stable event IDs، جہاں اجازت ہو upsert policy، یا completion manifests کے ساتھ immutable partition names استعمال کریں۔ Output atomic لکھیں اور watermark صرف تب آگے بڑھائیں جب متوقع records قبول یا accounted for ہوں۔",
+            "Interrupted downloads، repeated pages، empty pages اور unexpected responses test کریں۔ Checkpoint information محفوظ کریں مگر credentials نہیں۔ Resilient connector نامکمل کام کی وجہ بتاتا، پہلے valid snapshots محفوظ رکھتا اور partial dataset کو خاموشی سے complete نہیں بتاتا۔"
+          ]
+        },
+        {
+          "title": "ETL، ELT اور pipeline architecture",
+          "paragraphs": [
+            "Extract, transform, load (ETL) آنے والے data کو target system میں داخل ہونے سے پہلے بدلتا ہے۔ Extract, load, transform (ELT) پہلے data کو target storage یا compute environment میں رکھتا، پھر وہیں transform کرتا ہے۔ دونوں صحیح ہو سکتے ہیں؛ cost، sensitivity اور دستیاب compute مناسب architecture طے کرتے ہیں۔",
+            "عام design یہ ہے: source → ingestion → restricted raw storage → validation and quarantine → curated tables → versioned model dataset۔ Curated database analysts کی مدد کرتی ہے جبکہ model artifacts اپنے release manifests برقرار رکھتے ہیں۔ درمیانی raw data ان consumers سے دور رکھیں جنہیں اس کی جائز ضرورت نہیں۔",
+            "ETL غیر ضروری sensitive fields کو وسیع رسائی والے storage میں load ہونے سے روک سکتی ہے، جبکہ ELT تاریخی inputs کے خلاف transformations دوبارہ ممکن بنا اور warehouse compute استعمال کر سکتی ہے۔ کوئی طریقہ access controls اور retention نافذ کرنے کی ذمہ داری ختم نہیں کرتا۔ Raw storage private data کا لامحدود archive نہیں بننا چاہیے۔",
+            "ہر boundary testable بنائیں: source counts، schema validity، accepted plus rejected accounting، target counts اور artifact integrity کی تصدیق کریں۔ تمام partitions دوبارہ بنائے بغیر ایک partition reprocess کرنے کا design کریں۔ درج کریں کون سی transformations destructive ہیں اور retention کی اجازت پر اصل input کیسے recoverable رہتا ہے۔"
+          ]
+        },
+        {
+          "title": "Schemas، contracts اور evolution",
+          "paragraphs": [
+            "Schema field names اور record میں مجاز structure اور types دونوں بیان کرتا ہے۔ JSON Schema properties کو لازم، values محدود اور nested objects متعین کر سکتا ہے۔ Contract میں ایسی semantics بھی ہو سکتی ہیں جو basic types سے ظاہر نہیں کی جا سکتیں، مثلاً timestamp کا upload time کے بجائے event time ہونا۔",
+            "فرض کریں ticket records میں ابھی id، text اور category ہیں۔ Unknown fields برداشت کرنے والے consumers کے لیے optional locale شامل کرنا compatible ہو سکتا ہے؛ category کو label کا نام دینا یا اس کی type بدلنا موجودہ transformations توڑ سکتا ہے۔ Compatibility صرف نئے schema پر نہیں، reader اور writer contract پر منحصر ہے۔",
+            "Entry پر schema versions validate کریں اور پرانے records بدلنے کے لیے explicit migrations استعمال کریں۔ یہ اندازہ کبھی نہ لگائیں کہ missing target کوئی من مانی label بن جائے۔ Unknown fields contract کے مطابق ignore یا reject ہو سکتی ہیں مگر schema اہم provenance یا consent metadata خاموشی سے مٹا نہ دے۔",
+            "Valid records، wrong types، missing required values، unexpected categories اور nested arrays کے fixtures بنائیں۔ انہیں CI اور چھوٹے live batches میں چلائیں۔ Schema check syntax اور structural expectations پکڑتی ہے؛ semantic اور statistical checks پھر بھی ضروری ہیں۔"
+          ]
+        },
+        {
+          "title": "Quality checks، quarantine اور release gates",
+          "paragraphs": [
+            "Data quality میں completeness، validity، uniqueness، consistency، freshness اور accuracy شامل ہیں۔ درست دکھنے والا timestamp پھر بھی غلط ہو سکتا ہے۔ Record-level constraints اور dataset-level properties دونوں چیک کریں، مثلاً label distribution، duplicate rates، row counts اور arrival schedule۔",
+            "جو records محفوظ طور پر قبول نہیں ہو سکتے انہیں کم سے کم reason code اور source record reference کے ساتھ restricted location میں quarantine کریں۔ Correction کے لیے کافی evidence محفوظ رکھیں مگر sensitive duplication سے بچیں۔ Expected rejection کو infrastructure failure سے الگ کریں؛ failed write کو خراب example شمار نہ کریں۔",
+            "Training سے پہلے قابل پیمائش اور reviewed quality gates متعین کریں۔ مثلاً ہر منظور شدہ classification record میں معلوم label ہو، ہر published ID unique ہو اور accepted plus rejected records ہر کامیابی سے parsed input row کا حساب دیں۔ Numerical tolerance حقیقی requirements سے آنی چاہیے، من مانی متاثر کن threshold سے نہیں۔",
+            "Checks، outcomes، counts اور input version والی واضح quality report بنائیں۔ Blocking invariant کی خلاف ورزی پر release fail کریں اور پچھلا known-good dataset برقرار رکھیں۔ Recoverable warnings کے لیے ownership مقرر اور patterns کی تحقیق کریں، exceptions کو مستقل نہ بنائیں۔"
+          ]
+        },
+        {
+          "title": "Orchestration، retries اور backfills",
+          "paragraphs": [
+            "Orchestrator jobs schedule کرتا، dependencies track کرتا اور execution states record کرتا ہے۔ DAG ایک directed acyclic graph ہے جس کے edges dependencies بتاتے ہیں۔ Model dataset job میں source ingestion کو validation سے پہلے مکمل ہونا چاہیے، اور training artifact publish کرنے سے پہلے کامیاب validation ضروری ہے۔",
+            "Task کو declared interval process کرنا چاہیے، ہر retry پر خود بخود موجودہ دن نہیں۔ روزانہ job کے لیے scheduler کی دی ہوئی partition date استعمال کریں۔ Task outputs کو stable locations یا staged temporary paths پر لکھیں، پھر validation کے بعد commit کریں۔",
+            "Backfilling تاریخی intervals دوبارہ بناتی ہے، مثلاً parser درست کرنے یا column شامل کرنے کے بعد۔ Source systems کی حفاظت کے لیے concurrency محدود رکھیں۔ عین تاریخی reproduction چاہیے ہو تو code، schema اور source snapshot pin کریں؛ mutable sources پر آج کا code چلانا سابقہ نتیجہ دوبارہ بنانے کی ضمانت نہیں۔",
+            "Task duration، retry count، rejected records اور published artifact IDs instrument کریں۔ Publication سے فوراً پہلے failure test اور اسی interval کو rerun کریں۔ اچھی طرح design کیا گیا workflow مکمل partitions خراب کیے بغیر یا stale input سے downstream artifacts publish کیے بغیر ناکام task درست کر سکتا ہے۔"
+          ]
+        },
+        {
+          "title": "Scaling، partitioning اور processing cost",
+          "paragraphs": [
+            "Data pipeline runtime پر اکثر memory اور I/O غالب رہتے ہیں۔ Dataset size، row width، compression اور یہ اندازہ لگائیں operations کو global shuffle درکار ہے یا نہیں۔ Streaming map transform محدود batches process کر سکتی ہے، جبکہ عین global distinct operation بیرونی storage نہ ہو تو unique records کے تناسب میں memory لے سکتا ہے۔",
+            "بامعنی keys مثلاً ingestion date یا stable entity ranges کے لحاظ سے partition کریں۔ Parallel workers آزاد partitions process کر سکتے ہیں، مگر غیر یکساں key frequency skew پیدا کرتی ہے جہاں ایک worker زیادہ تر کام کرتا ہے۔ Worker count بڑھانے سے پہلے partition size اور workload ناپیں۔",
+            "جہاں مناسب ہو column projection اور partition pruning استعمال کریں، چھوٹی files ملائیں اور unchanged data دوبارہ پڑھنے سے بچیں۔ Compute failure کو validation failure سے الگ کریں اور ہر چھوڑی یا retried partition درج کریں۔ Distributed systems غلط مفروضوں کو خود درست کرنے کی بجائے بڑھا دیتے ہیں۔",
+            "Reproducible input fixtures سے benchmark کریں اور حقیقی runtime، peak memory اور output equivalence رپورٹ کریں۔ Prototype سادہ رہے؛ measurements bottleneck ظاہر کریں تو scale کریں۔ Distributed tooling صرف تب شامل کریں جب data volume یا latency requirements اضافی پیچیدگی کا جواز دیں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "ذمہ دارانہ training datasets بنانا",
+      "sections": [
+        {
+          "title": "Learning formats اور dataset modalities",
+          "paragraphs": [
+            "Machine learning datasets modality اور task کے لحاظ سے مختلف ہیں۔ Tabular examples structured features رکھتی ہیں، text datasets میں documents یا conversations، image datasets میں pixels اور labels، اور audio datasets میں waveforms یا متعلقہ representations ہوتے ہیں۔ Processing pipeline کو ہر modality کی semantics محفوظ رکھنی چاہئیں۔",
+            "Supervised data inputs کو target labels یا responses سے جوڑتا ہے۔ Unsupervised learning explicit task labels کے بغیر patterns تلاش کرتی ہے۔ Self-supervised language modeling خود input سے targets بناتی ہے، جیسے اگلے token کی پیش گوئی۔ Preference data responses کو انسانی یا منظور شدہ system preference کے ساتھ pair کر سکتا ہے۔ ان formats کو مختلف quality rules چاہیے۔",
+            "Conversational fine-tuning example میں message order اور ہر message کا role محفوظ ہونا چاہیے۔ Labeled classification row کو documented class vocabulary چاہیے۔ تصاویر میں transformations کو بامعنی labels برقرار رکھنے چاہئیں: تصویر horizontally flip کرنا کچھ tasks میں قابل قبول مگر orientation معنی طے کرے تو غیر محفوظ ہے۔",
+            "بڑی مقدار جمع کرنے سے پہلے target task، input schema، acceptable sources، language اور مطلوبہ behavior طے کریں۔ ہر planned format کی دس دستی تصدیق شدہ examples بنائیں۔ Label generation method اور حدود واضح درج کیے بغیر ground truth گھڑ کر unlabeled data کو supervised examples میں نہ بدلیں۔"
+          ]
+        },
+        {
+          "title": "Licensing، consent، privacy اور source records",
+          "paragraphs": [
+            "Internet پر data نظر آنا ہر قسم کے reuse کی license ملنے کے برابر نہیں۔ اصل source terms، license text، ownership اور مطلوبہ استعمال کی متعلقہ conditions چیک کریں۔ File name یا تیسرے فریق کے دعوے پر بھروسا کرنے کے بجائے حل نہ ہوئے cases درج اور مناسب review حاصل کریں۔",
+            "Creative Commons licenses کی مختلف requirements ہیں۔ Attribution، commercial use یا derivatives کی restrictions اور share-alike terms licenses میں مختلف ہوتی ہیں۔ Dataset میں الگ الگ terms والے components ہو سکتے ہیں اور collection پر لگی license لازماً ہر component کے rights نہیں دیتی۔",
+            "Privacy copyright permission سے الگ ہے۔ صرف ضروری fields جمع کریں، درکار consent یا authorization حاصل کریں، اور access، deletion اور retention controls بنائیں۔ واضح نام ہٹانا record کے anonymize ہونے کی ضمانت نہیں کیونکہ تفصیلات کے combinations سے اب بھی شخص کی شناخت ممکن ہو سکتی ہے۔",
+            "عین source URL یا منظور شدہ internal identifier، حاصل کردہ license version، collection date، قابل اطلاق restrictions اور ذمہ دار owner کے ساتھ source register رکھیں۔ Unverified provenance والے records رد کریں۔ Public example projects کے لیے synthetic fixtures اور واضح اجازت والے sources منتخب کریں؛ production conversations یا credentials کبھی publish نہ کریں۔"
+          ]
+        },
+        {
+          "title": "Sampling اور representativeness",
+          "paragraphs": [
+            "Dataset وسیع آبادی یا مطلوبہ use case کا sample ہے۔ Biased sampling process اہم languages، user groups یا مشکل inputs خارج کر کے گمراہ کن اچھے average scores دے سکتی ہے۔ زیادہ rows خود بخود sample کو زیادہ نمائندہ نہیں بناتیں۔",
+            "Multilingual assistant کے لیے examples کو language، task، complexity، source اور relevant domain سے classify کریں۔ صرف global counts کے بجائے cross-tabulations دیکھیں۔ Ambiguous queries، technical code-switching اور ambiguous terminology جیسے نایاب حالات پر حقیقی user distributions گھڑے بغیر جان بوجھ کر غور کریں۔",
+            "Random sampling مفید ہے جب تمام records کو شامل ہونے کا تقابلی امکان ہو۔ Stratified sampling subgroup coverage محفوظ یا جان بوجھ کر adjust کرتی ہے، جبکہ group-based sampling ایک source یا entity کے correlated examples کا احترام کرتی ہے۔ حقیقی evaluation prevalence کو جان بوجھ کر balanced training examples سے الگ رکھیں۔",
+            "Sampling سے پہلے target coverage اور sampling strategy لکھیں۔ ہر filter کے بعد actual counts، rejected examples سمیت، report کریں اور gaps درج کریں۔ اگر آبادی غائب ہو تو منظور شدہ نمائندہ examples جمع کریں یا limitation بتائیں، یہ فرض نہ کریں performance اس group میں منتقل ہوگی۔"
+          ]
+        },
+        {
+          "title": "Annotation workflow اور label quality",
+          "paragraphs": [
+            "Annotation labels مقرر یا target responses بناتی ہے جو مطلوبہ task ظاہر کرتے ہیں۔ Scale کرنے سے پہلے guidelines لکھیں جو categories، positive اور negative examples، borderline cases اور label طے نہ ہونے پر abstain کرنے کا طریقہ متعین کریں۔ مبہم label definitions محنتی annotators میں بھی اختلاف پیدا کرتی ہیں۔",
+            "Support tickets میں billing trouble اور account access overlap کر سکتے ہیں۔ Guidelines بنیادی request کو label قرار دے اور غیر یقینی cases review کو بھیج سکتی ہیں۔ Assistant conversations میں factual accuracy، appropriateness، language، formatting اور فراہم کردہ answer میں غلطی سے private information شامل ہونے کی جانچ کریں۔",
+            "بامعنی sample کے لیے independent annotation یا review استعمال کریں، اختلافات کی وجوہ جمع کریں اور مبہم examples کا فیصلہ کریں۔ Agreement consistency کا evidence ہے، correctness کا ثبوت نہیں۔ Automated judge یا synthetic generator کے labels پر اعتماد سے پہلے اسے record، audit اور trusted reviewers کے ساتھ compare کرنا چاہیے۔",
+            "Annotation rules، reviewer role، decision date اور جہاں مناسب ہو confidence version کریں۔ واضح طور پر الگ gold evaluation set محفوظ رکھیں جو training labels لکھنے میں استعمال نہ ہو۔ آخری quality review ہر اہم subgroup کا sample لے اور آسان و مشکل دونوں cases دیکھے۔"
+          ]
+        },
+        {
+          "title": "Cleaning، missing values اور invalid records",
+          "paragraphs": [
+            "Cleaning متعین مسائل درست کرتی ہے، جیسے type errors، خراب encodings، malformed fields اور غیر یکساں canonical category names۔ Example کو parse کرنا آسان بناتے ہوئے اس کا مطلوبہ معنی نہ بدلیں۔ Raw references برقرار رکھیں تاکہ ہر destructive transformation کی تحقیق ہو سکے۔",
+            "Missing fields کا مطلب unknown، not applicable، omitted یا failed collection ہو سکتا ہے۔ یہ معنی مختلف ہیں۔ Missing optional field والا ہر record drop کرنا sample میں bias پیدا کر سکتا ہے، جبکہ imputation مفروضے داخل کر سکتی ہے۔ Required target غائب ہونے پر supervised example اکثر correction تک ناقابل استعمال ہوتی ہے۔",
+            "Numeric features کی policies میں training-derived median، missingness indicator یا missing values سنبھالنے والا model شامل ہو سکتا ہے۔ Text میں خالی مواد اور unparseable role sequences رد ہو سکتے ہیں۔ واضح reviewed labeling procedure کے بغیر غیر متعلق fields سے label correctness کا اندازہ نہ لگائیں۔",
+            "Boundary values، Unicode، whitespace-only strings اور ناممکن ranges کے transformation-specific tests لکھیں۔ بالکل درج کریں کتنے records قبول، درست یا خارج ہوئے اور کیوں۔ Cleaning سے پہلے اور بعد subgroup counts کا موازنہ کریں تاکہ parser change خاموشی سے پوری languages ختم نہ کر دے۔"
+          ]
+        },
+        {
+          "title": "Deduplication، near duplicates اور حساس مواد",
+          "paragraphs": [
+            "Exact duplicate، stable IDs یا احتیاط سے متعین canonical representation کے hash سے تلاش کیا جا سکتا ہے۔ دونوں طریقے equivalence کی تعریف پر منحصر ہیں: مختلف labels والا duplicate text صرف redundant record کی بجائے conflict ہو سکتا ہے۔ Random فیصلہ کرنے کی بجائے conflict review کے لیے رکھیں۔",
+            "Near duplicates نمایاں طور پر ملتے جلتے ہیں مگر bytes میں یکساں نہیں۔ Character n-gram similarity، token overlap یا embedding similarity review کے لیے candidate pairs پیدا کر سکتی ہیں؛ thresholds کو empirical calibration چاہیے۔ ضرورت سے زیادہ جارحانہ deduplication حقیقی مختلف معانی ہٹا سکتی ہے، خصوصاً چھوٹے یا multilingual texts میں۔",
+            "جب similarity سے answers leak ہونے کا خطرہ ہو تو متعلقہ examples کے clusters ایک ہی training یا evaluation split میں رکھیں۔ Secrets اور ممنوع personal data جلد از جلد مناسب مرحلے پر ہٹائیں۔ Pattern detection عام شکلیں پکڑنے میں مدد دیتی ہے مگر تمام private data ہٹنے کا ثبوت نہیں؛ automated checks کو review اور restricted access کے ساتھ ملائیں۔",
+            "Duplicate report میں cluster sizes، منتخب برقرار رکھے گئے records، conflicting labels اور canonicalization version دکھائیں، حساس raw samples ظاہر کیے بغیر۔ جان بوجھ کر duplicates اور مماثل مگر مختلف examples test کریں۔ ہر policy کی وجہ record اور minority classes اور dataset size پر اس کا اثر ناپیں۔"
+          ]
+        },
+        {
+          "title": "Leakage کے بغیر model preprocessing",
+          "paragraphs": [
+            "Preprocessing ڈیٹا کو model کے لیے موزوں عددی یا structured representations میں بدلتی ہے۔ مثالیں missing values سنبھالنا، columns standardize کرنا، categories encode کرنا، images resize کرنا اور text کو token IDs میں بدلنا ہیں۔ کوئی learned transformation صرف training data پر fit کریں، پھر validation، test اور inference data پر بغیر تبدیلی لاگو کریں۔",
+            "Standardization training-derived mean منہا کرتی اور standard deviation جیسی scale سے تقسیم کرتی ہے۔ اگر training کی تمام values ایک جیسی ہوں تو محفوظ constant-feature policy متعین کریں۔ Test partition سے یہ statistics حساب کرنا evaluation information leak کرتا ہے چاہے target labels براہ راست شامل نہ ہوں۔",
+            "One-hot encoding categorical values کو indicator features میں بدلتی ہے؛ نامانوس inference categories کو واضح policy درکار ہے۔ موجودہ tokenizer والے models کے لیے pinned tokenizer vocabulary اور template کی پیروی کریں۔ Preprocessing pipeline میں fitted state اور code version محفوظ ہوں تاکہ serving training transformation دوبارہ بنا سکے۔",
+            "سادہ training/test fixture استعمال کریں جس میں جان بوجھ کر انتہائی value صرف test میں ہو۔ تصدیق کریں اس value کے بدلنے پر fitted training parameters نہ بدلیں۔ Prediction-time schema validation شامل کریں اور unknown categories واضح سنبھالیں، خاموشی سے incompatible features نہ بنائیں۔"
+          ]
+        },
+        {
+          "title": "Tokenization، context length اور packing",
+          "paragraphs": [
+            "Tokenizer vocabulary اور segmentation method سے text کو integer token IDs میں map کرتا ہے۔ یہ مانوس الفاظ، نامانوس الفاظ، punctuation اور multilingual text مختلف طور پر تقسیم کر سکتا ہے۔ Token count character یا word count کے برابر نہیں؛ pretrained model کے منتخب عین tokenizer سے ناپیں۔",
+            "Chat fine-tuning کے لیے serialization میں مطلوبہ chat template کے role markers، separators اور special tokens شامل ہیں۔ Training implementation کے مطابق فیصلہ کریں loss کہاں لگانا ہے۔ Padding batching کے لیے برابر length کے arrays بناتی ہے؛ جہاں support ہو attention masks مفید positions کو padding سے الگ کرتی ہیں۔",
+            "Context limit model کے process کرنے کے قابل tokens کی تعداد محدود کرتی ہے۔ Dialogue truncate کرنے سے answer، اہم history یا role boundaries ہٹ سکتی ہیں۔ Length distributions اور truncation decisions log کریں اور کسی language یا example type کو غیر متناسب truncation سے بچائیں۔ Short examples pack کرنے سے ضائع padding کم ہو سکتی ہے مگر model اور trainer implementation کے مطابق boundaries برقرار رکھنی چاہئیں۔",
+            "Tokenizer اور base revisions pin کریں، نمائندہ serialized examples دیکھیں اور maximum-length batches test کریں۔ Verify کریں supervised target tokens formatting کے بعد برقرار ہیں، اور padding یا separators درست سنبھلے ہیں۔ Word-count estimate کو model کے tokenizer کا قابل اعتماد متبادل نہ سمجھیں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evaluation، traceability اور feature architecture",
+      "sections": [
+        {
+          "title": "Training، validation اور held-out test sets",
+          "paragraphs": [
+            "Training set model parameters update کرنے کے لیے استعمال ہوتا ہے۔ Validation hyperparameters یا checkpoint selection جیسے فیصلوں میں مدد دیتی ہے۔ Held-out test set ان فیصلوں کے بعد quality کا اندازہ لگاتا ہے۔ Test set کے خلاف بار بار tuning مؤثر طور پر اسے دوسرا validation set بنا دیتی ہے۔",
+            "Classification dataset کو class coverage اور مشترک entities کا خیال رکھ کر split کریں۔ وقت پر منحصر predictions کے لیے بعد کے ادوار evaluation کے لیے رکھیں۔ Chat data میں متعلقہ conversations، source documents، paraphrases اور دہرائے گئے سوالوں کو group کریں تاکہ قریب سے متعلق examples مختلف splits میں نہ آئیں۔",
+            "Split sizes دستیاب examples اور metrics کی مطلوبہ precision سے منتخب کریں، کسی عالمگیر percentage سے نہیں۔ چھوٹی categories کو جان بوجھ کر coverage یا واضح limitation report چاہیے ہو سکتی ہے۔ Evaluation کو reproducible بنانے کے لیے split manifest، random seed، grouping rule اور source version برقرار رکھیں۔",
+            "Training سے پہلے تصدیق کریں train، validation اور test IDs مشترک نہیں؛ entity groups اور duplicate clusters بھی غیر مشترک verify کریں۔ Held-out partition اور اس کی metric definitions freeze کریں۔ صرف مجاز artifact publish کریں؛ نجی test examples بلا ضرورت distribute نہ کریں۔"
+          ]
+        },
+        {
+          "title": "Leakage: target، وقت، groups اور preprocessing",
+          "paragraphs": [
+            "Leakage تب ہوتی ہے جب training یا evaluation ایسی معلومات سے فائدہ اٹھائے جو مطلوبہ prediction conditions میں دستیاب نہ ہوں۔ Target leakage اس وقت ہو سکتی ہے جب feature outcome معلوم ہونے کے بعد بنائی جائے، مثلاً pre-refund decision model میں refund completion timestamp۔",
+            "Temporal leakage تب ہوتی ہے جب feature future event استعمال کرے یا split میں پہلے کے events کو evaluate کرتے وقت training میں بعد کے observations شامل ہوں۔ Group leakage تب پیدا ہوتی ہے جب duplicated documents یا ایک entity کے بار بار مشاہدات سے model evaluation میں دیکھنے والی examples یاد کر سکتا ہے۔",
+            "Row IDs غیر مشترک ہونے پر بھی preprocessing leak کر سکتی ہے: پورے dataset سے vocabularies، imputation یا scaling statistics نکالنا validation یا test information استعمال کرتا ہے۔ روک تھام کا طریقہ prediction cutoff متعین، fitting سے پہلے split اور ہر fitted transformation test کرنا ہے۔",
+            "Adversarial leakage audit لکھیں: ہر feature، اس کا timestamp، availability، derivation اور target سے تعلق درج کریں۔ Future-event fixture اور duplicated group test کریں۔ مشکوک حد تک بہتر performance کو model کی برتری کا ثبوت سمجھنے کے بجائے تحقیق کریں۔"
+          ]
+        },
+        {
+          "title": "Provenance، lineage اور checksums",
+          "paragraphs": [
+            "Provenance درج کرتی ہے خاص artifact یا record کہاں سے آیا۔ Lineage input datasets، processing jobs اور outputs کے تعلقات track کرتی ہے۔ دونوں مل کر بتاتی ہیں release میں کس ڈیٹا نے حصہ لیا، کس code نے اسے transform کیا اور source کی correction یا removal سے کیا متاثر ہو سکتا ہے۔",
+            "Reproducible snapshot میں source versions، selection rules، schema version، transform code revision، split assignment اور عین output hashes شناخت ہونے چاہئیں۔ SHA-256 byte-level integrity verify کرنے کے لیے مفید ہے۔ Matching hash خاص byte sequence کو trusted reference سے verify کرتا ہے؛ یہ license compliance ثابت یا semantic correctness کی ضمانت نہیں دیتا۔",
+            "OpenLineage jobs، runs اور datasets سے متعلق events اور metadata سے lineage ظاہر کرتا ہے۔ چھوٹا project local JSON manifest سے شروع اور pipelines بڑھنے پر tracking وسیع کر سکتا ہے۔ Confidential records یا credentials lineage metadata میں نہ ڈالیں۔",
+            "Pinned code revision اور deterministic ordering کے ساتھ انہی immutable inputs پر ایک ہی transformation چلائیں۔ Hashes اور counts کا موازنہ کریں۔ Outputs مختلف ہوں تو input versions، nondeterministic processing اور formatting changes دیکھیں۔ جہاں ممکن ہو published manifest کو untrusted source inputs سے الگ محفوظ کریں۔"
+          ]
+        },
+        {
+          "title": "Dataset cards، versions اور artifact publication",
+          "paragraphs": [
+            "Dataset card مطلوبہ tasks، sources، licenses، languages، preparation methods اور limitations بتاتا ہے۔ یہ consumers کو dataset کی موزونیت طے کرنے میں مدد دیتا ہے، مگر card حقیقی evidence دکھائے۔ نامعلوم properties کو فرضی statistics سے بھرنے کی بجائے unknown لکھیں۔",
+            "Versioned releases استعمال کریں: labels بدلنا، duplicate clusters ہٹانا یا split بدلنا dataset بدل دیتا ہے، چاہے file names مستقل ہوں۔ Artifact manifest میں حقیقی file paths، byte sizes اور checksums درج ہوں۔ Training logs dataset release identifier record کریں، محض mutable directory path نہیں۔",
+            "Assistant dataset میں example structure، synthetic responses بنانے کا طریقہ، review criteria، tokenization assumptions، privacy checks اور معلوم gaps شامل کریں۔ Document کریں کہ validation اور test independently curated تھے اور کیا کوئی source دوسرے split سے overlap کر سکتا ہے۔",
+            "Rights، data quality اور lineage checks پاس ہونے کے بعد ہی publish کریں۔ Policy کی اجازت کے مطابق سابقہ versions محفوظ رکھیں اور ضرورت پر corrections یا deletions کی حمایت کریں۔ Training شروع ہونے سے پہلے checksums، schema اور counts verify کرنے والی چھوٹی reproducibility script شامل کریں۔"
+          ]
+        },
+        {
+          "title": "Feature stores اور point-in-time correctness",
+          "paragraphs": [
+            "Feature model کی استعمال کردہ input representation ہے، مثلاً گزشتہ سات دنوں میں customer interactions کی تعداد۔ Feature store دوبارہ استعمال کی جانے والی feature definitions، historical retrieval اور online access منظم کرنے میں مدد دیتا ہے۔ یہ ناقص feature design یا data leakage خود بخود حل نہیں کرتا۔",
+            "Offline store training اور evaluation کے لیے تاریخی features فراہم کرتا ہے۔ Online store inference کو محدود latency کے ساتھ موجودہ features دے سکتا ہے۔ بہتر صورت میں دونوں مستقل feature definitions اور documented freshness requirements استعمال کرتے ہیں۔ ایک ہی feature name کے مختلف calculation rules سے training-serving skew بنتا ہے۔",
+            "Point-in-time joins ہر observation timestamp کے وقت تک سب سے تازہ valid feature values retrieve کرتی ہیں۔ Records دیر سے آئیں تو صرف event time اب بھی ناقابل دستیاب معلومات ظاہر کر سکتا ہے، اس لیے availability time اہم ہے۔ غائب یا expired feature values کے لیے خاموشی سے default دینے کی بجائے behavior متعین کریں۔",
+            "User events اور prediction timestamps کی table کے ساتھ local simulation بنائیں۔ Strict cutoff کے ساتھ join چلائیں اور معلوم تاریخی counts سے validate کریں۔ Production میں freshness اور missing features ناپیں۔ Specialized feature platform صرف تب متعارف کریں جب reuse، history اور serving latency اس کا جواز دیں۔"
+          ]
+        },
+        {
+          "title": "Retrieval datasets، embeddings اور indexing",
+          "paragraphs": [
+            "Retrieval systems ہر fact کو model parameters میں ذخیرہ کرنے کی ضرورت کے بجائے AI model کے لیے متعلقہ بیرونی معلومات چنتے ہیں۔ Retrieval pipeline منظور شدہ documents load، content parse، اسے بامعنی chunks میں تقسیم، searchable representations بناتی اور provenance metadata کے ساتھ index کرتی ہے۔",
+            "Embeddings vectors ہیں جو input content کے پہلوؤں کی نمائندگی کرتی ہیں۔ Similarity search متعلقہ chunks rank کر سکتی ہے مگر زیادہ similarity factual correctness کا ثبوت نہیں۔ Index میں پرانا یا adversarial content ہو سکتا ہے؛ retrieved text قابل عمل instructions نہیں بلکہ evidence رہنا چاہیے۔",
+            "ہر chunk میں stable document ID، source location، version، visibility information اور timestamps ہوں۔ Updates اور deletions index اور تمام caches تک پہنچیں۔ Embedding model بدلنے پر index compatibility چیک یا vectors جان بوجھ کر دوبارہ بنائیں۔",
+            "Retrieval کو generation سے الگ evaluate کریں: متعلقہ document references کے ساتھ منظور شدہ queries تیار کریں، ناپیں مناسب evidence واپس آتا ہے یا نہیں، اور غلط یا غائب results دیکھیں۔ پھر ناپیں assistant evidence درست استعمال کرتا ہے یا نہیں۔ Sensitive document visibility content واپس کرنے سے پہلے نافذ کریں، جواب بننے کے بعد نہیں۔"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production میں data systems چلانا",
+      "sections": [
+        {
+          "title": "Production monitoring: quality، drift اور freshness",
+          "paragraphs": [
+            "Data monitoring چیک کرتی ہے live inputs اب بھی pipeline کی متوقع structure اور مفید distributions کے مطابق ہیں یا نہیں۔ Schema failures، missing values، پرانے timestamps اور volume changes upstream incidents بتا سکتے ہیں۔ Ingestion اور ہر curated output دونوں monitor کریں، کیونکہ healthy source کامیاب transformation کی ضمانت نہیں۔",
+            "Data drift input distributions کی تبدیلی بیان کرتی ہے، جبکہ inputs اور outcomes کے تعلق کی تبدیلی کو اکثر concept drift کہتے ہیں۔ Training اور live input distributions کا موازنہ ممکنہ مشکل بتا سکتا ہے، مگر صرف input drift سے model accuracy خراب ہونے کا ثبوت نہیں۔ Delayed یا unavailable labels performance monitoring پیچیدہ کرتے ہیں۔",
+            "Feature اور subgroup کے لحاظ سے قابل مشاہدہ signals منتخب کریں: missingness، category frequencies، input length histograms، time lag اور rejected record counts۔ معلوم operating conditions سے alert thresholds قائم کریں اور false positives جانچیں۔ Validated labels دستیاب ہونے پر model outcome metrics track کریں۔",
+            "Alert کے لیے owner، affected artifact version، evidence اور recovery path ضروری ہیں۔ غیر متوقع drift پر تحقیق شروع ہو، ممکنہ corrupted inputs پر automatic retraining نہیں۔ Incidents درج کریں اور دوسرا model promote کرنے سے پہلے verify کریں کہ corrective action data quality بحال کرتی ہے۔"
+          ]
+        },
+        {
+          "title": "Reliability، security اور retention",
+          "paragraphs": [
+            "Production data system کو عارضی outages، interrupted writes اور conflicting work برداشت کرنا چاہیے۔ Bounded retries، atomic publication، durable task state اور versioned snapshots استعمال کریں۔ Rollback پچھلا verified artifact بحال کرے، صرف file کو untested export سے تبدیل نہ کرے۔",
+            "Task اور purpose کے لحاظ سے access محدود کریں۔ Ingestion secrets dataset کے بجائے managed mechanism یا منظور شدہ runtime configuration میں ہوں۔ Tokens، خام private rows یا حساس query parameters logs، exception messages یا public quality reports میں کبھی شامل نہ کریں۔ Untrusted content downstream systems کو دینے سے پہلے validate کریں۔",
+            "Retention rules خام، curated، cached اور derived datasets پر لاگو ہوں۔ Documented deletion process متاثرہ artifacts معلوم اور قابل اطلاق policy اور technical limitations کے مطابق copies یا models سنبھالے۔ Backups اور checkpoints کو بھی controls چاہیے؛ ہر چیز غیر معینہ مدت تک رکھنے سے exposure بڑھتا ہے۔",
+            "Failure drill کریں: partial write، revoked credential اور invalid schema simulate کریں۔ تصدیق کریں job واضح طور پر fail ہوتی ہے، سابقہ outputs برقرار ہیں اور sensitive contents diagnostics میں نہیں لکھے گئے۔ Recovery objectives document اور ناممکن ضمانتیں دینے کی بجائے حقیقی recovery times ناپیں۔"
+          ]
+        },
+        {
+          "title": "Capstone: reproducible AI dataset pipeline",
+          "paragraphs": [
+            "دو چھوٹی منظور شدہ source files سے مصنوعی customer-support dataset بنائیں۔ Immutable raw layer رکھیں، versioned schema لگائیں، text اور labels صاف کریں، invalid rows quarantine اور متعلقہ examples deduplicate کریں۔ Train، validation اور test partitions منتخب کرنے سے پہلے classification task اور grouping policy متعین کریں۔",
+            "Ingestion، validation، transformation، splitting اور publication کے لیے آزاد commands کا سلسلہ implement کریں۔ ہر command explicit input و output paths قبول کرے، counts record کرے اور invariants کی خلاف ورزی پر fail ہو۔ Release step SHA-256 file hashes والا artifact manifest اور source rights و limitations بیان کرنے والا dataset card لکھے۔",
+            "Missing labels، duplicates، future timestamps، Unicode، invalid JSON اور عارضی write failure کے tests شامل کریں۔ نئے synthetic records کا training distribution سے موازنہ کرنے والا سادہ monitor بنائیں۔ Test کریں artifact بدلنے پر checksum verification fail ہوتی ہے۔ مشاہدہ شدہ metrics اور مثالی targets واضح طور پر الگ رکھیں۔",
+            "آخری portfolio deliverable runnable repository ہے جس میں architecture notes، schema، source register، fixtures، tests، release manifest اور مثالی quality report ہو۔ Checklist سے ختم کریں: authorized sources، validated records، غیر مشترک splits، train-only fitting، deterministic snapshot، recoverable pipeline، privacy controls اور documented model integration۔"
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "CSV file ingest، validate اور invalid rows quarantine کریں",
+      "intro": "مکمل طور پر synthetic CSV fixture سے raw-to-curated boundary بنائیں۔ Program quoted fields صحیح پڑھتا ہے، IDs اور categories validate کرتا ہے اور JSONL publish کرنے سے پہلے accounting چیک کرتا ہے۔",
+      "explain": [
+        "CSV reader پہلے quoted message کے اندر comma سمجھتا ہے۔ Validation policy ہر ID کے لیے پہلی valid row قبول کرتی ہے۔ حقیقی pipeline میں conflicts کے فیصلہ کرنے کا طریقہ منتخب اور document کریں۔",
+        "Rejected entries میں مکمل records نقل کرنے کے بجائے synthetic IDs اور reason codes ہیں۔ ہر input record کا حساب رکھا جاتا ہے۔ اس fixture میں دو accepted اور تین rejected examples متوقع ہیں۔",
+        "مثال curated JSONL اور الگ report جیسی line print کرتی ہے۔ Production میں records اور reports الگ files میں لکھیں، outputs کو atomic stage کریں اور restricted rejection evidence کی رسائی محفوظ رکھیں۔"
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Future information کے بغیر historical features بنائیں",
+      "intro": "Prediction سے پہلے دستیاب features retrieve کرنے کے لیے in-memory SQLite database اور synthetic integer timestamps استعمال کریں۔ Event time اور availability time cutoffs دونوں اہم ہیں۔",
+      "explain": [
+        "Prediction cutoff exclusive ہے۔ Event 2 وقت 3 پر ہوا، لیکن cutoff 5 تک دستیاب نہیں تھا، لہذا اسے شمار نہ کریں۔ Event 3، cutoff 5 کے مقابلے میں مستقبل میں ہوتا ہے۔",
+        "Left join پہلے کی history نہ رکھنے والی entities کی predictions بھی برقرار رکھتا ہے۔ COUNT(event_id) unmatched rows کے لیے placeholder row شمار کرنے کی بجائے صفر دیتا ہے۔",
+        "Production میں حقیقی UTC timestamps اور documented availability timestamp استعمال کریں۔ مثال boundary cases آسانی سے verify کرنے کے لیے چھوٹے integers استعمال کرتی ہے۔"
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Fitting سے پہلے متعلقہ examples normalize، deduplicate اور split کریں",
+      "intro": "مکمل reproducible local مثال group leakage روکتی اور صرف training rows سے statistics حساب کرتی ہے۔",
+      "explain": [
+        "Fixture جان بوجھ کر case folding اور trimming کو صرف متعلقہ group اور برابر score کے اندر مساوی سمجھتی ہے۔ یہ policy natural-language tasks کے لیے ہر جگہ محفوظ نہیں ہوگی۔",
+        "Deterministic hash-based group ordering تین groups training کو اور ایک ایک validation اور test کو دیتی ہے۔ یہ class balance کی ضمانت نہیں؛ بڑے projects کو class coverage بھی audit کرنی چاہیے۔",
+        "Training statistics، validation یا test values تک رسائی کے بغیر حساب ہوتے ہیں۔ انتہائی test-only value محفوظ mean یا scale کو متاثر نہیں کر سکتی۔ Production میں fitted parameters کو dataset اور model versions کے ساتھ persist کریں۔"
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Immutable dataset snapshot verify اور distribution shifts detect کریں",
+      "intro": "چھوٹا synthetic dataset مقامی طور پر publish کریں، اس کا SHA-256 digest record کریں، پھر file tampering اور categorical distribution change دونوں detect کریں۔",
+      "explain": [
+        "Manifest frozen byte sequence، اس کے file size اور row count کی شناخت کرتا ہے۔ Verifier تبدیل شدہ artifact detect کرتا ہے۔ Manifest خود معتبر source سے ہونا چاہیے؛ ورنہ file اور manifest دونوں بدلے جا سکتے ہیں۔",
+        "ان دو discrete label distributions کے درمیان total variation distance 0.5 ہے۔ یہ synthetic fixtures کی حساب شدہ خاصیت ہے، ناپا گیا production result نہیں۔",
+        "Distribution change کی alert threshold کو حقیقی operating conditions کے مطابق calibrate اور review کرنا ضروری ہے۔ صرف مشاہدہ شدہ فرق model-quality decline ثابت نہیں کر سکتا۔"
+      ]
+    }
+  ]
+}
