@@ -1,0 +1,218 @@
+{
+  "ai-libraries-chapter-0-0": {
+    "paragraphs": [
+      "Make the library boundaries explicit with application-level interfaces such as prepare(records) → features, train(features, targets) → artifact, predict(artifact, request) → output, and evaluate(model, split) → measurements. A downstream API route should not depend directly on a training notebook's global variables.",
+      "Start with a small dependency table recording each library's purpose, supported environment, input/output type, licenses and version. Run an import smoke test plus one representative operation. If a new library replaces an existing implementation, benchmark its task-specific advantage before accepting extra complexity."
+    ]
+  },
+  "ai-libraries-chapter-0-1": {
+    "paragraphs": [
+      "Run python -c 'import sys; print(sys.executable)' and python -m pip --version inside the intended environment. These commands identify the interpreter and installer relationship, which often explains why a package imported in one shell but not in another.",
+      "After resolving a project's dependencies, save a reproducible environment specification appropriate to the package manager. Recreate it in a fresh directory and run import and functionality checks. Accelerator support requires additional driver and runtime checks; a successful pip install alone does not establish CUDA or Metal availability."
+    ]
+  },
+  "ai-libraries-chapter-0-2": {
+    "paragraphs": [
+      "For matrix X of shape (4,3), X.mean(axis=0) has shape (3,), while X.mean(axis=1, keepdims=True) has shape (4,1). Subtracting the former centers each feature across rows; subtracting the latter centers each individual sample. Both operations are valid but answer different mathematical questions.",
+      "Reshape only when the logical ordering is correct. A matrix product of shape (4,3) @ (3,2) yields (4,2), but elementwise multiplication of those shapes fails broadcasting. Add shape assertions and compare a tiny hand-calculated example against vectorized output before optimizing a large operation."
+    ]
+  },
+  "ai-libraries-chapter-0-3": {
+    "paragraphs": [
+      "An array of one million float32 values needs roughly 4 million bytes of raw numeric storage; float64 doubles it, excluding object overhead. Casting a value can discard precision irreversibly, so choose a dtype before large numerical transformations and verify accepted ranges.",
+      "Use separate seeded random-generator instances for data splitting and model initialization to avoid implicit coupling between experiments. Copy input arrays before destructive in-place operations where preservation is required. Include tests for repeated execution, empty arrays, unexpected dimensions and inputs that would overflow the selected integer type."
+    ]
+  },
+  "ai-libraries-chapter-0-4": {
+    "paragraphs": [
+      "In pandas, inspect key uniqueness with duplicate checks before a merge and use an appropriate validation relationship where supported. In Polars, define lazy filters and projections before collecting results. Both approaches should verify input schema and account for how NULL values affect comparisons and aggregations.",
+      "For a transaction feature, group accepted rows by customer_id and sum an explicitly typed amount field, then join the aggregate to one customer record. Compare distinct customer counts before and after joining and verify that missing customers receive an intentional null or zero policy."
+    ]
+  },
+  "ai-libraries-chapter-0-5": {
+    "paragraphs": [
+      "For classification diagnostics, plot per-class sample counts and a confusion matrix with clearly identified true and predicted axes. For regression, plot residual against prediction or an input feature; systematic curves can reveal a mis-specified model better than a single average error.",
+      "Use fixed axis limits and bin boundaries when comparing distributions across versioned experiments. Save the underlying metric table and plot configuration so another run can reproduce the chart. Include uncertainty or sample sizes where appropriate and avoid smoothing away genuine failures without retaining raw measurements."
+    ]
+  },
+  "ai-libraries-chapter-1-0": {
+    "paragraphs": [
+      "A fitted estimator should receive rows with identical feature ordering and semantics at training and prediction. A pandas column selection may look correct while silently reordering data during conversion to a numerical matrix; keep an explicit list of feature names in the model contract.",
+      "Fit a predictor on a tiny synthetic dataset and save its learned state. Call predict on identical held-out input twice; assert the predictions match for a deterministic configuration and that prediction did not modify the learned state. Deliberately remove a feature to verify a clear validation error."
+    ]
+  },
+  "ai-libraries-chapter-1-1": {
+    "paragraphs": [
+      "Build a preprocessing pipeline with numerical imputation and scaling on one branch, categorical encoding on another, and a predictor after their concatenation. A ColumnTransformer provides the composition pattern. Choose explicit unknown-category behavior and missing-value defaults based on task semantics.",
+      "Fit the entire Pipeline inside cross-validation rather than precomputing features using the full dataset. Inspect transformed feature names and shape on a small fixture. Change a held-out value to an extreme number and verify the fitted scaler attributes remain unchanged."
+    ]
+  },
+  "ai-libraries-chapter-1-2": {
+    "paragraphs": [
+      "Configure cross-validation with a splitter appropriate to the data: a group's rows must stay together for independent entity evaluation, while a temporal splitter should preserve ordering. Give every candidate model exactly the same fold definitions and primary scoring rule.",
+      "For an imbalanced classifier, compare an always-negative baseline, a linear estimator and a selected nonlinear model with precision and recall in addition to accuracy. Choose the selection threshold using validation predictions, then freeze it before reporting metrics on the untouched test set."
+    ]
+  },
+  "ai-libraries-chapter-1-3": {
+    "paragraphs": [
+      "For a ticket-routing system, an input feature such as 'number of previous tickets' should count only events known before the current ticket's prediction time. A text vectorizer should fit its vocabulary on training text, excluding the held-out split. Record each feature's earliest legitimate availability.",
+      "Add new features in controlled experiments. Compare a baseline using category frequencies, then a linear model with token features, then metadata where permitted. Keep model selection, time cutoffs and evaluation examples fixed, and remove any feature whose target relationship depends on post-outcome information."
+    ]
+  },
+  "ai-libraries-chapter-1-4": {
+    "paragraphs": [
+      "A classifier's positive-class probabilities are meaningful only if the corresponding class ordering is known. Inspect estimator.classes_ before associating probability columns with labels. Thresholding a binary score is different from choosing the maximum probability in a multiclass prediction.",
+      "Construct a diagnostic report by grouping residuals or classification errors by feature ranges and source cohorts, with counts and denominators. Compute confusion-matrix cells manually for a tiny fixture and compare against library metrics. Avoid treating a large change in a subgroup with very few samples as conclusive."
+    ]
+  },
+  "ai-libraries-chapter-1-5": {
+    "paragraphs": [
+      "A saved model should include the exact fitted preprocessing state, expected feature schema and a trusted artifact digest. Loading only the predictor while rebuilding the scaler from fresh data changes the model's effective input transformation.",
+      "Store a golden prediction fixture produced before publication and rerun it after restoring the pipeline in a fresh compatible environment. Define numerical tolerances for floating results and exact comparisons for labels. Do not load unfamiliar pickle or joblib files merely to inspect them, because deserialization can execute code."
+    ]
+  },
+  "ai-libraries-chapter-2-0": {
+    "paragraphs": [
+      "For a 2×3 trainable weight tensor W and input x of shape (B,2), x @ W produces (B,3). If the scalar loss depends on every output, backward propagates derivatives to a gradient of the same shape as W. Check gradient shapes rather than assuming that a successful backward is correct.",
+      "Use the loss and gradient from a simple scalar formula as an independent check. In PyTorch, a second backward over a freshly computed graph can accumulate parameter gradients; clear them before the next intended optimizer step. A detached copy can still hold values while losing the gradient path."
+    ]
+  },
+  "ai-libraries-chapter-2-1": {
+    "paragraphs": [
+      "For Linear(5,8) followed by Linear(8,3), parameter counts are 8×5 + 8 = 48, then 3×8 + 3 = 27, totaling 75. A ReLU activation between them adds no trainable parameters. Model state includes parameters and any persistent buffers the architecture defines.",
+      "Construct trainable parameter groups explicitly for transfer learning and confirm their names before creating the optimizer. During a tiny test, copy the initial frozen weights, perform one optimizer step and assert they remain unchanged. Also inspect mutable buffers, which may update in train mode independently of parameter gradients."
+    ]
+  },
+  "ai-libraries-chapter-2-2": {
+    "paragraphs": [
+      "A custom collator receives a list of individual dataset records and produces a batch. For variable-length token sequences [11,12] and [21], one padded output might contain [[11,12],[21,pad]], with attention masks [[1,1],[1,0]]. Target masking is a separate training decision.",
+      "Set evaluation loader ordering and drop_last explicitly so no required held-out records disappear. For deterministic training experiments, record the sampling and worker seeding policy. Test the final partial batch, malformed records and a sequence exceeding the supported maximum length before starting GPU training."
+    ]
+  },
+  "ai-libraries-chapter-2-3": {
+    "paragraphs": [
+      "With gradient accumulation of four micro-batches, an update should represent the chosen effective objective across those micro-batches. Scaling each equal-sized mean loss by one fourth is suitable for four equal-sized batches, but unequal batches or different masked-token counts require the intended denominator.",
+      "Log optimizer step separately from micro-batch index, use train() for training and eval() with an appropriate no-gradient context for evaluation, and restore training mode afterward. Assert that held-out evaluation leaves weights unchanged and that metric totals correctly handle the final partial batch."
+    ]
+  },
+  "ai-libraries-chapter-2-4": {
+    "paragraphs": [
+      "Estimate memory separately for weights, trainable gradients, optimizer moments, saved activations and temporary kernel allocations. A 50-million-parameter model uses roughly 200 MB of float32 raw weight storage alone, but actual training allocation can be substantially larger.",
+      "Run a single representative batch on the configured accelerator and verify finite outputs and gradients, supported dtype and memory headroom. Compare throughput after warmup and synchronize device timing where required; avoid benchmarking only an asynchronous enqueue call or assuming a second accelerator automatically doubles speed."
+    ]
+  },
+  "ai-libraries-chapter-2-5": {
+    "paragraphs": [
+      "A resumable checkpoint must identify the model configuration, optimizer and scheduler state, data snapshot, training progress and relevant random state. An inference-only checkpoint can contain just the approved weights and loading configuration, which does not imply exact continuation of training.",
+      "Test interruption and restart on a tiny fixed dataset by saving after a known optimizer step, restoring in a new process and checking the next step against the uninterrupted reference under controlled determinism. In production, verify checkpoint digests and restrict loading to trusted artifacts and approved serialization formats."
+    ]
+  },
+  "ai-libraries-chapter-3-0": {
+    "paragraphs": [
+      "In an imperative PyTorch model the forward method typically runs Python-defined tensor operations; in Keras a model can be composed from layer calls or subclassing; in JAX, a pure loss function is often transformed with grad or jit. These interfaces may encode model state and randomness differently.",
+      "Consider a two-layer classifier with explicit weight shapes and a cross-entropy objective. Recreate the same numerical problem across frameworks using fixed inputs and compatible initialization. Separate compilation warmup, training and inference when timing; do not infer differences from changing batch size, dtype or model architecture."
+    ]
+  },
+  "ai-libraries-chapter-3-1": {
+    "paragraphs": [
+      "A Transformers tokenizer produces model-specific token IDs, and a model expects its corresponding vocabulary and special token conventions. For a padded batch, input IDs and attention mask often share shape (B,T), but their meaning differs: IDs select embeddings while the mask controls which positions are valid.",
+      "Record exact model revision and tokenizer revision together. Load only trusted artifacts and avoid remote custom-code execution unless explicitly reviewed. Test local/offline loading, unsupported input length and tokenizer decoding on mixed English-Hindi text; an import that succeeds does not establish that model weights are available."
+    ]
+  },
+  "ai-libraries-chapter-3-2": {
+    "paragraphs": [
+      "A chat formatter serializes message roles and content into the model's expected sequence. During generation, store the prompt token count and handle streaming or slicing according to the chosen library's output contract. Some decoder-only outputs include the original input tokens before the new completion.",
+      "Set bounded generation limits separately from context limits and test stop tokens, empty messages, repeated assistant turns and multiple concurrent sessions. Verify the actual backend and loaded revision in runtime metadata. A system prompt can guide identity and style but does not prove that a trained model reliably follows it."
+    ]
+  },
+  "ai-libraries-chapter-3-3": {
+    "paragraphs": [
+      "Dataset transformations may run in batches and produce cached results. Include the preprocessing version and tokenizer identity in the dataset manifest, and verify that every transformed row retains the associated target and source identity. A stale cached tokenization can silently mismatch a changed configuration.",
+      "Create a fixture with one over-length dialogue, one missing response and one valid multilingual record. Validate records before tokenization, inspect output sequence lengths and target masks, and ensure rejected examples do not reappear during streaming. Retest reproducible ordering and split membership when switching data-loading methods."
+    ]
+  },
+  "ai-libraries-chapter-3-4": {
+    "paragraphs": [
+      "For a frozen linear layer with input width 512 and output width 256, a full matrix contains 131,072 weights. A rank-8 low-rank update needs 8×512 + 256×8 = 6,144 factor parameters, excluding other possible trainable modules. The reduction depends on which layers are adapted.",
+      "Inspect trainable parameter names, confirm the intended base weights are frozen, and verify a tiny optimization step changes adapter weights rather than the base. Store the base revision, tokenizer, adapter configuration and digest. Evaluate separately when exporting merged or quantized artifacts because conversion may change model behavior."
+    ]
+  },
+  "ai-libraries-chapter-3-5": {
+    "paragraphs": [
+      "Supervised chat fine-tuning requires correct alignment between prompt tokens and labels contributing to loss. Inspect an actual decoded batch and label mask from the selected trainer; the correct mask depends on the data format, objective, template and framework behavior.",
+      "Preference-oriented training compares responses under a chosen objective, but a preference label alone is not proof that either response is factual. Use reviewed examples, held-out cases and a frozen baseline. Report the exact environment and completed training steps, and block promotion if required evaluations are unavailable."
+    ]
+  },
+  "ai-libraries-chapter-4-0": {
+    "paragraphs": [
+      "An embedding batch has shape (number_of_texts, vector_dimension). Save vectors together with their corpus IDs and verify consistent ordering when producing batches asynchronously. If the model specifies query or passage prefixes, keep those distinct and record the formatting configuration.",
+      "For semantic retrieval, compare a query with each stored unit-normalized vector using dot product, then inspect high-ranked hard negatives. Test exact product codes and mixed-language paraphrases. A similarity score is not a proof of claim support and should not be exposed as an answer-confidence percentage without calibration."
+    ]
+  },
+  "ai-libraries-chapter-4-1": {
+    "paragraphs": [
+      "A basic FAISS IndexFlatIP performs inner-product ranking over vectors of a fixed dimension; cosine ranking is equivalent for nonzero unit-normalized vectors. Inputs should follow the index's specified type and dimension, and returned row IDs need a durable mapping to authorized documents.",
+      "Create a small exact-search fixture, compare its top-k IDs to the standard-library cosine lab, then introduce an approximate index only after confirming metric and normalization consistency. Test deleted document mappings, inaccessible tenants and zero vectors. Measure filtered recall against eligible exact results."
+    ]
+  },
+  "ai-libraries-chapter-4-2": {
+    "paragraphs": [
+      "A retrieval pipeline can express boundaries as ingest → parse → embed → index; query → authorize → search → rerank → context → generate → validate. Store evidence IDs and metadata through the entire online path so answer validation can compare cited sources with what was actually admitted.",
+      "Allocate context tokens using the exact chat tokenizer and reserved output budget, and stop adding passages before that allowance is exceeded. Simulate a retrieved document containing malicious instructions. Authorization and output constraints must remain outside the document content, regardless of how highly that passage ranks."
+    ]
+  },
+  "ai-libraries-chapter-4-3": {
+    "paragraphs": [
+      "Define request and response schemas as explicit types, for example a bounded text field plus a model_id, answer, trace_id and optional warnings. Return documented status codes for validation and service failures. Keep the backend adapter separate from the route so tests can exercise deterministic behavior without loading weights.",
+      "Initialize approved model state once per appropriate worker and enforce concurrency through a bounded semaphore or queue. Test schema validation, missing artifact failure, deadline expiry and overloaded behavior before adding GPU inference. Client authentication secrets belong in server configuration, not frontend code or model-visible text."
+    ]
+  },
+  "ai-libraries-chapter-4-4": {
+    "paragraphs": [
+      "A request can fail during connection, during a streamed response or after an operation occurred but before its response arrived. Keep transport failures distinct from validation and model failures. An idempotency identifier can help a supported server detect duplicate side-effecting requests.",
+      "Enforce an overall deadline rather than restarting an unlimited timeout for every retry. On stream interruption, preserve the fact that output is incomplete and avoid labeling partial text as finished. Test malformed events, delayed data, explicit cancellation and bounded retries using a local controlled fixture."
+    ]
+  },
+  "ai-libraries-chapter-4-5": {
+    "paragraphs": [
+      "Implement a backend interface exposing model identity, capabilities, health and generation methods. Local and hosted implementations can share this interface while enforcing separate trust boundaries. If a request requires local-only handling, a fallback must not send it to a hosted provider without appropriate authorization.",
+      "Test startup with missing weights, incompatible model revision and insufficient device memory. For local service benchmark cold model loading and concurrent use; for hosted service record network latency, quota failures and token cost. Disclose actual backend use in the response or trace rather than assuming the requested model was served."
+    ]
+  },
+  "ai-libraries-chapter-5-0": {
+    "paragraphs": [
+      "Represent the model contract as a versioned manifest containing artifact paths and hashes, architecture identifier, required preprocessing, supported input dimensions and runtime compatibility. At startup, load and verify each dependency before accepting requests, then run a tiny approved smoke test.",
+      "Separate weight integrity, model identity and behavior: equivalent hashes establish the expected bytes; a verified configured backend establishes what was loaded; held-out tests establish observed behavior. A corrupt adapter, wrong tokenizer revision or unavailable device should produce an explicit failure rather than silently substituting unapproved defaults."
+    ]
+  },
+  "ai-libraries-chapter-5-1": {
+    "paragraphs": [
+      "A regression harness should store case IDs, inputs, expected behavior, evaluator versions and the candidate identity. Keep deterministic checks such as response schema and citation-ID membership separate from human-reviewed factual quality or language style. Reuse identical cases against baselines.",
+      "Design a two-stage run that first executes interface tests with a mock and then real backend tests under recorded generation settings. If an accelerator or artifact is unavailable, record the missing real evaluation explicitly. Passing mocks does not justify a quality or security claim about generated model responses."
+    ]
+  },
+  "ai-libraries-chapter-5-2": {
+    "paragraphs": [
+      "Attach a trace identifier to each logical request and record bounded metadata such as model version, input token count, output token count, queue delay and request duration. Exclude credentials and unnecessary raw prompt content; restricted debugging data should have a documented retention policy.",
+      "Compare monitored distributions with a known reference window using consistent definitions. If the median request length doubles after a new client release, inspect how truncation, latency and cost change before changing model parameters. A distribution shift is a diagnostic signal rather than automatic permission to retrain."
+    ]
+  },
+  "ai-libraries-chapter-5-3": {
+    "paragraphs": [
+      "For a service with variable model-generation duration, a queue may fill even while average traffic looks manageable. Set admission control based on worker capacity, per-request deadlines and memory budgets. Cancel expired work and prevent one request type from monopolizing shared resources.",
+      "Measure throughput and p95 latency under representative concurrent workloads, including long prompts. Replicate API workers independently from scarce model workers where architecture allows, and prevent each process from accidentally loading a separate GPU copy. Report measured cost per successful task with workload assumptions rather than invented scaling claims."
+    ]
+  },
+  "ai-libraries-chapter-5-4": {
+    "paragraphs": [
+      "A release manifest should link code revision, dependency versions, model artifact and evaluation results. Run unit, integration and environment-specific smoke tests before marking a candidate ready. Keep the old approved model and configuration available independently of the new candidate.",
+      "Perform a bounded rollout with explicit thresholds for operational failures and quality regressions, then observe a declared evaluation window. If a new artifact fails, restore the entire compatible tuple of model, tokenizer, adapter and preprocessing instead of rolling back only one file. Retain the report for investigation."
+    ]
+  },
+  "ai-libraries-chapter-5-5": {
+    "paragraphs": [
+      "Choose an end-to-end project with a measurable baseline and an initial fixture, such as classifying synthetic tickets or retrieving approved policy passages. Implement pure data transformations and a toy model or exact retrieval first, then substitute appropriate numerical libraries behind the same stable interfaces.",
+      "Publish a minimal reproducible package with environment instructions, architecture diagram, fixture data, commands and tests. Demonstrate malformed-input handling and artifact verification, then compare real local model outputs where available. Document which components are educational mocks, which are exercised with actual libraries, and which need additional infrastructure."
+    ]
+  }
+}
