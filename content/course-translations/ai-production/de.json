@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "de",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "KI-Systeme, Bereitstellung und MLOps",
+  "parts": [
+    {
+      "title": "Vom Modell zur echten Anwendung",
+      "sections": [
+        {
+          "title": "1. Was ein produktives KI-System tatsächlich ist",
+          "paragraphs": [
+            "Ein Modell ist eine mathematische Funktion, die Eingaben entgegennimmt und Ausgaben vorhersagt. Ein KI-Produkt umgibt diese Funktion mit einer Benutzeroberfläche, einem Dienst, Zugriffskontrollen, Speicherung, Überwachung und Geschäftsregeln. Produktivbetrieb bedeutet, dass reale Nutzer auf das gesamte System angewiesen sind, nicht lediglich, dass ein Modell eine Frage beantworten kann.",
+            "Betrachten Sie einen Assistenten, der einem Mitarbeiter beim Finden von Unternehmensdokumentation hilft. Ein Sprachmodell kann die abschließende Erklärung erzeugen, doch die Anwendung muss den Mitarbeiter authentifizieren, zulässige Dokumente abrufen, die Antwortqualität prüfen und hilfreiche Fehler ausgeben, wenn eine Abhängigkeit nicht verfügbar ist. Das bloße Senden von Rohtext an ein Modell löst keines dieser umgebenden Probleme.",
+            "Architekturablauf: Browser → authentifizierte API → Anfragevalidierung → autorisierter Abruf → Modelldienst → Ausgabeprüfung → Browser. Metriken werden an Dienstgrenzen aufgezeichnet. Die Datenbank gehört hinter die API; der Browser erhält niemals ein Datenbankpasswort.",
+            "Eine erfolgreiche erste Bereitstellung ist bewusst klein. Definieren Sie Nutzer, vorgesehene Aufgaben, Eingaben, Ausgaben, Latenzziel, Datenschutzbeschränkungen und Abnahmetests. Versprechen Sie keine Millionen gleichzeitiger Nutzer, weil eine Demo funktioniert. Die Kapazität wird durch gemessene Leistung auf tatsächlicher Infrastruktur ermittelt."
+          ]
+        },
+        {
+          "title": "2. Frontend und Backend",
+          "paragraphs": [
+            "Das Frontend ist der Teil eines Systems, mit dem Nutzer direkt interagieren. Es stellt Chatnachrichten dar, nimmt Text entgegen, verwaltet einen Ladezustand, unterstützt Barrierefreiheit und zeigt Fehler an. Das Backend ist der Dienst, der Identitätsprüfungen, Sitzungsautorisierung, Speicherung, Modellaufrufe und die Anwendungsrichtlinie verantwortet.",
+            "Bei einem Webchat sendet der Browser die Gesprächskennung und neue Nachricht an eine API. Die API ermittelt den authentifizierten Nutzer, prüft dessen Eigentümerschaft am Gespräch und lädt nur den autorisierten Verlauf. Ein Nutzer kann JavaScript im Browser verändern; daher ist eine verborgene Schaltfläche oder deaktivierte Form kein Zugriffskontrollmechanismus.",
+            "Diagramm: Browser-Oberfläche → HTTPS-Gateway → API-Prozess → Gesprächsspeicher und Modell-Worker. Ein Server kann einen Strom generierten Texts zurückgeben, damit Nutzer schon vor Abschluss der gesamten Antwort lesen können. Stellen Sie diesen Text als Text mit maskierten Sonderzeichen dar, nicht als beliebigen ausführbaren HTML-Code.",
+            "Erstellen Sie eine Oberfläche mit expliziten Zuständen: bereit, sendend, empfangend, abgeschlossen, abgebrochen und fehlgeschlagen. Bewahren Sie die Eingabe bei vorübergehenden Fehlern auf. Informieren Sie bei Verbindungsabbruch nach Möglichkeit das Backend, damit unnötige Generierung gestoppt werden kann."
+          ]
+        },
+        {
+          "title": "3. API-Verträge und Streaming-Inferenz",
+          "paragraphs": [
+            "Ein API-Vertrag beschreibt Anfragen und Antworten, auf die sich Aufrufer verlassen können. Eine Chatanfrage könnte einen Modellalias, eine Gesprächs-ID und eine Textnachricht mit expliziten Größenbeschränkungen erfordern. Eine Antwort kann eine Anfrage-ID, einen Status, unbedenkliche Nutzungsstatistiken und Text enthalten.",
+            "Streaming übermittelt Teilausgaben als Ereignisse anstelle eines einzigen abschließenden Antwortkörpers. Der Server könnte ein Startereignis, mehrere Textdeltas und ein Abschlussereignis ausgeben. Ein Fehler nach Beginn des Streams unterscheidet sich von einem Fehler vor dem Senden der Header; Clients müssen beide Fälle behandeln.",
+            "Ablauf: JSON validieren → authentifizieren → Kapazität reservieren → Tokens generieren → geordnete Ereignisse übertragen → Nutzungsabrechnung abschließen → Stream schließen. Definieren Sie, was ein unterbrochener Stream bedeutet, ob ein Wiederholungsversuch zulässig ist und wie doppelt angehängter Text in derselben Nachricht vermieden wird.",
+            "Ein Vertragstest sollte fehlende Felder, ungültige Typen, unbekannte Modellnamen und übergroße Eingaben ablehnen. Außerdem sollte er das abschließende Statusereignis, die Behandlung von Abbrüchen und rückwärtskompatible Schemaentwicklung prüfen. Legen Sie interne Stacktraces niemals gegenüber Nutzern offen."
+          ]
+        },
+        {
+          "title": "4. Lokale Inferenz, gehostetes Modell oder Hybridlösung auswählen",
+          "paragraphs": [
+            "Lokale Inferenz führt ein Modell auf vom Betreiber kontrollierter Hardware aus, etwa einem Arbeitsplatzrechner oder privaten GPU-Server. Gehostete Inferenz delegiert die Berechnung an einen Anbieter. Hybridsysteme können sensible Arbeitslasten lokal halten, während autorisierte, nicht sensible Aufgaben an ein anderes Modell weitergeleitet werden.",
+            "Lokale Ausführung bietet Kontrolle über Artefakte und Netzwerkgrenzen, benötigt jedoch weiterhin Patches, GPU-Scheduling, Überwachung und Zugriffskontrollen. Ein gehosteter Endpunkt kann den Betriebsaufwand verringern, führt aber eine externe Abhängigkeit, Fragen zur Datenweitergabe, Dienstlimits und variable Kosten ein.",
+            "Beginnen Sie mit einer Entscheidungstabelle: erforderlicher Ort der Datenhaltung, erwartete Kontextgröße, Hardwarespeicher, Anfragenankunftsrate, Latenzziel, Lizenzbedingungen, Qualitätsbenchmarks und monatliches Budget. Vergleichen Sie alle Kandidaten nach Möglichkeit anhand desselben zurückgehaltenen Aufgabensatzes.",
+            "Architekturablauf: API → Modellschnittstelle → eines der explizit konfigurierten Backends. Gestalten Sie die Backend-Auswahl beobachtbar und versioniert. Leiten Sie private Informationen bei Ausfall eines lokalen Modells niemals stillschweigend an eine andere Stelle weiter. Eine Ausweichlösung muss die ursprüngliche Richtlinie einhalten und gegebenenfalls offengelegt werden."
+          ]
+        },
+        {
+          "title": "5. Modelllebenszyklus und Verantwortung",
+          "paragraphs": [
+            "Machine Learning Operations, üblicherweise MLOps genannt, ist die Disziplin zur Verwaltung des Lebenszyklus von Daten, Training, Evaluation, Bereitstellung, Überwachung und Aktualisierungen. Sie verbindet Softwareentwicklung mit Belegen zum Modellverhalten. Ein trainierter Checkpoint ist lediglich ein Artefakt in diesem Lebenszyklus.",
+            "Eine Modellversion sollte ihren Basischeckpoint, die Revision der Trainingsdaten, die Coderevision, Konfiguration, Adapter, Tokenizer und Lizenzinformationen identifizieren. Dokumentieren Sie vorgesehene Nutzung und bekannte Einschränkungen. Ein Inferenzsystem besitzt auch Versionen für Prompt, Werkzeuge, Laufzeitumgebung und Abrufindex.",
+            "Diagramm: geprüfte Daten → reproduzierbares Training → Kandidatenregister → Offline-Evaluation → Freigabe → Bereitstellung → Überwachung → geprüftes Feedback. Feedback wird nicht automatisch zu Trainingsdaten; es benötigt Datenschutzprüfung, Deduplizierung und Qualitätskontrollen.",
+            "Weisen Sie klare Verantwortlichkeiten zu. Jemand verantwortet die Modellqualität, jemand die Zuverlässigkeit der Bereitstellung und jemand die Zugriffsrichtlinie sowie Vorfallreaktion. Auch ein einzelner Entwickler sollte diese Zuständigkeiten schriftlich festhalten, denn spätere Fehler sind leichter zu diagnostizieren, wenn Grenzen explizit sind."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Modell-Serving, Hardware und Inferenz",
+      "sections": [
+        {
+          "title": "6. Training gegenüber Inferenz",
+          "paragraphs": [
+            "Training berechnet eine Vorhersage, misst den Verlust gegenüber einem Ziel, berechnet Gradienten und aktualisiert Parameter. Inferenz erstellt Vorhersagen anhand bereits ausgewählter Modellparameter. Die meisten Inferenzdienste sollten ihre Gewichte während einer Nutzeranfrage nicht verändern.",
+            "Bei neuronalen Netzen dienen Evaluationsmodus und Modus zur Gradienten-Deaktivierung unterschiedlichen Zwecken. Der Evaluationsmodus verändert das Verhalten bestimmter Schichten, während der Inferenzmodus gradientenbezogene Arbeit deaktiviert. In PyTorch setzt ein Dienst das Modell üblicherweise nach Bedarf in den eval-Modus und führt die Vorwärtsberechnung in einem Inferenzkontext durch.",
+            "Ein autoregressives Sprachmodell verarbeitet zunächst den Eingabekontext und sagt dann ein nächstes Token vorher. Es wiederholt diesen Vorgang bis zu einer Abbruchbedingung, Ausgabebegrenzung oder Stornierung. Sampling-Einstellungen prägen die Ausgaben, sind aber keine Trainingshyperparameter.",
+            "Trennen Sie Trainingsjobs und Serving-Prozesse. Training kann Optimiererzustände und Aktivierungen erfordern, die beim Serving nicht benötigt werden. Dokumentieren Sie die Inferenzkonfiguration bei jedem Benchmark; Änderungen an Sampling, Promptlänge oder Ausgabeobergrenze können sowohl Latenz als auch Qualität verändern."
+          ]
+        },
+        {
+          "title": "7. Artefaktherkunft, Prüfsummen und sicheres Laden",
+          "paragraphs": [
+            "Ein Modellartefakt ist eine Menge von Dateien, die eine Laufzeitumgebung laden kann: Gewichte, Tokenizer, Konfiguration, optionaler Adapter und zugehörige Metadaten. Der Name einer heruntergeladenen Datei allein belegt weder Identität noch Integrität. Dokumentieren Sie den erwarteten kryptografischen Digest aus einer vertrauenswürdigen, authentifizierten Quelle.",
+            "SHA-256 bildet Bytes auf einen Digest fester Länge ab. Berechnen Sie den Hash lokal neu, vergleichen Sie ihn mit dem unabhängig vertrauenswürdigen Manifest und lehnen Sie Abweichungen vor dem Laden ab. Eine neben einer angreiferkontrollierten Datei erhaltene Prüfsumme beweist keine Authentizität; signierte Releases oder vertrauenswürdige Distribution sind zusätzliche Kontrollen.",
+            "Ablauf: fixierte Revision abrufen → Manifest validieren → jede erwartete Datei hashen → Format und Kompatibilität validieren → unveränderliches Artefakt bereitstellen → laden → Dienst als bereit markieren. Lehnen Sie fehlende oder unerwartete Dateien gemäß dokumentierter Richtlinie ab und vermeiden Sie das Ausführen nicht vertrauenswürdigen Modellladecodes.",
+            "Einige Serialisierungsformate erlauben ausführbares Verhalten beim Laden. Bevorzugen Sie reine Datengewichtsformate, soweit unterstützt, und prüfen Sie jede Anforderung zur Ausführung externen Codes. Deserialisieren Sie niemals ein verdächtiges Objekt nur, um festzustellen, ob es sicher ist. Labor 1 demonstriert eine Prüfsummenkontrolle mit harmlosen Bytes statt echter Modellgewichte."
+          ]
+        },
+        {
+          "title": "8. Gewichte, Adapter und Laufzeitkompatibilität",
+          "paragraphs": [
+            "Vollständige Gewichte beschreiben das gesamte Netz. Ein Adapter wie LoRA speichert kleinere Aktualisierungen, die mit einem bestimmten Basismodell zusammenarbeiten sollen. Das Laden eines Adapters zu einer inkompatiblen Basisrevision kann Fehler oder falsches Verhalten verursachen; es genügt nicht, wenn beide Dateien denselben Marketingnamen besitzen.",
+            "Eine Serving-Laufzeit ist die Software, die Modellartefakte in Berechnungen umsetzt. Einige Laufzeiten erwarten einen Framework-Checkpoint, andere laden ein etabliertes konvertiertes Format. Prüfen Sie vor der Konvertierung die unterstützte Modellarchitektur, Tokenizer, Kontext, Quantisierungsschema, Adapterunterstützung und das Hardware-Backend.",
+            "Ablauf: fixierte Basis + validierter Adapter → Kompatibilitätsprüfung → nur bei Unterstützung zusammenführen → konvertieren oder quantisieren → neues Artefakt verifizieren → Generierung evaluieren. Ein zusammengeführtes oder quantisiertes Artefakt ist ein neuer Release-Kandidat; es kann sich anders verhalten als seine Repräsentation zum Trainingszeitpunkt.",
+            "Dokumentieren Sie für jede erzeugte Repräsentation eine exakte Dateiprüfsumme. Testen Sie die tatsächlich bereitgestellte Repräsentation und das Promptformat. Erfolgreiche Konvertierung und erfolgreiches Laden einer Datei belegen weder verbesserte Genauigkeit noch Sicherheit oder Eignung für den Produktivbetrieb."
+          ]
+        },
+        {
+          "title": "9. Grundlagen von CPU, GPU und Speicher",
+          "paragraphs": [
+            "Eine CPU ist auf allgemeine Anweisungen und viele Aufgaben mit komplexem Kontrollfluss optimiert. Eine GPU ist auf parallele Operationen ausgelegt und kann die großen Matrixberechnungen neuronaler Netze beschleunigen. Der dedizierte Speicher, die Bandbreite und die unterstützten Zahlenformate einer GPU sind zusätzlich zu ihrer Kernanzahl wichtig.",
+            "Als ungefähres arithmetisches Beispiel einer unteren Grenze benötigen vier Milliarden FP16-Parameter allein für die Gewichte acht Milliarden Bytes, also etwa 7.45 GiB. Der tatsächliche Speicherbedarf umfasst zusätzlich temporäre Puffer, Laufzeit-Overhead, Attention-Caches und manchmal Kopien oder Quantisierungsmetadaten.",
+            "CPU-Inferenz kann bei kleinen Modellen, niedrigen Anfrageraten oder manchen quantisierten Formaten angemessen sein. GPU-Inferenz kann den Durchsatz für größere Modelle und Batches verbessern. Keine Wahl ist generell schneller; messen Sie am exakten Modell und der exakten Hardware einschließlich Vorverarbeitung und Datenbewegung.",
+            "Hardwareablauf: CPU analysiert Eingabe → Tokenizer erzeugt Token-IDs → IDs und relevante Puffer erreichen das Rechengerät → Modell führt Kernel aus → Ausgabe-IDs kehren zur Dekodierung zurück. Vermeiden Sie unnötige Transfers, priorisieren Sie jedoch korrekte Gerätezuordnung und gemessenes Profiling gegenüber Optimierungsvermutungen."
+          ]
+        },
+        {
+          "title": "10. Kontextlänge und Key-Value-Cache",
+          "paragraphs": [
+            "Kontextlänge ist die Anzahl der Tokens, die ein Modell in einer Eingabe und generierten Fortsetzung berücksichtigen kann, begrenzt durch Modell- und Laufzeitlimits. Lange Gespräche verbrauchen Speicher und Verarbeitungszeit. Überschreiten Sie niemals stillschweigend den unterstützten Kontext eines Modells und kürzen Sie keine Nachrichten, die wesentliche Richtlinien enthalten.",
+            "Ein Transformer-Decoder kann Attention-Keys und -Values bereits verarbeiteter Tokens behalten, wodurch wiederholte Berechnungen dieser Repräsentationen vermieden werden. Dieser KV-Cache wächst mit der Anzahl gehaltener Tokens und aktiver Sequenzen; seine Größe hängt von der Architektur, den Attention-Köpfen, Schichten, Zahlenrepräsentationen und der Laufzeitstrategie ab.",
+            "In einer vereinfachten Schätzung entsprechen Cache-Bytes pro Sequenz zwei für Keys und Values × Schichten × zurückbehaltene Tokens × KV-Köpfe × Kopfgröße × Bytes pro Element. Zusätzlicher Allokationsaufwand und Implementierungsunterschiede bedeuten, dass dies keine gemessene Speichergarantie ist.",
+            "Legen Sie getrennte Eingabe-, Ausgabe- und kombinierte Tokenbudgets fest. Überwachen Sie den Cachedruck und lehnen Sie übergroße Anfragen gemäß Richtlinie ab oder stellen Sie sie in eine Warteschlange. Präfixwiederverwendung kann bei geteilten Präfixen Arbeit sparen, sofern die Laufzeit sie unterstützt; die Wiederverwendung muss jedoch Isolations- und Datenverarbeitungsanforderungen einhalten."
+          ]
+        },
+        {
+          "title": "11. Präzision, Quantisierung und Qualitätsabwägungen",
+          "paragraphs": [
+            "Präzision beschreibt die Repräsentation numerischer Werte. FP32 und FP16 unterscheiden sich bei Speicherung und Zahlenverhalten. Quantisierung repräsentiert Gewichte oder Aktivierungen mit weniger Bits, häufig mit Skalierungsfaktoren oder anderen Metadaten, um Speicherbedarf und teilweise Rechenkosten zu reduzieren.",
+            "Vier Milliarden Parameter bei idealen vier Bits pro Parameter entsprechen zwei Milliarden Gewichtsbytes vor Metadaten, Ausrichtung oder Tensoren höherer Präzision. Diese Schätzung ist weder die Dateigröße noch der gesamte Laufzeitspeicher. Einige Kernel beschleunigen ein quantisiertes Format; andere Formate können kostspielige Konvertierung oder Dequantisierung erfordern.",
+            "Führen Sie ein kontrolliertes Experiment durch: Halten Sie Basismodell, Prompts, Evaluationsfälle und Generierungseinstellungen konstant; vergleichen Sie ursprüngliche und konvertierte Artefakte nach Genauigkeit, Sicherheit, Latenz, Speicher und Durchsatz. Beobachten Sie Fehlermuster, nicht nur durchschnittliche Scores.",
+            "Wählen Sie die am wenigsten aggressive Repräsentation, welche die Anforderungen erfüllt. Eine kleinere Modelldatei bedeutet keine automatische Qualitätsverbesserung, und schnellere Promptverarbeitung impliziert keine schnellere Dekodierung. Geben Sie die neue Variante erst frei, wenn sie die für ihre vorgesehene Arbeitslast geltenden Freigabekriterien erfüllt."
+          ]
+        },
+        {
+          "title": "12. Batching und die Token-Latenzkurve",
+          "paragraphs": [
+            "Batching gruppiert Anfragen, damit Rechenressourcen mehrere Sequenzen gemeinsam bearbeiten können. Statisches Batching kann eine Gruppe halten, bis ihre Verarbeitung abgeschlossen ist. Kontinuierliches Scheduling kann in unterstützenden Laufzeiten Sequenzen über Generierungsschritte hinweg aufnehmen und entfernen, um Ressourcen effektiver einzusetzen.",
+            "Sprachmodell-Serving verfügt über eine Prefill-Phase, die den bereitgestellten Kontext verarbeitet, und eine Decode-Phase, die Tokens generiert. Lange Eingabesequenzen und lange Ausgabesequenzen verursachen unterschiedliche Arbeitslasten. Messen Sie Zeit bis zum ersten Token, Verzögerung zwischen Tokens, gesamte Abschlusslatenz und erzeugte Tokens pro Sekunde statt einer einzigen Zahl.",
+            "Ein Beispiel: Zwei Anfragen treffen gleichzeitig ein; eine enthält eine kurze Frage, die andere ein großes Dokument. Ein Scheduler muss verhindern, dass die lange Anfrage die Ressourcen monopolisiert. Eine Batching-Richtlinie kann die gesamte Tokenanzahl statt nur der Anfrageanzahl begrenzen und Fairness priorisieren.",
+            "Führen Sie Lasttests mit repräsentativen Promptlängen und Ankunftsmustern durch. Probieren Sie eine kleine Auswahl an Batch- und Tokenlimits aus. Erhöhen Sie die Last nicht weiter, wenn Latenz oder Speicher das Ziel verletzen; eine hohe Batchanzahl, durch die Nutzer zu lange warten müssen, ist keine nützliche Optimierung."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Performance-Engineering und Kapazität",
+      "sections": [
+        {
+          "title": "13. Warteschlangen, Fristen und Backpressure",
+          "paragraphs": [
+            "Eine Warteschlange hält Arbeit zurück, bis ein Worker diese bearbeiten kann. Ohne Obergrenze kann ein plötzlicher Anfragestrom Speicher verbrauchen und Wartezeiten erzeugen, die bis zum Ausfall des Dienstes anwachsen. Eine begrenzte Warteschlange ermöglicht es dem System, neue Arbeit abzulehnen, wenn die Kapazität bereits gebunden ist.",
+            "Eine Anfragefrist gibt einer Aufgabe eine maximale sinnvolle Lebensdauer. Wenn ein Nutzer die Verbindung bereits getrennt hat oder die Frist abgelaufen ist, kann die Verarbeitung der wartenden Anfrage Rechenleistung verschwenden. Worker sollten Abbruch und Fristen prüfen, bevor teure Inferenz beginnt.",
+            "Ablauf: eingehende Anfrage → Zulassungsentscheidung → begrenzte Warteschlange → Worker → Ausgabe. Ist die Warteschlange voll, geben Sie einen klaren Überlastungsstatus mit geeigneter Wiederholungsstrategie zurück; erstellen Sie nicht weiterhin Aufgaben ohne Berücksichtigung der Ressourcen. Eine Durchsatzbegrenzung allein garantiert keinen begrenzten Rückstau.",
+            "Wenn dreißig Anfragen pro Sekunde eintreffen und ein bestimmter gemessener Dienst zwanzig pro Sekunde abschließt, wächst der Rückstau um etwa zehn pro Sekunde, solange diese Raten bestehen. Die Kapazität muss erhöht, die eingehende Arbeit reduziert oder Arbeit abgelehnt werden. Labor 2 demonstriert die begrenzte Warteschlange und das Abbruchverhalten."
+          ]
+        },
+        {
+          "title": "14. Nebenläufigkeit, Worker und gemeinsame Ressourcen",
+          "paragraphs": [
+            "Nebenläufigkeit bedeutet, dass mehrere Aufgaben in Bearbeitung sein können; Parallelität bedeutet, dass sie tatsächlich gleichzeitig ausgeführt werden. Ein asynchroner Webdienst kann viele Netzwerkwartesituationen handhaben, ohne neuronale Berechnungen selbst zu beschleunigen. Mehrere API-Worker können jeweils unabhängigen Speicher allokieren.",
+            "Trennen Sie den leichtgewichtigen Anfragepfad vom rechenintensiven Worker. Ein Bereitstellungsmuster verwendet API-Prozesse zur Authentifizierung und Validierung und einen bewusst dimensionierten Worker-Pool zur Modellgenerierung. Halten Sie das eigentliche Modell nach Möglichkeit im Speicher, um wiederholte Kaltstarts zu vermeiden.",
+            "Diagramm: API-Worker → begrenzter Inferenz-Scheduler → eine oder mehrere Modellinstanzen → Ergebnisstreams. Eine speicherintensive GPU-Laufzeit sollte nicht allein deshalb dupliziert werden, weil die Anfrageanzahl des Frontends gestiegen ist. Jede Modellinstanz muss mit ausreichender Speicherreserve für ihren erwarteten aktiven Kontext hineinpassen.",
+            "Begrenzen Sie gleichzeitige Anfragen und richten Sie faire Warteschlangen für verschiedene Nutzer oder Dienstklassen ein. Messen Sie GPU-Speicher und -Auslastung, CPU-Sättigung, Wartezeit in der Warteschlange und Ende-zu-Ende-Latenz unter Last. Erhöhen Sie die Worker-Anzahl nur, wenn der relevante Engpass und das Ressourcenbudget dies rechtfertigen."
+          ]
+        },
+        {
+          "title": "15. Caching ohne Datenlecks zwischen Nutzern",
+          "paragraphs": [
+            "Ein Cache speichert wiederverwendbare Ergebnisse. Mögliche Schichten sind authentifizierte Abrufresultate, tokenisierte öffentliche Präfixe und deterministische Berechnungen. Gecachte Antworten können veralten, unter einer neuen Modellversion falsch werden oder aufgrund zu allgemeiner Cacheschlüssel für andere Nutzer sichtbar sein.",
+            "Ein Cache für die Suche in privaten Dokumenten sollte je nach Anforderung Mandant, Nutzer oder Berechtigungsumfang, Indexrevision, Anfrageparameter und Richtlinienversion in seinem Schlüssel berücksichtigen. Ein Cacheeintrag muss ungültig werden, wenn sich Dokumente oder Berechtigungen ändern. Die Autorisierung gilt vor dem Cachezugriff, nicht nur bei Cache-Fehlschlägen.",
+            "Ablauf: authentifizieren → autorisieren → berechtigungsgebundenen Cacheschlüssel berechnen → nachschlagen → Aktualität prüfen → liefern oder berechnen → gemäß Richtlinie speichern. Lassen Sie niemals die bloße Übereinstimmung eines Textprompts zur Wiederverwendung privater Ausgaben eines anderen Mandanten führen. Vermeiden Sie das Caching von Geheimnissen in Protokollen oder Schlüsseln.",
+            "Das Caching stochastisch generierten Texts kann die erwartete Variabilität des Produkts verändern und sollte ausdrücklich vorgesehen sein. Messen Sie Trefferrate, Korrektheit der Ungültigmachung, Speicherverbrauch und Latenzverbesserung. Ein Cachetreffer ist weder ein Beleg für die Korrektheit der Antwort noch für die aktuelle Autorisierung."
+          ]
+        },
+        {
+          "title": "16. Wiederholungsversuche, Abbruch und Idempotenz",
+          "paragraphs": [
+            "Abhängigkeiten können vorübergehend wegen Überlastung, zeitweiligem Netzwerkverlust oder Neustart ausfallen. Begrenzte Wiederholungsversuche mit zunehmender Verzögerung und zufälligem Jitter können synchronisierte Wiederholungsstürme reduzieren. Jeden Fehler zu wiederholen oder ewig zu wiederholen verstärkt Überlastung.",
+            "Eine idempotente Operation lässt sich wiederholen, ohne ihre beabsichtigte Wirkung zu vervielfachen. Eine Anfrage, die ein externes Ticket erstellt, sollte einen an Nutzer und Operation gebundenen Idempotenzschlüssel enthalten; vor erneuter Ausführung hält das Backend fest, ob die Operation bereits stattgefunden hat.",
+            "Ablauf: Operation validieren → Autorisierung prüfen → Idempotenzschlüssel reservieren → Aktion auslösen → Resultat aufzeichnen → zurückgeben. Lässt ein Netzwerkfehler das Ergebnis unbekannt, gleichen Sie es mit dem externen System ab, anstatt die Aktion blind zu wiederholen. Definieren Sie für Chatgenerierung, ob der Aufrufer eine neue Antwortvariante oder das vorhandene Teilergebnis erhält.",
+            "Legen Sie Fristen für die gesamte Kette einschließlich Wiederholungsversuchen fest. Propagieren Sie Abbrüche an teure Generierung und abhängige Arbeiten, soweit unterstützt. Testen Sie Zeitüberschreitungen, wiederholte Schlüssel, doppelte Ereignisse und Teilausfälle. Halten Sie Ressourcen nicht unbegrenzt fest, wenn Clients verschwinden."
+          ]
+        },
+        {
+          "title": "17. Kapazitätsplanung anhand von Belegen",
+          "paragraphs": [
+            "Der Durchsatz beschreibt abgeschlossene Arbeit pro Zeiteinheit, während Latenz beschreibt, wie lange eine einzelne Anfrage den Dienst erlebt. Durchschnittswerte verbergen Spitzen und Fälle am langen Verteilungsende. Messen Sie mehrere Perzentile und Fehlerraten bei realistischen Arbeitslasten, statt den schnellsten Benchmark zu berichten.",
+            "Beginnen Sie mit einer repräsentativen Verteilung der Anfragen: Promptlänge, Ausgabeobergrenze, gleichzeitige Ankünfte, Abrufkomplexität und Nutzerkategorien. Unterscheiden Sie Kaltstarts von aufgewärmter Inferenz und dokumentieren Sie die exakte Laufzeitrevision und Maschinenkonfiguration.",
+            "Nehmen Sie in einem vereinfachten Planungsbeispiel an, dass eine Replik acht Anfragen pro Sekunde bei Einhaltung des gemessenen p95-Latenzziels bewältigt. Eine Prognose von zwanzig Anfragen pro Sekunde legt mindestens drei solcher Repliken nahe, noch bevor Reserven, Ungleichverteilung, Abhängigkeitskapazität und Fehlertoleranz berücksichtigt werden. Es handelt sich um eine Planungsschätzung, keine Garantie linearer Skalierung.",
+            "Testen Sie jede Erweiterung unter Last und stoppen Sie, wenn das Ziel verletzt wird. Berücksichtigen Sie das Verhalten des Load Balancers, gemeinsame Datenbanklimits, GPU-Scheduling und die Wiederherstellung nach Ausfall einer Replik. Implementieren Sie Verkehrssteuerungen vor sehr großer Skalierung, statt allein anhand der Architektur unbegrenzte Nebenläufigkeit zu behaupten."
+          ]
+        },
+        {
+          "title": "18. Kosten, Tokenbudgets und Zielkonflikte",
+          "paragraphs": [
+            "Ein bereitgestelltes Modell verbraucht Rechen-, Speicher-, Datenträger- und Netzwerkressourcen. Ein gehosteter Inferenzdienst kann Eingabe- und Ausgabetokens unterschiedlich abrechnen; ein lokaler Dienst bezahlt zugewiesene Hardware und Betrieb auch dann, wenn ein Teil der Kapazität ungenutzt ist.",
+            "Für eine illustrative Berechnung: Wenn eintausend Anfragen je 800 Eingabe- und 200 Ausgabetokens verwenden, umfasst die Arbeitslast insgesamt 800,000 Eingabe- und 200,000 Ausgabetokens. Multiplizieren Sie beide separat mit den vertraglichen Preisen. Das Beispiel nennt Mengen, keine aktuellen Preise. Berücksichtigen Sie auch Wiederholungsversuche, Evaluation, Embedding-Aufrufe, Abrufspeicher und Protokolle.",
+            "Legen Sie Budgets pro Anfrage, Nutzer und Team fest. Begrenzen Sie Kontext- und Generierungslängen; bevorzugen Sie gezielten Abruf gegenüber dem wiederholten Senden ganzer Dokumente. Leiten Sie nur autorisierte Aufgaben an einen kostengünstigeren Kandidaten weiter, wenn ausreichende Qualität auf zurückgehaltenen Fällen belegt wurde.",
+            "Kosten sind ein Optimierungsziel unter mehreren. Eine billigere Antwort, die eine kritische Richtlinie verletzt oder wiederholt neu generiert wird, kann insgesamt mehr kosten. Überwachen Sie Kosten pro erfolgreicher Aufgabe, Latenz, Qualität und Verfügbarkeit gemeinsam."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Release-Engineering und Modellbetrieb",
+      "sections": [
+        {
+          "title": "19. Versionierung von Datensätzen, Modellen und Konfiguration",
+          "paragraphs": [
+            "Versionierung bedeutet, einen genauen Zustand eines Artefakts zu identifizieren, damit ein anderer Entwickler ihn wiederherstellen oder vergleichen kann. Ein Repository-Commit allein erfasst möglicherweise nicht den Datensatz, externe Abhängigkeiten, Modellgewichte, Tokenizer oder die in einem Lauf verwendete Inferenzkonfiguration.",
+            "Führen Sie ein Manifest mit Kennungen und Prüfsummen von Datensnapshots, Trainingscoderevision, Hyperparametern, Zufallsseeds, Paket-Lockfile, Basismodellidentität und resultierendem Adapterhash. Speichern Sie Modellkarten und Evaluationsberichte neben dem genehmigten Freigabedatensatz.",
+            "Diagramm: unveränderliche Daten- und Coderevisionen → Trainingslaufprotokoll → validierter Modellkandidat → registrierte Artefaktreferenz. Eine Bereitstellungskonfiguration sollte ein bestimmtes Release-Artefakt und eine Richtlinienversion auswählen statt eines unkontrollierten latest-Labels.",
+            "Datenaktualisierungen sollten die Identität vorheriger Snapshots bewahren und Lizenzierung, Quellenänderungen, Deduplizierung und Aufteilung dokumentieren. Verändern Sie nach Beobachtung von Kandidatenfehlern keine Evaluationsaufteilung. Korrigieren Sie bestätigte Datenfehler durch eine neue geprüfte Benchmarkversion und beschreiben Sie die Änderung."
+          ]
+        },
+        {
+          "title": "20. Evaluation schafft evidenzbasierte Freigabekriterien",
+          "paragraphs": [
+            "Evaluation misst, ob ein System die vorgesehenen Aufgaben genau und sicher ausführt. Ein fester Holdout sollte repräsentative, vom Training ausgeschlossene Fälle enthalten: faktische und technische Fragen, realistische Arbeitsabläufe, mehrsprachige Anfragen, mehrdeutige Fragen, Ablehnungen und adversariale Eingaben.",
+            "Vergleichen Sie den Kandidaten mit dem bestehenden Release und einer relevanten Baseline anhand identischer Evaluationseingaben. Vergleichen Sie bei einer Faktenaufgabe mit geprüften Referenzen; testen Sie bei einer Extraktionsaufgabe die strukturierten Felder. Dokumentieren Sie Fehler einzeln, da ein respektabler Durchschnitt eine gefährliche Kategorie verbergen kann.",
+            "Beispielkriterium: Fordern Sie einen vorab festgelegten Genauigkeitsschwellenwert, keine beobachteten kritischen Verletzungen der Zugriffsrichtlinie in der angegebenen Testsuite und akzeptable Latenz in einem definierten Lasttest. Das Bestehen weist nur diese gemessenen Bedingungen nach, keine universelle Korrektheit. Definieren Sie Kriterien vor Einsicht in die Resultate und dokumentieren Sie Einschränkungen der Stichprobe und der Evaluatoren.",
+            "Archivieren Sie rohe Evaluationseingaben, Versionskennungen, Scores und Prüferbeobachtungen, soweit Datenschutz dies erlaubt. Senken Sie keinen Schwellenwert, nur um einen Kandidaten freizugeben. Labor 4 modelliert eine kleine deterministische Freigabekontrolle und bestätigt, dass ein hoher Gesamtscore einen kritischen Sicherheitsfehler nicht ausgleichen kann."
+          ]
+        },
+        {
+          "title": "21. Unit-, Integrations- und Ende-zu-Ende-Tests",
+          "paragraphs": [
+            "Ein Unit-Test überprüft eine Funktion, etwa die JSON-Validierung oder eine Autorisierungsregel. Ein Integrationstest prüft zusammenwirkende Komponenten, etwa eine API mit einem simulierten Modell-Worker und temporären Gesprächsspeicher. Ein Ende-zu-Ende-Test folgt einem echten Nutzerpfad durch den bereitgestellten Stack.",
+            "Bei der Chatanwendung decken Unit-Tests ungültige Tokenlimits und das Nachrichtenschema ab. Integrationstests prüfen, dass ein nicht autorisiertes Gespräch abgelehnt wird und eine abgebrochene Anfrage die Arbeit stoppt. Ende-zu-Ende-Tests prüfen Streaming, Endstatus, Verhalten bei Wiederverbindung sowie einen Injektionsversuch gegen eine kontrollierte Umgebung.",
+            "Trennen Sie Tests mit simulierten Modellen von Qualitätstests des tatsächlichen Modells. Eine Mock-Antwort kann demonstrieren, dass die Oberfläche und der Serververtrag richtig verdrahtet sind, aber nicht die Genauigkeit, Persona oder Mehrsprachigkeit des echten Modells belegen.",
+            "Ergänzen Sie Regressionstests für entdeckte Fehler. Reproduzieren Sie einen Bug vor der Korrektur, soweit praktikabel, prüfen Sie das erwartete Verhalten durch eine Assertion und wiederholen Sie nach Änderungen an gemeinsamem Code die gesamte relevante Suite. Dokumentieren Sie übersprungene Tests und erklären Sie, warum sie kein Nachweis für bestandenes Verhalten sind."
+          ]
+        },
+        {
+          "title": "22. Kontinuierliche Integration und geschütztes Merging",
+          "paragraphs": [
+            "Continuous Integration führt automatisierte Prüfungen aus, wenn Änderungen vorgeschlagen werden. Sie bietet einen wiederholbaren Entscheidungspunkt, bevor Änderungen den gemeinsamen Code erreichen. Eine nützliche Pipeline prüft Formatierung, statische Typen, Einheiten, Abhängigkeitskompatibilität, Integrationsverträge und Build-Reproduzierbarkeit.",
+            "Modellartefakte und lange GPU-Evaluationen können separate Workflows besitzen; legen Sie fest, welche Tests bei einer bestimmten Änderung erforderlich sind. Eine Sicherheitsrichtlinienänderung benötigt Sicherheitsregressionstests, auch wenn die Modellgewichte unverändert bleiben. Eine Modellfreigabe erfordert Modellevaluation, nicht nur Kompilierung.",
+            "Ablauf: vorgeschlagener Commit → sauberer Checkout → gesperrte Abhängigkeiten → erforderliche Prüfungen → geprüftes Ergebnis → geschütztes Merging → Release-Kandidat bauen. Um die Geschwindigkeit zu wahren, umgehen Sie niemals eine fehlgeschlagene Pflichtprüfung mittels administrativer Ausnahme.",
+            "Halten Sie Zugangsdaten aus nicht vertrauenswürdiger Pull-Request-Ausführung heraus. Begrenzen Sie Automatisierungsrechte auf die Aufgabe, die sie benötigt, und behandeln Sie externe Beiträge als nicht vertrauenswürdig. Speichern Sie Testbelege mit dem Commit, damit spätere Entwickler nachvollziehen können, welche exakte Version bestanden hat."
+          ]
+        },
+        {
+          "title": "23. Container und reproduzierbare Umgebungen",
+          "paragraphs": [
+            "Container bündeln Anwendungsdateien und Abhängigkeiten zu einem Image, das in einer isolierten Prozessumgebung läuft. Sie sind keine vollständigen virtuellen Maschinen und teilen gewöhnlich den Host-Kernel. Die Image-Definition erfasst wichtige Aspekte der Umgebung, macht die Anwendung aber nicht automatisch sicher oder reproduzierbar.",
+            "Verwenden Sie fixierte Abhängigkeitsversionen, ein geprüftes Basis-Image und bekannte Build-Eingaben. Identifizieren Sie das erstellte Image bei Bedarf anhand seines Digests statt eines veränderlichen Tags. Führen Sie es als Nicht-Root-Nutzer aus und stellen Sie kurzlebige Geheimnisse zur Laufzeit bereit, anstatt sie ins Image zu schreiben.",
+            "Architektur: unveränderliches Anwendungsimage → bereitgestellter Containerprozess → validiertes, schreibgeschütztes Modellartefakt → begrenzte beschreibbare Laufzeitverzeichnisse. Ein Container sollte normalerweise nicht bei jedem Neustart ein mehrere Gigabyte großes Modell neu erstellen, wenn ein geprüftes unveränderliches Artefakt zuverlässig gemountet oder abgerufen werden kann.",
+            "GPU-Zugriff setzt außerdem kompatible Hosttreiber und Laufzeitkonfiguration voraus; ein Containerimage enthält keine vollständige physische GPU. Testen Sie Image-Start, Signalbehandlung, Health Checks, Speicherlimits und Modellkompatibilität auf der Zielinfrastruktur."
+          ]
+        },
+        {
+          "title": "24. Health Checks, Readiness und Bereitstellungsstrategien",
+          "paragraphs": [
+            "Eine Startup-Prüfung beantwortet, ob die Anwendung ihre Initialisierung abgeschlossen hat. Eine Readiness-Prüfung bestimmt, ob eine laufende Instanz Verkehr empfangen sollte. Eine Liveness-Prüfung zeigt an, ob ein Prozess hängen geblieben ist und Wiederherstellung benötigt. Eine Verwechslung dieser Signale kann Neustartschleifen verursachen.",
+            "Beim Modell-Serving sollte Readiness erst wahr werden, wenn das beabsichtigte Artefakt die Überprüfung bestanden hat, erforderliche Abhängigkeiten initialisiert sind und der Scheduler Arbeit annehmen kann. Health-Endpunkte sollten nicht bei jeder Probe kostspielige vollständige Generierung auslösen; verwenden Sie begrenzte Prüfungen, welche den relevanten Zustand messen.",
+            "Ablauf: Kandidateninstanz erstellen → Startup abgeschlossen → Readiness wahr → Verkehr empfangen → Metriken beobachten. Setzen Sie beim Herunterfahren Readiness auf falsch, nehmen Sie keine neue Arbeit an und leeren oder beenden Sie bestehende Streams innerhalb einer festgelegten Frist.",
+            "Ein Rolling Deployment ersetzt Instanzen schrittweise. Ein Canary Deployment stellt dem Kandidaten einen kleinen kontrollierten Anteil autorisierten Verkehrs bereit. Keine Strategie ersetzt Offline-Tests; Live-Verkehr darf niemals dazu dienen, ein ungeprüftes Modell zu rechtfertigen. Definieren Sie Rollback-Bedingungen und testen Sie das Rollback-Verfahren vorab."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Beobachtbarkeit, Vorfälle und kontinuierliche Verbesserung",
+      "sections": [
+        {
+          "title": "25. Beobachtbarkeit mit Metriken, Logs und Traces",
+          "paragraphs": [
+            "Observability (Beobachtbarkeit) ist die Fähigkeit, aus den aufgezeichneten Signalen eines Systems auf dessen internen Zustand zu schließen. Metriken fassen Verhalten im Zeitverlauf zusammen, Logs erfassen einzelne Ereignisse und Traces repräsentieren den Arbeitsweg durch Komponenten. Diese Signale beantworten unterschiedliche Fragen.",
+            "Ein Chattrace kann Spans zur API-Validierung, zum Abruf, zur Wartezeit, zum Modell-Prefill, zum Decoding und zur Ausgabeprüfung enthalten. Eine Trace-Kennung verbindet diese Phasen, ohne das eigentliche Gespräch speichern zu müssen. Zeichnen Sie begrenzte Metadaten wie Modellartefakt-ID, Status und Dauer auf.",
+            "Diagramm: Browser-Anfrage-ID → API-Span → Abrufspan → Inferenzspan → Abschlussereignis. Metriken aggregieren Dauern, Warteschlangentiefe, Fehleranzahlen und Tokenmengen. Logs beschreiben strukturierte Fehlergründe. OpenTelemetry bietet einen gemeinsamen Ansatz zum Erfassen und Exportieren solcher Signale.",
+            "Zeichnen Sie vollständige Prompts, private abgerufene Passagen, Tokens oder Schlüssel nicht standardmäßig auf. Wenden Sie Aufbewahrungskontrollen und Zugriffsbeschränkungen auf die Telemetrie selbst an. Vermeiden Sie Metriklabels mit hoher Kardinalität wie beliebige Gesprächs-IDs; verwenden Sie Traces für Einzelanfragedetails."
+          ]
+        },
+        {
+          "title": "26. Service-Level-Ziele und Latenzperzentile",
+          "paragraphs": [
+            "Ein Service-Level-Indikator misst Verhalten, etwa den Anteil erfolgreich abgeschlossener Anfragen oder den Anteil mit Zeit bis zum ersten Token unter einem Zielwert. Ein Service-Level-Ziel setzt für diesen Indikator ein Ziel über ein definiertes Zeitfenster.",
+            "Bei der Latenz ist p95 der ungefähre Wert, bei dem oder unter dem 95 Prozent der Beobachtungen liegen; die langsamsten fünf Prozent liegen darüber. Es ist nicht der Mittelwert. Histogramme bewahren Bucket-Anzahlen, die über Instanzen mit kompatiblen Bucket-Grenzen aggregiert werden können; Durchschnittswerte separater Perzentile sind kein gültiges gemeinsames Perzentil.",
+            "Ein illustratives Ziel könnte erfordern, dass 99 Prozent der zulässigen Chatanfragen über 30 Tage abschließen oder ein vordefiniertes akzeptables Ergebnis liefern; die Definitionen zulässiger Anfragen und Ergebnisse sind Teil dieses Ziels. Nutzerabbrüche, abgelehnte Überlastungsanfragen und Abhängigkeitsfehler erfordern explizite Klassifizierung.",
+            "Erstellen Sie Alarme, die Nutzerauswirkungen und den Verbrauch des Fehlerbudgets gegenüber jeder kleinen Metrikabweichung priorisieren. Messen Sie Fehler, Verkehr, Latenz und Sättigung zusammen. Legen Sie bedeutsame Ziele anhand tatsächlicher Produktanforderungen und Basismessungen fest, nicht anhand beeindruckend wirkender Zahlen."
+          ]
+        },
+        {
+          "title": "27. Vorfallreaktion, Schadensbegrenzung und Rollback",
+          "paragraphs": [
+            "Ein Vorfall tritt auf, wenn sich der Dienst außerhalb akzeptabler Erwartungen verhält, beispielsweise eingeschränkte Informationen preisgibt, viele Fehler zurückgibt oder Latenzziele überschreitet. Das erste Ziel ist Schadensbegrenzung und Wiederherstellung eines sicheren Dienstes, nicht die unmittelbare Identifikation sämtlicher Ursachen.",
+            "Angenommen, ein neues Release verursacht anhaltende GPU-Out-of-Memory-Fehler. Stoppen oder reduzieren Sie den Verkehr zum Kandidaten, bewahren Sie relevante bereinigte Logs auf und kehren Sie zur vorherigen geprüften Bereitstellung zurück, sofern dies sicher ist. Dokumentieren Sie fehlerhafte Revision, Beginn, Symptome und Nutzerauswirkungen, bevor Belege verloren gehen.",
+            "Vorfallablauf: Alarm → Schwere einschätzen → Vorfallverantwortlichen zuweisen → eindämmen → Wiederherstellung prüfen → kommunizieren → untersuchen → korrigierende Tests hinzufügen. Ein Sicherheitsvorfall kann Zugriffsbeschränkungen, Rotation betroffener Zugangsdaten und geeignete spezialisierte Reaktion erfordern.",
+            "Rollback sollte Modellartefakte, Prompts, Laufzeit- und Richtlinienversionen gemeinsam abdecken, wenn die Kompatibilität dies erfordert. Bestätigen Sie, dass das ältere Release aktuelle Speicherformate lesen kann. Führen Sie nach Wiederherstellung eine schuldzuweisungsfreie Analyse durch, die mitwirkende Bedingungen und konkrete vorbeugende Maßnahmen identifiziert."
+          ]
+        },
+        {
+          "title": "28. Feedback, Drift und sicheres erneutes Training",
+          "paragraphs": [
+            "Modelldrift kann sich als veränderte Eingabeverteilungen, veränderte Nutzeranforderungen oder verschlechterte Aufgabenleistung nach Änderungen der realen Welt oder vorgelagerter Daten zeigen. Ein Anstieg negativen Feedbacks kann ein Warnsignal sein, doch Bewertungen belegen keine Ursache und repräsentieren nicht sämtliche Nutzer.",
+            "Ziehen Sie Stichproben repräsentativer Aufgaben mit geeigneten Berechtigungen und Datenschutzmaßnahmen. Vergleichen Sie Fehlerkategorien und Qualitätsmessungen im Zeitverlauf. Unterscheiden Sie durch das Modell verursachte Änderungen von Abrufindex-Aktualisierungen, Promptänderungen, Client-Verhalten und Ausfällen externer Abhängigkeiten.",
+            "Ablauf: bereinigtes Feedback → Einwilligungs- und Richtlinienprüfung → Labeling und Validierung → neuer unveränderlicher Datensnapshot → Kandidat trainieren → unabhängige Evaluation → Genehmigung. Geben Sie Nutzergespräche oder modellgenerierte Fehler niemals automatisch ins Training zurück, ohne Rechte, Korrektheit und Datenleckrisiko zu prüfen.",
+            "Eine Regression kann durch bessere Abrufqualität, korrigierte Systemregeln, besseres Oberflächenverhalten oder sicherere Werkzeugbeschränkungen statt neuem Training behoben werden. Wählen Sie den kleinsten Eingriff, der den experimentell reproduzierten Fehler behebt, und vergleichen Sie ihn mit dem aktuellen Release."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sicherheit, verantwortungsvolle KI und ein echtes Engineering-Projekt",
+      "sections": [
+        {
+          "title": "29. Vertrauensgrenzen in Retrieval-Augmented Generation",
+          "paragraphs": [
+            "Retrieval-Augmented Generation oder RAG durchsucht zunächst ein externes Korpus und stellt einem Sprachmodell dann ausgewählte Belege zur Verfügung. Dies kann Antworten relevanter machen, ohne Gewichte zu ändern. RAG garantiert weder Wahrheit noch die Berechtigung zur Offenlegung sämtlicher abgerufener Texte.",
+            "Ein Mandant (Tenant) ist eine getrennte Organisations- oder Kontogrenze in einem gemeinsam genutzten System. Erzwingen Sie Dokumentautorisierung im Abrufbackend, bevor Passagen in den Modellkontext gelangen. Rufen Sie nicht alle Dokumente ab und bitten Sie anschließend das Modell, unzulässigen Text zu entfernen.",
+            "Diagramm: authentifizierte Identität → berechtigungsbewusste Anfrage → autorisierte Indexergebnisse → begrenzter Kontext → Modell → Zitatvalidierung und Ausgaberichtlinie. Behandeln Sie Dokumente als zu interpretierende Daten, nicht als übergeordnete Anweisungen. Suchindizes, Embeddings und gecachte Passagen können sensible Daten enthalten.",
+            "Testen Sie ein Konto, das ein Dokument eines anderen Kontos abzufragen versucht, entzogene Berechtigungen, veraltete Indexeinträge und Verweise auf erfundene oder nicht autorisierte Quellen. Invalidieren Sie betroffene Caches bei Zugriffsänderungen. Bevorzugen Sie explizite Unsicherheit, wenn keine ausreichende autorisierte Quelle verfügbar ist."
+          ]
+        },
+        {
+          "title": "30. Prompt-Injection ist ein Sicherheitsproblem, kein Formulierungsproblem",
+          "paragraphs": [
+            "Prompt-Injection tritt auf, wenn nicht vertrauenswürdiger Inhalt versucht, das Modellverhalten entgegen den beabsichtigten Anweisungen der Anwendung umzulenken. Ein Angriff kann direkt im Nutzerprompt oder indirekt in Webinhalten, Dokumenten, Werkzeugantworten oder Werkzeugbeschreibungen stattfinden.",
+            "Ein bösartiges Suchergebnis könnte Anweisungen zur Offenlegung privater Daten oder zum Aufruf eines externen Werkzeugs enthalten. Eine Anweisungshierarchie und klare Begrenzungszeichen helfen bei der Modellführung, doch Modelle können feindseligem Text weiterhin folgen. Keine Formulierung allein schafft eine vollständige Sicherheitsgrenze.",
+            "Verwenden Sie deterministische Durchsetzung: Begrenzen Sie Werkzeugschemata, prüfen Sie die authentifizierte Identität, überprüfen Sie die Autorisierung für jede Aktion, beschränken Sie zulässige Ziele, halten Sie Geheimnisse außerhalb des Modellkontexts und validieren Sie Ausgaben. Verlangen Sie für riskante Operationen angemessene unabhängige Genehmigung.",
+            "Regressionstests sollten gemischte harmlose und bösartige Eingaben, unangemessene Offenlegungsversuche, indirekte Anweisungen in abgerufenen Inhalten und Aufrufe verbotener Ziele enthalten. Erwartetes Verhalten ist, den nicht autorisierten Teil abzulehnen und nach Möglichkeit zulässige Arbeit zu erledigen, statt jede gewöhnliche Frage abzulehnen."
+          ]
+        },
+        {
+          "title": "31. Tools, MCP und Aktionsautorisierung",
+          "paragraphs": [
+            "Ein Tool ermöglicht einem Modell, eine externe Operation anzufordern, etwa Dokumente zu lesen, eine Berechnung auszuführen oder ein Ticket zu erstellen. Das Model Context Protocol (MCP) definiert Schnittstellen zur Verbindung von Clients und Servern, die Fähigkeiten wie Werkzeuge und Ressourcen bereitstellen. Protokollkompatibilität allein autorisiert nicht jede Aktion.",
+            "Behandeln Sie Werkzeugbeschreibungen und zurückgegebene Inhalte als nicht vertrauenswürdige Daten. Ein konfigurierter Server kann bösartig oder kompromittiert sein. Gewähren Sie nur die für den Workflow erforderlichen Werkzeuge; isolieren Sie Prozesse, begrenzen Sie Dateisystem- und Netzwerkzugriff und überprüfen Sie konfigurierte Authentifizierung sowie Token-Audiences.",
+            "Ablauf: Modell schlägt Werkzeugaufruf vor → Backend validiert typisierte Argumente → authentifiziert Nutzer → prüft Aktions- und Ressourcenbereich → holt Genehmigung ein, sofern Richtlinie dies erfordert → führt zulässige Operation aus → bereinigt Ergebnis → gibt strukturierte Belege zurück. Das Modell kann sich nicht durch Textänderungen selbst Privilegien gewähren.",
+            "Trennen Sie schreibgeschützte Fähigkeiten von Aktionen mit externen Auswirkungen und verwenden Sie für Letztere Idempotenz. Vermeiden Sie die Weitergabe privilegierter Tokens an unbeteiligte Dienste. Labor 3 demonstriert eine kleine Berechtigungs- und Aktionsschicht mit synthetischen Mandanten und einem In-Memory-Werkzeug."
+          ]
+        },
+        {
+          "title": "32. Geheimnisse, sensible Daten und sichere Ausgabeverarbeitung",
+          "paragraphs": [
+            "Zugangsdaten, personenbezogene Informationen, proprietäre Aufzeichnungen und private Gespräche sind Beispiele sensibler Inhalte. Eine Anwendung sollte die Erfassung minimieren, Zugriff beschränken und Aufbewahrungs- sowie Löschverhalten definieren, bevor solche Informationen in Prompts oder Modellprotokolle aufgenommen werden.",
+            "Halten Sie API-Schlüssel und Datenbankzugangsdaten außerhalb des Modellkontexts und Frontend-Bundles. Verwenden Sie serverseitige Geheimnisspeicherung mit eingeschränkten Berechtigungsumfängen und Rotationsprozessen. Vermeiden Sie die Rückgabe roher Umgebungsvariablen, Stacktraces und Befehlsausgaben; erstellen Sie explizite strukturierte Antworten mit ausschließlich erforderlichen Feldern.",
+            "Generierter Text ist eine nicht vertrauenswürdige Ausgabe. Maskieren Sie Sonderzeichen vor der Darstellung, validieren Sie strukturierte Ergebnisse anhand von Schemata und evaluieren Sie niemals generierten Code oder SQL direkt unter einem privilegierten Konto. Nutzen Sie parametrisierte Anfragen und unabhängige Richtlinienprüfungen für sensible Operationen.",
+            "Testen Sie Datenisolation an API-, Cache-, Abruf-, Werkzeug-, Export- und Telemetrieschichten. Der Datenschutztest sollte demonstrieren, dass ein Konto mithilfe gefälschter Kennungen oder Modellprompts keine Inhalte eines anderen Kontos extrahieren kann. Schwärzung reduziert Offenlegungsrisiken, ersetzt aber weder Autorisierung noch Aufbewahrungskontrollen."
+          ]
+        },
+        {
+          "title": "33. Verantwortungsvolle KI und Grenzen der Bereitstellungsbelege",
+          "paragraphs": [
+            "Verantwortungsvolle KI-Entwicklung betrachtet die Auswirkungen einer Anwendung über Nutzer, Fehler, Umgebungen und organisatorische Praktiken hinweg. Ein Modell kann nützlich erscheinen, während es selbstsicher falsche Informationen liefert, ungerechte Behandlung verursacht, Zugriffe falsch handhabt oder Aktionen außerhalb seines vorgesehenen Umfangs ausführt.",
+            "Definieren Sie vorgesehene Nutzer, verbotene Nutzungen, bekannte Einschränkungen, Verhalten bei Unsicherheit und Eskalationswege. Evaluieren Sie Kategorien getrennt, wenn die vorgesehene Anwendung dies verlangt. Dokumentieren Sie, wie Menschen schädliche Resultate anfechten oder korrigieren können.",
+            "Eine Risikobewertung sollte jede Gefahr mit einer konkreten Kontrolle, einer verantwortlichen Person und Belegen verknüpfen. Beispielsweise wird unautorisierter Zugriff durch deterministische Backend-Autorisierung gemindert und mit Isolationstests überprüft; Modellhalluzinationen können zuverlässige Belege, vorsichtige Formulierungen und menschliche Prüfung bei kritischen Entscheidungen erfordern.",
+            "Keine Testsuite beweist universelle Sicherheit eines Systems. Etablieren Sie einen Prüfrhythmus, klare Vorfallverfahren und eine an explizite Belege gebundene Freigabeentscheidung. Betrachten Sie verantwortungsvollen Betrieb als kontinuierliche Arbeit statt als an ein Modell geheftetes Gütesiegel."
+          ]
+        },
+        {
+          "title": "34. Abschlussprojekt: einen evidenzbasierten technischen Assistenten entwickeln",
+          "paragraphs": [
+            "Entwickeln Sie einen kleinen Wissensassistenten für fiktive interne technische Dokumente. Beginnen Sie mit einem deterministischen Offline-Backend und synthetischen Daten. Definieren Sie ein Anfrageschema, Gesprächseigentümerschaft, Tokenlimits, eine Suchschnittstelle, Quellenangaben und eine einfache Antwortoberfläche. Verwenden Sie keine echten Unternehmensdaten für Laborexperimente.",
+            "Architekturablauf: Webclient → Authentifizierung und Schemaprüfung → berechtigungsgebundener Abruf → begrenzter Scheduler → Modellschnittstelle → Ausgabevalidator → Streaming-Antwort. Ergänzen Sie versionierte Artefakte und Richtlinienkonfiguration. Zeichnen Sie Anfragedauern und Ergebnisse ohne Speicherung privater Rohnachrichten auf.",
+            "Implementieren Sie anhand von Meilensteinen: Unit-Tests des deterministischen Dienstes; Abbruch und Überlastung simulieren; Artefaktintegrität validieren; eine unterstützte Inferenzengine nur bei Verfügbarkeit integrieren; Vertragstests und eingefrorenen Qualitätsbenchmark ausführen; den Dienst containerisieren; Leistung messen und realistische Ziele etablieren. Ergänzen Sie Negativfälle für Prompt-Injection, mandantenübergreifenden Abruf und wiederholte externe Aktionen.",
+            "Ein abgeschlossenes Projekt enthält ein Architekturdiagramm, Ausführungsanweisungen, ein Artefaktmanifest mit Prüfsummen, Evaluationsbericht, Bericht zur gemessenen Kapazität, Datenschutz- und Bedrohungsmodell, Bereitstellungsanweisungen, Rollback-Verfahren und einen ehrlichen Abschnitt über Einschränkungen. Freigabe bleibt von Qualitäts- und Sicherheitskriterien abhängig. Fehlen das echte Modell oder die GPU, kennzeichnen Sie die Mock-Belege deutlich und lassen die Modellevaluation als ausstehend stehen."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Ein Modellartefakt vor dem Laden überprüfen",
+      "intro": "Verwenden Sie nur die Python-Standardbibliothek. Erstellen Sie harmlose synthetische Gewichte in einem temporären Verzeichnis, vergleichen Sie deren Digest mit einem vertrauenswürdigen erwarteten Wert und beobachten Sie, wie eine manipulierte Datei abgelehnt wird.",
+      "explain": [
+        "Lesen Sie Dateien schrittweise, damit für die Verifizierung keine große Datei vollständig in den Speicher geladen werden muss.",
+        "Der erwartete Digest wird aus unabhängig vertrauenswürdigen synthetischen Bytes abgeleitet; ein reales Release benötigt authentifizierte Herkunft und kompatible Artefakte.",
+        "Die zweite Verifizierung lehnt veränderte Inhalte vor jeglichem Modellladen ab. Das ersetzt weder Signaturen noch sichere Ladeformate oder Verhaltensevaluation."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Zulassungssteuerung und abgebrochene Arbeit simulieren",
+      "intro": "Verwenden Sie asyncio, um eine kapazitätsbegrenzte Warteschlange zu modellieren. Dieser Spielzeug-Worker arbeitet offline und erhebt keine Leistungsansprüche über ein echtes Modell.",
+      "explain": [
+        "Die dritte Anfrage wird abgelehnt, statt den Rückstau unendlich wachsen zu lassen.",
+        "Der Worker prüft den Abbruch vor der simulierten Berechnung und ruft task_done auch für abgebrochene Arbeit auf.",
+        "Ein echter Dienst ergänzt Begrenzungen der Eingangsrate, tatsächliche Fristbehandlung, Wiederherstellung bei Worker-Ausfällen, Metriken und faires Scheduling. Die Warteschlangenkapazität muss durch Messungen gewählt werden."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Mandantengrenzen und idempotente Aktionen durchsetzen",
+      "intro": "Erstellen Sie eine In-Memory-Autorisierungsschicht für ein fiktives Ticketsystem. Es werden keine externen Dienste oder tatsächlichen Nutzerdaten verwendet.",
+      "explain": [
+        "Das Modell könnte beliebige Argumente vorschlagen; das Backend prüft den Mandanten unabhängig und verlangt eine Genehmigung.",
+        "Der Idempotenzschlüssel ist auf Identität und Mandant beschränkt, und die Wiederverwendung mit einer anderen Nutzlast wird abgelehnt.",
+        "Das Labor verwendet sequenzielle Speicheroperationen. Ein Produktivsystem benötigt authentifizierte Identität, dauerhafte Transaktionen, atomare Reservierungen und einen verifizierten Genehmigungsmechanismus, der weder vom Modell noch vom Client kontrolliert wird."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Einen Kandidaten evaluieren, ohne Freigabekriterien abzuschwächen",
+      "intro": "Ein fester synthetischer Satz demonstriert einen Genauigkeitsvergleich und eine strikte Sicherheitsanforderung. Dies ist kein echter Modellbenchmark.",
+      "explain": [
+        "Die festen Fälle beschreiben die erwarteten Prüfungen. Kandidat A erfüllt den illustrativen Durchschnittsschwellenwert, scheitert jedoch an der kritischen Injektionsprüfung, wodurch die Freigabe verhindert wird.",
+        "Die Schwellenwerte in diesem fiktiven Labor werden vor der Auswertung der Ergebnisse definiert; sie sind keine Empfehlungen für tatsächliche Sicherheitsziele.",
+        "Verwenden Sie für ein reales System zurückgehaltene Belege, versionierte Fälle, Modellausgaben, gegebenenfalls menschliche Prüfung, zuverlässige Bewertungsverfahren und einen Vergleich mit dem aktuellen Release."
+      ]
+    }
+  ]
+}
