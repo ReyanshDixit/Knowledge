@@ -34,8 +34,8 @@ try:
                 assert not violations,(course,width,violations)
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),(course,width)
                 first=figs.first
-                first.get_by_role("button",name="Next").click()
-                assert "1/" in first.locator(".kfd-status").inner_text()
+                assert not first.locator("button,summary,details,.kfd-status").count()
+                assert first.locator(".kfd-accessible").count()==1
                 if width==393 and course in ("rag-systems","machine-learning","llm-architecture"):
                     first.evaluate("f=>f.scrollIntoView({block:'start',behavior:'instant'})")
                     page.evaluate("scrollBy(0,-72)")
@@ -43,18 +43,19 @@ try:
                 assert not errors,(course,errors)
                 total+=count
                 page.close()
-            print(width,"px:",total,"integrated diagrams; node/text bounds, controls, no horizontal overflow",flush=True)
+            print(width,"px:",total,"integrated diagrams; node/text bounds, static accessible diagram, no horizontal overflow",flush=True)
         page=browser.new_page(viewport={"width":393,"height":852},reduced_motion="no-preference")
         page.goto(base+"/#rag-systems")
         flow=page.locator("#rag-systems-lesson .knowledge-flow").first
         flow.wait_for()
         if page.locator("#guide-dismiss").is_visible():page.locator("#guide-dismiss").click()
-        flow.get_by_role("button",name="Replay flow").click()
-        page.wait_for_function("document.querySelector('#rag-systems-lesson .knowledge-flow .kfd-status').textContent.startsWith('2/')")
-        flow.get_by_role("button",name="Pause").click()
-        assert flow.get_by_role("button",name="Replay flow").is_visible()
+        assert not flow.locator("button,summary,details,.kfd-status").count()
+        page.wait_for_function("document.querySelector('#rag-systems-lesson .knowledge-flow svg .kfd-node')")
+        before=flow.locator("svg").inner_html()
+        page.wait_for_timeout(1600)
+        assert before==flow.locator("svg").inner_html()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.close()
-        print("Normal motion: timed replay advances, pause restores control",flush=True)
+        print("Normal motion: diagram is static, no replay controls",flush=True)
         browser.close()
 finally: server.shutdown()
