@@ -34,6 +34,7 @@ try:
             assert shell.locator('.ks-stdin').get_attribute('open') is not None
             for role in ('run','stop','reset'):
                 assert shell.locator('.ks-'+role).evaluate('e=>getComputedStyle(e).borderRadius')=='28px'
+                assert int(shell.locator('.ks-'+role).evaluate('e=>getComputedStyle(e).fontWeight'))>=700
             assert shell.locator('.ks-run').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(199, 239, 207)'
             assert shell.locator('.ks-stop').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(143, 36, 40)'
             editor=shell.locator('.ks-input');field=shell.locator('.ks-stdin-input')

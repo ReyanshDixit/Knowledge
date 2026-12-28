@@ -36,6 +36,7 @@ try:
                 first=figs.first
                 assert not first.locator("button,summary,details,.kfd-status").count()
                 assert first.locator(".kfd-accessible").count()==1
+                assert first.locator(".kfd-enter").count()==0
                 if width==393 and course in ("rag-systems","machine-learning","llm-architecture"):
                     first.evaluate("f=>f.scrollIntoView({block:'start',behavior:'instant'})")
                     page.evaluate("scrollBy(0,-72)")
@@ -51,11 +52,13 @@ try:
         if page.locator("#guide-dismiss").is_visible():page.locator("#guide-dismiss").click()
         assert not flow.locator("button,summary,details,.kfd-status").count()
         page.wait_for_function("document.querySelector('#rag-systems-lesson .knowledge-flow svg .kfd-node')")
-        before=flow.locator("svg").inner_html()
-        page.wait_for_timeout(1600)
-        assert before==flow.locator("svg").inner_html()
+        node=flow.locator(".kfd-node").first
+        node.scroll_into_view_if_needed()
+        page.wait_for_function("document.querySelector('#rag-systems-lesson .knowledge-flow .kfd-node.kfd-enter')",timeout=10000)
+        assert flow.locator(".kfd-node.kfd-enter").count()>0
+        assert not flow.locator("button,summary,details,.kfd-status").count()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.close()
-        print("Normal motion: diagram is static, no replay controls",flush=True)
+        print("Normal motion: visible node highlight, no replay controls",flush=True)
         browser.close()
 finally: server.shutdown()
