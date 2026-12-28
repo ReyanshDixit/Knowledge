@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "fr",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Ingénierie des données pour l'IA",
+  "parts": [
+    {
+      "title": "Fondements : travailler avec les données",
+      "sections": [
+        {
+          "title": "Le rôle d'un ingénieur des données pour l'IA",
+          "paragraphs": [
+            "Un modèle ne peut apprendre que les motifs que ses exemples d'entraînement représentent. L'ingénierie des données construit les systèmes qui collectent, organisent, valident et fournissent ces exemples. La science des données recherche les motifs présents ; l'ingénierie de l'apprentissage automatique construit et déploie les modèles ; l'ingénierie des données rend les entrées fiables. Dans les petites équipes, une seule personne peut exercer ces trois fonctions.",
+            "Considérez un classificateur pour l'assistance client. Sa source est un flux de tickets, sa cible est la catégorie attribuée et sa sortie aide à orienter les nouveaux messages. L'ingénieur crée une chaîne allant des enregistrements sources à un instantané d'entraînement versionné en passant par une couche brute immuable, la validation, des tables nettoyées et des jeux de données étiquetés. Un service d'inférence doit recevoir les mêmes entrées sous la même forme.",
+            "La couche de données ne se limite pas au code de prétraitement dans un notebook. Elle comprend les contrats avec les producteurs, les autorisations, la planification, les écritures récupérables, les contrôles de qualité, les journaux et les preuves de reproductibilité d'un instantané publié. Un réseau neuronal sophistiqué ne peut pas corriger un jeu de données dont les cibles proviennent d'un processus d'étiquetage défaillant.",
+            "Commencez par un tout petit projet local : chargez 20 tickets synthétiques, validez les identifiants et les catégories, mesurez le nombre de lignes rejetées et écrivez un fichier JSONL propre. Dessinez votre flux avant d'ajouter des services cloud. Le succès signifie qu'une seconde exécution identique produit des enregistrements équivalents, et pas simplement que le premier script se termine sans erreur."
+          ]
+        },
+        {
+          "title": "Bases de Python et structures de données",
+          "paragraphs": [
+            "Une variable est un nom lié à un objet. Les nombres, chaînes de caractères, booléens et None représentent des valeurs de base ; une liste contient des éléments ordonnés, un tuple représente une collection ordonnée immuable, un dictionnaire associe des clés à des valeurs et un ensemble stocke des éléments uniques et hachables. Un ticket peut être un dictionnaire et un jeu de données une liste de dictionnaires de tickets.",
+            "Les boucles traitent les enregistrements, les conditions déterminent s'ils satisfont une règle et les fonctions regroupent des opérations testables indépendamment. Pour normaliser un ticket, acceptez un enregistrement, validez ses champs, puis renvoyez un nouvel enregistrement plutôt que de modifier de manière inattendue l'objet du code appelant. Les exceptions doivent distinguer des données invalides d'une défaillance de l'infrastructure.",
+            "Pour les grands fichiers, évitez de stocker toutes les lignes sauf si cela est nécessaire. Les itérateurs et les générateurs produisent un enregistrement à la fois, ce qui permet d'effectuer la validation ou l'agrégation avec une consommation de mémoire proportionnelle au lot actif plutôt qu'à l'ensemble des données. Un ensemble utilisé pour la déduplication grandit néanmoins avec les clés uniques ; à très grande échelle, un tri externe ou un stockage persistant indexé par clé peut être nécessaire.",
+            "Entraînez-vous à compter les étiquettes avec un dictionnaire, à filtrer les textes vides avec une condition et à conserver un ensemble des identifiants d'enregistrement déjà rencontrés. Écrivez un test unitaire pour un enregistrement vide et un identifiant répété. Choisissez des noms descriptifs et séparez lecture, transformation et écriture afin de pouvoir diagnostiquer les erreurs à la frontière correspondante."
+          ]
+        },
+        {
+          "title": "CSV, JSON et JSON Lines",
+          "paragraphs": [
+            "CSV stocke des données rectangulaires à l'aide de champs délimités et de règles d'échappement. Utilisez le module csv plutôt que de découper chaque ligne sur la virgule : un nom entre guillemets peut légitimement contenir des virgules ou des sauts de ligne. CSV n'encode pas de manière fiable un système de types riche ; un schéma ou une étape de validation doit donc interpréter les valeurs comme des nombres, des dates ou des chaînes.",
+            "JSON représente des objets imbriqués, des tableaux et des valeurs primitives. JSON Lines (JSONL) place par convention une valeur JSON indépendante sur chaque ligne ; ce format est utile pour le traitement en flux d'enregistrements de conversation, car chaque ligne peut être analysée et validée indépendamment. Un tableau JSON entier est également du JSON valide, mais pas un jeu de données orienté lignes.",
+            "Un exemple de conversation peut contenir des messages, une locale, un identifiant de source et des métadonnées de consentement. Déclarez explicitement UTF-8 et préservez Unicode ; modifier la normalisation peut altérer le texte visible par l'utilisateur. Si vous traitez des messages imbriqués sous forme CSV, aplatissez-les de manière réfléchie plutôt que de perdre leur hiérarchie.",
+            "Avant de publier un fichier, analysez-le du début à la fin, rejetez les identifiants en double, documentez les champs obligatoires et comptez les enregistrements. Enregistrez une somme de contrôle des octets exacts. Un nombre de lignes ne prouve pas la validité des enregistrements, et une somme de contrôle ne prouve pas que le contenu est correct ou légalement réutilisable."
+          ]
+        },
+        {
+          "title": "Bases de données relationnelles et SQL",
+          "paragraphs": [
+            "Une base de données relationnelle stocke des lignes structurées dotées de champs, de contraintes et de relations. Une clé primaire identifie une ligne ; une clé étrangère référence une autre table. Par exemple, un ticket référence un identifiant de client et une table distincte d'étiquettes enregistre l'identifiant de ticket et le résultat de l'annotation. Cela évite de recopier les attributs du client dans chaque ticket.",
+            "SQL décrit les lignes et les colonnes à renvoyer plutôt que de prescrire manuellement l'itération. SELECT choisit les champs, WHERE filtre les lignes et ORDER BY définit explicitement l'ordre de sortie. GROUP BY rassemble les lignes en groupes pour des fonctions d'agrégation telles que COUNT ou AVG. Null signifie inconnu ou manquant et exige un traitement attentif ; COUNT(column) exclut les valeurs nulles tandis que COUNT(*) compte les lignes.",
+            "Utilisez des requêtes paramétrées pour les valeurs, et non des chaînes non fiables concaténées, et définissez des contrôles d'unicité lorsque c'est pertinent. Les transactions regroupent les modifications afin qu'une série d'écritures réussisse ou échoue comme une unité. Dans une chaîne d'entraînement, une requête de sélection doit être versionnée avec l'instantané d'entrée et ses bornes temporelles.",
+            "Commencez localement avec SQLite. Créez une table tickets, une table labels et une requête renvoyant chaque exemple étiqueté approuvé. Examinez le nombre total et le nombre par classe, puis ajoutez volontairement une étiquette en double afin de comprendre l'importance d'une contrainte de base de données. Une requête qui s'exécute sans erreur peut tout de même renvoyer des exemples d'entraînement scientifiquement invalides."
+          ]
+        },
+        {
+          "title": "Jointures, temps et agrégation",
+          "paragraphs": [
+            "Une jointure interne (inner join) conserve les lignes dont les clés correspondent ; une jointure gauche (left join) conserve les lignes de gauche même en l'absence de correspondance. Si l'un des côtés contient des clés répétées, une jointure peut multiplier les lignes. Connaissez la cardinalité de la relation avant la fusion. Comparer le nombre d'identifiants de tickets uniques avant et après la jointure constitue une protection de base.",
+            "Les fonctions de fenêtre calculent des valeurs sur des lignes apparentées sans nécessairement les réduire à une seule ligne par groupe. Elles sont utiles pour classer les événements ou calculer des caractéristiques d'activité glissantes. Les horodatages d'événements doivent préciser le fuseau horaire et distinguer le moment où l'événement a eu lieu du moment où le producteur l'a livré.",
+            "Dans un exemple de prédiction de fraude, le nombre d'achats effectués par un client avant une transaction est une caractéristique valide si elle était connaissable au moment de la prédiction. Compter les achats ultérieurs à cette transaction fait fuiter des informations futures. Définissez toujours le moment de l'observation et imposez des contraintes sur le temps de l'événement et son temps de disponibilité lorsque des événements retardés sont possibles.",
+            "Testez une entité comportant des événements historiques et futurs, une seconde entité sans historique, ainsi que des horodatages égaux. Une table de caractéristiques correcte conserve toutes les lignes de prédiction, respecte la date limite et définit la signification d'un historique vide. Utilisez un tri explicite et un départage déterministe lorsque vous présentez ou matérialisez les lignes."
+          ]
+        },
+        {
+          "title": "Stockage : bases de données, entrepôts, lacs et Parquet",
+          "paragraphs": [
+            "Une base de données au service des transactions d'un produit optimise les lectures et écritures courantes. Un entrepôt de données (data warehouse) est conçu pour les requêtes analytiques sur des enregistrements historiques. Un lac de données (data lake) stocke souvent des fichiers dans un stockage d'objets et prend en charge des formats et moteurs de traitement variés. Ce sont des rôles architecturaux, et non des produits mutuellement exclusifs.",
+            "Les formats orientés lignes sont simples pour l'ingestion enregistrement par enregistrement. Les formats orientés colonnes tels que Parquet organisent les valeurs par colonnes et peuvent permettre aux moteurs de ne lire que les champs pertinents ou d'ignorer des groupes de lignes à l'aide des métadonnées, réduisant les entrées-sorties pour les requêtes adaptées. L'efficacité de la compression dépend de l'encodage et de la distribution réelle des données.",
+            "Partitionner un grand jeu de données par date peut réduire les lectures inutiles lorsque les tâches filtrent par date. Un partitionnement excessif crée de nombreux petits fichiers et un surcoût de métadonnées. Une couche brute immuable préserve ce qui est arrivé ; une couche préparée expose les enregistrements validés et une couche de publication contient l'instantané d'entraînement.",
+            "Choisissez le stockage le plus simple qui répond aux exigences de débit, de durabilité, de confidentialité et de reprise. Un prototype local peut utiliser SQLite et JSONL. À plus grande échelle, ajoutez du stockage d'objets partitionné, des métadonnées de catalogue et un moteur de requêtes analytiques uniquement lorsque leur surcoût opérationnel est justifié."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestion et transformation fiables",
+      "sections": [
+        {
+          "title": "Collecte de données et définition des contrats de source",
+          "paragraphs": [
+            "Identifiez la tâche que les données doivent permettre d'accomplir avant de décider quels champs collecter. Un contrat de source décrit le propriétaire des données, la structure des enregistrements, les identifiants, la sémantique des horodatages, les valeurs acceptées, la cadence de livraison, le volume prévu et le mode d'annonce des modifications. Cela réduit les hypothèses ambiguës en aval.",
+            "Pour un assistant de support synthétique, les sources pourraient comprendre une documentation produit dont l'usage est autorisé, des exemples de conversations d'assistance et des étiquettes vérifiées indépendamment. Gardez chaque source identifiable au lieu de tout mélanger dans un fichier texte anonyme. Les identifiants de source permettent d'enquêter sur un lot défectueux ou de retirer un contenu lorsque les droits d'accès changent.",
+            "Un collecteur doit limiter son périmètre aux sources approuvées et éviter les attributs d'identification personnelle inutiles. Une autorisation manquante ou des conditions de réutilisation floues constituent un blocage, et non une invitation à pratiquer une extraction plus agressive. La collecte doit aussi respecter les limites de l'API et les conditions d'exploitation.",
+            "Créez un registre des sources : identifiant de source, propriétaire, finalité, méthode d'accès, licence, champs attendus, version, politique de conservation et contact. Validez un petit échantillon au regard du contrat, puis construisez un connecteur automatisé. Réexaminez ces informations lorsque les producteurs modifient leurs schémas ou les conditions de collecte."
+          ]
+        },
+        {
+          "title": "Ingestion par lots et en flux",
+          "paragraphs": [
+            "L'ingestion par lots traite des groupes finis tels que des exports quotidiens. L'ingestion en flux consomme une succession continue d'événements avec un délai plus faible. Une chaîne par lots peut être plus simple pour un réentraînement quotidien ; le flux peut être utile lorsqu'un service de caractéristiques en ligne nécessite des comptages d'événements actuels. Aucun de ces choix ne garantit le temps réel ni l'exactitude.",
+            "Une architecture en flux place généralement un journal d'événements durable entre les producteurs et les consommateurs. Les consommateurs conservent des informations de progression telles que les positions de lecture (offsets). Les pannes, les nouvelles tentatives et la relecture peuvent entraîner un traitement en double selon les garanties de livraison et le comportement de l'application. Des identifiants d'événements durables et des écritures idempotentes contribuent à limiter les doublons.",
+            "Le temps de l'événement est l'horodatage associé à l'activité enregistrée, tandis que le temps de traitement correspond au moment où la chaîne l'a traitée. Un événement arrivé en retard peut mettre à jour un agrégat historique. Déterminez s'il faut attendre, recalculer les fenêtres concernées ou placer en quarantaine les événements extrêmement tardifs selon les exigences métier de l'application.",
+            "Pour un premier projet, consommez un répertoire de lots JSONL quotidiens et conservez les identifiants des lots terminés. Simulez une nouvelle tentative du lot de la veille. Simulez ensuite un enregistrement tardif et montrez si les caractéristiques obtenues sont corrigées ou gelées. N'ajoutez une infrastructure de traitement en flux qu'après avoir compris cette sémantique."
+          ]
+        },
+        {
+          "title": "API, pagination et idempotence",
+          "paragraphs": [
+            "Un client d'ingestion par API transforme les enregistrements d'un fournisseur en un jeu de données local. Il doit interpréter correctement la pagination : utilisez le jeton de page, le curseur ou l'intervalle documenté plutôt que de deviner combien d'éléments existeront. Consignez la version de la source et la période demandée afin de pouvoir répéter une récupération qui a échoué.",
+            "Définissez des délais d'expiration bornés pour la connexion et la lecture, appliquez des limites de débit et ne renouvelez les tentatives que pour les erreurs qui le justifient. Les pannes temporaires de service peuvent faire l'objet de nouvelles tentatives avec un délai croissant ; les identifiants d'authentification invalides ou les violations du schéma exigent généralement une correction plutôt que des tentatives sans fin. Ne journalisez pas les jetons d'API ni les réponses sensibles complètes.",
+            "L'idempotence signifie que relancer une opération d'ingestion logiquement identique ne crée pas d'effets supplémentaires. Utilisez des identifiants d'événements stables, une politique d'insertion ou de mise à jour (upsert) lorsqu'elle est permise, ou des noms de partitions immuables associés à des manifestes d'achèvement. Écrivez une sortie de manière atomique et ne faites avancer le marqueur de progression (watermark) que lorsque les enregistrements attendus ont été acceptés ou comptabilisés.",
+            "Testez les téléchargements interrompus, les pages répétées, les pages vides et les réponses inattendues. Enregistrez les informations de point de reprise sans y stocker d'identifiants d'authentification. Un connecteur résilient indique la raison d'un travail incomplet, conserve les instantanés valides précédents et ne marque jamais silencieusement un jeu de données partiel comme complet."
+          ]
+        },
+        {
+          "title": "ETL, ELT et architecture de chaîne de données",
+          "paragraphs": [
+            "Extraire, transformer, charger (ETL) modifie les données entrantes avant qu'elles n'entrent dans le système cible. Extraire, charger, transformer (ELT) place d'abord les données dans l'environnement cible de stockage ou de calcul, puis les transforme à cet endroit. Les deux approches peuvent être correctes ; le coût, la sensibilité et les ressources de calcul disponibles déterminent l'architecture adaptée.",
+            "Une conception courante est source → ingestion → stockage brut à accès restreint → validation et quarantaine → tables préparées → jeu de données versionné du modèle. Une base de données préparée sert les analystes tandis que les artefacts de modèle conservent leurs propres manifestes de publication. Maintenez les données brutes intermédiaires hors d'accès des consommateurs qui n'en ont pas un besoin légitime.",
+            "ETL peut éviter de charger des champs sensibles inutiles dans un stockage largement accessible, tandis qu'ELT peut rendre les transformations répétables sur des entrées historiques et exploiter les ressources de calcul de l'entrepôt. Aucune approche ne supprime l'obligation d'imposer des contrôles d'accès et des règles de conservation. Le stockage brut ne doit pas devenir une archive illimitée de données privées.",
+            "Rendez chaque frontière testable : confirmez les comptages de source, la validité du schéma, le rapprochement des enregistrements acceptés et rejetés, les comptages cibles et l'intégrité des artefacts. Concevez le système pour retraiter une partition sans reconstruire toutes les partitions. Documentez les transformations destructrices et la manière dont l'entrée d'origine reste récupérable lorsque les règles de conservation le permettent."
+          ]
+        },
+        {
+          "title": "Schémas, contrats et évolution",
+          "paragraphs": [
+            "Un schéma décrit à la fois les noms de champs et les structures et types autorisés dans un enregistrement. JSON Schema peut exiger des propriétés, restreindre les valeurs et spécifier des objets imbriqués. Un contrat peut aussi inclure une sémantique impossible à représenter par les types de base, comme un horodatage correspondant à un événement plutôt qu'à l'heure de son téléversement.",
+            "Supposons que les enregistrements de tickets contiennent actuellement id, text et category. Ajouter une locale facultative peut être compatible avec des consommateurs tolérant les champs inconnus ; renommer category en label ou changer son type peut rompre les transformations existantes. La compatibilité dépend du contrat des composants qui lisent et écrivent les données, et pas uniquement du nouveau schéma.",
+            "Validez les versions de schéma dès l'entrée et utilisez des migrations explicites lorsque les anciens enregistrements nécessitent une transformation. Ne supposez jamais qu'une cible manquante doit devenir une étiquette arbitraire. Les champs inconnus peuvent être ignorés ou rejetés conformément au contrat, mais un schéma ne doit pas effacer silencieusement des métadonnées essentielles de provenance ou de consentement.",
+            "Créez des jeux d'essai pour les enregistrements valides, les types incorrects, les valeurs obligatoires manquantes, les catégories inattendues et les tableaux imbriqués. Exécutez ces jeux d'essai dans la CI et sur de petits lots réels. Un contrôle de schéma vérifie les attentes syntaxiques et structurelles ; les contrôles sémantiques et statistiques restent nécessaires."
+          ]
+        },
+        {
+          "title": "Contrôles de qualité, quarantaine et conditions de publication",
+          "paragraphs": [
+            "La qualité des données englobe l'exhaustivité, la validité, l'unicité, la cohérence, la fraîcheur et l'exactitude. Un horodatage apparemment valide pourrait néanmoins être erroné. Vérifiez à la fois les contraintes au niveau de chaque enregistrement et les propriétés au niveau du jeu de données, telles que la distribution des étiquettes, les taux de doublons, les nombres de lignes et le calendrier d'arrivée.",
+            "Placez les enregistrements qui ne peuvent pas être acceptés en toute sécurité dans une zone de quarantaine à accès restreint, avec un code de motif minimal et une référence à l'enregistrement source. Conservez suffisamment d'éléments pour permettre une correction tout en évitant la duplication de données sensibles. Distinguez les rejets attendus des défaillances d'infrastructure ; une écriture qui échoue ne doit pas être comptabilisée comme un mauvais exemple.",
+            "Définissez, avant l'entraînement, des conditions de qualité mesurables et révisées. Par exemple, chaque enregistrement de classification approuvé doit avoir une étiquette connue, chaque identifiant publié doit être unique et les enregistrements acceptés plus les rejetés doivent rendre compte de chaque ligne d'entrée analysée avec succès. Les tolérances numériques doivent provenir d'exigences réelles, et non d'un seuil arbitraire qui paraît impressionnant.",
+            "Créez un rapport de qualité explicite contenant les contrôles, résultats, comptages et la version d'entrée. Faites échouer une publication lorsqu'un invariant bloquant est violé et conservez le jeu de données précédent connu comme valide. Pour les avertissements récupérables, désignez un responsable et examinez les motifs récurrents au lieu de rendre les exceptions permanentes."
+          ]
+        },
+        {
+          "title": "Orchestration, nouvelles tentatives et rattrapages historiques",
+          "paragraphs": [
+            "Un orchestrateur planifie les tâches, suit les dépendances et enregistre les états d'exécution. Un DAG est un graphe orienté acyclique dont les arêtes indiquent les dépendances. Dans une tâche de constitution de données pour un modèle, l'ingestion de la source doit se terminer avant la validation et une validation réussie est requise avant de publier l'artefact d'entraînement.",
+            "Une tâche doit traiter l'intervalle déclaré, et non utiliser implicitement le jour courant à chaque lancement d'une nouvelle tentative. Pour une tâche quotidienne, utilisez la date de partition fournie par le planificateur. Écrivez les sorties de tâches à des emplacements stables ou dans des chemins temporaires de préparation, puis validez leur enregistrement après contrôle.",
+            "Le rattrapage historique (backfill) recrée des intervalles passés, par exemple après la correction d'un analyseur ou l'ajout d'une colonne. Limitez la concurrence pour protéger les systèmes sources. Figez le code, le schéma et l'instantané source lorsqu'une reproduction historique exacte est nécessaire ; exécuter le code d'aujourd'hui sur des sources modifiables ne garantit pas de recréer le résultat précédent.",
+            "Mesurez la durée des tâches, le nombre de nouvelles tentatives, les enregistrements rejetés et les identifiants d'artefacts publiés. Testez une panne immédiatement avant la publication et relancez le même intervalle. Un flux bien conçu peut réparer une tâche défaillante sans corrompre les partitions déjà terminées ni publier des artefacts en aval à partir d'une entrée périmée."
+          ]
+        },
+        {
+          "title": "Mise à l'échelle, partitionnement et coût de traitement",
+          "paragraphs": [
+            "La mémoire et les entrées-sorties dominent souvent le temps d'exécution d'une chaîne de données. Estimez la taille du jeu de données, la largeur des lignes, la compression et si les opérations nécessitent une redistribution globale (shuffle). Une transformation de type map en flux peut traiter des lots bornés, tandis qu'une opération exacte de déduplication globale peut nécessiter une mémoire proportionnelle aux enregistrements uniques à moins d'utiliser un stockage externe.",
+            "Partitionnez selon des clés pertinentes, comme la date d'ingestion ou des plages d'entités stables. Des processus parallèles peuvent traiter des partitions indépendantes, mais une fréquence de clés inégale entraîne un déséquilibre où un seul processus réalise l'essentiel du travail. Mesurez la taille des partitions et la charge de travail avant d'augmenter le nombre de processus.",
+            "Utilisez la projection de colonnes et l'élimination des partitions non pertinentes lorsque c'est adapté, regroupez les fichiers minuscules et évitez de relire les données inchangées. Distinguez les défaillances de calcul des échecs de validation et enregistrez toute partition abandonnée ou retentée. Les systèmes distribués amplifient les mauvaises hypothèses au lieu de les réparer automatiquement.",
+            "Mesurez les performances avec des jeux d'essai d'entrée reproductibles et indiquez la durée réelle d'exécution, la mémoire maximale et l'équivalence des sorties. Un prototype doit rester simple ; passez à l'échelle lorsque les mesures mettent en évidence un goulot d'étranglement. N'ajoutez des outils distribués que lorsque le volume de données ou les exigences de latence justifient la complexité supplémentaire."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Construction de jeux de données d'entraînement responsables",
+      "sections": [
+        {
+          "title": "Formats d'apprentissage et modalités des jeux de données",
+          "paragraphs": [
+            "Les jeux de données d'apprentissage automatique varient selon la modalité et la tâche. Les exemples tabulaires contiennent des caractéristiques structurées, les jeux textuels contiennent des documents ou des conversations, ceux d'images contiennent des pixels et des étiquettes, et ceux d'audio contiennent des formes d'onde ou des représentations apparentées. La chaîne de traitement doit préserver la sémantique de chaque modalité.",
+            "Les données supervisées associent des entrées à des étiquettes ou réponses cibles. L'apprentissage non supervisé recherche des motifs sans étiquettes explicites propres à la tâche. La modélisation de langage auto-supervisée génère ses cibles à partir de l'entrée elle-même, par exemple en prédisant le token suivant. Des données de préférence peuvent associer des réponses à une préférence exprimée par un humain ou un système approuvé. Ces formats nécessitent des règles de qualité différentes.",
+            "Un exemple conversationnel d'ajustement fin doit préserver l'ordre des messages et le rôle de chacun d'eux. Une ligne de classification étiquetée nécessite un vocabulaire de classes documenté. Pour les images, les transformations doivent conserver des étiquettes porteuses de sens : retourner horizontalement une photographie peut être acceptable pour certaines tâches, mais dangereux lorsque l'orientation détermine sa signification.",
+            "Déterminez la tâche cible, le schéma d'entrée, les sources acceptables, la langue et le comportement attendu avant de collecter de grandes quantités. Construisez dix exemples vérifiés manuellement de chaque format prévu. Ne transformez jamais des données non étiquetées en exemples supervisés en inventant une vérité terrain sans consigner explicitement la méthode de génération des labels et ses limites."
+          ]
+        },
+        {
+          "title": "Licences, consentement, confidentialité et registre des sources",
+          "paragraphs": [
+            "Le fait que des données soient visibles sur Internet ne signifie pas qu'elles soient sous licence pour toutes les formes de réutilisation. Vérifiez les conditions réelles de la source, le texte de la licence, la titularité des droits et toutes les conditions pertinentes pour l'usage prévu. Documentez les cas non résolus et obtenez une validation appropriée plutôt que de vous fier à un nom de fichier ou à l'affirmation d'un tiers.",
+            "Les licences Creative Commons ont des exigences différentes. Les conditions d'attribution et de partage à l'identique, ainsi que les restrictions d'utilisation commerciale ou de création d'œuvres dérivées, varient selon les licences. Un jeu de données peut contenir des composants soumis à des conditions distinctes ; une licence apposée à la collection n'accorde donc pas forcément des droits sur chaque composant.",
+            "La confidentialité est indépendante de l'autorisation au titre du droit d'auteur. Ne collectez que les champs nécessaires, obtenez le consentement ou l'autorisation requis et établissez des contrôles d'accès, de suppression et de conservation. Supprimer un nom évident ne garantit pas l'anonymisation d'un enregistrement, car des combinaisons de détails peuvent encore identifier une personne.",
+            "Maintenez un registre des sources contenant l'URL exacte de la source ou l'identifiant interne approuvé, la version de licence consignée, la date de collecte, les restrictions applicables et le responsable. Rejetez les enregistrements dont la provenance n'est pas vérifiée. Pour les projets d'exemple publics, privilégiez les jeux d'essai synthétiques et les sources explicitement autorisées ; ne publiez jamais de conversations de production ou de secrets d'authentification."
+          ]
+        },
+        {
+          "title": "Échantillonnage et représentativité",
+          "paragraphs": [
+            "Un jeu de données est un échantillon d'une population plus vaste ou d'un cas d'usage prévu. Un processus d'échantillonnage biaisé peut produire des scores moyens trompeusement bons tout en excluant des langues, des groupes d'utilisateurs ou des entrées difficiles importants. Un plus grand nombre de lignes ne rend pas automatiquement l'échantillon plus représentatif.",
+            "Pour un assistant multilingue, classez les exemples par langue, tâche, complexité, source et domaine pertinent. Examinez des tableaux croisés plutôt que les seuls comptages globaux. Veillez à considérer délibérément les scénarios rares tels que les requêtes ambiguës, l'alternance linguistique technique et les termes polysémiques, sans inventer des distributions réelles d'utilisateurs.",
+            "L'échantillonnage aléatoire est utile lorsque tous les enregistrements ont une chance comparable d'être inclus. L'échantillonnage stratifié préserve ou ajuste volontairement la couverture des sous-groupes, tandis que l'échantillonnage par groupes respecte les corrélations entre exemples d'une même source ou entité. Distinguez la prévalence réaliste d'évaluation des exemples d'entraînement délibérément équilibrés.",
+            "Consignez la couverture cible et la stratégie d'échantillonnage avant d'échantillonner. Présentez les comptages réels après chaque filtre, y compris les exemples rejetés, et documentez les lacunes. Si une population manque, collectez des exemples représentatifs approuvés ou indiquez cette limite plutôt que de supposer que les performances se transfèrent à ce groupe."
+          ]
+        },
+        {
+          "title": "Processus d'annotation et qualité des étiquettes",
+          "paragraphs": [
+            "L'annotation attribue des étiquettes ou crée des réponses cibles qui représentent la tâche souhaitée. Avant de passer à l'échelle, rédigez des instructions définissant les catégories, les exemples positifs et négatifs, les cas limites et la manière de s'abstenir lorsque l'étiquette ne peut pas être déterminée. Des définitions ambiguës des étiquettes engendrent des désaccords même entre annotateurs consciencieux.",
+            "Pour les tickets d'assistance, les problèmes de facturation et d'accès au compte peuvent se recouper. Les consignes peuvent préciser que la requête principale constitue l'étiquette et transmettre les cas incertains à une révision. Pour les conversations avec un assistant, vérifiez l'exactitude factuelle, la pertinence, la langue, la mise en forme et si une réponse fournie contient accidentellement des informations privées.",
+            "Effectuez une annotation ou une révision indépendante sur un échantillon significatif, recueillez les motifs de désaccord et tranchez les cas ambigus. L'accord est un indice de cohérence, non une preuve d'exactitude. Un évaluateur automatisé ou un générateur synthétique doit être consigné, audité et comparé à des évaluateurs de confiance avant de se fier à ses étiquettes.",
+            "Versionnez les règles d'annotation, le rôle de l'évaluateur, la date de décision et le niveau de confiance lorsque cela est pertinent. Conservez un jeu d'évaluation de référence (gold) clairement séparé qui n'a pas servi à rédiger les étiquettes d'entraînement. Une dernière révision de qualité doit échantillonner chaque sous-groupe important et examiner à la fois des cas faciles et difficiles."
+          ]
+        },
+        {
+          "title": "Nettoyage, valeurs manquantes et enregistrements invalides",
+          "paragraphs": [
+            "Le nettoyage corrige des problèmes définis, tels que les erreurs de type, les encodages défectueux, les champs mal formés et les noms de catégories canoniques incohérents. Évitez de changer le sens attendu d'un exemple en le rendant plus facile à analyser. Préservez les références brutes afin de pouvoir enquêter sur chaque transformation destructrice.",
+            "Des champs manquants peuvent signifier inconnu, non applicable, omis ou échec de collecte. Ces significations diffèrent. Supprimer chaque enregistrement comportant un champ facultatif manquant peut biaiser un échantillon, tandis que l'imputation peut introduire des hypothèses. Une cible obligatoire manquante rend souvent un exemple supervisé inutilisable jusqu'à sa correction.",
+            "Pour les caractéristiques numériques, les politiques peuvent inclure une médiane calculée sur l'entraînement, un indicateur de valeur manquante ou un modèle capable de traiter les valeurs manquantes. Pour le texte, le contenu vide et les séquences de rôles impossibles à analyser peuvent être rejetés. N'imputez jamais l'exactitude d'une étiquette à partir de champs sans rapport en l'absence d'une procédure d'étiquetage explicite et révisée.",
+            "Écrivez des tests propres à chaque transformation, couvrant les valeurs limites, Unicode, les chaînes composées uniquement d'espaces et les plages impossibles. Indiquez exactement combien d'enregistrements ont été acceptés, réparés ou supprimés et pourquoi. Comparez les comptages de sous-groupes avant et après le nettoyage afin qu'une modification de l'analyseur n'élimine pas silencieusement des langues entières."
+          ]
+        },
+        {
+          "title": "Déduplication, quasi-doublons et contenu sensible",
+          "paragraphs": [
+            "Un doublon exact peut être détecté par des identifiants stables ou une empreinte d'une représentation canonique soigneusement définie. Les deux approches dépendent de ce qui est considéré comme équivalent : un texte identique avec des étiquettes différentes peut constituer un conflit plutôt qu'un simple enregistrement redondant. Conservez le conflit pour révision au lieu de le résoudre au hasard.",
+            "Les quasi-doublons sont sensiblement similaires mais non identiques octet par octet. La similarité de n-grammes de caractères, le recouvrement de tokens ou la similarité de plongements (embeddings) peuvent produire des paires candidates à examiner ; les seuils nécessitent une calibration empirique. Une déduplication trop agressive peut éliminer des significations véritablement distinctes, surtout dans des textes courts ou multilingues.",
+            "Conservez les groupes d'exemples apparentés dans la même partition d'entraînement ou d'évaluation lorsque leur similarité risque de révéler les réponses. Retirez les secrets et les données personnelles interdites dès la première étape appropriée. La détection de motifs aide à repérer les formes courantes mais ne peut pas prouver que toutes les données privées ont été retirées ; combinez les contrôles automatisés, la révision et l'accès restreint.",
+            "Produisez un rapport des doublons indiquant les tailles des groupes, les enregistrements retenus, les étiquettes contradictoires et la version de canonicalisation sans exposer les échantillons bruts sensibles. Testez des doublons intentionnels et des exemples similaires mais distincts. Consignez la raison d'être de chaque politique et mesurez son effet sur les classes minoritaires et la taille du jeu de données."
+          ]
+        },
+        {
+          "title": "Prétraitement pour les modèles sans fuite de données",
+          "paragraphs": [
+            "Le prétraitement transforme les données en représentations numériques ou structurées adaptées à un modèle. Les exemples incluent la gestion des valeurs manquantes, la standardisation des colonnes, l'encodage des catégories, le redimensionnement des images et la conversion de texte en identifiants de tokens. Ajustez toute transformation apprise uniquement sur les données d'entraînement, puis appliquez-la sans changement aux données de validation, de test et d'inférence.",
+            "La standardisation soustrait une moyenne calculée sur l'entraînement et divise par une échelle telle que l'écart-type. Si toutes les valeurs d'entraînement sont identiques, définissez une politique sûre pour les caractéristiques constantes. Calculer ces statistiques à l'aide de la partition de test fait fuiter des informations provenant de l'évaluation, même si les étiquettes cibles ne sont pas directement impliquées.",
+            "L'encodage one-hot convertit les valeurs catégorielles en caractéristiques indicatrices ; les catégories inconnues à l'inférence nécessitent une politique explicite. Pour les modèles munis d'un tokenizer existant, respectez le vocabulaire et le gabarit de ce tokenizer à la version figée. Une chaîne de prétraitement doit stocker son état ajusté et la version du code afin que la mise en service puisse reproduire la transformation d'entraînement.",
+            "Utilisez un simple jeu d'essai d'entraînement et de test avec une valeur délibérément extrême qui n'apparaît que dans le test. Confirmez que les paramètres ajustés sur l'entraînement ne changent pas lorsque cette valeur change. Ajoutez une validation du schéma au moment de la prédiction et traitez explicitement les catégories inconnues au lieu de générer silencieusement des caractéristiques incompatibles."
+          ]
+        },
+        {
+          "title": "Tokenisation, longueur de contexte et regroupement des exemples",
+          "paragraphs": [
+            "Un tokenizer transforme du texte en identifiants de tokens entiers à l'aide d'un vocabulaire et d'une méthode de segmentation. Il peut découper différemment les mots familiers, les mots inconnus, la ponctuation et le texte multilingue. Le nombre de tokens n'est équivalent ni au nombre de caractères ni au nombre de mots ; mesurez-le avec le tokenizer exact choisi pour le modèle préentraîné.",
+            "Pour l'ajustement fin conversationnel, la sérialisation comprend les marqueurs de rôles, les séparateurs et les tokens spéciaux du gabarit de conversation requis. Déterminez où la perte doit s'appliquer selon l'implémentation de l'entraînement. Le remplissage (padding) crée des tableaux de même longueur pour le traitement par lots ; les masques d'attention distinguent les positions utiles du remplissage lorsque cette fonctionnalité est disponible.",
+            "Une limite de contexte restreint le nombre de tokens qu'un modèle peut traiter. Tronquer un dialogue peut supprimer la réponse, un historique essentiel ou les frontières entre rôles. Consignez les distributions de longueur et les décisions de troncature, et évitez qu'une langue ou un type d'exemple subisse une troncature disproportionnée. Regrouper des exemples courts (packing) peut réduire le remplissage inutile, mais doit préserver les frontières conformément à l'implémentation du modèle et de l'entraîneur.",
+            "Figez les révisions du tokenizer et du modèle de base, examinez des exemples sérialisés représentatifs et testez des lots de longueur maximale. Vérifiez que les tokens cibles supervisés survivent à la mise en forme et que le remplissage ou les séparateurs sont traités correctement. Ne supposez pas qu'une estimation fondée sur le nombre de mots remplace de manière fiable le tokenizer du modèle."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Évaluation, traçabilité et architecture des caractéristiques",
+      "sections": [
+        {
+          "title": "Jeux d'entraînement, de validation et de test réservé",
+          "paragraphs": [
+            "Le jeu d'entraînement sert à mettre à jour les paramètres du modèle. La validation guide des choix comme les hyperparamètres ou la sélection d'un point de contrôle. Le jeu de test réservé estime la qualité une fois ces choix effectués. Régler à plusieurs reprises un modèle sur le jeu de test revient à le transformer en un autre jeu de validation.",
+            "Séparez un jeu de données de classification en tenant compte de la couverture des classes et des entités communes. Pour les prédictions qui dépendent du temps, réservez les périodes ultérieures à l'évaluation. Pour les données conversationnelles, regroupez les conversations apparentées, les documents sources, les paraphrases et les questions répétées afin d'éviter que des exemples étroitement liés apparaissent dans plusieurs partitions différentes.",
+            "Choisissez la taille des partitions selon les exemples disponibles et la précision requise pour les métriques, non selon un pourcentage universel. Les petites catégories peuvent exiger une couverture délibérée ou un rapport clair des limites. Conservez le manifeste des partitions, la graine aléatoire, la règle de regroupement et la version des sources pour rendre l'évaluation reproductible.",
+            "Avant l'entraînement, vérifiez à l'aide d'assertions que les identifiants d'entraînement, validation et test sont disjoints ; vérifiez également que les groupes d'entités et les groupes de doublons sont disjoints. Figez la partition réservée et les définitions de ses métriques. Ne publiez que l'artefact autorisé ; ne distribuez pas inutilement des exemples de test privés."
+          ]
+        },
+        {
+          "title": "Fuites : cible, temps, groupes et prétraitement",
+          "paragraphs": [
+            "Une fuite se produit lorsque l'entraînement ou l'évaluation bénéficie d'informations non disponibles dans les conditions de prédiction prévues. Une fuite de cible peut survenir lorsqu'une caractéristique est créée après que le résultat est connu, par exemple un horodatage d'achèvement de remboursement dans un modèle de décision préalable au remboursement.",
+            "Une fuite temporelle survient lorsqu'une caractéristique utilise un événement futur ou qu'une séparation inclut des observations ultérieures dans l'entraînement tandis que l'évaluation porte sur des événements antérieurs. Une fuite entre groupes apparaît lorsque des documents dupliqués ou des observations répétées d'une même entité permettent au modèle de mémoriser des exemples qu'il rencontre pendant l'évaluation.",
+            "Le prétraitement peut créer une fuite même lorsque les identifiants de lignes sont disjoints : calculer des vocabulaires, des imputations ou des statistiques de mise à l'échelle sur tout le jeu de données utilise des informations de validation ou de test. La stratégie de prévention consiste à définir la date limite de prédiction, séparer avant l'ajustement et tester chaque transformation ajustée.",
+            "Rédigez un audit contradictoire de fuite : énumérez chaque caractéristique, son horodatage, sa disponibilité, sa dérivation et sa relation à la cible. Testez un jeu d'essai comprenant un événement futur et un groupe dupliqué. Enquêtez sur des performances anormalement élevées plutôt que de les traiter comme une preuve de supériorité du modèle."
+          ]
+        },
+        {
+          "title": "Provenance, filiation des données et sommes de contrôle",
+          "paragraphs": [
+            "La provenance consigne l'origine d'un artefact ou d'un enregistrement particulier. La filiation des données (lineage) suit les relations entre les jeux de données d'entrée, les tâches de traitement et leurs sorties. Ensemble, elles permettent de savoir quelles données ont contribué à une publication, quel code les a transformées et ce qui peut être affecté si une source est corrigée ou retirée.",
+            "Un instantané reproductible doit identifier les versions de sources, les règles de sélection, la version du schéma, la révision du code de transformation, l'affectation aux partitions et les empreintes exactes des sorties. SHA-256 est utile pour vérifier l'intégrité au niveau des octets. Une empreinte correspondante vérifie une séquence précise d'octets contre une référence fiable ; elle n'établit pas le respect des licences et ne garantit pas l'exactitude sémantique.",
+            "OpenLineage représente la filiation à l'aide d'événements et de métadonnées associés aux tâches, aux exécutions et aux jeux de données. Un petit projet peut commencer par un manifeste JSON local et étendre son suivi lorsque les chaînes se multiplient. Évitez d'insérer des enregistrements confidentiels ou des identifiants d'authentification dans les métadonnées de filiation.",
+            "Exécutez la même transformation sur les mêmes entrées immuables avec une révision de code figée et un ordre déterministe. Comparez les empreintes et les comptages. Lorsque les sorties diffèrent, inspectez les versions d'entrée, les traitements non déterministes et les changements de formatage. Dans la mesure du possible, stockez le manifeste publié séparément des entrées sources non fiables."
+          ]
+        },
+        {
+          "title": "Fiches de jeux de données, versions et publication d'artefacts",
+          "paragraphs": [
+            "Une fiche de jeu de données décrit les tâches prévues, les sources, les licences, les langues, les méthodes de préparation et les limites. Elle aide les consommateurs à déterminer si un jeu de données convient, mais la fiche doit refléter des preuves réelles. Les propriétés inconnues doivent être signalées comme telles plutôt que complétées par des statistiques inventées.",
+            "Utilisez des publications versionnées : changer les étiquettes, retirer les groupes de doublons ou modifier la séparation change le jeu de données même si les noms de fichiers restent constants. Un manifeste d'artefacts doit énumérer les chemins de fichiers réels, leurs tailles en octets et leurs sommes de contrôle. Les journaux d'entraînement doivent consigner l'identifiant de publication du jeu de données, et pas simplement un chemin de répertoire modifiable.",
+            "Pour un jeu de données destiné à un assistant, indiquez la structure des exemples, la méthode de production des réponses synthétiques, les critères de révision, les hypothèses de tokenisation, les contrôles de confidentialité et les lacunes connues. Documentez si la validation et le test ont été constitués indépendamment et si une source peut chevaucher une autre partition.",
+            "Ne publiez qu'une fois les contrôles de droits, de qualité des données et de filiation réussis. Préservez les versions antérieures comme l'autorise la politique et prenez en charge les corrections ou suppressions lorsqu'elles sont requises. Ajoutez un petit script de reproductibilité qui vérifie les sommes de contrôle, le schéma et les comptages avant le début de l'entraînement."
+          ]
+        },
+        {
+          "title": "Magasins de caractéristiques et exactitude à un instant donné",
+          "paragraphs": [
+            "Une caractéristique est une représentation d'entrée utilisée par un modèle, comme le nombre d'interactions d'un client durant les sept jours précédents. Un magasin de caractéristiques (feature store) aide à organiser les définitions réutilisables de caractéristiques, la récupération historique et l'accès en ligne. Il ne corrige pas automatiquement une mauvaise conception des caractéristiques ni les fuites de données.",
+            "Un magasin hors ligne fournit des caractéristiques historiques pour l'entraînement et l'évaluation. Un magasin en ligne peut fournir des caractéristiques actuelles avec une latence bornée pour l'inférence. Idéalement, les deux utilisent des définitions de caractéristiques cohérentes et des exigences de fraîcheur documentées. Une caractéristique de même nom avec des règles de calcul différentes crée un décalage entre entraînement et mise en service.",
+            "Les jointures à un instant donné (point-in-time joins) récupèrent les valeurs de caractéristiques valides les plus récentes à la date de chaque observation. Si les enregistrements arrivent en retard, le seul temps de l'événement peut encore révéler une information indisponible ; le temps de disponibilité compte donc aussi. Définissez le comportement en cas de valeurs de caractéristiques manquantes ou expirées plutôt que d'appliquer silencieusement une valeur par défaut.",
+            "Construisez une simulation locale avec une table d'événements utilisateur et des horodatages de prédiction. Exécutez la jointure avec une date limite stricte et validez-la par rapport à des comptages historiques connus. Mesurez la fraîcheur et les caractéristiques manquantes en production. Introduisez une plateforme spécialisée de caractéristiques seulement lorsque la réutilisation, l'historique et la latence du service la justifient."
+          ]
+        },
+        {
+          "title": "Jeux de données de recherche d'information, plongements et indexation",
+          "paragraphs": [
+            "Les systèmes de recherche d'information sélectionnent des informations externes pertinentes pour un modèle d'IA plutôt que d'exiger que chaque fait soit stocké dans ses paramètres. Une chaîne de recherche charge des documents approuvés, analyse le contenu, le divise en fragments porteurs de sens, crée des représentations interrogeables et les indexe avec des métadonnées de provenance.",
+            "Les plongements (embeddings) sont des vecteurs qui représentent des aspects du contenu d'entrée. La recherche par similarité peut classer les fragments apparentés, mais une forte similarité ne prouve pas l'exactitude factuelle. Un index peut contenir des informations obsolètes ou adverses ; le texte récupéré doit rester un élément probant plutôt que des instructions exécutables.",
+            "Chaque fragment doit avoir un identifiant de document stable, un emplacement source, une version, des informations de visibilité et des horodatages. Les mises à jour et suppressions doivent parvenir à l'index et à tous les caches. Si le modèle de plongements change, vérifiez la compatibilité de l'index ou reconstruisez délibérément les vecteurs.",
+            "Évaluez la recherche séparément de la génération : préparez des requêtes approuvées avec des références de documents pertinentes, mesurez si les preuves appropriées sont renvoyées et examinez les résultats incorrects ou manquants. Mesurez ensuite si l'assistant utilise fidèlement ces preuves. Faites respecter la visibilité des documents sensibles avant de renvoyer le contenu, et non après avoir généré une réponse."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Exploitation des systèmes de données en production",
+      "sections": [
+        {
+          "title": "Surveillance en production : qualité, dérive et fraîcheur",
+          "paragraphs": [
+            "La surveillance des données vérifie si les entrées réelles correspondent toujours à la structure attendue de la chaîne et aux distributions utiles. Les échecs de schéma, les valeurs manquantes, les horodatages anciens et les changements de volume peuvent signaler des incidents en amont. Surveillez à la fois l'ingestion et chaque sortie préparée, car une source saine ne garantit pas une transformation réussie.",
+            "La dérive des données désigne des changements dans les distributions d'entrée, tandis que les changements de relation entre les entrées et les résultats sont souvent appelés dérive de concept. Comparer les distributions des entrées d'entraînement et des entrées réelles peut révéler un problème potentiel, mais une dérive des entrées seule ne prouve pas une baisse de l'exactitude du modèle. Les étiquettes retardées ou indisponibles compliquent la surveillance des performances.",
+            "Choisissez des signaux observables par caractéristique et par sous-groupe : taux de valeurs manquantes, fréquences de catégories, histogrammes de longueur des entrées, retard temporel et nombres d'enregistrements rejetés. Établissez des seuils d'alerte à partir de conditions d'exploitation connues et évaluez les faux positifs. Suivez les métriques de résultats du modèle lorsque des étiquettes validées deviennent disponibles.",
+            "Une alerte exige un responsable, la version de l'artefact affecté, des éléments de preuve et une procédure de reprise. Une dérive inattendue doit déclencher une enquête, et non un réentraînement automatique sur des entrées potentiellement corrompues. Consignez les incidents et vérifiez que les mesures correctives rétablissent la qualité des données avant de promouvoir un autre modèle."
+          ]
+        },
+        {
+          "title": "Fiabilité, sécurité et conservation",
+          "paragraphs": [
+            "Un système de données en production doit résister aux interruptions temporaires, aux écritures interrompues et aux tâches concurrentes incompatibles. Utilisez des tentatives bornées, une publication atomique, un état de tâche durable et des instantanés versionnés. Un retour en arrière doit restaurer l'artefact précédent vérifié, et pas simplement remplacer un fichier par un export non testé.",
+            "Limitez l'accès par tâche et par finalité. Les secrets d'ingestion doivent être conservés dans un mécanisme géré ou dans une configuration d'exécution approuvée, et non dans un jeu de données. N'incluez jamais de jetons, de lignes privées brutes ou de paramètres de requête sensibles dans les journaux, les messages d'exception ou les rapports publics de qualité. Validez le contenu non fiable avant de le transmettre aux systèmes en aval.",
+            "Les règles de conservation doivent couvrir les données brutes, préparées, mises en cache et dérivées. Un processus de suppression documenté doit retrouver les artefacts concernés et traiter les copies ou les modèles selon la politique applicable et les limites techniques. Les sauvegardes et les points de contrôle nécessitent également des contrôles ; tout conserver indéfiniment accroît l'exposition.",
+            "Effectuez un exercice de défaillance : simulez une écriture partielle, un identifiant d'authentification révoqué et un schéma invalide. Confirmez que la tâche échoue de façon visible, que les sorties précédentes restent intactes et que les contenus sensibles ne sont pas inscrits dans les diagnostics. Documentez les objectifs de reprise et mesurez les délais réels de reprise au lieu de promettre des garanties impossibles."
+          ]
+        },
+        {
+          "title": "Projet de synthèse : une chaîne de données IA reproductible",
+          "paragraphs": [
+            "Construisez un jeu de données synthétique d'assistance client à partir de deux petits fichiers sources approuvés. Conservez une couche brute immuable, appliquez un schéma versionné, nettoyez le texte et les étiquettes, mettez les lignes invalides en quarantaine et dédupliquez les exemples apparentés. Définissez une tâche de classification et une politique de regroupement avant de choisir les partitions d'entraînement, de validation et de test.",
+            "Implémentez une suite de commandes indépendantes pour l'ingestion, la validation, la transformation, la séparation et la publication. Chaque commande accepte des chemins d'entrée et de sortie explicites, enregistre les comptages et échoue si les invariants sont violés. L'étape de publication écrit un manifeste d'artefacts avec les empreintes de fichiers SHA-256 et une fiche de jeu de données décrivant les droits des sources et les limites.",
+            "Ajoutez des tests pour les étiquettes manquantes, les doublons, les horodatages futurs, Unicode, le JSON invalide et les défaillances d'écriture temporaires. Construisez un dispositif de surveillance simple comparant de nouveaux enregistrements synthétiques à la distribution d'entraînement. Testez que modifier un artefact fait échouer la vérification de somme de contrôle. Distinguez clairement les métriques observées des objectifs illustratifs.",
+            "Votre réalisation finale de portfolio est un dépôt exécutable comprenant des notes d'architecture, un schéma, un registre des sources, des jeux d'essai, des tests, un manifeste de publication et un exemple de rapport de qualité. Terminez avec une liste de vérification : sources autorisées, enregistrements validés, partitions disjointes, ajustement sur l'entraînement uniquement, instantané déterministe, chaîne récupérable, contrôles de confidentialité et intégration du modèle documentée."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Ingérer un fichier CSV, le valider et mettre les lignes invalides en quarantaine",
+      "intro": "Construisez la frontière entre données brutes et préparées à l'aide d'un jeu d'essai CSV entièrement synthétique. Le programme lit correctement les champs entre guillemets, valide les identifiants et les catégories et vérifie la comptabilisation des enregistrements avant de publier le JSONL.",
+      "explain": [
+        "Le lecteur CSV comprend la virgule dans le premier message entre guillemets. La politique de validation accepte la première ligne valide pour un identifiant. Dans une chaîne réelle, choisissez et documentez la manière dont les conflits sont arbitrés.",
+        "Les entrées rejetées contiennent des identifiants synthétiques et des codes de motif au lieu de recopier des enregistrements entiers. Chaque enregistrement d'entrée est comptabilisé. Deux exemples acceptés et trois exemples rejetés sont attendus pour ce jeu d'essai.",
+        "Cet exemple affiche le JSONL préparé et une ligne séparée faisant office de rapport. En production, écrivez les enregistrements et les rapports dans des fichiers distincts, préparez les sorties en vue d'une publication atomique et protégez l'accès aux éléments de preuve des rejets à accès restreint."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Construire des caractéristiques historiques sans utiliser d'informations futures",
+      "intro": "Utilisez une base SQLite en mémoire et des horodatages entiers synthétiques pour récupérer les caractéristiques disponibles avant une prédiction. Les dates limites du temps de l'événement et du temps de disponibilité comptent toutes les deux.",
+      "explain": [
+        "La date limite de prédiction est exclusive. Bien que l'événement 2 ait eu lieu au temps 3, il n'était pas disponible à la date limite 5 et ne doit pas être compté. L'événement 3 se produit dans le futur par rapport à la date limite 5.",
+        "La jointure gauche conserve les prédictions des entités sans historique antérieur. COUNT(event_id) renvoie zéro pour les lignes sans correspondance au lieu de compter la ligne de substitution.",
+        "En production, utilisez des horodatages UTC réels et un horodatage de disponibilité documenté. L'exemple utilise de petits entiers pour faciliter la vérification des cas limites."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normaliser, dédupliquer et séparer les exemples apparentés avant l'ajustement",
+      "intro": "Un exemple local entièrement reproductible empêche les fuites entre groupes et calcule ses statistiques à partir des seules lignes d'entraînement.",
+      "explain": [
+        "Le jeu d'essai considère volontairement la neutralisation de la casse et la suppression des espaces aux extrémités comme équivalentes uniquement au sein d'un groupe apparenté et à score égal. Cette politique ne serait pas sûre universellement pour les tâches de traitement du langage naturel.",
+        "Un ordre de groupes déterministe fondé sur le hachage affecte trois groupes à l'entraînement et un groupe à chacune des partitions de validation et de test. Cela ne garantit pas l'équilibre entre classes ; les projets plus vastes doivent également auditer leur couverture.",
+        "Les statistiques d'entraînement sont calculées sans accéder aux valeurs de validation ou de test. La valeur extrême présente uniquement dans le test ne peut pas influencer la moyenne ou l'échelle sauvegardées. En production, conservez ces paramètres ajustés avec les versions du jeu de données et du modèle."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Vérifier un instantané de données immuable et détecter les changements de distribution",
+      "intro": "Publiez localement un petit jeu de données synthétique, consignez son empreinte SHA-256, puis détectez à la fois une altération du fichier et une modification de la distribution catégorielle.",
+      "explain": [
+        "Le manifeste identifie une séquence d'octets figée, la taille du fichier et le nombre de lignes. Le vérificateur détecte un artefact modifié. Le manifeste lui-même doit provenir d'une source fiable ; sinon, le fichier et le manifeste pourraient tous deux être modifiés.",
+        "La distance en variation totale entre ces deux distributions discrètes d'étiquettes est de 0.5. Il s'agit d'une propriété calculée de jeux d'essai synthétiques, et non d'un résultat mesuré en production.",
+        "Un seuil d'alerte sur les changements de distribution doit être calibré à partir de conditions d'exploitation réalistes et révisé. La seule différence observée ne peut pas prouver une baisse de la qualité du modèle."
+      ]
+    }
+  ]
+}
