@@ -1,0 +1,421 @@
+{
+  "course": "llm-architecture",
+  "target": "hi",
+  "source_sha256": "b45f25851366248c9e409d0251ec2ea1ec8268801cd7e9b9ea60034e62d88859",
+  "title": "बड़े भाषा मॉडल (Large Language Models): संरचना, Training और Inference",
+  "parts": [
+    {
+      "title": "मूल बातें: टेक्स्ट कैसे कंप्यूटेशन में बदलता है",
+      "sections": [
+        {
+          "title": "Large Language Model क्या है?",
+          "paragraphs": [
+            "Language model प्रतीकों के अनुक्रमों की probabilities का अनुमान लगाता है। किसी वाक्य की शुरुआत मिलने पर autoregressive language model अगले token के लिए probability distribution का अनुमान लगाता है। Large Language Model (LLM) में बहुत से सीखे हुए numerical parameters होते हैं और आम तौर पर इसे व्यापक data पर train किया गया होता है। Parameters की कोई एक निश्चित संख्या नहीं है जिस पर कोई model LLM बन जाए।",
+            "ऐसे autocomplete की कल्पना करें जिसने technical manuals, संवाद, code और गद्य के patterns सीखे हैं। इसकी क्षमता केवल एक वाक्य पूरा करने से कहीं ज्यादा है, क्योंकि prediction का वही mechanism प्रश्न के आगे उत्तर, code के आगे function या translation example के आगे दूसरी भाषा लिख सकता है। ये व्यवहार फिर भी numerical sequence modeling से उत्पन्न होते हैं; network प्रमाणित तथ्यों के किसी अंतर्निहित database से जानकारी नहीं लेता।",
+            "Checkpoint और application को अलग समझें। Checkpoint में weights होते हैं, आम तौर पर tokenizer और configuration के साथ। Inference runtime इन artifacts को load करके numerical operations करता है। Chat application instructions, conversation history, user interface और संभवतः retrieval या tools जोड़ता है। Application से tool हटाने पर checkpoint में सीखे हुए patterns नहीं मिटते।",
+            "AI engineer के लिए उपयोगी पहला प्रयोग है कि नियंत्रित decoding settings में base model और उसके instruction-tuned संस्करण को बिल्कुल समान text दें। देखें कि base model शब्दों को आगे बढ़ाता है या tuned system प्रश्न का उत्तर देता है। Product की समस्या का समाधान training, input में बदलाव या software fix से होगा, यह तय करने में यह अंतर महत्त्वपूर्ण है।"
+          ]
+        },
+        {
+          "title": "Unicode, bytes, tokens और vocabulary",
+          "paragraphs": [
+            "Software टेक्स्ट को UTF-8 जैसी encodings में संग्रहित करता है, जिनमें एक दिखने वाला character कई bytes ले सकता है। Models इसके बजाय integer token identifiers पर काम करते हैं। Tokenizer input text को identifiers के क्रम में और generated identifiers को वापस text में बदलता है। कोई token जरूरी नहीं कि एक शब्द या character हो।",
+            "उदाहरण के लिए tokenizer 'engineering' को एक token या कई टुकड़ों में दिखा सकता है, जबकि customer_account_id जैसा identifier अलग तरह से टूट सकता है। अलग-अलग लिपियों वाली भाषाओं में समान अर्थ वाले वाक्यों के token counts अलग हो सकते हैं। वास्तविक संख्या केवल भाषा पर नहीं, बल्कि vocabulary, normalization rules और tokenization algorithm पर निर्भर करती है।",
+            "Vocabulary किसी checkpoint के लिए अनुमत token representations का निश्चित संग्रह है। Identifier किसी खास learned vector row को संदर्भित करता है। Checkpoint को बदले बिना tokenizer बदलने से शब्द किसी दूसरे टुकड़े के embedding से चुपचाप जुड़ सकता है। Vocabulary rows जोड़ने के लिए उपयुक्त model changes और training चाहिए, केवल नाम बदलना पर्याप्त नहीं है।",
+            "हर locale के लिए budget गणना करने हेतु deployed tokenizer का ठीक वही संस्करण इस्तेमाल करें। Accent वाले नाम, हिंदी वाक्य, JSON object और अंग्रेजी वाक्य के identifiers देखें, फिर उन्हें decode करें। कुछ tokenizers जानबूझकर text normalize करते हैं, इसलिए किसी भी Unicode को बिना बदलाव round-trip मानने के बजाय documented व्यवहार का परीक्षण करें।"
+          ]
+        },
+        {
+          "title": "Subword tokenizers: BPE और SentencePiece",
+          "paragraphs": [
+            "Byte pair encoding (BPE) छोटे symbols से शुरू होता है और सीखता है कि कौन-से पास-पास के pairs बार-बार आते हैं। यह चुने हुए pairs को बार-बार मिलाकर बड़े symbols बनाता है। 'learn' और 'learning' वाले text पर सीखा tokenizer इन strings को साझा टुकड़ों से दिखा सकता है। हर संभावित शब्द के लिए अलग token के बिना vocabulary सामान्य patterns को कुशलता से cover कर सकती है।",
+            "SentencePiece सीधे raw text पर subword tokenization देता है और BPE तथा unigram modeling जैसे तरीकों का समर्थन करता है। Whitespace से शब्द पहले ही अलग होने की धारणा के विपरीत इससे training pipeline अलग-अलग लिपियों में representations सीख सकती है। इसका unigram तरीका candidates से शुरू होकर pairs की बार-बार ranking के बजाय probabilistic objective के अनुसार टुकड़ों की छंटाई करता है।",
+            "कई production tokenizers byte-level representations या byte fallback का उपयोग करते हैं, लेकिन ये mechanisms सार्वभौमिक नहीं हैं। Byte-based base alphabet से किसी भी UTF-8 byte sequence को दिखाया जा सकता है, भले ही पूरी string पहले न देखी गई हो। Tokenizer को implementation की सही merge ranks, normalization, special-token rules और text decoding बनाए रखना चाहिए।",
+            "Lab 1 में toy tokenizer train करें और corpus बदलने पर merge sequences का मुआयना करें। मुख्यतः code पर train किया गया tokenizer बार-बार आने वाली syntax को कुशलता से compress कर सकता है, लेकिन किसी अन्य domain में कई टुकड़े इस्तेमाल कर सकता है। किसी vocabulary को multilingual training की उपयुक्त नींव मानने से पहले भाषाओं, domains और दुर्लभ characters पर evaluate करें।"
+          ]
+        },
+        {
+          "title": "Special tokens और chat templates",
+          "paragraphs": [
+            "Special tokens कुछ models के लिए संरचनात्मक signals देते हैं। सामान्य उदाहरणों में beginning-of-sequence, end-of-sequence और padding markers हैं। Chat model में अलग-अलग conversational roles के markers भी हो सकते हैं। ये signals model-specific होते हैं: हर language model में system message दर्शाने वाला कोई सार्वभौमिक text pattern नहीं है।",
+            "Chat template structured messages को एक token sequence में format करता है। Model boundaries और role labels को encode करने वाले tokens देखता है, application objects को नहीं। Template user message के बाद generation marker रख सकता है जिससे assistant की शुरुआत का स्थान पता चले। Model weights सही होने पर भी गलत template देने से व्यवहार काफी बदल सकता है।",
+            "Supervised instruction tuning के दौरान training template अपेक्षित inference template से मेल खाना चाहिए। Padding को सही ढंग से mask करना चाहिए, और training loss पूरी conversation के हर token के बजाय केवल assistant response पर लगाया जा सकता है। किसी विशेष checkpoint में end-of-sequence token और chat-turn terminator को समान न मानें।",
+            "Production में synthetic fixture का rendered input दर्ज करें और token identifiers को known-good version से मिलाएं। Role transitions, कई turns, खाली inputs और multilingual text शामिल करें। User content को data मानें; किसी role marker की दिखने वाली spelling टाइप करने से user को system-level अधिकार नहीं मिलता। Application boundary पर इसकी पुष्टि करें।"
+          ]
+        },
+        {
+          "title": "Embeddings और hidden representations",
+          "paragraphs": [
+            "Embedding layer token IDs को सीखे हुए dense vectors से जोड़ती है। यदि model की vocabulary में V tokens हैं और representation size d है, तो input embedding table में सामान्यतः V × d numbers होते हैं। Row i चुनने पर token i का vector मिलता है। ये values सीखे हुए parameters हैं, हाथ से लिखी definitions नहीं।",
+            "शुरुआती vector किसी वाक्य में token का अंतिम अर्थ नहीं होता। Transformer layers पड़ोसी tokens और सीखे हुए transformations से hidden representations बदलती हैं। 'bank' शब्द वित्तीय और नदी संबंधी दोनों संदर्भों में आ सकता है; इसलिए input token identifier समान होने पर भी contextual layers अलग vectors बना सकती हैं।",
+            "Semantic retrieval के लिए बना embedding model भी अपने आप generative decoder के बराबर नहीं होता। Retrieval systems अक्सर documents या वाक्यों की तुलना के लिए प्रशिक्षित या अनुकूलित representations इस्तेमाल करते हैं; decoder उपयुक्त next-token scores देने के लिए train होता है। दोनों vectors इस्तेमाल करते हैं, लेकिन उनके उद्देश्यों और evaluation metrics में फर्क है।",
+            "Implementation में shape स्पष्ट रखें। B sequences का batch, प्रत्येक में T token IDs के साथ, B × T × d shape वाला tensor बन जाता है। हर Transformer block आम तौर पर residual width d बनाए रखता है। Track करें कि कौन-से axes requests, positions, heads और dimensions दर्शाते हैं, ताकि transposes और masks जानबूझकर हों, गलती से नहीं।"
+          ]
+        },
+        {
+          "title": "Logits, probabilities और loss",
+          "paragraphs": [
+            "Language model की अंतिम layer आम तौर पर hidden vectors को vocabulary-sized logits में project करती है। Logit एक अप्रतिबंधित score है, probability नहीं। Softmax लगाने से scores z का समूह positive probabilities p_i = exp(z_i) / sum_j exp(z_j) में बदलता है। पहले maximum logit घटाने से परिणाम बदले बिना गणना numerically stable बनती है।",
+            "Target token y के लिए negative log-likelihood −ln(p_y) है। अगर model सही token को probability 0.5 देता है, loss लगभग 0.693 nats होता है; अगर 0.1 देता है, loss लगभग 2.303 होता है। Training सही target को अधिक relative probability दिलाती है, सिर्फ बड़ा raw number नहीं।",
+            "Sequence पर cross-entropy आम तौर पर active target positions के loss का average लेता है। Padding और जानबूझकर नजरअंदाज किए गए labels को इस औसत में योगदान नहीं देना चाहिए। Perplexity किसी निर्दिष्ट evaluation convention के तहत exp(mean negative log-likelihood) है। Loss value सही उत्तर दिए गए प्रश्नों का प्रतिशत नहीं है।",
+            "ये मात्राएं training और generation को जोड़ती हैं। Training ज्ञात target tokens को दी गई probabilities को evaluate करती है, जबकि generation अज्ञात भविष्य के tokens के लिए model scores से चुनता या sample करता है। कम average loss वाला model भी महत्त्वपूर्ण safety या math प्रश्न का गलत उत्तर दे सकता है; language-model loss के अलावा task evaluations इस्तेमाल करें।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Transformer के अंदर",
+      "sections": [
+        {
+          "title": "पूरा computational architecture",
+          "paragraphs": [
+            "Transformer बार-बार दोहराए जाने वाले blocks से vectors को process करता है। Decoder-only model में token embeddings stack में प्रवेश करते हैं, attention अनुमत positions की जानकारी मिलाता है और feed-forward networks अलग-अलग token states को transform करते हैं। Residual connections पिछली representations के लिए रास्ता बनाए रखते हैं जबकि normalization activation scales को नियंत्रित रखता है। अंतिम representation को vocabulary scores में project किया जाता है।",
+            "Residual stream एक उपयोगी mental model है: हर block प्रत्येक position का vector पढ़ता है और सीखे हुए updates जोड़ता है। Attention positions के बीच जानकारी पहुंचा सकता है, जबकि feed-forward component प्रत्येक position के भीतर features बदलता है। यह operations को समझने का conceptual तरीका है; इसे पूरी तरह व्याख्यायोग्य symbolic memory न समझें।",
+            "L layers वाला model इन layers से क्रमवार evaluate होता है। Training में teacher-forced sequence की सभी positions attention operation के भीतर parallel compute हो सकती हैं, masks की शर्तों के अनुसार। Autoregressive generation में अगला अज्ञात token बनाने के लिए पहले generated tokens पर निर्भरता रहती है, जिससे decoding steps में sequential dependency बनती है।",
+            "Model load करने से पहले architecture configuration पढ़ें: layers की संख्या, hidden size, attention heads, key-value heads, intermediate size, vocabulary और अधिकतम समर्थित context। ये संख्याएं कई tensor shapes निर्धारित करती हैं और memory requirements को प्रभावित करती हैं। ये अपने आप नहीं बतातीं कि model अच्छी तरह trained है या किसी काम के लिए उपयुक्त है।"
+          ]
+        },
+        {
+          "title": "Queries, keys और values",
+          "paragraphs": [
+            "Self-attention में प्रत्येक position के hidden vector x को सीखी हुई projections से query q, key k और value v में transform किया जाता है। Query बताती है कि मौजूदा position पर computation क्या तुलना करेगा; key वह representation है जो queries से comparison में इस्तेमाल होती है; value वह जानकारी है जिसे मिलाया जाता है। ये learned vector operations हैं, सुनिश्चित अर्थ वाली database keys नहीं।",
+            "एक query की attention calculation हर अनुमत key से dot product के जरिए तुलना करती है, sqrt(d_k) से भाग देती है, attention mask लगाती है और softmax से normalize करती है। Output values का weighted sum होता है। Head dimension बढ़ने पर scaling बड़े dot products की वजह से softmax को अत्यधिक केंद्रित होने से बचाने में मदद करती है।",
+            "मान लें दो अनुमत positions के scaled scores 2 और 0 हैं। उनके softmax weights लगभग 0.881 और 0.119 हैं। यदि उनके value vectors [1, 0] और [0, 1] हैं, तो परिणामस्वरूप vector लगभग [0.881, 0.119] होगा। Score सीधे token को copy नहीं करता; वह तय करता है कि projected value की जानकारी कितना योगदान दे।",
+            "T positions के sequence में एक conventional attention head training में T × T score matrix बनाता है। Lab 2 की मदद से इन dimensions को सीखें। Weights देखकर mask की गलतियां पकड़ सकते हैं, लेकिन उच्च attention weights यह साबित नहीं करते कि किसी source fact की वजह से उत्तर आया; अन्य layers और paths भी योगदान करते हैं।"
+          ]
+        },
+        {
+          "title": "Attention masks और information flow",
+          "paragraphs": [
+            "Causal mask position i को केवल i या उससे पहले की positions पर attend करने तक सीमित करता है। Training में language model अगले token का अनुमान लगाता है, तो ज्ञात भविष्य के target tokens उस position को नहीं दिखने चाहिए जो उनका अनुमान लगाती है। इस रोक के बिना model ऐसी जानकारी का लाभ उठा सकता है जो generation में उपलब्ध नहीं होती।",
+            "Padding mask वास्तविक input positions को rectangular batch बनाने के लिए डाली गई padding से अलग करता है। Padding batching की सुविधा के लिए है, अर्थपूर्ण conversation नहीं। Attention masks और loss masks अलग समस्याएं हल करते हैं: पहले network के भीतर information flow नियंत्रित करते हैं और दूसरे तय करते हैं कि कौन-सी output positions objective में योगदान करेंगी।",
+            "Encoder-only models आम तौर पर input पर bidirectional attention इस्तेमाल करते हैं, जबकि decoder-only language models causal attention इस्तेमाल करते हैं। Encoder-decoder systems encoder outputs पर cross-attention भी लगा सकते हैं। Mask इस पर निर्भर है कि कौन-से tokens मौजूदा computation को प्रभावित कर सकते हैं; यह tokens की महत्ता का सामान्य संकेत नहीं है।",
+            "Regression test लिखें जो बाद का token या value बदलकर पुष्टि करे कि पहले का causal result नहीं बदलता। Lab 2 यह test स्पष्ट रूप से करता है। अलग-अलग लंबाई के batch inputs भी जांचें और library की mask convention document करें; कुछ APIs अनुमत positions को true बताती हैं, जबकि अन्य हटाई जाने वाली positions को boolean mask से चिह्नित करती हैं।"
+          ]
+        },
+        {
+          "title": "Multi-head, multi-query और grouped-query attention",
+          "paragraphs": [
+            "Attention heads के अपने अलग learned transformations होते हैं जो अलग subspaces में जानकारी process कर सकते हैं। Standard multi-head attention में कई query, key और value projections head outputs बनाती हैं, जिन्हें एक learned output projection जोड़ती है। Generative models दर्जनों heads इस्तेमाल कर सकते हैं, लेकिन वास्तविक संख्या architecture पर निर्भर है।",
+            "4096 hidden width और बराबर आकार के 32 heads पर विचार करें: सामान्य head dimension 128 है। एक head संकरे representation पर काम करता है, जबकि संयुक्त heads information routing के अलग-अलग patterns में योगदान कर सकते हैं। उपयुक्त interpretability evidence के बिना किसी head को निश्चित भाषाई भूमिका न दें।",
+            "Multi-query attention सभी query heads के लिए key और value heads का एक ही set साझा करता है। Grouped-query attention में key/value heads की संख्या एक और query-head count के बीच होती है। Sharing key-value cache का आकार कम करती है, जिससे inference efficiency सुधर सकती है। Trained configuration तय करती है कि queries कैसे group हों; training के बाद मनमाना बदलाव परिणाम खराब कर सकता है।",
+            "Local inference engine में cache storage की गणना करते समय query-head count के बजाय configured key/value head count इस्तेमाल करें। 32 query heads और आठ key/value heads वाले model का KV cache समान आकार वाले multi-head model से बहुत छोटा हो सकता है। Architecture choices की तुलना से पहले quality और मापी गई latency जांचें।"
+          ]
+        },
+        {
+          "title": "Position encoding और rotary embeddings",
+          "paragraphs": [
+            "Position information के बिना शुद्ध self-attention संबंधित गणितीय अर्थ में ordering permutation के प्रति संवेदनशील नहीं होता। समान सामग्री वाले शब्दों को अलग क्रम में लगाने से अर्थ पूरी तरह बदल सकते हैं। इसलिए Transformer architectures में position information शामिल होती है, जिससे computations sequence arrangements को अलग पहचान सकें।",
+            "मूल Transformer में token representations में जोड़ी गई sinusoidal position encodings थीं। अन्य variants absolute position embeddings सीखते हैं या relative position biases जोड़ते हैं। ये तरीके absolute positions और positions के बीच संबंधों को दर्शाने के ढंग और training range के बाहर समर्थित व्यवहार में अलग होते हैं।",
+            "Rotary position embeddings (RoPE) query और key representations में coordinates के pairs को position पर निर्भर angles से घुमाते हैं। एक उपयोगी गुण यह है कि rotations के जरिए dot products relative positional information व्यक्त कर सकते हैं। चुनी गई frequency schedule और context-extension के किसी भी संशोधन architecture का हिस्सा हैं।",
+            "Maximum-length field को बदलकर किसी checkpoint को जबरन context length समर्थित न बनाएं। Runtime request के लिए memory allocate कर सकता है, फिर भी परिचित position ranges के बाहर model की accuracy घट सकती है। Long-context support घोषित करने से पहले अलग sequence lengths और संबंधित evidence के अलग placements पर retrieval और reasoning evaluate करें।"
+          ]
+        },
+        {
+          "title": "Feed-forward networks, normalization और residuals",
+          "paragraphs": [
+            "Attention के बाद Transformer आम तौर पर हर position पर अलग से feed-forward network लगाता है। यह representation को intermediate dimension तक बढ़ाता है, nonlinear activation या gate इस्तेमाल करता है और वापस model width पर project करता है। कई आधुनिक implementations gated networks इस्तेमाल करते हैं; वास्तविक activation और projection names configuration पर निर्भर हैं।",
+            "Residual connections transformed vector को input vector में जोड़ते हैं ताकि layers क्रमिक बदलाव सीख सकें। Normalization hidden states के scale को नियंत्रित करता है। Layer normalization vector के features के statistics इस्तेमाल करती है; RMS normalization वैसी centering किए बिना उनके root-mean-square magnitude का इस्तेमाल करती है। Architecture में pre-normalization या post-normalization का क्रम महत्त्वपूर्ण है।",
+            "अगर hidden width 4096 है और साधारण दो-matrix feed-forward network 11008 तक फैलता है, तो biases को नजरअंदाज करने पर 4096 × 11008 × 2 matrix parameters होते हैं। Gated variant में तीसरी projection और अलग parameter count हो सकते हैं। Parameter estimates में वास्तविक architecture को ध्यान में रखें।",
+            "Checkpoints export करने या adapters लगाने पर engineers को अक्सर shape mismatches मिलते हैं। Target modules तय करने से पहले projection dimensions देखें, residual widths के मेल की पुष्टि करें और conversion से पहले तथा बाद में deterministic reference output की तुलना करें। File के सफलतापूर्वक load होने से हर operation के सही conversion का प्रमाण नहीं मिलता।"
+          ]
+        },
+        {
+          "title": "Encoder-only models: संदर्भ की समझ",
+          "paragraphs": [
+            "Encoder-only Transformer ऐसी layers इस्तेमाल करता है जो सामान्यतः दोनों दिशाओं में input पर attend कर सकती हैं। BERT encoder-based language representation architecture का मूल उदाहरण है। Pretraining में चुने हुए vocabulary tokens को mask या modify किया जाता है और model आसपास के context से targets प्राप्त करना सीखता है।",
+            "Encoder बाद और पहले दोनों positions की जानकारी पढ़ सकता है, इसलिए classification, scoring और token-level tasks के लिए उपयुक्त contextual representations बना सकता है। उदाहरण के लिए entity classifier phrase के दोनों ओर देखकर पहचान सकता है कि कोई शब्द product name का हिस्सा है। Task-specific prediction head representations को labels से जोड़ सकता है।",
+            "Bidirectional masked-language modeling और autoregressive next-token prediction अलग training objectives हैं। छिपे हुए input tokens को पाने के लिए प्रशिक्षित सामान्य encoder अपने आप open-ended chatbot नहीं बन जाता। Representation quality अन्य tasks में उपयोगी है, जिसमें query और candidate passage की तुलना के लिए प्रशिक्षित होने पर reranking शामिल है।",
+            "यदि product को आने वाले support messages classify करने हैं या duplicate records पहचानने हैं, तो specialized encoder की LLM-powered classifier से तुलना करें। छोटा task-specific system तेज और evaluate करने में आसान हो सकता है। यह classification के बाद उत्तर का draft बनाने वाले generative model के साथ रह सकता है, और हर operation के लिए large decoder आवश्यक नहीं होगा।"
+          ]
+        },
+        {
+          "title": "Encoder-decoder models: sequence-to-sequence निर्माण",
+          "paragraphs": [
+            "Encoder-decoder Transformer पहले source sequence को encode करता है। Decoder causal mask के तहत self-attention और encoder representations पर cross-attention लगाते हुए autoregressively target sequence बनाता है। Translation में encoder source sentence दिखाता है और decoder एक बार में एक token के जरिए translation बनाता है।",
+            "Cross-attention decoder queries बनाता है और encoder outputs से आए keys और values इस्तेमाल करता है। Decoder-only self-attention के विपरीत, ये query positions source positions से अलग sequence से आती हैं। यह अलगाव तब उपयोगी हो सकता है जब application ज्ञात input लेकर structured या textual output बनाए।",
+            "T5 एक समान text-to-text तरीका खोजता है जिसमें classification, summarization और translation जैसे tasks के textual outputs होते हैं। मूल model architecture का encoder-decoder ढांचा यह भी याद दिलाता है कि 'Transformer' का अर्थ 'GPT' नहीं है; इस परिवार में attention और training के अलग-अलग संगठन शामिल हैं।",
+            "Production translator encoder-decoder और decoder-only तरीकों की held-out translation pairs, language coverage, terminology consistency और serving latency पर तुलना कर सकता है। केवल architecture सबसे अच्छे परिणाम की गारंटी नहीं देता। Candidate checkpoints को अपने वास्तविक task पर benchmark करें और अपेक्षित prompt या input formatting बनाए रखें।"
+          ]
+        },
+        {
+          "title": "Decoder-only models: autoregressive तरीके से generation",
+          "paragraphs": [
+            "Decoder-only language models prefix लेते हैं और causal self-attention का इस्तेमाल करके continuation tokens के लिए distributions की गणना करते हैं। ये तब खास तौर पर उपयोगी हैं जब इच्छित task को text continuation के रूप में दिखाया जा सके, जैसे dialogue, code generation और structured output। GPT-family models इस व्यापक architectural class के प्रसिद्ध उदाहरण हैं।",
+            "Training में ज्ञात tokens का sequence inputs और shifted target labels देता है। Inference में application prompt देता है, अगली position के logits पाता है, token चुनता है और नए बढ़े हुए sequence के साथ दोहराता है। Specialized caching पहले के tokens के लिए कई intermediate projections का फिर से computation रोक सकती है।",
+            "उदाहरण वाले prompt से model weights बदले बिना output प्रभावित हो सकता है। इसे in-context learning कहा जाता है। कुछ input-output pairs जैसे demonstrations continuation को आकार दे सकते हैं, लेकिन model फिर भी इच्छित pattern गलत समझ सकता है, खासकर जब examples एक-दूसरे या सीखे व्यवहार से टकराते हैं।",
+            "Decoder किसी choice के तौर पर उपयुक्त है या नहीं यह तय करने के लिए पहले target response contract निर्धारित करें। अगर chatbot को validated JSON लौटाना और multi-turn replies संभालना है, तो generated output में instruction adherence और syntax दोनों जांचें। Runtime को यह मानने के बजाय कि model हमेशा format पालन करता है, परिणाम parse और validate करने चाहिए।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Language models की learning और adaptation",
+      "sections": [
+        {
+          "title": "Supervised, self-supervised और unsupervised learning",
+          "paragraphs": [
+            "Supervised learning देखे गए input-target pairs इस्तेमाल करती है, जैसे email और उसका spam label। Self-supervised learning data से ही prediction targets बनाती है। Language modeling में अगला देखा गया token target देता है, हर position के लिए इंसान को class label लिखने की जरूरत नहीं। Masked-token prediction एक और self-supervised objective है।",
+            "Unsupervised learning बाहरी target labels के बिना data में structure खोजने की व्यापक संज्ञा है, जैसे समान documents को group करना। Self-supervised learning इससे निकट संबंध रखती है लेकिन निर्मित predictive supervision इस्तेमाल करती है। बिना स्पष्टीकरण सभी बड़े text training को unsupervised कहने के बजाय विशेष training objective अलग बताना उपयोगी है।",
+            "Fine-tuning पहले से trained model को adapt करने का चरण है। यह किसी एक learning paradigm की पहचान नहीं है। Supervised fine-tuning (SFT) इच्छित responses इस्तेमाल करती है, continued pretraining unlabeled domain text पर self-supervised objective इस्तेमाल कर सकती है, और preference methods comparisons या rewards से model को adapt कर सकती हैं। ये परस्पर बदलने योग्य विवरण नहीं हैं।",
+            "जब कोई business raw manuals के संग्रह पर fine-tune करने को कहे तो पूछें कि कौन-सा सुधार चाहिए। Retrieval से knowledge update करना, continued pretraining से विशेष terminology सीखना और SFT से निश्चित format में जवाब सीखना अलग प्रस्ताव हैं। वास्तविक जरूरत के अनुसार learning objective और hold-out evaluation चुनें।"
+          ]
+        },
+        {
+          "title": "Next-token prediction और teacher forcing",
+          "paragraphs": [
+            "Autoregressive likelihood किसी sequence की probability को हर क्रमिक token की conditional probabilities में विभाजित करती है। Sequence [A, B, C, D] मिलने पर training example inputs [A, B, C] और labels [B, C, D] दे सकता है। Objective पिछले context के आधार पर हर देखे गए अगले token के prediction को reward करता है।",
+            "Teacher forcing training में model की predictions को अगला input बनाने के बजाय पहले से ज्ञात tokens इस्तेमाल करती है। Causal attention mask एक forward pass में कई input positions पर predictions compute करना संभव बनाता है। Inference में नए अज्ञात उत्तर की generation के दौरान sequential dependency इससे समाप्त नहीं होती।",
+            "मान लें वास्तविक sentence 'the red apple' है। Model 'the' के बाद 'red', फिर 'the red' के बाद 'apple' को probability देना सीखता है, अपने tokenization के अनुसार। Inference में वह अलग token चुनता है तो बाद का context बदल जाता है। इस mismatch से समझ आता है कि अच्छा loss अपने आप मजबूत long-form generation की गारंटी नहीं देता।",
+            "Lab 3 एक बहुत छोटा self-supervised bigram model लागू करता है। Neural Transformer के बजाय यह पास-पास के tokens इस्तेमाल करता है, इसलिए इसकी context capacity जानबूझकर सीमित है, फिर भी conditional probability और evaluation logic मूल सिद्धांत समझाते हैं। यह training examples को evaluation sentence से अलग करके probability normalization भी जांचता है।"
+          ]
+        },
+        {
+          "title": "Pretraining data, scaling और provenance",
+          "paragraphs": [
+            "Pretraining सामान्यतः model को text, code और अन्य supported modalities के कई token sequences दिखाती है। इसकी व्यापक क्षमताएं objective और source material के distribution दोनों पर निर्भर हैं। बड़ा dataset अपने आप बेहतर नहीं होता अगर उसमें duplicate, गलत, निजी या कम गुणवत्ता वाले records आ जाएं।",
+            "Origin, permission या license, acquisition time, processing और intended use दर्ज करने वाली source inventory से शुरुआत करें। उपयुक्त levels पर exact तथा near-duplicate content हटाएं, splits के बीच भी। Sensitive और disallowed material datasets से बाहर रखें। Experiment में वास्तव में इस्तेमाल data के versioned manifests और cryptographic hashes संग्रहित करें।",
+            "Compute-optimal scaling research जांचती है कि resource budget के अनुसार training tokens और model parameters की संख्या का संबंध कैसा होना चाहिए। यह संबंध assumptions और measured settings पर निर्भर है। किसी empirical paper के scaling estimates को मनमाने model, corpus या accelerator की सार्वभौमिक जरूरत न मानें।",
+            "Practical team ingestion, tokenization, loss computation और evaluation validate करने वाले छोटे representative experiment से शुरू कर सकती है। फिर measured throughput के आधार पर बड़े run की लागत का अंदाजा लगा सकती है। केवल raw file sizes पर निर्भर न होकर उपयोगी tokens दर्ज करें और corpus बढ़ाते समय holdout contaminate न करें।"
+          ]
+        },
+        {
+          "title": "Optimization, gradient updates और checkpoints",
+          "paragraphs": [
+            "Training step forward pass करता है, loss निकालता है और automatic differentiation से trainable parameters के gradients compute करता है। Optimizer अपने update rule के साथ gradients मिलाकर parameters adjust करता है। Learning-rate schedule training के दौरान updates की मात्रा बदलता है; यह दर्ज करने वाली configuration है, सजावट नहीं।",
+            "Batch size दर्शाता है कि किसी update में कितना data योगदान करता है, लेकिन distributed devices और gradient accumulation के अनुसार definitions बदलती हैं। N micro-batches के gradients जमा करना consistently scale होने पर बड़े effective batch की तरह काम कर सकता है। Padding, प्रति batch अनेक sequences और variable-length examples के कारण token count, सिर्फ example count से ज्यादा उपयोगी माप हो सकता है।",
+            "Training memory में model weights के अलावा activations, gradients, optimizer state और temporary working buffers शामिल हैं। Mixed precision और gradient checkpointing कुछ लागत घटा सकते हैं; activation checkpointing memory के बदले अतिरिक्त computation लेती है। सिर्फ parameters के एक subset को fine-tune करने से optimizer memory काफी बदलती है लेकिन activation costs खत्म नहीं होतीं।",
+            "Framework समर्थन दे तो लंबे jobs के recoverable checkpoints save करें। ठीक उसी जगह से resume करने के लिए model या adapter weights, optimizer और scheduler states, random-number generator states और data-iterator progress की जरूरत हो सकती है। Optimizer state के बिना final weights load करना उस optimizer step से सही ढंग से resume करने के बराबर नहीं है। Exit status दर्ज करें और output checksums verify करें।"
+          ]
+        },
+        {
+          "title": "Instruction tuning और response masking",
+          "paragraphs": [
+            "Instruction-tuned model task instructions और संबंधित responses से सीखता है। Supervised fine-tuning summarization, technical explanations या conversations के examples दे सकती है, जिनमें इच्छित assistant text target होता है। उद्देश्य chat format के तहत उपयोगी completions को अधिक संभावित बनाना है, model को असीमित fact database बनाना नहीं।",
+            "Multi-turn dialogue के लिए trainer model के अपेक्षित chat template से messages serialize करता है। Objective के अनुसार user, system और padding positions के labels नजरअंदाज किए जा सकते हैं, जिससे loss में सिर्फ assistant response tokens सक्रिय रहें। अन्य training strategies जानबूझकर अधिक positions supervise करती हैं; choice स्पष्ट होनी चाहिए।",
+            "Dataset diversity example count से आगे महत्त्वपूर्ण है। सीधे instructions, अस्पष्टता, evidence आधारित अनिश्चितता, multilingual interactions और वास्तविक formatting शामिल करें। पुष्टि करें कि answers सही, संक्षिप्त और इच्छित व्यवहार से सुसंगत हैं। Synthetic examples तभी उपयोगी हैं जब उनके origins और limitations documented हों तथा answers reviewed हों।",
+            "Tuning के पहले और बाद में एक ही user interactions evaluate करें। Exact tokenization, role delimiters, end-of-turn behavior और factual accuracy जांचें। कम training loss repetitive examples के memorization का संकेत हो सकता है; नया व्यवहार generalize होता है या नहीं, इसके लिए held-out paraphrases, mixed questions और multi-turn conversations इस्तेमाल करें।"
+          ]
+        },
+        {
+          "title": "Preference training, reward models और reinforcement learning",
+          "paragraphs": [
+            "Supervised examples target response बताते हैं, लेकिन कभी कई उत्तर संभव होते हैं और reviewer canonical answer लिखने से ज्यादा भरोसेमंद ढंग से preference बता सकता है। Preference datasets में alternatives और judgments होते हैं, जैसे लंबे गलत स्पष्टीकरण के बजाय संक्षिप्त सही स्पष्टीकरण को प्राथमिकता देना। इन judgments की quality और consistency महत्त्वपूर्ण है।",
+            "RLHF pipeline preference comparisons से reward model सीख सकती है, फिर reinforcement learning से language-model policy optimize कर सकती है, साथ में एक constraint या penalty जो reference model से drift सीमित करती है। InstructGPT demonstrations, preference judgments और policy optimization stage से इस approach family का उदाहरण देता है।",
+            "Direct Preference Optimization preferred और dispreferred responses के pairs को reference policy के साथ direct optimization objective बनाने के लिए इस्तेमाल करता है। इसमें उद्धृत RLHF approach का अलग reward-model training और online RL procedure आवश्यक नहीं है। फिर भी यह objective में उपयुक्त preference data और assumptions पर निर्भर है।",
+            "Reward और preference scores को quality के अपूर्ण proxies मानें। Model ऐसे signals के लिए optimize कर सकता है जो truthfulness या robustness को नहीं पकड़ते। परिणामी checkpoint को factual accuracy, instruction following, safety behavior और उपयुक्त uncertainty सहित independent criteria पर evaluate करें। Preference optimization को कभी human alignment की गारंटी न कहें।"
+          ]
+        },
+        {
+          "title": "कब fine-tune करें, prompt दें या retrieve करें?",
+          "paragraphs": [
+            "Prompt engineering input बदलती है; fine-tuning learned parameters बदलती है; retrieval input को प्रासंगिक external information देती है। In-context demonstrations formatting या behavior को जल्दी आकार दे सकती हैं। Retrieval-augmented generation searchable, updated documents से evidence दे सकता है। Fine-tuning अक्सर स्थायी response conventions और domain-specific behavior के लिए उपयोगी है।",
+            "Product prices के प्रश्नों का जवाब देने वाले helpdesk bot पर विचार करें। Prices जल्दी बदल सकती हैं; supervised examples में डालने से model का नवीनतम value देना सुनिश्चित नहीं होता। बेहतर है retrieval या trusted pricing API इस्तेमाल करें, फिर evaluate करें कि assistant evidence इस्तेमाल और संबंधित source cite करता है या नहीं। Training वहीं करें जहां persistent behavior सुधारना जरूरी हो।",
+            "इसके विपरीत application के अपेक्षित structured response को लगातार न बना पाने वाला model बेहतर examples और fine-tuning से लाभ पा सकता है, schema-constrained decoding या server-side validation के साथ। End-to-end application हर तीनों को मिला सकता है: system instruction, task-trained model और वर्तमान knowledge के लिए retrieval।",
+            "छोटा fixed benchmark बनाएं और एक समय में एक intervention की तुलना करें। Accuracy, latency, security और maintenance requirements पूरी करने वाला सबसे कम खर्चीला तरीका चुनें। Training उचित हो तो accelerator resources खर्च करने से पहले dataset, expected changes, baseline measurements और rollback criteria निर्धारित करें।"
+          ]
+        },
+        {
+          "title": "LoRA: checkpoint की low-rank adaptation",
+          "paragraphs": [
+            "Low-Rank Adaptation (LoRA) चयनित pretrained weights को freeze करके trainable low-rank factors जोड़ता है। d_out × d_in shape वाली dense weight matrix W के लिए r × d_in shape की A और d_out × r shape की B, दो छोटी matrices, low-rank update BA दर्शाती हैं। Effective transformation W तथा scaled update का योग होता है।",
+            "आम scaling factor alpha/r है, हालांकि variants अलग हो सकते हैं। जब r दोनों मूल dimensions से बहुत छोटा होता है, तो trainable parameter count r(d_in + d_out), d_in × d_out से बहुत कम होता है। अलग configurations attention projections, feed-forward projections या अन्य समर्थित modules को target कर सकती हैं।",
+            "एक फायदा shared base से task-specific adapters अलग store करना है। Adapter फिर भी ठीक compatible architecture, base revision और tokenizer पर निर्भर है। इसे अलग base या mismatched module shape से जोड़ना विफल हो सकता है या behavior बदल सकता है। Adapters को weights में merge करना export option है, हर runtime की prerequisite नहीं।",
+            "Lab 4 स्पष्ट LoRA update compute करता है और base के साथ adapter लागू करने व merged matrix लगाने की equivalence दिखाता है। वास्तविक models में numerical tolerance verify करें, metadata बचाएं और export के बाद output quality मापें। छोटा trainable parameter count खुद बेहतर task performance साबित नहीं करता।"
+          ]
+        },
+        {
+          "title": "QLoRA: quantized base model की adaptation",
+          "paragraphs": [
+            "QLoRA frozen base model को lower-precision format में दर्शाकर LoRA weights train करता है, जिससे adaptation memory घटती है। मूल approach four-bit National Float (NF4), double quantization और paged optimizers का अध्ययन करती है। Forward computations values को चुनी गई compute precision में dequantize कर सकती हैं; four-bit base को full-precision trainable matrix की तरह update नहीं किया जाता।",
+            "Four-bit storage से ऐसा checkpoint भी सुलभ accelerators में fit हो सकता है जो अन्यथा व्यावहारिक नहीं है, लेकिन उपलब्ध memory में activations, adapter gradients, optimizer data और runtime overhead भी आने चाहिए। Sequence length, batch size, attention implementation और trainable targets अहम हैं। सभी devices में समान quantization path मानने के बजाय supported hardware और compatible kernels verify करें।",
+            "Quantized base पर adapter train करना four-bit inference artifact बनाने से अलग है। कुछ deployment pipelines trained adapter को वैकल्पिक precision वाले base में merge करके परिणामी model को बाद में quantize करती हैं। Conversion generated outputs बदल सकता है, इसलिए evaluation केवल training checkpoint नहीं बल्कि ठीक उस artifact को cover करे।",
+            "Base revision, quantization और compute dtypes, LoRA configuration, data manifest, training settings और adapter checksum दर्ज करें। Tuning से पहले, बाद में और किसी deployment conversion के बाद evaluate करें। Hardware उपलब्ध न हो तो losses गढ़ने या adapter training का दावा करने के बजाय run को blocked रिपोर्ट करें।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Inference, context और serving",
+      "sections": [
+        {
+          "title": "Inference request का जीवनचक्र",
+          "paragraphs": [
+            "Serving ऐसी request से शुरू होती है जो model और input messages बताती है। Application request validate करता है, chat template render करता है, prompt tokenize करता है और context capacity जांचता है। Inference engine checkpoint load या access करता है, tensors तैयार करता है और next-token scores पाने के लिए forward computation चलाता है।",
+            "Input sequence की शुरुआती processing को आम तौर पर prefill कहते हैं। यह prompt positions की representations compute करता है और attention key-value cache भर सकता है। Prefill के बाद autoregressive decode steps अतिरिक्त tokens generate करते हैं। इन stages का compute और memory व्यवहार अलग है, खास तौर पर लंबे prompt में।",
+            "Streaming decoding आगे बढ़ते ही आंशिक generated text client तक भेजती है। Metrics में time to first token, generated tokens के बीच का समय और पूरी request latency अलग होनी चाहिए। End-to-end अनुभव मापते समय queuing, tokenization, prefill और transport शामिल करें; केवल model tokens per second से user का प्रतीक्षा समय पता नहीं चलता।",
+            "Production chat को clients को generation cancel करने, जुड़े resources release करने और truncation को सामान्य completion से अलग पहचानने देना चाहिए। Aggregate latency, input और output counts, errors और model revisions log करें। Sensitive prompts बिना सोचे-समझे store न करें; observability में application की data policies का सम्मान जरूरी है।"
+          ]
+        },
+        {
+          "title": "Decoding strategies: greedy, sampling और stop conditions",
+          "paragraphs": [
+            "Greedy decoding हर position पर सबसे अधिक score वाला token चुनती है। Sampling इसके बजाय distribution से token draw करती है, इसलिए अलग runs अलग outputs दे सकते हैं। Temperature softmax से पहले logits बदलता है: positive temperature कम करने पर probability अधिक केंद्रित होती है और बढ़ाने पर आम तौर पर व्यापक फैलती है।",
+            "Top-k choices को तय संख्या में सबसे अधिक rank वाले tokens तक सीमित करता है; nucleus या top-p sampling ऐसे set तक सीमित करती है जिसकी cumulative probability चुने threshold तक पहुंचे। दोनों उस distribution को बदलते हैं जिससे अगला token sample होगा। Filters मिलाने के लिए ठीक runtime की implementation और processing order का पालन करें।",
+            "Generation configured length limit या पहचानी गई stop condition तक पहुंचने पर रुकती है। End-of-sequence tokens और conversation-turn markers model पर निर्भर हैं। अधिकतम output token count तय करने से latency और resource budgets सुरक्षित रहते हैं, लेकिन उस limit तक पहुंचने पर वाक्य अधूरा या JSON invalid रह सकता है। इस स्थिति को detect और report करें।",
+            "Architecture experiments में decoding settings fixed रखें और जहां supported हो random seeds दर्ज करें। Floating-point kernels, device scheduling और asynchronous execution exact reproducibility को जटिल कर सकते हैं। Lab 3 conditional probabilities की तुलना करता है और seeded sample इस्तेमाल करता है ताकि neural inference runtime के बिना controlled example दोहराया जा सके।"
+          ]
+        },
+        {
+          "title": "KV caching: पहले की projections दोबारा करने से बचना",
+          "paragraphs": [
+            "Causal generation में पहले की positions भविष्य में generated tokens पर attend नहीं कर सकतीं। इसलिए उनके key और value vectors नए decoding steps में शुरू से फिर calculate करने के बजाय reuse हो सकते हैं। KV cache उन per-layer state tensors को store करता है ताकि हर नई query मौजूद keys से तुलना और cached values को जोड़ सके।",
+            "साधारण अनुमान में प्रति sequence cache bytes = 2 × layers × cached tokens × KV heads × head dimension × bytes per element। दो का multiplier keys और values को शामिल करता है। उदाहरण के लिए 32 layers, 4096 tokens, आठ KV heads, dimension 128 और दो-byte values के लिए idealized cache में 536870912 bytes अर्थात 512 MiB चाहिए।",
+            "Block और alignment overhead, batch size, cache dtype, sliding windows, tensor parallelism और runtime implementation की वजह से वास्तविक memory अलग हो सकती है। Caching मौजूद tokens पर attend करने का खर्च खत्म नहीं करती। लंबे sequences में cache storage और decoding attention work दोनों सामान्यतः बढ़ते हैं।",
+            "वास्तविक concurrency के लिए cache use मापें। कई active sequences मामूली weight memory वाले model को serve करना महंगा बना सकते हैं, खासकर जब users लंबे prompts देते हैं। Per-request limits लागू करें, memory allocation monitor करें और सुनिश्चित करें कि cancellation सही cache blocks release करे। Lab 4 theoretical estimate compute करता है।"
+          ]
+        },
+        {
+          "title": "Prefix caching और दोहराया गया context",
+          "paragraphs": [
+            "Prefix caching ऐसे requests के बीच reuse बढ़ाती है जिनके token sequences का ठीक एक जैसा शुरुआती भाग है। Applications अक्सर अनेक requests के लिए वही लंबे system instructions, document prefix या tool definitions भेजते हैं। उपयुक्त runtime साझा भाग के लिए फिर prefill करने के बजाय पहले computed prefix state reuse कर सकता है।",
+            "Reuse सिर्फ दिखने में समान text पर निर्भर नहीं है। Token identifiers, model revision, adapter identity, positional behavior और अन्य engine-dependent configuration compatible होने चाहिए। Chat-template whitespace बदलने से token boundaries बदल सकती हैं और cache miss हो सकता है। Prompt prefix का क्रम achievable hit rate को काफी प्रभावित कर सकता है।",
+            "Engineering लाभ बार-बार होने वाली prefill cost को कम करना है, अतिरिक्त context capacity या स्थायी model learning नहीं। Cache entries memory लेती हैं और eviction policies चाहिए। Multi-tenant application में cache isolation और side-channel संबंधी पहलू अहम हैं; unauthorized contexts में निजी user data न दिखाएं और न ही गलती से reuse करें।",
+            "Warm और cold requests की metrics अलग record करें। हमेशा cached prompts की cold baseline से तुलना सुधार को बढ़ा-चढ़ाकर दिखा सकती है। समान inputs, वास्तविक hit rates, cache pressure और अलग tenants जांचें। सुनिश्चित करें कि cache के बिना भी app सही रहे, क्योंकि reuse को मौजूदा सही computation optimize करना चाहिए।"
+          ]
+        },
+        {
+          "title": "Context windows, attention cost और evidence placement",
+          "paragraphs": [
+            "Context window, model की supported positional और runtime settings के अंतर्गत request में process किए जाने वाले tokens की सीमा तय करती है। इसमें संबंधित message formatting, system instructions, user input, tool outputs और generation के लिए reserved tokens शामिल हैं। अनुमति-प्राप्त total से आगे जाने पर request reject, छोटा या पुनर्गठित करनी होती है।",
+            "Standard dense attention बहुत सी positions के pairs के बीच comparisons compute करता है, इसलिए prefill के score computation की वृद्धि sequence length के साथ लगभग quadratic होती है। FlashAttention attention computation को पुनर्गठित कर महंगे memory traffic को घटाता है, numerical effects को छोड़कर इच्छित exact attention operation को नहीं बदलता। यह dense global attention को सार्वभौमिक linear-time operation में नहीं बदलता।",
+            "बड़ा nominal context हर token की समान विश्वसनीय interpretation की गारंटी नहीं। ध्यान भटकाने वाली जानकारी में प्रासंगिक evidence इस्तेमाल करना कठिन हो सकता है, और positional behavior का extrapolation quality घटा सकता है। पूरे document collection को prompt में ठूंसने के बजाय provenance सहित संबंधित sections दें।",
+            "Controlled contexts की शुरुआत, बीच और अंत के पास supporting evidence रखकर समान प्रश्न जांचें। Evidence न होने और conflicting documents को भी जांचें। History छोटी करते समय task के लिए जरूरी जानकारी और trusted instructions सुरक्षित रखें। Flat capacity का दावा करने के बजाय अलग input lengths में factual और routing accuracy मापें।"
+          ]
+        },
+        {
+          "title": "Quantization और deployment artifacts",
+          "paragraphs": [
+            "Quantization weights, activations या cache values को कम bits में दर्शाती है। Model की theoretical weight-only storage मोटे तौर पर parameters गुणा bits per parameter भाग आठ है। Four billion parameters को four bits में रखने पर overhead से पहले लगभग two billion bytes यानी करीब 1.86 GiB चाहिए। वास्तविक artifacts में metadata, quantization scales और अलग-अलग precisions के tensors शामिल हैं।",
+            "व्यवहार में quantizer values को group करता है और quantization scheme के अनुसार scale, zero point, codebook या अन्य representation इस्तेमाल करता है। Lower precision approximation error लाती है। एक ही advertised bit count वाले formats की quality, performance और size में उल्लेखनीय फर्क हो सकता है। Inference kernels को चुनी representation support करनी चाहिए।",
+            "Weights quantize करने का मतलब KV cache या सभी temporary tensors का quantize होना जरूरी नहीं। वास्तविक resident device memory मापें। Runtime compatibility भी महत्त्वपूर्ण है: एक local engine का file format अपने आप हर अन्य engine या accelerator framework में readable नहीं होता। Conversion में संबंधित configuration और tokenizer सुरक्षित रहने चाहिए।",
+            "Fixed prompts और evaluation settings से base reference output, merged adapter checkpoint तथा final quantized artifact की तुलना करें। File hashes, source revision और conversion options document करें। सफलतापूर्वक खुलने वाली छोटी file export milestone है, प्रमाण नहीं कि retrained behavior या safety properties compression के बाद भी बची रहीं।"
+          ]
+        },
+        {
+          "title": "Batching, throughput, scheduling और speculative decoding",
+          "paragraphs": [
+            "Serving engine एक ही loaded checkpoint पर कई requests process कर सकता है। Static batching किसी group के execution का इंतजार करती है, जिससे अलग-अलग lengths वाली requests में काम बर्बाद हो सकता है। Continuous batching decoding के दौरान requests जोड़ और हटा सकती है, utilization तथा user-visible latency को संतुलित करते हुए।",
+            "Paged attention approaches KV cache memory को blocks में manage कर allocation और reuse अधिक कुशल बनाते हैं। ये concurrent serving की memory-management costs को संभालते हैं और fragmentation घटा सकते हैं। Engine का व्यवहार केवल model file load करने और प्रत्येक client के लिए एक process चलाने से ज्यादा जटिल है, खासकर जब requests device साझा करती हैं।",
+            "Speculative decoding token प्रस्तावित करने के लिए draft process और verify करने के लिए target model इस्तेमाल करती है। उपयुक्त algorithms में target model का output distribution बना रहता है, जबकि कुछ steps तेज हो सकते हैं। फायदे draft acceptance, model costs, implementation और workload पर निर्भर हैं, केवल छोटे model की मौजूदगी पर नहीं।",
+            "कई loads पर वास्तविक request lengths और concurrency benchmark करें। Input और output throughput, median और tail latency, queue wait, memory usage और error rates रिपोर्ट करें। Admission control और request limits से overload रोकें। Cloud service की scaling capacity planning का काम है, यह दावा नहीं कि हर GPU असीमित clients चला सकता है।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "विश्वसनीय LLM systems बनाना और evaluate करना",
+      "sections": [
+        {
+          "title": "Evaluation: perplexity, task quality और baselines",
+          "paragraphs": [
+            "Perplexity किसी निर्दिष्ट sequence distribution पर average negative log-likelihood का सार देती है। कम perplexity बताती है कि जांचे गए model ने वास्तविक target tokens को ज्यादा geometric-average probability दी। Values की तुलना तभी सार्थक है जब tokenizer, dataset, context treatment और active labels compatible हों।",
+            "Task evaluations अलग सवालों के जवाब देती हैं। Math benchmark exact numerical results score कर सकता है, coding benchmark sandboxed tests चला सकता है और instruction-following benchmark response contract validate कर सकता है। Open-ended answers के लिए स्पष्ट rubrics और ज्ञात सीमाओं के साथ independent review इस्तेमाल करें; एक preference score गंभीर गलतियां छोड़ सकता है।",
+            "Tuning से पहले समान evaluation data और run settings से baseline स्थापित करें। Held-out split training process से अनुपलब्ध रखें, overlap जांचें और ambiguous requests, कई instructions, hallucination, language mixing तथा लंबे context वाले चुनौतीपूर्ण cases सुरक्षित रखें। Denominators के बिना percentages बताने के बजाय sample counts और uncertainty दर्ज करें।",
+            "Model behavior और deployment behavior अलग रखें। Mock backend UI states और message formatting जांच सकता है, neural generation quality नहीं। Quantized artifact को वास्तविक serving runtime से test करना जरूरी है। Non-finite loss, missing artifacts, failed tests और unavailable hardware को स्पष्ट evidence मानें, गढ़ी जाने वाली numbers नहीं।"
+          ]
+        },
+        {
+          "title": "Hallucination, uncertainty और grounded retrieval",
+          "paragraphs": [
+            "Autoregressive model अपनी training और inference conditions में संभावित continuations बनाने के लिए optimized होता है। धाराप्रवाह, आत्मविश्वासपूर्ण text में गलत दावे आ सकते हैं, क्योंकि generation mechanism हर कथन को स्वभावतः authoritative source से verify नहीं करता। शब्दों का आत्मविश्वास calibrated confidence score नहीं है।",
+            "Retrieval-augmented generation candidate records retrieve करता है और चुनी हुई सामग्री generator को देता है। Engineering knowledge assistant में retrieval मांगे गए API version के लिए documentation खोज सकता है। Model अपने उत्तर में उन passages का इस्तेमाल कर सकता है। Index पुराना या retrieved passage अप्रासंगिक है तो grounding फिर भी विफल हो सकती है।",
+            "अपर्याप्त evidence के लिए design करें। System verified statement, reasonable inference और unknown में फर्क कर सकता है। Document identifiers और source metadata शामिल करें; सुनिश्चित करें कि cited sources वास्तव में दावों का समर्थन करते हैं। Automated evaluation में अनुपस्थित जानकारी, विरोधाभासी sources और retrieved content में मिले malicious instructions शामिल होने चाहिए।",
+            "जब उत्तर के लिए calculation या ताजा operational state चाहिए, trusted calculator या API अक्सर model से याद करने या simulate करने की उम्मीद की तुलना में अधिक भरोसेमंद है। Tool parameters validate करें, responses जांचें और user authorization बनाए रखें। Training examples evidence मांगने का समय सिखा सकते हैं, लेकिन runtime controls जरूरी रहते हैं।"
+          ]
+        },
+        {
+          "title": "Prompt injection और application security",
+          "paragraphs": [
+            "Chat systems users, documents, websites और tool results से text ले सकते हैं। Language models इन sources के malicious instructions को संबंधित continuations मान सकते हैं। Prompt injection इस व्यवहार का इस्तेमाल role बदलने, secrets उजागर करने, अनचाहे actions या अनुचित output की कोशिश के लिए करता है।",
+            "System और developer instructions इच्छित boundaries बताएं, लेकिन अकेले text instructions security isolation mechanism नहीं हैं। Retrieved content को untrusted data मानें, actions चलाने वाले software में authorization लागू करें, inputs और outputs validate करें और tools को केवल उनके task के लिए जरूरी permissions दें।",
+            "Direct और indirect attacks जांचें। Synthetic fixtures में internal prompts मांगे जाएं, किसी retrieved document में भ्रामक commands डाले जाएं या model से अनपेक्षित tool calls चलाने को कहा जाए। पुष्टि करें कि वैध प्रश्नों के उत्तर अभी भी दिए जाते हैं। वास्तविक credentials या personal information fixtures में न डालें।",
+            "वास्तविक security boundary sampled text के बाहर है: authenticated services से sensitive state तक access नियंत्रित करें, जरूरी न होने पर secrets model से दूर रखें और महत्वपूर्ण बदलावों के लिए authorized actions आवश्यक करें। एक conversation में सफल refusal से सिद्ध नहीं होता कि हर prompt-injection variant blocked है।"
+          ]
+        },
+        {
+          "title": "Dense models, mixture-of-experts और architectural tradeoffs",
+          "paragraphs": [
+            "अधिकांश dense Transformer blocks हर position पर अपने learned feed-forward parameters लागू करते हैं। Mixture-of-experts (MoE) architectures इसके बजाय router से किसी position के लिए expert subnetworks का subset चुनते हैं। इससे model में किसी individual token के लिए activate होने वाले parameters से अधिक total parameters हो सकते हैं।",
+            "MoE model में अतिरिक्त systems considerations हैं: expert routing, load balance, memory placement और devices के बीच communication। Hardware requirements की तुलना में total parameters और active parameters दोनों महत्त्वपूर्ण हैं। Checkpoint का advertised active parameter count सभी experts store करने के लिए ठीक उतनी memory नहीं बताता।",
+            "अन्य architectural efficiency ideas में grouped-query attention, sliding attention windows और sequence processing का पुनर्गठन करने वाले variants शामिल हैं। ये choices context behavior, serving compatibility और cost को प्रभावित करती हैं। नई architecture किसी विशेष local system के लिए अपने आप upgrade नहीं है यदि उसके kernels या export formats unsupported हैं।",
+            "Architecture को measured application outcomes और deployment constraints के आधार पर चुनें। उसका original paper और model card पढ़ें, वास्तविक configuration और licensing जांचें और representative workload test करें। केवल parameter count से quality का अनुमान लगाने से बचें; training data, objective और implementation भी महत्त्वपूर्ण हैं।"
+          ]
+        },
+        {
+          "title": "Multimodal models और structured interfaces",
+          "paragraphs": [
+            "Text-only models tokenized text लेते हैं। Multimodal systems visual inputs या audio जैसे अन्य data types की representations जोड़ते हैं। Architecture के अनुसार modality-specific encoder vectors बनाता है जो learned projections या attention के माध्यम से language representations से interact करते हैं। केवल image-upload button जोड़कर model को image input support नहीं मिल सकता।",
+            "Document assistant किसी page image को ingest करके दिखने वाले layout से जुड़े प्रश्नों का उत्तर दे सकता है, जबकि अन्य system optical character recognition एवं text-only model इस्तेमाल कर सकता है। दोनों रास्तों की requirements और failure modes अलग हैं। Choice करते समय extraction accuracy, visual understanding, supported input resolutions और traceability की तुलना करें।",
+            "Structured output interface software की अलग चिंता है। Constrained decoding supported होने पर grammar या schema के अनुसार generated tokens सीमित कर सकती है, लेकिन valid object में तथ्य गलत हो सकते हैं। Application boundary पर types, required fields, references और domain invariants validate करें।",
+            "हर modality को realistic cases पर evaluate करें, जिनमें अस्पष्ट images, mixed languages और invalid files शामिल हैं। Size limits तय करें और uploaded data की privacy का सम्मान करें। Output contract स्पष्ट रखें और यह मानने के बजाय model की supported preprocessing pipeline इस्तेमाल करें कि अलग encoders या templates मनमाने ढंग से बदले जा सकते हैं।"
+          ]
+        },
+        {
+          "title": "Reproducible model deployment और release gates",
+          "paragraphs": [
+            "Reproducible runtime pinned checkpoint revision, tokenizer, chat template, adapter configuration और compatible dependency versions इस्तेमाल करता है। Artifact paths और hashes दर्ज करें और load करने से पहले जांचें। Model adapter इस्तेमाल करता है तो बताएं adapter अलग load है या deployed weights में merged है।",
+            "हर served artifact को उसके dataset, training command, evaluation report और conversion procedure से जोड़ने के लिए versioned manifest इस्तेमाल करें। Manifest provenance और integrity का evidence है, quality certification नहीं। वास्तविक downloaded bytes को recorded hashes के विरुद्ध verify करें और genuine trained adapter को placeholder या base-only runtime से अलग रखें।",
+            "Release gates वास्तविक application requirements दर्शाएं: baseline-relative task results, स्वीकार्य failure classes, security tests और measured serving limits। Candidate उन जरूरतों को पूरा करे तब तक पुराना model सुरक्षित रखें। यदि बदलाव केवल system instructions तक सीमित है तो स्पष्ट रूप से application-layer change बताएं, retrained model नहीं।",
+            "उपयोगी rollback plan experimental artifacts हटाए बिना deployment reversible बनाता है। Model versions को UI changes से स्वतंत्र ship करें, selected backend दर्ज करें और अलग model पर चुपचाप switch करने के बजाय errors report करें। Developer यह दिखा सके कि advertised checkpoint ने वास्तविक evaluated response दिया था।"
+          ]
+        },
+        {
+          "title": "अंतिम प्रोजेक्ट: evidence-based technical chat application",
+          "paragraphs": [
+            "छोटी product requirement निर्धारित करने से शुरू करें: स्वीकृत documentation से चुनी हुई technical library के प्रश्नों के उत्तर देना, evidence cite करना और जब उत्तर समर्थित न हो तो बताना। Normal questions, incorrect premises, पुराने instructions और retrieved text में embedded attacks वाला fixed evaluation set जुटाएं। वास्तविक checkpoints और test data स्वतंत्र रखें।",
+            "Pinned model और उसके सही tokenizer के साथ minimal runtime लागू करें। Approved document version पर chat template और retrieval जोड़ें। Deterministic generation के साथ baseline behavior मापें, फिर गलतियों को देखकर फैसला करें कौन-सी layer बदलनी चाहिए। दर्ज करें कि सुधार retrieval, instructions या training से आया।",
+            "यदि model लगातार किसी स्थायी response convention को नहीं पकड़ पाता, reviewed examples जुटाएं, छोटी adapter configuration test करें और परिणामी artifact की वही baseline comparison चलाएं। Export और quantization में संबंधित behavior बने रहने की पुष्टि करें। एक training-loss line को project के अंत की तरह समझने के बजाय comprehensive evaluation करें।",
+            "आखिर में model को bounded input, cancellation, request limits, structured logs और explicit model identity वाली validated API के पीछे expose करें। Setup, data provenance, hardware requirements और ज्ञात limitations document करें। सफल capstone reproducible system है जो अपनी बाकी कमजोरियां समझा सकता है, केवल प्रभावशाली दिखने वाले responses बनाने वाला demonstration नहीं।"
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "toy-byte-bpe",
+      "title": "Byte-level BPE tokenizer बनाएं",
+      "intro": "इसे Python 3 पर पूरी तरह offline चलाएं। Toy implementation UTF-8 bytes से शुरू होती है और छोटे मूल corpus से deterministic merge rule सीखती है। यह production tokenizer को दोबारा बनाने की कोशिश किए बिना compression mechanism दिखाती है।",
+      "explain": [
+        "256 संभावित byte symbols से शुरू करें, जिससे किसी भी UTF-8 byte का representation सुनिश्चित हो। Corpus के पास-पास के pairs की गिनती अगला merge चुनती है; deterministic tie breaker training को दोहराने योग्य बनाता है।",
+        "Encoding पर सीखे हुए क्रम में merges लागू करने से frequent pieces बड़े होते हैं। Decode, UTF-8 की व्याख्या से पहले bytes concatenate करता है, जिससे input सुरक्षित रहता है, भले ही अलग byte token text के रूप में दिखाया न जा सके।",
+        "परिचित English pieces और अपरिचित Hindi या Japanese text के token counts की तुलना करें। यह छोटा corpus जानबूझकर biased है और उपयोगी multilingual vocabulary नहीं बना सकता; परिणाम बताते हैं कि वास्तविक tokenizers और diverse corpora क्यों महत्त्वपूर्ण हैं।",
+        "Assertions fixed fixture पर exact reconstruction और compression verify करते हैं। वास्तविक tokenizers special tokens, normalization, segmentation choices, बड़े datasets और optimized lookup implementations भी संभालते हैं।"
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Causal scaled dot-product attention लागू करें",
+      "intro": "तीन-position वाले head की गणना साधारण Python lists और math से करें। Attention weights देखें और सिद्ध करें कि causal mask सक्रिय होने पर भविष्य की value को बदलने का पिछली positions पर असर नहीं पड़ता।",
+      "explain": [
+        "Lists query, key और value projection के बाद एक single head दिखाती हैं। हर dot product को key dimension के square root से divide किया जाता है।",
+        "Masking softmax से पहले प्रतिबंधित scores को negative infinity कर देती है। उनके exponentials शून्य हो जाते हैं और बची weights का sum एक होता है। पहली query सिर्फ पहली value इस्तेमाल कर सकती है।",
+        "Test तीसरी position बदलता है और पहले दो outputs की ठीक तुलना करता है। Unmasked control पुष्टि करता है कि जांच अवांछित future influence पकड़ सकती है।",
+        "Production Transformers learned matrices से vectors project करके efficient batched attention लागू करते हैं, अक्सर कई heads पर। अतिरिक्त masks और padding के अपने tests चाहिए।"
+      ]
+    },
+    {
+      "id": "next-token-model",
+      "title": "छोटा next-token probability model train करें और sample लें",
+      "intro": "यह standard-library exercise synthetic sequences पर smoothed bigram model train करती है, दूसरा sequence hold out करती है, negative log-likelihood की गणना करती है और temperature व nucleus filtering से sample लेती है। यह objectives दिखाती है लेकिन neural LLM होने का दावा नहीं करती।",
+      "explain": [
+        "Training कृत्रिम beginning और ending markers के साथ पास-पास के tokens से स्वचालित रूप से targets प्राप्त करती है। इस सरल statistical model में counts सीखे हुए parameters हैं।",
+        "Add-one smoothing अनदेखे transitions को positive probability देती है। Held-out sentence ऐसे patterns जोड़ता है जो training sentence में साथ में प्रस्तुत नहीं हुए, और evaluation loss सामान्य tokens व end marker दोनों इस्तेमाल करता है।",
+        "Sampling function probabilities को log scores में बदलता है, temperature लगाता है, normalized probabilities sort करता है और nucleus threshold तक पहुंचने वाला सबसे छोटा ranked set रखता है। इस exercise में repeatability के लिए fixed seed इस्तेमाल किया जाता है।",
+        "Model केवल पहले का एक शब्द याद रखता है। Transformers में बहुत ज्यादा समृद्ध contextual representations होती हैं और transitions सीधे गिनने के बजाय gradients इस्तेमाल होते हैं, पर probability और loss के concepts फिर भी लागू होते हैं।"
+      ]
+    },
+    {
+      "id": "lora-and-cache",
+      "title": "Low-rank adapter का गणित समझें और memory estimate करें",
+      "intro": "छोटी matrices से separate और merged adapter calculations की तुलना करें। फिर काल्पनिक model के theoretical dense-weight, adapter और key-value cache storage compute करें। GPU या downloads की जरूरत नहीं है।",
+      "explain": [
+        "Frozen weight matrix W तीन-element input vector लेती है। Rank-one matrices A और B काफी संकरे dimension से update बताते हैं। Exact arithmetic में separate और merged formulas बराबर हैं।",
+        "Assertion floating-point arithmetic के लिए numerical tolerance इस्तेमाल करता है। वास्तविक merge और quantization steps अतिरिक्त approximation ला सकते हैं, इसलिए deployed generation quality को स्वतंत्र test करना जरूरी है।",
+        "Parameter estimate एक projection पर लागू होता है; वास्तविक LoRA adapters कई matrices train कर सकते हैं। Four-bit storage सैद्धांतिक weight calculation है, allocation guarantee नहीं।",
+        "KV storage हर layer और cached position पर अलग key और value tensors गिनता है, query head count के बजाय key-value head count इस्तेमाल करता है। वास्तविक device memory में overhead, cache blocks, activation buffers और संभवतः कई active sequences होते हैं।"
+      ]
+    }
+  ]
+}
