@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "pt",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Engenharia de dados para IA",
+  "parts": [
+    {
+      "title": "Fundamentos: trabalhar com dados",
+      "sections": [
+        {
+          "title": "O que faz um engenheiro de dados para IA",
+          "paragraphs": [
+            "Um modelo só consegue aprender padrões representados por seus exemplos de treinamento. A engenharia de dados constrói os sistemas que coletam, organizam, validam e disponibilizam esses exemplos. A ciência de dados investiga quais padrões existem; a engenharia de aprendizado de máquina constrói e implanta modelos; a engenharia de dados torna as entradas confiáveis. Em equipes pequenas, uma pessoa pode desempenhar as três funções.",
+            "Considere um classificador de chamados de suporte ao cliente. Sua fonte é um fluxo de chamados, seu alvo é a categoria atribuída e sua saída ajuda a encaminhar novas mensagens. O engenheiro cria um pipeline desde os registros de origem até um snapshot de treinamento versionado, passando por uma camada bruta imutável, validação, tabelas limpas e conjuntos de dados rotulados. Um serviço de inferência deve receber as mesmas entradas na mesma forma.",
+            "A camada de dados não se limita ao código de pré-processamento em um notebook. Ela inclui contratos com produtores, autorização, agendamentos, gravações recuperáveis, verificações de qualidade, logs e evidências de que um snapshot publicado é reproduzível. Uma rede neural sofisticada não consegue corrigir um conjunto de dados cujo alvo veio de um processo de rotulagem defeituoso.",
+            "Comece com um pequeno projeto local: carregue 20 chamados sintéticos, valide IDs e categorias, conte as linhas rejeitadas e escreva um arquivo JSONL limpo. Desenhe seu fluxo antes de adicionar serviços de nuvem. Sucesso significa que uma segunda execução idêntica produz registros equivalentes, e não apenas que o primeiro script termina sem erro."
+          ]
+        },
+        {
+          "title": "Fundamentos de Python e estruturas de dados",
+          "paragraphs": [
+            "Uma variável é um nome vinculado a um objeto. Números, strings, booleanos e None representam valores básicos; uma lista contém elementos ordenados, uma tupla representa uma coleção ordenada e imutável, um dicionário mapeia chaves para valores, e um conjunto (set) armazena elementos únicos e que podem ser submetidos a hash. Um chamado pode ser um dicionário e um conjunto de dados, uma lista de dicionários de chamados.",
+            "Laços processam registros, condições decidem se registros satisfazem uma regra e funções agrupam operações que podem ser testadas de forma independente. Para normalizar um chamado, receba um registro, valide seus campos e retorne um novo registro, em vez de modificar de forma inesperada o objeto do código chamador. As exceções devem diferenciar dados inválidos de falhas de infraestrutura.",
+            "Para arquivos grandes, evite armazenar todas as linhas, a menos que isso seja necessário. Iteradores e geradores fornecem um registro por vez, permitindo que a validação ou agregação use memória proporcional ao lote ativo, em vez de todo o conjunto de dados. Um conjunto usado para deduplicação ainda cresce com as chaves únicas, portanto, em escala muito grande, pode ser necessário usar ordenação externa ou um armazenamento persistente indexado por chaves.",
+            "Pratique contando rótulos com um dicionário, filtrando textos vazios com uma condição e mantendo um conjunto de IDs de registros já encontrados. Escreva um teste unitário para um registro vazio e um ID repetido. Escolha nomes descritivos e separe leitura, transformação e escrita para que os erros possam ser diagnosticados na fronteira relevante."
+          ]
+        },
+        {
+          "title": "CSV, JSON e JSON Lines",
+          "paragraphs": [
+            "CSV armazena dados retangulares usando campos delimitados e regras de escape. Use o módulo csv em vez de dividir cada linha em vírgulas: um nome entre aspas pode conter legitimamente vírgulas ou quebras de linha. CSV não codifica de forma confiável um sistema de tipos rico, por isso um esquema ou uma etapa de validação precisa interpretar os valores como números, datas ou strings.",
+            "JSON representa objetos aninhados, arrays e valores primitivos. JSON Lines (JSONL) convencionalmente coloca um valor JSON independente em cada linha; é útil para processar registros de conversa em fluxo, pois cada linha pode ser analisada e validada independentemente. Um array JSON inteiro também é JSON válido, mas não é um conjunto de dados orientado a linhas.",
+            "Um exemplo de conversa pode conter mensagens, uma localidade, um identificador da fonte e metadados de consentimento. Declare UTF-8 explicitamente e preserve Unicode; alterar a normalização pode modificar o texto visível ao usuário. Se processar mensagens aninhadas como CSV, achate-as de forma consciente em vez de perder sua hierarquia.",
+            "Antes de publicar um arquivo, analise-o do início ao fim, rejeite IDs duplicados, documente os campos obrigatórios e conte os registros. Registre uma soma de verificação dos bytes exatos. Uma contagem de linhas não prova que os registros sejam válidos, nem uma soma de verificação prova que o conteúdo esteja correto ou possa ser legalmente reutilizado."
+          ]
+        },
+        {
+          "title": "Bancos de dados relacionais e SQL",
+          "paragraphs": [
+            "Um banco de dados relacional armazena linhas estruturadas com campos, restrições e relações. Uma chave primária identifica uma linha; uma chave estrangeira referencia outra tabela. Por exemplo, um chamado referencia o ID do cliente, e uma tabela de rótulos separada registra o ID do chamado e o resultado da anotação. Isso evita copiar repetidamente os atributos do cliente em cada chamado.",
+            "SQL descreve quais linhas e colunas devem ser retornadas em vez de prescrever manualmente a iteração. SELECT escolhe campos, WHERE filtra linhas e ORDER BY define uma ordenação explícita da saída. GROUP BY reúne linhas em grupos para funções de agregação como COUNT ou AVG. Null significa desconhecido ou ausente e requer tratamento cuidadoso; COUNT(column) exclui valores nulos, enquanto COUNT(*) conta linhas.",
+            "Use consultas parametrizadas para os valores, não strings não confiáveis concatenadas, e defina verificações de unicidade quando apropriado. Transações agrupam mudanças para que uma sequência de gravações tenha êxito ou falhe como uma unidade. Em um pipeline de treinamento, uma consulta de seleção deve ser versionada junto ao snapshot de entrada e aos limites de datas.",
+            "Comece localmente com SQLite. Crie uma tabela tickets, uma tabela labels e uma consulta que retorne cada exemplo rotulado aprovado. Examine as contagens total e por classe, depois acrescente deliberadamente um rótulo duplicado para aprender por que uma restrição do banco de dados importa. Uma consulta executada com êxito ainda pode retornar exemplos de treinamento cientificamente inválidos."
+          ]
+        },
+        {
+          "title": "Junções, tempo e agregação",
+          "paragraphs": [
+            "Uma junção interna (inner join) mantém as linhas que têm chaves correspondentes; uma junção à esquerda (left join) mantém as linhas do lado esquerdo mesmo que não exista correspondência. Se algum dos lados tiver chaves repetidas, uma junção pode multiplicar as linhas. Conheça a cardinalidade da relação antes de combinar as tabelas. Comparar a contagem de IDs únicos de chamados antes e depois da junção é uma proteção básica.",
+            "As funções de janela calculam valores sobre linhas relacionadas sem necessariamente reduzi-las a uma única linha por grupo. Elas são úteis para ranquear eventos ou calcular atributos de atividade em janelas móveis. Os timestamps de eventos devem explicitar o fuso horário e distinguir quando um evento aconteceu de quando o produtor o entregou.",
+            "Em um exemplo de previsão de fraude, a quantidade de compras realizadas por um cliente antes de uma transação é um atributo válido se era possível conhecê-la no momento da previsão. Contar compras após essa transação vaza informações futuras. Sempre defina o momento da observação e restrinja tanto o tempo do evento quanto o tempo de disponibilidade quando eventos atrasados forem possíveis.",
+            "Teste uma entidade com eventos históricos e futuros, uma segunda entidade sem histórico e timestamps iguais. Uma tabela de atributos correta preserva todas as linhas de previsão, respeita o limite temporal e define o significado de um histórico vazio. Use ordenação explícita e desempate determinístico ao relatar ou materializar linhas."
+          ]
+        },
+        {
+          "title": "Armazenamento: bancos de dados, warehouses, lakes e Parquet",
+          "paragraphs": [
+            "Um banco de dados que atende transações de um produto otimiza leituras e gravações rotineiras. Um data warehouse é projetado para consultas analíticas sobre registros históricos. Um data lake costuma armazenar arquivos em armazenamento de objetos, oferecendo suporte a formatos e motores de processamento diversos. Esses são papéis arquiteturais, e não produtos mutuamente exclusivos.",
+            "Formatos orientados a linhas são simples para a ingestão registro por registro. Formatos colunares como Parquet organizam valores por colunas e podem permitir que motores leiam somente campos relevantes ou ignorem grupos de linhas usando metadados, reduzindo a E/S para consultas adequadas. A eficiência da compactação depende da codificação e da distribuição real dos dados.",
+            "Particionar um grande conjunto de dados por data pode reduzir leituras desnecessárias quando os jobs filtram por data. O particionamento excessivo cria muitos arquivos minúsculos e sobrecarga de metadados. Uma camada bruta imutável preserva aquilo que chegou; uma camada curada expõe registros validados, e uma camada de publicação contém o snapshot de treinamento.",
+            "Escolha o armazenamento mais simples que satisfaça os requisitos de vazão, durabilidade, privacidade e recuperação. Um protótipo local pode usar SQLite e JSONL. Em maior escala, acrescente armazenamento de objetos particionado, metadados de catálogo e um motor de consultas analíticas somente quando sua sobrecarga operacional for justificada."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestão e transformação confiáveis",
+      "sections": [
+        {
+          "title": "Coleta de dados e definição de contratos das fontes",
+          "paragraphs": [
+            "Identifique a tarefa que os dados devem apoiar antes de decidir quais campos coletar. Um contrato de fonte descreve quem é o proprietário dos dados, a estrutura do registro, os identificadores, a semântica dos timestamps, os valores aceitos, a frequência de entrega, o volume esperado e como as alterações são anunciadas. Isso reduz suposições ambíguas nas etapas posteriores.",
+            "Para um assistente de suporte sintético, as fontes podem incluir documentação de produtos cujo uso foi autorizado por consentimento, exemplos de conversas de suporte e rótulos revisados independentemente. Mantenha cada fonte identificável em vez de misturar tudo em um arquivo de texto anônimo. IDs de fontes permitem investigar um lote defeituoso ou remover conteúdo quando os direitos de acesso mudam.",
+            "Um coletor deve limitar seu escopo às fontes aprovadas e evitar atributos de identificação pessoal desnecessários. Falta de autorização ou termos de reutilização pouco claros são impedimentos, não convites para realizar scraping mais agressivamente. A coleta também deve respeitar os limites da API e os termos operacionais.",
+            "Crie um registro de fontes: ID da fonte, proprietário, finalidade, método de acesso, licença, campos esperados, versão, política de retenção e contato. Valide uma pequena amostra conforme o contrato, depois construa um conector automatizado. Revise esses detalhes quando produtores alterarem esquemas ou condições de coleta."
+          ]
+        },
+        {
+          "title": "Ingestão em lote e em fluxo contínuo",
+          "paragraphs": [
+            "A ingestão em lote processa grupos finitos, como exportações diárias. A ingestão em fluxo contínuo consome uma sequência contínua de eventos com menor atraso. Um pipeline em lote pode ser mais simples para retreinamento diário; o streaming pode ser útil quando um serviço online de atributos precisa de contagens atualizadas de eventos. Nenhuma escolha garante tempo real ou correção.",
+            "Uma arquitetura de streaming comumente coloca um log durável de eventos entre produtores e consumidores. Consumidores mantêm informações de progresso, como offsets. Falhas, novas tentativas e reprocessamento podem resultar em processamento duplicado, dependendo das garantias de entrega e do comportamento da aplicação. IDs duráveis de eventos e gravações idempotentes ajudam a conter a duplicação.",
+            "O tempo do evento é o timestamp associado à atividade registrada, enquanto o tempo de processamento indica quando o pipeline a processou. Um evento recebido com atraso pode atualizar um agregado histórico. Decida se deve aguardar, recalcular janelas afetadas ou colocar eventos extremamente atrasados em quarentena conforme os requisitos de negócio da aplicação.",
+            "Para um primeiro projeto, consuma um diretório de lotes JSONL diários e persista os IDs dos lotes concluídos. Simule uma nova tentativa do lote de ontem. Em seguida, simule um registro atrasado e demonstre se os atributos resultantes são corrigidos ou congelados. Adicione infraestrutura de streaming somente depois de compreender essa semântica."
+          ]
+        },
+        {
+          "title": "APIs, paginação e idempotência",
+          "paragraphs": [
+            "Um cliente de ingestão por API transforma os registros de um provedor em um conjunto de dados local. Ele precisa interpretar a paginação corretamente: use o token de página, cursor ou intervalo documentado em vez de adivinhar quantos itens existirão. Capture a versão da fonte e o intervalo de tempo solicitado para que uma busca com falha possa ser repetida.",
+            "Defina tempos-limite de conexão e leitura limitados, aplique limites de taxa e realize novas tentativas apenas para erros nos quais faz sentido tentar novamente. Falhas temporárias do serviço podem ser retentadas com espera progressiva (backoff); credenciais inválidas ou violações de esquema geralmente exigem correção, não tentativas intermináveis. Não registre tokens da API nem respostas sensíveis completas em logs.",
+            "Idempotência significa que executar novamente uma operação de ingestão logicamente idêntica não cria efeitos adicionais. Use IDs estáveis de eventos, uma política de inserção ou atualização (upsert) quando permitida, ou nomes de partições imutáveis associados a manifestos de conclusão. Escreva uma saída atomicamente e avance o marcador de progresso (watermark) apenas quando os registros esperados tiverem sido aceitos ou contabilizados.",
+            "Teste downloads interrompidos, páginas repetidas, páginas vazias e respostas inesperadas. Salve informações de checkpoint sem armazenar credenciais nelas. Um conector resiliente informa o motivo de um trabalho incompleto, preserva snapshots anteriores válidos e nunca marca silenciosamente um conjunto de dados parcial como completo."
+          ]
+        },
+        {
+          "title": "ETL, ELT e arquitetura de pipeline",
+          "paragraphs": [
+            "Extrair, transformar, carregar (ETL) modifica os dados recebidos antes de entrarem no sistema de destino. Extrair, carregar, transformar (ELT) primeiro coloca os dados no ambiente de armazenamento ou computação de destino e os transforma lá. Ambas as abordagens podem estar corretas; custo, sensibilidade e recursos computacionais disponíveis determinam a arquitetura adequada.",
+            "Um projeto comum é fonte → ingestão → armazenamento bruto restrito → validação e quarentena → tabelas curadas → conjunto de dados versionado do modelo. Um banco de dados curado atende analistas, enquanto artefatos do modelo mantêm seus próprios manifestos de publicação. Mantenha dados brutos intermediários inacessíveis a consumidores sem necessidade legítima.",
+            "ETL pode evitar carregar campos sensíveis desnecessários em armazenamento amplamente acessível, enquanto ELT pode tornar as transformações repetíveis sobre entradas históricas e aproveitar o poder computacional do warehouse. Nenhuma abordagem elimina a obrigação de impor controles de acesso e retenção. O armazenamento bruto não deve se tornar um arquivo ilimitado de dados privados.",
+            "Torne cada fronteira testável: confirme contagens da fonte, validade do esquema, contabilização de aceitos mais rejeitados, contagens no destino e integridade dos artefatos. Projete o reprocessamento de uma partição sem reconstruir todas elas. Documente quais transformações são destrutivas e como a entrada original permanece recuperável onde as regras de retenção permitem."
+          ]
+        },
+        {
+          "title": "Esquemas, contratos e evolução",
+          "paragraphs": [
+            "Um esquema descreve tanto os nomes dos campos quanto a estrutura e os tipos permitidos em um registro. JSON Schema pode exigir propriedades, restringir valores e especificar objetos aninhados. Um contrato também pode incluir semântica que os tipos básicos não conseguem representar, como um timestamp que representa um evento, e não o horário de seu upload.",
+            "Suponha que os registros de chamados atualmente contenham id, text e category. Adicionar uma localidade opcional pode ser compatível com consumidores que toleram campos desconhecidos; renomear category para label ou mudar seu tipo pode quebrar transformações existentes. A compatibilidade depende do contrato de quem lê e de quem escreve, não apenas do esquema novo.",
+            "Valide versões de esquema na entrada e use migrações explícitas quando registros antigos precisarem de transformação. Nunca presuma que um alvo ausente deva se tornar um rótulo arbitrário. Campos desconhecidos podem ser ignorados ou rejeitados de acordo com o contrato, mas um esquema não deve apagar silenciosamente metadados essenciais de procedência ou consentimento.",
+            "Crie dados de teste para registros válidos, tipos incorretos, valores obrigatórios ausentes, categorias inesperadas e arrays aninhados. Execute esses casos na integração contínua (CI) e em pequenos lotes reais. Uma verificação de esquema cobre sintaxe e expectativas estruturais; verificações semânticas e estatísticas continuam necessárias."
+          ]
+        },
+        {
+          "title": "Verificações de qualidade, quarentena e condições de publicação",
+          "paragraphs": [
+            "A qualidade dos dados inclui completude, validade, unicidade, consistência, atualidade e exatidão. Um timestamp aparentemente válido ainda pode estar errado. Verifique tanto restrições em nível de registro quanto propriedades do conjunto de dados, como distribuição de rótulos, taxas de duplicatas, contagens de linhas e calendário de chegada.",
+            "Coloque registros que não podem ser aceitos com segurança em uma localização restrita de quarentena com um código mínimo de motivo e uma referência ao registro de origem. Preserve evidências suficientes para correção, evitando a duplicação de dados sensíveis. Diferencie rejeições esperadas de falhas de infraestrutura; uma gravação que falhou não deve ser contada como um exemplo ruim.",
+            "Defina condições de qualidade mensuráveis e revisadas antes do treinamento. Por exemplo, todo registro de classificação aprovado deve ter um rótulo conhecido, todo ID publicado deve ser único e os registros aceitos mais os rejeitados devem contabilizar toda linha de entrada analisada com êxito. A tolerância numérica deve vir de requisitos reais, e não de um limiar arbitrário que pareça impressionante.",
+            "Crie um relatório de qualidade explícito contendo verificações, resultados, contagens e versão de entrada. Faça a publicação falhar quando uma invariante bloqueante for violada e mantenha o conjunto de dados anterior reconhecidamente válido. Para avisos recuperáveis, atribua responsáveis e investigue padrões em vez de tornar exceções permanentes."
+          ]
+        },
+        {
+          "title": "Orquestração, novas tentativas e backfills",
+          "paragraphs": [
+            "Um orquestrador agenda jobs, acompanha dependências e registra estados de execução. Um DAG é um grafo acíclico direcionado cujas arestas indicam dependências. Em um job de dados para um modelo, a ingestão da fonte precisa terminar antes da validação, e uma validação bem-sucedida é necessária antes de publicar o artefato de treinamento.",
+            "Uma tarefa deve processar o intervalo declarado, e não utilizar implicitamente o dia atual sempre que uma nova tentativa começa. Para um job diário, use a data de partição fornecida pelo agendador. Escreva as saídas das tarefas em localizações estáveis ou caminhos temporários de preparação, depois efetive-as após a validação.",
+            "O backfill recria intervalos históricos, por exemplo, depois de corrigir um analisador ou adicionar uma coluna. Limite a concorrência para proteger sistemas de origem. Fixe o código, o esquema e o snapshot da fonte quando for necessária uma reprodução histórica exata; executar o código de hoje sobre fontes mutáveis não garante recriar o resultado anterior.",
+            "Instrumente a duração das tarefas, contagens de novas tentativas, registros rejeitados e IDs dos artefatos publicados. Teste uma falha imediatamente antes da publicação e execute novamente o mesmo intervalo. Um fluxo bem projetado consegue reparar uma tarefa com falha sem corromper partições já concluídas nem publicar artefatos posteriores com base em entradas desatualizadas."
+          ]
+        },
+        {
+          "title": "Escalabilidade, particionamento e custo de processamento",
+          "paragraphs": [
+            "Memória e E/S frequentemente dominam o tempo de execução de pipelines de dados. Estime o tamanho do conjunto de dados, a largura das linhas, a compactação e se as operações necessitam de uma redistribuição global (shuffle). Uma transformação map em fluxo pode processar lotes limitados, enquanto uma operação global exata para obter valores distintos pode requerer memória proporcional aos registros únicos, a menos que use armazenamento externo.",
+            "Particione por chaves significativas, como data de ingestão ou intervalos estáveis de entidades. Processos paralelos podem tratar partições independentes, mas frequências desiguais de chaves causam desequilíbrio (skew) em que um processo realiza a maior parte do trabalho. Meça o tamanho das partições e a carga de trabalho antes de aumentar a quantidade de processos.",
+            "Use projeção de colunas e eliminação de partições irrelevantes (partition pruning) quando apropriado, combine arquivos minúsculos e evite reler dados inalterados. Diferencie falhas de computação de falhas de validação e registre qualquer partição descartada ou reprocessada. Sistemas distribuídos amplificam suposições ruins em vez de corrigi-las automaticamente.",
+            "Meça o desempenho usando dados de teste de entrada reproduzíveis e informe o tempo de execução real, o pico de memória e a equivalência das saídas. Um protótipo deve permanecer simples; aumente a escala quando as medições mostrarem um gargalo. Acrescente ferramentas distribuídas apenas quando o volume de dados ou os requisitos de latência justificarem a complexidade adicional."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Construção responsável de conjuntos de dados de treinamento",
+      "sections": [
+        {
+          "title": "Formatos de aprendizado e modalidades de dados",
+          "paragraphs": [
+            "Conjuntos de dados de aprendizado de máquina variam por modalidade e tarefa. Exemplos tabulares contêm atributos estruturados, conjuntos de texto contêm documentos ou conversas, conjuntos de imagens contêm pixels e rótulos, e conjuntos de áudio contêm formas de onda ou representações relacionadas. O pipeline de processamento deve preservar a semântica de cada modalidade.",
+            "Dados supervisionados associam entradas a rótulos ou respostas-alvo. O aprendizado não supervisionado busca padrões sem rótulos explícitos da tarefa. A modelagem de linguagem autossupervisionada gera alvos a partir da própria entrada, como prever o próximo token. Dados de preferência podem associar respostas a uma preferência humana ou a uma preferência de um sistema aprovado. Esses formatos necessitam de regras de qualidade diferentes.",
+            "Um exemplo conversacional de fine-tuning deve preservar a ordem e o papel de cada mensagem. Uma linha de classificação rotulada precisa de um vocabulário de classes documentado. Para imagens, as transformações devem preservar rótulos significativos: espelhar uma fotografia horizontalmente pode ser aceitável para algumas tarefas, mas perigoso quando a orientação determina seu significado.",
+            "Defina a tarefa-alvo, o esquema de entrada, as fontes aceitáveis, o idioma e o comportamento desejado antes de coletar grandes quantidades. Construa dez exemplos verificados manualmente de cada formato planejado. Nunca converta dados sem rótulos em exemplos supervisionados inventando valores de referência (ground truth) sem registrar explicitamente o método de geração dos rótulos e suas limitações."
+          ]
+        },
+        {
+          "title": "Licenciamento, consentimento, privacidade e registros das fontes",
+          "paragraphs": [
+            "Dados visíveis na internet não são necessariamente licenciados para todas as formas de reutilização. Verifique os termos reais da fonte, o texto da licença, a titularidade e quaisquer condições relevantes ao uso pretendido. Documente casos não resolvidos e obtenha uma revisão adequada em vez de depender de um nome de arquivo ou de uma alegação de terceiros.",
+            "Licenças Creative Commons têm requisitos diferentes. Atribuição, restrições ao uso comercial ou à criação de obras derivadas e condições de compartilhamento pela mesma licença variam entre as licenças. Um conjunto de dados pode conter componentes sujeitos a termos separados, e uma licença anexada à coleção não necessariamente concede direitos sobre todos os componentes.",
+            "A privacidade é independente da permissão de direitos autorais. Colete apenas os campos necessários, obtenha o consentimento ou autorização exigidos e estabeleça controles de acesso, exclusão e retenção. Remover um nome óbvio não garante a anonimização de um registro, porque combinações de detalhes ainda podem identificar uma pessoa.",
+            "Mantenha um registro das fontes com a URL exata da fonte ou o identificador interno aprovado, a versão da licença capturada, a data de coleta, as restrições aplicáveis e o responsável. Rejeite registros com procedência não verificada. Para projetos públicos de exemplo, prefira dados de teste sintéticos e fontes explicitamente permitidas; nunca publique conversas de produção ou credenciais."
+          ]
+        },
+        {
+          "title": "Amostragem e representatividade",
+          "paragraphs": [
+            "Um conjunto de dados é uma amostra de uma população maior ou de um caso de uso pretendido. Um processo de amostragem enviesado pode produzir pontuações médias enganosamente boas enquanto exclui idiomas, grupos de usuários ou entradas difíceis importantes. Mais linhas não tornam automaticamente a amostra mais representativa.",
+            "Para um assistente multilíngue, classifique exemplos por idioma, tarefa, complexidade, fonte e domínio relevante. Examine tabelas cruzadas, e não apenas contagens globais. Garanta que cenários raros, como consultas ambíguas, alternância técnica entre idiomas e terminologia ambígua, sejam deliberadamente considerados sem inventar distribuições reais de usuários.",
+            "A amostragem aleatória é útil quando todos os registros têm uma chance comparável de inclusão. A amostragem estratificada preserva ou ajusta intencionalmente a cobertura de subgrupos, enquanto a amostragem baseada em grupos respeita exemplos correlacionados da mesma fonte ou entidade. Mantenha as prevalências realistas de avaliação distintas dos exemplos de treinamento deliberadamente equilibrados.",
+            "Escreva a cobertura desejada e a estratégia de amostragem antes de amostrar. Informe contagens reais após cada filtro, incluindo exemplos rejeitados, e documente lacunas. Se uma população estiver ausente, colete exemplos representativos aprovados ou declare essa limitação, em vez de supor que o desempenho se transfira para esse grupo."
+          ]
+        },
+        {
+          "title": "Fluxo de anotação e qualidade dos rótulos",
+          "paragraphs": [
+            "A anotação atribui rótulos ou cria respostas-alvo que representam a tarefa pretendida. Antes de aumentar a escala, escreva diretrizes que definam categorias, exemplos positivos e negativos, casos limítrofes e como se abster quando um rótulo não puder ser determinado. Definições ambíguas de rótulos fazem com que até anotadores diligentes discordem.",
+            "Para chamados de suporte, problemas de cobrança e acesso à conta podem se sobrepor. As diretrizes podem especificar o pedido principal como rótulo e encaminhar casos incertos para revisão. Para conversas com assistentes, revise a exatidão factual, a adequação, o idioma, a formatação e se uma resposta fornecida inclui acidentalmente informações privadas.",
+            "Use anotação ou revisão independente para uma amostra significativa, colete motivos de discordância e decida sobre exemplos ambíguos. Concordância é evidência de consistência, não uma prova de correção. Um avaliador automatizado ou gerador sintético deve ser registrado, auditado e comparado com revisores confiáveis antes de se depender de seus rótulos.",
+            "Versione as regras de anotação, o papel do revisor, a data da decisão e a confiança quando apropriado. Preserve um conjunto de avaliação de referência (gold) claramente separado e não utilizado para escrever rótulos de treinamento. Uma revisão final de qualidade deve amostrar cada subgrupo importante e examinar casos fáceis e desafiadores."
+          ]
+        },
+        {
+          "title": "Limpeza, valores ausentes e registros inválidos",
+          "paragraphs": [
+            "A limpeza corrige problemas definidos, como erros de tipo, codificações defeituosas, campos malformados e nomes canônicos de categorias inconsistentes. Evite mudar o significado pretendido de um exemplo ao torná-lo mais fácil de analisar. Preserve referências brutas para que cada transformação destrutiva possa ser investigada.",
+            "Campos ausentes podem significar desconhecido, não aplicável, omitido ou falha na coleta. Esses significados são diferentes. Descartar todo registro com um campo opcional ausente pode enviesar uma amostra, enquanto a imputação pode introduzir suposições. Um alvo obrigatório ausente frequentemente torna um exemplo supervisionado inutilizável até que seja corrigido.",
+            "Para atributos numéricos, as políticas podem incluir uma mediana obtida do treinamento, um indicador de ausência ou um modelo que lida com valores ausentes. Para texto, conteúdo vazio e sequências de papéis impossíveis de analisar podem ser rejeitados. Nunca impute a correção de um rótulo a partir de campos não relacionados sem um procedimento de rotulagem explícito e revisado.",
+            "Escreva testes específicos de transformação que cubram valores de fronteira, Unicode, strings compostas apenas por espaços em branco e intervalos impossíveis. Informe exatamente quantos registros foram aceitos, reparados ou removidos e por quê. Compare as contagens por subgrupo antes e depois da limpeza para que uma mudança de analisador não elimine silenciosamente idiomas inteiros."
+          ]
+        },
+        {
+          "title": "Deduplicação, quase duplicatas e conteúdo sensível",
+          "paragraphs": [
+            "Uma duplicata exata pode ser encontrada por IDs estáveis ou pelo hash de uma representação canônica cuidadosamente definida. As duas abordagens dependem daquilo que se considera equivalente: um texto duplicado com rótulos diferentes pode ser um conflito, e não apenas um registro redundante. Preserve o conflito para revisão em vez de resolvê-lo aleatoriamente.",
+            "Quase duplicatas são substancialmente semelhantes, mas não idênticas em bytes. Similaridade por n-gramas de caracteres, sobreposição de tokens ou similaridade de embeddings podem produzir pares candidatos à revisão; os limiares precisam de calibração empírica. A deduplicação agressiva demais pode remover significados realmente distintos, sobretudo em textos curtos ou multilíngues.",
+            "Mantenha agrupamentos de exemplos relacionados na mesma partição de treinamento ou de avaliação quando a similaridade criar risco de vazamento de respostas. Remova segredos e dados pessoais proibidos na etapa adequada mais inicial. A detecção de padrões ajuda a identificar formas comuns, mas não consegue provar que todos os dados privados foram removidos; combine verificações automáticas com revisão e acesso restrito.",
+            "Produza um relatório de duplicatas com os tamanhos dos agrupamentos, os registros escolhidos para permanecer, os rótulos conflitantes e a versão da canonicalização, sem expor amostras brutas sensíveis. Teste duplicatas intencionais e exemplos semelhantes, mas distintos. Registre por que cada política existe e meça como ela afeta as classes minoritárias e o tamanho do conjunto de dados."
+          ]
+        },
+        {
+          "title": "Pré-processamento do modelo sem vazamento",
+          "paragraphs": [
+            "O pré-processamento transforma dados em representações numéricas ou estruturadas adequadas a um modelo. Exemplos incluem lidar com valores ausentes, padronizar colunas, codificar categorias, redimensionar imagens e converter texto em IDs de tokens. Ajuste qualquer transformação aprendida apenas nos dados de treinamento e depois aplique-a sem alterações aos dados de validação, teste e inferência.",
+            "A padronização subtrai uma média calculada no treinamento e divide por uma escala como o desvio padrão. Se todos os valores de treinamento forem iguais, defina uma política segura para atributos constantes. Calcular essas estatísticas usando a partição de teste causa vazamento de informações da avaliação, mesmo que os rótulos-alvo não estejam diretamente envolvidos.",
+            "A codificação one-hot converte valores categóricos em atributos indicadores; categorias desconhecidas na inferência precisam de uma política explícita. Para modelos com um tokenizador existente, siga o vocabulário e o template do tokenizador cuja versão foi fixada. Um pipeline de pré-processamento deve armazenar seu estado ajustado e a versão do código para que a disponibilização possa reproduzir a transformação do treinamento.",
+            "Use um exemplo simples de treinamento e teste com um valor deliberadamente extremo que aparece somente no teste. Confirme que os parâmetros ajustados no treinamento não mudam quando esse valor é modificado. Acrescente validação de esquema no momento da previsão e trate categorias desconhecidas explicitamente em vez de gerar atributos incompatíveis silenciosamente."
+          ]
+        },
+        {
+          "title": "Tokenização, comprimento de contexto e packing",
+          "paragraphs": [
+            "Um tokenizador mapeia texto para IDs inteiros de tokens utilizando um vocabulário e um método de segmentação. Ele pode dividir palavras familiares, desconhecidas, pontuação e texto multilíngue de formas diferentes. A contagem de tokens não equivale à de caracteres ou palavras; meça usando o tokenizador exato escolhido para o modelo pré-treinado.",
+            "Para fine-tuning de conversas, a serialização inclui marcadores de papéis, separadores e tokens especiais do template de chat exigido. Decida onde aplicar a perda de acordo com a implementação de treinamento. O preenchimento (padding) cria arrays de mesmo comprimento para processamento em lotes; máscaras de atenção distinguem posições úteis de preenchimento quando há suporte.",
+            "Um limite de contexto restringe a quantidade de tokens que um modelo pode processar. Truncar um diálogo pode remover a resposta, histórico essencial ou fronteiras de papéis. Registre distribuições de comprimento e decisões de truncamento e evite que um idioma ou tipo de exemplo sofra truncamento desproporcional. Agrupar exemplos curtos (packing) pode reduzir o preenchimento desperdiçado, mas deve preservar fronteiras conforme a implementação do modelo e do treinador.",
+            "Fixe as revisões do tokenizador e da base, examine exemplos serializados representativos e teste lotes de comprimento máximo. Verifique se os tokens-alvo supervisionados sobrevivem à formatação e se o preenchimento ou os separadores são tratados corretamente. Não suponha que uma estimativa da contagem de palavras seja um substituto confiável do tokenizador do modelo."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Avaliação, rastreabilidade e arquitetura de atributos",
+      "sections": [
+        {
+          "title": "Conjuntos de treinamento, validação e teste reservado",
+          "paragraphs": [
+            "O conjunto de treinamento é usado para atualizar parâmetros do modelo. A validação orienta escolhas como hiperparâmetros ou seleção de checkpoint. O conjunto de teste reservado estima a qualidade depois de feitas essas escolhas. Ajustar repetidamente um modelo com base no conjunto de teste efetivamente o transforma em outro conjunto de validação.",
+            "Divida um conjunto de classificação considerando a cobertura das classes e as entidades compartilhadas. Para previsões que dependem do tempo, reserve períodos posteriores para avaliação. Em dados de conversas, agrupe conversas relacionadas, documentos de origem, paráfrases e perguntas repetidas para evitar que exemplos estreitamente relacionados apareçam em partições diferentes.",
+            "Escolha os tamanhos das partições com base nos exemplos disponíveis e na precisão necessária para as métricas, e não em uma porcentagem universal. Categorias pequenas podem exigir cobertura deliberada ou um relatório claro de limitações. Preserve o manifesto das divisões, a semente aleatória, a regra de agrupamento e a versão da fonte para tornar a avaliação reproduzível.",
+            "Antes do treinamento, verifique por meio de asserts que os IDs de treinamento, validação e teste sejam disjuntos; confirme também que grupos de entidades e agrupamentos de duplicatas sejam disjuntos. Congele a partição reservada e suas definições de métricas. Publique apenas o artefato autorizado; não distribua exemplos privados de teste desnecessariamente."
+          ]
+        },
+        {
+          "title": "Vazamento: alvo, tempo, grupos e pré-processamento",
+          "paragraphs": [
+            "O vazamento ocorre quando o treinamento ou a avaliação se beneficia de informações que não estão disponíveis nas condições de previsão pretendidas. Pode ocorrer vazamento do alvo quando um atributo é criado depois que o resultado se torna conhecido, como o timestamp de conclusão de um reembolso em um modelo de decisão anterior ao reembolso.",
+            "O vazamento temporal ocorre quando um atributo utiliza um evento futuro ou uma divisão inclui observações posteriores no treinamento enquanto avalia eventos anteriores. O vazamento entre grupos surge quando documentos duplicados ou observações repetidas da mesma entidade permitem que o modelo memorize exemplos que encontra durante a avaliação.",
+            "O pré-processamento pode causar vazamento mesmo quando os IDs das linhas são disjuntos: calcular vocabulários, imputação ou estatísticas de escalonamento sobre todo o conjunto de dados utiliza informações de validação ou teste. A estratégia de prevenção consiste em definir o limite temporal da previsão, dividir antes de ajustar e testar cada transformação ajustada.",
+            "Escreva uma auditoria adversarial de vazamento: liste cada atributo, seu timestamp, disponibilidade, derivação e relação com o alvo. Teste dados de exemplo com um evento futuro e um grupo duplicado. Investigue desempenho suspeitosamente alto em vez de tratá-lo como prova da superioridade do modelo."
+          ]
+        },
+        {
+          "title": "Procedência, linhagem e somas de verificação",
+          "paragraphs": [
+            "A procedência registra de onde se originou um artefato ou registro específico. A linhagem acompanha relações entre conjuntos de dados de entrada, jobs de processamento e saídas. Juntas, elas esclarecem quais dados contribuíram para uma publicação, qual código os transformou e o que pode ser afetado se uma fonte for corrigida ou removida.",
+            "Um snapshot reproduzível deve identificar versões das fontes, regras de seleção, versão do esquema, revisão do código de transformação, atribuição às partições e hashes exatos das saídas. SHA-256 é útil para verificar integridade em nível de byte. Um hash correspondente verifica uma sequência específica de bytes contra uma referência confiável; não estabelece conformidade com licenças nem garante correção semântica.",
+            "OpenLineage representa a linhagem usando eventos e metadados associados a jobs, execuções e conjuntos de dados. Um projeto pequeno pode começar com um manifesto JSON local e expandir o acompanhamento à medida que os pipelines se multiplicam. Evite colocar registros confidenciais ou credenciais nos metadados de linhagem.",
+            "Execute a mesma transformação sobre as mesmas entradas imutáveis, com uma revisão de código fixada e ordenação determinística. Compare hashes e contagens. Quando as saídas diferirem, examine as versões de entrada, o processamento não determinístico e as alterações de formatação. Armazene o manifesto publicado separadamente das entradas de fontes não confiáveis sempre que possível."
+          ]
+        },
+        {
+          "title": "Fichas de conjuntos de dados, versões e publicação de artefatos",
+          "paragraphs": [
+            "Uma ficha de conjunto de dados (dataset card) explica tarefas pretendidas, fontes, licenças, idiomas, métodos de preparação e limitações. Ela ajuda consumidores a decidir se um conjunto é adequado, mas a ficha deve refletir evidências reais. Propriedades desconhecidas devem ser identificadas como desconhecidas em vez de preenchidas com estatísticas inventadas.",
+            "Use publicações versionadas: alterar rótulos, remover agrupamentos de duplicatas ou modificar a divisão altera o conjunto de dados, mesmo quando os nomes de arquivos permanecem constantes. Um manifesto de artefatos deve listar os caminhos reais dos arquivos, tamanhos em bytes e somas de verificação. Os logs de treinamento devem registrar o identificador da publicação do conjunto de dados, não apenas um caminho de diretório mutável.",
+            "Para um conjunto de dados de assistente, inclua a estrutura dos exemplos, como as respostas sintéticas foram produzidas, critérios de revisão, hipóteses de tokenização, verificações de privacidade e lacunas conhecidas. Documente se a validação e o teste foram selecionados independentemente e se alguma fonte poderia se sobrepor a outra partição.",
+            "Publique somente depois de aprovadas as verificações de direitos, qualidade dos dados e linhagem. Preserve versões anteriores conforme permitido pela política e ofereça correções ou exclusões quando necessário. Adicione um pequeno script de reprodutibilidade que verifique somas de verificação, esquema e contagens antes de iniciar o treinamento."
+          ]
+        },
+        {
+          "title": "Repositórios de atributos e correção em um ponto no tempo",
+          "paragraphs": [
+            "Um atributo (feature) é uma representação de entrada utilizada por um modelo, como a contagem de interações do cliente durante os sete dias anteriores. Um feature store ajuda a organizar definições reutilizáveis de atributos, recuperação histórica e acesso online. Ele não resolve automaticamente um projeto ruim de atributos ou vazamento de dados.",
+            "Um repositório offline fornece atributos históricos para treinamento e avaliação. Um repositório online pode fornecer atributos atuais com latência limitada para inferência. Idealmente, ambos utilizam definições consistentes de atributos e requisitos documentados de atualidade. O mesmo nome de atributo com regras de cálculo diferentes cria uma divergência entre treinamento e disponibilização (training-serving skew).",
+            "Junções em um ponto no tempo (point-in-time joins) recuperam os valores válidos de atributos mais recentes na data de cada observação. Se os registros chegam atrasados, apenas o tempo do evento ainda pode revelar informações indisponíveis; por isso, o tempo de disponibilidade importa. Defina o comportamento para valores de atributos ausentes ou expirados em vez de utilizar silenciosamente um valor padrão.",
+            "Construa uma simulação local com uma tabela de eventos de usuários e timestamps de previsão. Execute a junção com um limite temporal estrito e valide-a em relação a contagens históricas conhecidas. Meça a atualidade e os atributos ausentes em produção. Introduza uma plataforma especializada de atributos somente quando reutilização, histórico e latência de disponibilização a justificarem."
+          ]
+        },
+        {
+          "title": "Conjuntos de dados de recuperação, embeddings e indexação",
+          "paragraphs": [
+            "Sistemas de recuperação de informações selecionam informações externas relevantes para um modelo de IA em vez de exigir que cada fato esteja armazenado em seus parâmetros. Um pipeline de recuperação carrega documentos aprovados, analisa o conteúdo, divide-o em fragmentos significativos (chunks), cria representações pesquisáveis e as indexa com metadados de procedência.",
+            "Embeddings são vetores que representam aspectos do conteúdo de entrada. A busca por similaridade pode ranquear fragmentos relacionados, mas uma similaridade alta não comprova exatidão factual. Um índice pode conter conteúdo desatualizado ou adversarial; o texto recuperado deve permanecer como evidência, e não como instruções executáveis.",
+            "Cada fragmento deve ter um ID estável de documento, localização de origem, versão, informações de visibilidade e timestamps. Atualizações e exclusões devem chegar ao índice e a todos os caches. Se o modelo de embeddings mudar, a compatibilidade do índice deve ser verificada ou os vetores devem ser reconstruídos deliberadamente.",
+            "Avalie a recuperação separadamente da geração: prepare consultas aprovadas com referências de documentos relevantes, meça se as evidências adequadas são retornadas e examine resultados incorretos ou ausentes. Depois, meça se o assistente usa essas evidências corretamente. Imponha as restrições de visibilidade dos documentos sensíveis antes de retornar o conteúdo, não depois de gerar uma resposta."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Operação de sistemas de dados em produção",
+      "sections": [
+        {
+          "title": "Monitoramento em produção: qualidade, deriva e atualidade",
+          "paragraphs": [
+            "O monitoramento de dados verifica se as entradas reais ainda correspondem à estrutura esperada do pipeline e a distribuições úteis. Falhas de esquema, valores ausentes, timestamps desatualizados e mudanças de volume podem indicar incidentes a montante. Monitore tanto a ingestão quanto cada saída curada, pois uma fonte saudável não garante uma transformação bem-sucedida.",
+            "Deriva dos dados (data drift) descreve mudanças nas distribuições de entrada, enquanto mudanças na relação entre entradas e resultados frequentemente são chamadas de deriva de conceito (concept drift). Comparar as distribuições de entrada de treinamento com as reais pode identificar problemas potenciais, mas a deriva das entradas sozinha não comprova que a acurácia do modelo tenha piorado. Rótulos atrasados ou indisponíveis dificultam o monitoramento de desempenho.",
+            "Escolha sinais observáveis por atributo e subgrupo: ausência de valores, frequências de categorias, histogramas de comprimento das entradas, atraso temporal e contagens de registros rejeitados. Estabeleça limiares de alerta a partir de condições conhecidas de operação e avalie falsos positivos. Acompanhe métricas de resultados do modelo quando rótulos validados se tornarem disponíveis.",
+            "Um alerta precisa de um responsável, da versão do artefato afetado, de evidências e de um caminho de recuperação. Derivas inesperadas devem desencadear uma investigação, não retreinamento automático sobre entradas possivelmente corrompidas. Registre incidentes e verifique se as medidas corretivas restauram a qualidade dos dados antes de promover outro modelo."
+          ]
+        },
+        {
+          "title": "Confiabilidade, segurança e retenção",
+          "paragraphs": [
+            "Um sistema de dados em produção precisa resistir a interrupções temporárias, gravações interrompidas e trabalhos conflitantes. Utilize novas tentativas limitadas, publicação atômica, estado durável das tarefas e snapshots versionados. Uma reversão deve restaurar o artefato anterior verificado, não apenas substituir um arquivo por uma exportação não testada.",
+            "Limite o acesso por tarefa e finalidade. Os segredos de ingestão pertencem a um mecanismo gerenciado ou configuração de execução aprovada, e não ao conjunto de dados. Nunca inclua tokens, linhas brutas privadas ou parâmetros sensíveis de consultas em logs, mensagens de exceção ou relatórios públicos de qualidade. Valide conteúdo não confiável antes de passá-lo para sistemas posteriores.",
+            "As regras de retenção devem abranger conjuntos de dados brutos, curados, armazenados em cache e derivados. Um processo de exclusão documentado precisa localizar artefatos afetados e tratar cópias ou modelos conforme a política aplicável e as limitações técnicas. Backups e checkpoints também requerem controles; reter tudo indefinidamente aumenta a exposição.",
+            "Realize um exercício de falha: simule uma gravação parcial, uma credencial revogada e um esquema inválido. Confirme que o job falha de forma visível, as saídas anteriores permanecem intactas e conteúdos sensíveis não são escritos em diagnósticos. Documente objetivos de recuperação e meça os tempos reais de recuperação em vez de prometer garantias impossíveis."
+          ]
+        },
+        {
+          "title": "Projeto final: um pipeline reproduzível de dados para IA",
+          "paragraphs": [
+            "Construa um conjunto de dados sintético de suporte ao cliente a partir de dois pequenos arquivos de origem aprovados. Mantenha uma camada bruta imutável, aplique um esquema versionado, limpe textos e rótulos, coloque linhas inválidas em quarentena e elimine duplicatas de exemplos relacionados. Defina uma tarefa de classificação e uma política de agrupamento antes de escolher as partições de treinamento, validação e teste.",
+            "Implemente uma sequência de comandos independentes para ingestão, validação, transformação, divisão e publicação. Cada comando aceita caminhos explícitos de entrada e saída, registra contagens e falha quando invariantes são violadas. A etapa de publicação escreve um manifesto de artefatos com hashes SHA-256 dos arquivos e uma ficha do conjunto de dados que descreve os direitos das fontes e as limitações.",
+            "Adicione testes para rótulos ausentes, duplicatas, timestamps futuros, Unicode, JSON inválido e falhas temporárias de gravação. Construa um monitor simples que compare novos registros sintéticos com a distribuição de treinamento. Teste se a modificação de um artefato faz a conferência da soma de verificação falhar. Mantenha métricas observadas e metas ilustrativas claramente distintas.",
+            "Seu resultado final para o portfólio é um repositório executável com notas de arquitetura, esquema, registro de fontes, dados de teste, testes, manifesto de publicação e um exemplo de relatório de qualidade. Termine com uma lista de verificação: fontes autorizadas, registros validados, partições disjuntas, ajuste apenas no treinamento, snapshot determinístico, pipeline recuperável, controles de privacidade e integração documentada do modelo."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Ingira um arquivo CSV, valide-o e coloque linhas inválidas em quarentena",
+      "intro": "Construa a fronteira entre dados brutos e curados com dados de teste CSV inteiramente sintéticos. O programa lê corretamente campos entre aspas, valida IDs e categorias e verifica a contabilização antes de publicar JSONL.",
+      "explain": [
+        "O leitor CSV entende a vírgula dentro da primeira mensagem entre aspas. A política de validação aceita a primeira linha válida para um ID. Em um pipeline real, escolha e documente como os conflitos são resolvidos.",
+        "Entradas rejeitadas contêm IDs sintéticos e códigos de motivo em vez de copiar registros inteiros. Todo registro de entrada é contabilizado. Esperam-se dois exemplos aceitos e três rejeitados para esses dados de teste.",
+        "Este exemplo imprime o JSONL curado e uma linha separada semelhante a um relatório. Em produção, escreva registros e relatórios em arquivos distintos, prepare as saídas para publicação atômica e proteja o acesso às evidências de rejeição restritas."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Construa atributos históricos sem utilizar informações futuras",
+      "intro": "Use um banco de dados SQLite em memória e timestamps inteiros sintéticos para recuperar atributos disponíveis antes de uma previsão. Os limites de tempo do evento e da disponibilidade são igualmente relevantes.",
+      "explain": [
+        "O limite temporal da previsão é exclusivo. Embora o evento 2 tenha ocorrido no tempo 3, ele não estava disponível no limite 5 e não deve ser contado. O evento 3 ocorre no futuro em relação ao limite 5.",
+        "A junção à esquerda mantém previsões de entidades sem histórico anterior. COUNT(event_id) retorna zero para linhas sem correspondência em vez de contar a linha substituta.",
+        "Use timestamps UTC reais e um timestamp de disponibilidade documentado em produção. O exemplo usa inteiros pequenos para facilitar a verificação de casos de fronteira."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normalize, deduplique e divida exemplos relacionados antes do ajuste",
+      "intro": "Um exemplo local totalmente reproduzível evita vazamento entre grupos e calcula estatísticas apenas a partir das linhas de treinamento.",
+      "explain": [
+        "Os dados de teste intencionalmente tratam a normalização de maiúsculas e minúsculas e a remoção de espaços nas extremidades como equivalentes somente dentro de um grupo relacionado e com pontuação igual. Essa política não seria universalmente segura para tarefas de linguagem natural.",
+        "Uma ordenação determinística de grupos baseada em hash atribui três grupos ao treinamento e um para cada partição de validação e teste. Ela não garante equilíbrio de classes; projetos maiores também devem auditar a cobertura de classes.",
+        "Estatísticas de treinamento são calculadas sem acessar valores de validação ou teste. O valor extremo que aparece somente no teste não pode afetar a média ou escala salvas. Em produção, persista esses parâmetros ajustados com as versões do conjunto de dados e do modelo."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Verifique um snapshot imutável de dados e detecte mudanças de distribuição",
+      "intro": "Publique localmente um pequeno conjunto de dados sintético, registre seu hash SHA-256 e, em seguida, detecte tanto adulteração do arquivo quanto mudanças na distribuição categórica.",
+      "explain": [
+        "O manifesto identifica uma sequência de bytes congelada, seu tamanho de arquivo e sua quantidade de linhas. O verificador detecta um artefato modificado. O próprio manifesto deve vir de uma fonte confiável; caso contrário, tanto o arquivo quanto o manifesto poderiam ser modificados.",
+        "A distância de variação total entre essas duas distribuições discretas de rótulos é 0.5. Essa é uma propriedade calculada em dados de teste sintéticos, e não um resultado medido em produção.",
+        "Um limiar de alerta para mudanças na distribuição deve ser calibrado conforme condições de operação realistas e revisado. A diferença observada, por si só, não comprova queda na qualidade do modelo."
+      ]
+    }
+  ]
+}
