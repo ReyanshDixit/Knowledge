@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "nl",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Data-engineering voor AI",
+  "parts": [
+    {
+      "title": "Grondbeginselen: werken met gegevens",
+      "sections": [
+        {
+          "title": "Wat een data-engineer doet voor AI",
+          "paragraphs": [
+            "Een model kan alleen patronen leren die in zijn trainingsvoorbeelden vertegenwoordigd zijn. Data-engineering bouwt de systemen die die voorbeelden verzamelen, ordenen, valideren en leveren. Data science vraagt welke patronen bestaan; machinelearningengineering bouwt modellen en zet ze in productie; data-engineering maakt de invoer betrouwbaar. In kleine teams kan één persoon alle drie de taken uitvoeren.",
+            "Neem een classificator voor klantenservice. De bron is een stroom van tickets, het doel is de toegewezen categorie en de uitvoer helpt nieuwe berichten door te sturen. De engineer maakt een pipeline van bronrecords via een onveranderlijke ruwe laag, validatie, opgeschoonde tabellen en gelabelde datasets naar een geversioneerde trainingssnapshot. Een inferentieservice moet dezelfde invoer in dezelfde vorm ontvangen.",
+            "De gegevenslaag is niet alleen voorbewerkingscode in een notebook. Ze omvat contracten met producenten, autorisatie, planningen, herstelbare schrijfbewerkingen, kwaliteitscontroles, logs en bewijs dat een gepubliceerde snapshot reproduceerbaar is. Een slim neuraal netwerk kan geen dataset corrigeren waarvan de doelwaarde uit een defect labelproces afkomstig is.",
+            "Begin met een klein lokaal project: laad 20 synthetische tickets, valideer IDs en categorieën, meet het aantal geweigerde rijen en schrijf een schoon JSONL-bestand. Teken je gegevensstroom voordat je clouddiensten toevoegt. Succes betekent dat een tweede identieke uitvoering gelijkwaardige records oplevert, niet alleen dat het eerste script zonder fout afsluit."
+          ]
+        },
+        {
+          "title": "Python-grondbeginselen en gegevensstructuren",
+          "paragraphs": [
+            "Een variabele is een naam die aan een object gekoppeld is. Getallen, strings, booleaanse waarden en None representeren basiswaarden; een list bevat geordende elementen, een tuple representeert een geordende onveranderlijke verzameling, een dictionary koppelt sleutels aan waarden en een set bewaart unieke hashbare elementen. Een ticket kan een dictionary zijn en een dataset een list van ticket-dictionaries.",
+            "Lussen verwerken records, voorwaarden bepalen of records aan een regel voldoen, en functies bundelen bewerkingen die onafhankelijk kunnen worden getest. Neem voor een ticketnormalisator een record aan, valideer zijn velden en retourneer vervolgens een nieuw record in plaats van het object van de aanroepende code onverwacht te wijzigen. Exceptions moeten ongeldige gegevens onderscheiden van infrastructuurstoringen.",
+            "Vermijd bij grote bestanden het opslaan van alle rijen tenzij dat noodzakelijk is. Iterators en generators leveren telkens één record op, zodat validatie of aggregatie kan werken met geheugen evenredig aan de actieve batch in plaats van aan de volledige dataset. Een set die voor deduplicatie wordt gebruikt groeit nog steeds met het aantal unieke sleutels, zodat op zeer grote schaal externe sortering of persistente sleutelgebaseerde opslag nodig kan zijn.",
+            "Oefen door labels met een dictionary te tellen, lege teksten met een voorwaarde te filteren en een set van eerder geziene record-IDs bij te houden. Schrijf een unit-test voor een leeg record en een herhaalde ID. Kies beschrijvende namen en scheid lezen, transformeren en schrijven zodat fouten op de relevante grens kunnen worden vastgesteld."
+          ]
+        },
+        {
+          "title": "CSV, JSON en JSON Lines",
+          "paragraphs": [
+            "CSV bewaart rechthoekige gegevens met gescheiden velden en escape-regels. Gebruik de module csv in plaats van elke regel op komma's te splitsen: een naam tussen aanhalingstekens kan terecht komma's of regelafbrekingen bevatten. CSV codeert geen rijk typesysteem op betrouwbare wijze, dus een schema of validatiestap moet waarden interpreteren als getallen, datums of strings.",
+            "JSON representeert geneste objecten, arrays en primitieve waarden. JSON Lines (JSONL) plaatst volgens conventie één onafhankelijke JSON-waarde op elke regel; dit is handig voor het streamen van chatrecords omdat elke regel onafhankelijk kan worden geparseerd en gevalideerd. Een volledige JSON-array is ook geldige JSON, maar is geen regelgeoriënteerde dataset.",
+            "Een gespreksvoorbeeld kan berichten, een locale, een bronidentifier en toestemmingsmetadata bevatten. Declareer UTF-8 expliciet en behoud Unicode; een wijziging van de normalisatie kan gebruikerszichtbare tekst veranderen. Als je geneste berichten als CSV verwerkt, vlak ze dan bewust af in plaats van hun hiërarchie te verliezen.",
+            "Parseer een bestand voor publicatie van begin tot eind, weiger dubbele IDs, documenteer de verplichte velden en tel de records. Leg een controlesom van de exacte bytes vast. Een regeltelling bewijst niet dat records geldig zijn, en een controlesom bewijst niet dat de inhoud juist of juridisch herbruikbaar is."
+          ]
+        },
+        {
+          "title": "Relationele databases en SQL",
+          "paragraphs": [
+            "Een relationele database bewaart gestructureerde rijen met velden, beperkingen en relaties. Een primaire sleutel identificeert een rij; een vreemde sleutel verwijst naar een andere tabel. Een ticket verwijst bijvoorbeeld naar een klant-ID en een afzonderlijke labeltabel legt de ticket-ID en het annotatieresultaat vast. Zo hoeven klantattributen niet steeds naar elk ticket te worden gekopieerd.",
+            "SQL beschrijft welke rijen en kolommen moeten worden geretourneerd in plaats van iteratie handmatig voor te schrijven. SELECT kiest velden, WHERE filtert rijen en ORDER BY definieert een expliciete uitvoersortering. GROUP BY verzamelt rijen in groepen voor aggregatiefuncties zoals COUNT of AVG. Null betekent onbekend of ontbrekend en vraagt zorgvuldige behandeling; COUNT(column) sluit null-waarden uit, terwijl COUNT(*) rijen telt.",
+            "Gebruik geparametriseerde queries voor waarden, geen samengevoegde strings uit onbetrouwbare bronnen, en definieer waar nodig uniciteitscontroles. Transacties groeperen wijzigingen zodat een reeks schrijfbewerkingen als één geheel kan slagen of falen. Voor een trainingspipeline moet een selectiequery worden geversioneerd samen met de invoersnapshot en de bijbehorende datumgrenzen.",
+            "Begin lokaal met SQLite. Maak een tickets-tabel, een labels-tabel en een query die elk goedgekeurd gelabeld voorbeeld retourneert. Bekijk het totale aantal en de aantallen per klasse, en voeg vervolgens doelbewust een dubbel label toe om te leren waarom een databasebeperking belangrijk is. Een query die succesvol wordt uitgevoerd, kan nog steeds wetenschappelijk ongeldige trainingsvoorbeelden opleveren."
+          ]
+        },
+        {
+          "title": "Joins, tijd en aggregatie",
+          "paragraphs": [
+            "Een inner join behoudt rijen met overeenkomende sleutels; een left join behoudt rijen aan de linkerkant, ook als een overeenkomst ontbreekt. Als één van beide kanten herhaalde sleutels bevat, kan een join het aantal rijen vermenigvuldigen. Ken de cardinaliteit van de relatie voordat je samenvoegt. Het vergelijken van het aantal unieke ticket-IDs vóór en na de join is een elementaire voorzorgsmaatregel.",
+            "Windowfuncties berekenen waarden over gerelateerde rijen zonder ze noodzakelijk tot één rij per groep te reduceren. Ze zijn nuttig voor het rangschikken van gebeurtenissen of het berekenen van voortschrijdende activiteitskenmerken. Gebeurtenistijdstempels moeten de tijdzone expliciet aangeven en onderscheid maken tussen het moment waarop een gebeurtenis plaatsvond en het moment waarop de producent deze afleverde.",
+            "Voor een voorbeeld van fraudevoorspelling is het aantal aankopen dat een klant vóór een transactie deed een geldig kenmerk als het op het voorspellingstijdstip bekend kon zijn. Het tellen van aankopen na die transactie laat toekomstige informatie lekken. Definieer altijd het observatietijdstip en begrens zowel gebeurtenistijd als beschikbaarheidstijd wanneer vertraagde gebeurtenissen mogelijk zijn.",
+            "Test één entiteit met historische en toekomstige gebeurtenissen, een tweede entiteit zonder geschiedenis en gelijke tijdstempels. Een correcte kenmerktabel behoudt alle voorspellingsrijen, respecteert de tijdgrens en definieert wat een lege geschiedenis betekent. Gebruik expliciete sortering en deterministische regels voor gelijke waarden bij het rapporteren of materialiseren van rijen."
+          ]
+        },
+        {
+          "title": "Opslag: databases, datawarehouses, datalakes en Parquet",
+          "paragraphs": [
+            "Een database die producttransacties afhandelt optimaliseert routinematige lees- en schrijfbewerkingen. Een datawarehouse is ontworpen voor analytische queries over historische records. Een datalake bewaart vaak bestanden in objectopslag en ondersteunt uiteenlopende formaten en verwerkingsengines. Dit zijn architecturale rollen, geen elkaar uitsluitende producten.",
+            "Rijgeoriënteerde formaten zijn eenvoudig voor het opnemen van records één voor één. Kolomgeoriënteerde formaten zoals Parquet ordenen waarden per kolom en kunnen engines alleen relevante velden laten lezen of groepen rijen laten overslaan met behulp van metadata, wat de I/O voor geschikte queries vermindert. Compressie-effectiviteit hangt af van codering en de feitelijke gegevensverdeling.",
+            "Het partitioneren van een grote dataset op datum kan onnodige leesbewerkingen verminderen wanneer jobs op datum filteren. Overmatig partitioneren creëert veel kleine bestanden en metadataoverhead. Een onveranderlijke ruwe laag bewaart wat aankwam; een verwerkte laag biedt gevalideerde records aan en een releaselaag bevat de trainingssnapshot.",
+            "Kies de eenvoudigste opslag die voldoet aan de vereisten voor doorvoer, duurzaamheid, privacy en herstel. Een lokaal prototype kan SQLite en JSONL gebruiken. Voeg op grotere schaal gepartitioneerde objectopslag, catalogusmetadata en een analytische query-engine alleen toe wanneer hun operationele overhead gerechtvaardigd is."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Betrouwbare gegevensinname en transformatie",
+      "sections": [
+        {
+          "title": "Gegevens verzamelen en broncontracten definiëren",
+          "paragraphs": [
+            "Bepaal de taak die de gegevens moeten ondersteunen voordat je beslist welke velden je verzamelt. Een broncontract beschrijft wie de gegevens bezit, de recordstructuur, identifiers, de betekenis van tijdstempels, toegestane waarden, leveringsritme, verwacht volume en hoe wijzigingen worden aangekondigd. Hierdoor nemen dubbelzinnige aannames verderop in de pipeline af.",
+            "Voor een synthetische supportassistent kunnen bronnen bestaan uit productdocumentatie waarvoor toestemming is verkregen, voorbeeldgesprekken van de klantenservice en onafhankelijk beoordeelde labels. Houd elke bron identificeerbaar in plaats van alles in een anoniem tekstbestand te mengen. Bron-IDs laten je een defecte batch onderzoeken of inhoud verwijderen wanneer toegangsrechten wijzigen.",
+            "Een verzamelaar moet zijn bereik beperken tot goedgekeurde bronnen en onnodige persoonlijk identificerende attributen vermijden. Ontbrekende autorisatie of onduidelijke hergebruikvoorwaarden vormen een blokkade, geen uitnodiging om agressiever te scrapen. De verzameling moet ook API-limieten en operationele voorwaarden naleven.",
+            "Maak een bronregister: bron-ID, eigenaar, doel, toegangsmethode, licentie, verwachte velden, versie, bewaarbeleid en contactpersoon. Valideer een kleine steekproef aan de hand van het contract en bouw daarna een geautomatiseerde connector. Beoordeel deze details opnieuw wanneer producenten schema's of verzamelvoorwaarden wijzigen."
+          ]
+        },
+        {
+          "title": "Batch- en streaminginname",
+          "paragraphs": [
+            "Batchinname verwerkt eindige groepen, zoals dagelijkse exports. Streaminginname consumeert een voortdurende reeks gebeurtenissen met minder vertraging. Een batchpipeline kan eenvoudiger zijn voor dagelijkse hertraining; streaming kan nuttig zijn wanneer een online kenmerkservice actuele tellingen van gebeurtenissen nodig heeft. Geen van beide keuzes garandeert real-time verwerking of correctheid.",
+            "Een streamingarchitectuur plaatst meestal een duurzaam gebeurtenislogboek tussen producenten en consumenten. Consumenten bewaren voortgangsinformatie zoals offsets. Storingen, nieuwe pogingen en replay kunnen leiden tot dubbele verwerking, afhankelijk van leveringsgaranties en applicatiegedrag. Duurzame gebeurtenis-IDs en idempotente schrijfbewerkingen helpen duplicatie te beperken.",
+            "Gebeurtenistijd is het tijdstempel dat bij de vastgelegde activiteit hoort, terwijl verwerkingstijd het moment is waarop de pipeline deze heeft verwerkt. Een laat aangekomen gebeurtenis kan een historisch aggregaat bijwerken. Bepaal of je wacht, getroffen vensters opnieuw berekent of extreem late gebeurtenissen in quarantaine plaatst overeenkomstig de bedrijfsvereisten van de applicatie.",
+            "Verwerk als eerste project een map met dagelijkse JSONL-batches en sla IDs van afgeronde batches persistent op. Simuleer een nieuwe poging voor de batch van gisteren. Simuleer vervolgens een laat record en demonstreer of de resulterende kenmerken worden aangepast of bevroren. Voeg streaminginfrastructuur pas toe nadat je deze semantiek begrijpt."
+          ]
+        },
+        {
+          "title": "API's, paginering en idempotentie",
+          "paragraphs": [
+            "Een API-innameclient zet records van een aanbieder om in een lokale dataset. Hij moet paginering correct interpreteren: gebruik het gedocumenteerde paginatoken, de cursor of het bereik in plaats van te raden hoeveel items er zullen zijn. Leg de bronversie en het gevraagde tijdsbereik vast, zodat een mislukte ophaalactie kan worden herhaald.",
+            "Stel begrensde verbindings- en leestime-outs in, pas snelheidslimieten toe en probeer alleen opnieuw bij fouten waarvoor dat zinvol is. Tijdelijke servicestoringen kunnen met backoff opnieuw worden geprobeerd; ongeldige inloggegevens of schemaschendingen vereisen doorgaans correctie in plaats van eindeloos opnieuw te proberen. Log geen API-tokens of volledige gevoelige antwoorden.",
+            "Idempotentie betekent dat het herhalen van een logisch identieke innamebewerking geen extra effecten veroorzaakt. Gebruik stabiele gebeurtenis-IDs, een upsertbeleid waar toegestaan of onveranderlijke partitienamen gekoppeld aan voltooiingsmanifesten. Schrijf de uitvoer atomair en laat de voortgangsmarkering (watermark) pas opschuiven wanneer de verwachte records zijn geaccepteerd of verantwoord.",
+            "Test onderbroken downloads, herhaalde pagina's, lege pagina's en onverwachte antwoorden. Sla checkpointinformatie op zonder daarin inloggegevens te bewaren. Een robuuste connector meldt een reden voor onvoltooid werk, behoudt eerdere geldige snapshots en markeert een gedeeltelijke dataset nooit stilzwijgend als compleet."
+          ]
+        },
+        {
+          "title": "ETL, ELT en pipelinearchitectuur",
+          "paragraphs": [
+            "Extract, transform, load (ETL) verandert inkomende gegevens voordat ze het doelsysteem binnenkomen. Extract, load, transform (ELT) plaatst gegevens eerst in de doelopslag of rekenomgeving en transformeert ze daar. Beide kunnen juist zijn; kosten, gevoeligheid en beschikbare rekenkracht bepalen de passende architectuur.",
+            "Een gangbaar ontwerp is bron → inname → afgeschermde ruwe opslag → validatie en quarantaine → verwerkte tabellen → geversioneerde modeldataset. Een verwerkte database ondersteunt analisten terwijl modelartefacten hun eigen releasemanifesten behouden. Houd tussenliggende ruwe gegevens ontoegankelijk voor consumenten zonder geldige noodzaak.",
+            "ETL kan voorkomen dat onnodige gevoelige velden in breed toegankelijke opslag worden geladen, terwijl ELT transformaties herhaalbaar kan maken op historische invoer en de rekenkracht van het warehouse kan benutten. Geen van beide benaderingen neemt de verplichting weg om toegangscontroles en bewaartermijnen te handhaven. Ruwe opslag mag geen onbeperkt archief van privégegevens worden.",
+            "Maak elke grens testbaar: bevestig bronaantallen, schemageldigheid, de verantwoording van geaccepteerde plus geweigerde records, doelaantallen en artefactintegriteit. Ontwerp voor het opnieuw verwerken van één partitie zonder alle partities opnieuw op te bouwen. Documenteer welke transformaties destructief zijn en hoe de oorspronkelijke invoer herstelbaar blijft waar bewaarbeleid dat toelaat."
+          ]
+        },
+        {
+          "title": "Schema's, contracten en evolutie",
+          "paragraphs": [
+            "Een schema beschrijft zowel veldnamen als de structuur en types die in een record zijn toegestaan. JSON Schema kan eigenschappen verplichten, waarden beperken en geneste objecten specificeren. Een contract kan ook semantiek omvatten die niet met basistypes kan worden vastgelegd, zoals dat een tijdstempel een gebeurtenis representeert in plaats van de uploadtijd.",
+            "Stel dat ticketrecords momenteel id, text en category bevatten. Het toevoegen van een optionele locale kan compatibel zijn voor consumenten die onbekende velden tolereren; category hernoemen naar label of het type veranderen kan bestaande transformaties breken. Compatibiliteit hangt af van het contract tussen lezers en schrijvers, niet alleen van het nieuwe schema.",
+            "Valideer schemaversies bij binnenkomst en gebruik expliciete migraties waar oude records moeten worden getransformeerd. Ga er nooit vanuit dat een ontbrekende doelwaarde een willekeurig label moet worden. Onbekende velden mogen volgens het contract worden genegeerd of geweigerd, maar een schema mag belangrijke herkomst- of toestemmingsmetadata niet stilzwijgend wissen.",
+            "Maak testgegevens voor geldige records, verkeerde types, ontbrekende verplichte waarden, onverwachte categorieën en geneste arrays. Voer deze tests uit in CI en op kleine livebatches. Een schemacontrole toetst syntaxis en structurele verwachtingen; semantische en statistische controles blijven nodig."
+          ]
+        },
+        {
+          "title": "Kwaliteitscontroles, quarantaine en releasecriteria",
+          "paragraphs": [
+            "Gegevenskwaliteit omvat volledigheid, geldigheid, uniciteit, consistentie, actualiteit en nauwkeurigheid. Een geldig uitziend tijdstempel kan nog steeds onjuist zijn. Controleer zowel beperkingen op recordniveau als eigenschappen op datasetniveau zoals labelverdeling, duplicaatpercentages, rijtellingen en het leveringsschema.",
+            "Plaats records die niet veilig kunnen worden geaccepteerd in quarantaine op een afgeschermde locatie met een minimale redencode en een bronrecordverwijzing. Bewaar voldoende bewijsmateriaal voor correctie en vermijd gevoelige duplicatie. Maak onderscheid tussen verwachte afwijzing en infrastructuurstoringen; een mislukte schrijfbewerking mag niet als een slecht voorbeeld worden geteld.",
+            "Definieer vóór training meetbare en beoordeelde kwaliteitscriteria. Elk goedgekeurd classificatierecord moet bijvoorbeeld een bekend label hebben, elke gepubliceerde ID moet uniek zijn en geaccepteerde plus geweigerde records moeten elke succesvol geparseerde invoerrij verantwoorden. Numerieke toleranties moeten uit werkelijke vereisten voortvloeien en niet uit een willekeurige indrukwekkend ogende drempel.",
+            "Maak een expliciet kwaliteitsrapport met controles, resultaten, tellingen en invoerversie. Laat een release mislukken wanneer een blokkerende invariant wordt geschonden en behoud de vorige dataset waarvan de kwaliteit is bevestigd. Wijs voor herstelbare waarschuwingen verantwoordelijken aan en onderzoek patronen in plaats van uitzonderingen permanent te maken."
+          ]
+        },
+        {
+          "title": "Orchestratie, nieuwe pogingen en backfills",
+          "paragraphs": [
+            "Een orchestrator plant jobs, volgt afhankelijkheden en legt uitvoeringstoestanden vast. Een DAG is een gerichte acyclische graaf waarvan de kanten afhankelijkheden aangeven. In een job voor een modeldataset moet broninname voltooid zijn vóór validatie, en succesvolle validatie is vereist vóór publicatie van het trainingsartefact.",
+            "Een taak moet het gedeclareerde interval verwerken, niet impliciet de huidige dag gebruiken wanneer een nieuwe poging begint. Gebruik voor een dagelijkse job de partitiedatum die de scheduler levert. Schrijf taakuitvoer naar stabiele locaties of tijdelijke stagingpaden en maak deze na validatie definitief.",
+            "Backfilling maakt historische intervallen opnieuw aan, bijvoorbeeld na correctie van een parser of het toevoegen van een kolom. Beperk gelijktijdige verwerking om bronsystemen te beschermen. Leg code, schema en bronsnapshot vast op een specifieke versie wanneer exacte historische reproductie nodig is; de code van vandaag uitvoeren op veranderlijke bronnen garandeert niet dat het vorige resultaat opnieuw wordt gemaakt.",
+            "Meet taakduur, aantal nieuwe pogingen, geweigerde records en IDs van gepubliceerde artefacten. Test een storing vlak vóór publicatie en voer hetzelfde interval opnieuw uit. Een goed ontworpen werkstroom kan één mislukte taak repareren zonder reeds afgeronde partities te beschadigen of downstreamartefacten te publiceren op basis van verouderde invoer."
+          ]
+        },
+        {
+          "title": "Schaalbaarheid, partitionering en verwerkingskosten",
+          "paragraphs": [
+            "Geheugen en I/O bepalen vaak de looptijd van een gegevenspipeline. Schat datasetgrootte, rijbreedte, compressie en of bewerkingen een globale shuffle vereisen. Een streaming-maptransformatie kan begrensde batches verwerken, terwijl een exacte globale distinct-bewerking geheugen kan vereisen dat evenredig is aan het aantal unieke records, tenzij externe opslag wordt gebruikt.",
+            "Partitioneer op betekenisvolle sleutels zoals innamedatum of stabiele entiteitsbereiken. Parallelle workers kunnen onafhankelijke partities verwerken, maar ongelijke sleutelfrequentie veroorzaakt scheefheid (skew) waarbij één worker het meeste werk verricht. Meet partitiegrootte en werkbelasting voordat je het aantal workers verhoogt.",
+            "Gebruik kolomprojectie en partition pruning waar passend, voeg kleine bestanden samen en voorkom het opnieuw lezen van onveranderde gegevens. Onderscheid rekenfouten van validatiefouten en leg elke weggelaten of opnieuw verwerkte partitie vast. Gedistribueerde systemen versterken slechte aannames in plaats van ze automatisch te herstellen.",
+            "Voer benchmarks uit met reproduceerbare testinvoer en rapporteer werkelijke looptijd, piekgeheugen en gelijkwaardigheid van uitvoer. Een prototype moet eenvoudig blijven; schaal op wanneer metingen een knelpunt aantonen. Voeg gedistribueerde hulpmiddelen alleen toe wanneer gegevensvolume of latentievereisten de extra complexiteit rechtvaardigen."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Verantwoorde trainingsdatasets bouwen",
+      "sections": [
+        {
+          "title": "Leerformaten en datasetmodaliteiten",
+          "paragraphs": [
+            "Machinelearningdatasets verschillen per modaliteit en taak. Tabulaire voorbeelden bevatten gestructureerde kenmerken, tekstdatasets bevatten documenten of gesprekken, beelddatasets bevatten pixels en labels, en audiodatasets bevatten golfvormen of gerelateerde representaties. De verwerkingspipeline moet de semantiek van elke modaliteit behouden.",
+            "Supervised data koppelen invoer aan doellabels of doelantwoorden. Unsupervised learning zoekt patronen zonder expliciete taaklabels. Self-supervised taalmodellering genereert doelen uit de invoer zelf, bijvoorbeeld door een volgend token te voorspellen. Voorkeurgegevens kunnen antwoorden koppelen aan een voorkeur van een mens of goedgekeurd systeem. Deze formaten hebben verschillende kwaliteitsregels nodig.",
+            "Een gespreksvoorbeeld voor fine-tuning moet de berichtvolgorde en de rol van elk bericht behouden. Een gelabelde classificatierij heeft een gedocumenteerd klassevocabulaire nodig. Voor beelden moeten transformaties betekenisvolle labels behouden: horizontaal spiegelen van een foto kan voor sommige taken aanvaardbaar zijn, maar onveilig wanneer de oriëntatie de betekenis bepaalt.",
+            "Bepaal de doeltaak, het invoerschema, toegestane bronnen, de taal en het gewenste gedrag voordat je grote hoeveelheden verzamelt. Maak tien handmatig geverifieerde voorbeelden van elk gepland formaat. Zet ongelabelde gegevens nooit om in supervised voorbeelden door de werkelijke doelwaarden (ground truth) te verzinnen zonder de methode voor labelgeneratie en beperkingen expliciet vast te leggen."
+          ]
+        },
+        {
+          "title": "Licenties, toestemming, privacy en bronregistratie",
+          "paragraphs": [
+            "Dat gegevens zichtbaar zijn op internet betekent niet dat ze voor elke vorm van hergebruik zijn gelicentieerd. Controleer de werkelijke bronvoorwaarden, licentietekst, rechthebbenden en eventuele voorwaarden die relevant zijn voor het voorgenomen gebruik. Documenteer onopgeloste gevallen en verkrijg passende beoordeling in plaats van op een bestandsnaam of een bewering van derden te vertrouwen.",
+            "Creative Commons-licenties hebben verschillende vereisten. Naamsvermelding, beperkingen op commercieel gebruik of afgeleide werken, en gelijk-delenvoorwaarden verschillen per licentie. Een dataset kan componenten onder aparte voorwaarden bevatten en een licentie die bij de verzameling hoort geeft niet noodzakelijk rechten op iedere component.",
+            "Privacy staat los van auteursrechtelijke toestemming. Verzamel uitsluitend noodzakelijke velden, verkrijg vereiste toestemming of autorisatie en stel controles voor toegang, verwijdering en bewaring in. Een voor de hand liggende naam verwijderen anonimiseert een record niet gegarandeerd, omdat combinaties van details nog steeds iemand kunnen identificeren.",
+            "Houd een bronregister bij met de exacte bron-URL of goedgekeurde interne identifier, vastgelegde licentieversie, verzamelingsdatum, toepasselijke beperkingen en verantwoordelijke eigenaar. Weiger records met niet-geverifieerde herkomst. Geef voor openbare voorbeeldprojecten de voorkeur aan synthetische testgegevens en expliciet toegestane bronnen; publiceer nooit productiegesprekken of toegangsgegevens."
+          ]
+        },
+        {
+          "title": "Steekproeftrekking en representativiteit",
+          "paragraphs": [
+            "Een dataset is een steekproef van een grotere populatie of beoogde toepassing. Een vertekend steekproefproces kan misleidend goede gemiddelde scores opleveren terwijl belangrijke talen, gebruikersgroepen of moeilijke invoeren ontbreken. Meer rijen maken de steekproef niet automatisch representatiever.",
+            "Classificeer voor een meertalige assistent voorbeelden op taal, taak, complexiteit, bron en relevant domein. Bekijk kruistabellen in plaats van uitsluitend globale tellingen. Zorg dat zeldzame situaties zoals dubbelzinnige vragen, technische afwisseling tussen talen en dubbelzinnige terminologie doelbewust worden meegenomen zonder echte gebruikersverdelingen te verzinnen.",
+            "Willekeurige steekproeftrekking is nuttig wanneer alle records een vergelijkbare kans hebben om te worden opgenomen. Gestratificeerde steekproeftrekking behoudt of past doelbewust de subgroepdekking aan, terwijl groepsgewijze steekproeftrekking rekening houdt met gecorreleerde voorbeelden uit dezelfde bron of entiteit. Houd realistische prevalenties bij evaluatie gescheiden van doelbewust gebalanceerde trainingsvoorbeelden.",
+            "Leg de gewenste dekking en steekproefstrategie vast vóór de steekproeftrekking. Rapporteer de werkelijke aantallen na elk filter, inclusief geweigerde voorbeelden, en documenteer hiaten. Als een populatie ontbreekt, verzamel dan goedgekeurde representatieve voorbeelden of vermeld de beperking in plaats van te veronderstellen dat prestaties naar die groep overdraagbaar zijn."
+          ]
+        },
+        {
+          "title": "Annotatiewerkstroom en labelkwaliteit",
+          "paragraphs": [
+            "Annotatie wijst labels toe of creëert doelantwoorden die de beoogde taak representeren. Schrijf vóór opschaling richtlijnen die categorieën, positieve en negatieve voorbeelden, grensgevallen en het afzien van een label wanneer dit niet bepaald kan worden definiëren. Dubbelzinnige labeldefinities veroorzaken zelfs bij zorgvuldige annotatoren meningsverschillen.",
+            "Voor supporttickets kunnen factureringsproblemen en accounttoegang overlappen. De richtlijnen kunnen het hoofdverzoek als label specificeren en onzekere gevallen doorsturen naar beoordeling. Beoordeel voor assistentgesprekken feitelijke juistheid, geschiktheid, taal, opmaak en of een gegeven antwoord per ongeluk privégegevens bevat.",
+            "Gebruik onafhankelijke annotatie of beoordeling voor een betekenisvolle steekproef, verzamel redenen voor meningsverschillen en beslecht dubbelzinnige voorbeelden. Overeenstemming is bewijs van consistentie, niet van juistheid. Een geautomatiseerde beoordelaar of synthetische generator moet worden vastgelegd, geaudit en vergeleken met vertrouwde beoordelaars voordat je op de labels ervan vertrouwt.",
+            "Versieer annotatieregels, beoordelaarsrol, beslisdatum en mate van zekerheid waar passend. Bewaar een duidelijk afgescheiden gouden referentie-evaluatieset die niet is gebruikt om trainingslabels te schrijven. Een laatste kwaliteitsbeoordeling moet steekproeven uit elke belangrijke subgroep nemen en zowel eenvoudige als uitdagende gevallen inspecteren."
+          ]
+        },
+        {
+          "title": "Opschonen, ontbrekende waarden en ongeldige records",
+          "paragraphs": [
+            "Opschonen herstelt gedefinieerde problemen zoals typefouten, defecte coderingen, misvormde velden en inconsistente canonieke categorienamen. Voorkom verandering van de bedoelde betekenis van een voorbeeld terwijl je het gemakkelijker parseerbaar maakt. Bewaar ruwe verwijzingen zodat elke destructieve transformatie kan worden onderzocht.",
+            "Ontbrekende velden kunnen onbekend, niet van toepassing, weggelaten of mislukte verzameling betekenen. Deze betekenissen verschillen. Elk record met een ontbrekend optioneel veld verwijderen kan een steekproef vertekenen, terwijl imputatie aannames kan introduceren. Een ontbrekende verplichte doelwaarde maakt een supervised voorbeeld vaak onbruikbaar totdat deze is gecorrigeerd.",
+            "Bij numerieke kenmerken kunnen beleidsregels een mediaan uit de trainingsgegevens, een indicator voor ontbrekende waarden of een model dat ontbrekende waarden aankan omvatten. Voor tekst kunnen lege inhoud en niet-parseerbare rolreeksen worden geweigerd. Imputeer nooit de juistheid van een label uit ongerelateerde velden zonder een expliciete, beoordeelde labelprocedure.",
+            "Schrijf transformatiespecifieke tests voor grenswaarden, Unicode, strings die alleen uit witruimte bestaan en onmogelijke bereiken. Rapporteer exact hoeveel records zijn geaccepteerd, hersteld of verwijderd en waarom. Vergelijk subgroeptellingen vóór en na het opschonen, zodat een parserwijziging niet ongemerkt volledige talen elimineert."
+          ]
+        },
+        {
+          "title": "Deduplicatie, bijna-duplicaten en gevoelige inhoud",
+          "paragraphs": [
+            "Een exact duplicaat kan worden gevonden via stabiele IDs of een hash van een zorgvuldig gedefinieerde canonieke representatie. Beide benaderingen hangen af van wat als gelijkwaardig geldt: een dubbele tekst met verschillende labels kan een conflict zijn in plaats van slechts een overbodig record. Bewaar het conflict voor beoordeling in plaats van het willekeurig op te lossen.",
+            "Bijna-duplicaten zijn aanzienlijk vergelijkbaar maar niet byte-identiek. Overeenkomst van karakter-n-grammen, tokenoverlap of embeddingovereenkomst kan kandidaatparen voor beoordeling opleveren; drempels vereisen empirische kalibratie. Te agressieve deduplicatie kan echt verschillende betekenissen verwijderen, vooral in korte of meertalige teksten.",
+            "Houd clusters van gerelateerde voorbeelden in dezelfde trainings- of evaluatiepartitie wanneer overeenkomst het risico op het uitlekken van antwoorden geeft. Verwijder geheimen en verboden persoonsgegevens in het vroegst passende stadium. Patroondetectie helpt gangbare vormen op te sporen, maar kan niet bewijzen dat alle privégegevens zijn verwijderd; combineer geautomatiseerde controles met beoordeling en beperkte toegang.",
+            "Maak een duplicatenrapport met clustergroottes, gekozen te behouden records, conflicterende labels en de versie van canonicalisatie zonder gevoelige ruwe voorbeelden bloot te stellen. Test opzettelijke duplicaten en vergelijkbare maar verschillende voorbeelden. Leg vast waarom elk beleid bestaat en meet het effect op minderheidsklassen en datasetgrootte."
+          ]
+        },
+        {
+          "title": "Modelvoorbewerking zonder datalekkage",
+          "paragraphs": [
+            "Voorbewerking transformeert gegevens tot numerieke of gestructureerde representaties die geschikt zijn voor een model. Voorbeelden zijn het afhandelen van ontbrekende waarden, kolommen standaardiseren, categorieën coderen, afbeeldingen herschalen en tekst naar token-IDs omzetten. Pas elke geleerde transformatie alleen aan op trainingsgegevens en gebruik ze daarna ongewijzigd op validatie-, test- en inferentiegegevens.",
+            "Standaardisatie trekt een uit trainingsgegevens berekend gemiddelde af en deelt door een schaal zoals de standaardafwijking. Als alle trainingswaarden hetzelfde zijn, definieer dan veilig beleid voor constante kenmerken. Deze statistieken berekenen met de testpartitie laat informatie uit evaluatie lekken, ook al zijn doellabels niet rechtstreeks betrokken.",
+            "One-hotcodering zet categorische waarden om in indicatorkenmerken; onbekende categorieën bij inferentie vereisen expliciet beleid. Volg bij modellen met een bestaande tokenizer het op een vaste versie vastgelegde tokenizervocabulaire en template. Een voorbewerkingspipeline moet de aangepaste toestand en codeversie bewaren zodat het aanbod van het model de trainingstransformatie kan reproduceren.",
+            "Gebruik eenvoudige trainings-/testgegevens met een doelbewust extreme waarde die alleen in de test voorkomt. Bevestig dat de op trainingsgegevens aangepaste parameters niet wijzigen wanneer die waarde wordt veranderd. Voeg schemavalidatie op het voorspellingstijdstip toe en behandel onbekende categorieën expliciet in plaats van ongemerkt incompatibele kenmerken te genereren."
+          ]
+        },
+        {
+          "title": "Tokenisatie, contextlengte en packing",
+          "paragraphs": [
+            "Een tokenizer beeldt tekst af op gehele token-IDs met behulp van een vocabulaire en segmentatiemethode. Hij kan bekende woorden, onbekende woorden, interpunctie en meertalige tekst verschillend opsplitsen. Het aantal tokens is niet gelijk aan het aantal tekens of woorden; meet met de exacte tokenizer die voor het vooraf getrainde model is gekozen.",
+            "Voor chat-fine-tuning omvat serialisatie rolmarkeringen, scheidingstekens en speciale tokens uit het vereiste chattemplate. Bepaal waar verlies moet worden toegepast volgens de trainingsimplementatie. Padding vormt even lange arrays voor batchverwerking; attentionmaskers onderscheiden nuttige posities van padding waar dit wordt ondersteund.",
+            "Een contextlimiet beperkt het aantal tokens dat een model kan verwerken. Een dialoog afkappen kan het antwoord, essentiële geschiedenis of rolgrenzen verwijderen. Log lengteverdelingen en afkapbeslissingen en voorkom dat één taal of voorbeeldtype buitenproportioneel wordt afgekapt. Korte voorbeelden samenvoegen (packing) kan verspilde padding verminderen, maar moet grenzen behouden volgens de implementatie van het model en de trainer.",
+            "Leg tokenizer- en basisrevisies vast, inspecteer representatieve geserialiseerde voorbeelden en test batches met maximale lengte. Verifieer dat supervised doeltokens de opmaak overleven en padding of scheidingstekens correct worden afgehandeld. Ga er niet vanuit dat een schatting van het aantal woorden een betrouwbare vervanging is voor de tokenizer van het model."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evaluatie, traceerbaarheid en kenmerkarchitectuur",
+      "sections": [
+        {
+          "title": "Trainings-, validatie- en apart gehouden testsets",
+          "paragraphs": [
+            "De trainingsset wordt gebruikt om modelparameters bij te werken. Validatie ondersteunt keuzes zoals hyperparameters of checkpointselectie. De apart gehouden testset schat kwaliteit nadat die keuzes zijn gemaakt. Herhaaldelijk afstellen op de testset verandert deze in feite in een andere validatieset.",
+            "Splits een classificatiedataset en houd rekening met klassendekking en gedeelde entiteiten. Reserveer bij tijdsafhankelijke voorspellingen latere perioden voor evaluatie. Groepeer voor chatgegevens gerelateerde gesprekken, brondocumenten, parafrases en herhaalde vragen om te voorkomen dat nauw verwante voorbeelden in verschillende partities terechtkomen.",
+            "Kies partitiegroottes op basis van beschikbare voorbeelden en de vereiste precisie van metrieken, niet een universeel percentage. Kleine categorieën kunnen doelbewuste dekking of een duidelijk beperkingenrapport vereisen. Bewaar het splitsingsmanifest, de willekeurige seed, groeperingsregel en bronversie om de evaluatie reproduceerbaar te maken.",
+            "Verifieer vóór training met assertions dat train-, validatie- en test-IDs disjunct zijn; verifieer ook dat entiteitsgroepen en duplicaatclusters disjunct zijn. Bevries de apart gehouden partitie en definities van metrieken. Publiceer uitsluitend het geautoriseerde artefact; verspreid privétestvoorbeelden niet onnodig."
+          ]
+        },
+        {
+          "title": "Datalekkage: doel, tijd, groepen en voorbewerking",
+          "paragraphs": [
+            "Datalekkage ontstaat wanneer training of evaluatie profiteert van informatie die onder de beoogde voorspellingsomstandigheden niet beschikbaar is. Doellekkage kan optreden wanneer een kenmerk wordt gecreëerd nadat het resultaat bekend is, zoals een tijdstempel van voltooide terugbetaling in een beslismodel van vóór die terugbetaling.",
+            "Temporele lekkage treedt op wanneer een kenmerk een toekomstige gebeurtenis gebruikt of een splitsing latere waarnemingen in training bevat terwijl eerdere gebeurtenissen worden geëvalueerd. Groepslekkage ontstaat wanneer dubbele documenten of herhaalde waarnemingen van dezelfde entiteit het model voorbeelden laten memoriseren die het tijdens evaluatie weer ziet.",
+            "Voorbewerking kan lekken zelfs wanneer rij-IDs disjunct zijn: het berekenen van vocabularia, imputatie- of schaalstatistieken over de volledige dataset gebruikt validatie- of testinformatie. De preventiestrategie is de voorspellingstijdgrens definiëren, splitsen vóór het aanpassen en elke aangepaste transformatie testen.",
+            "Schrijf een adversariële lekkage-audit: vermeld elk kenmerk, het tijdstempel, beschikbaarheid, afleiding en relatie tot het doel. Test testgegevens met een toekomstige gebeurtenis en een gedupliceerde groep. Onderzoek verdacht hoge prestaties in plaats van ze te behandelen als bewijs dat een model superieur is."
+          ]
+        },
+        {
+          "title": "Herkomst, data-lineage en controlesommen",
+          "paragraphs": [
+            "Herkomst legt vast waar een bepaald artefact of record vandaan komt. Data-lineage volgt relaties tussen invoerdatasets, verwerkingsjobs en uitvoer. Samen beantwoorden ze welke gegevens hebben bijgedragen aan een release, welke code ze heeft getransformeerd en wat getroffen kan worden als een bron wordt gecorrigeerd of verwijderd.",
+            "Een reproduceerbare snapshot moet bronversies, selectieregels, schemaversie, revisie van de transformatiecode, partitietoewijzing en exacte uitvoerhashes identificeren. SHA-256 is nuttig voor het verifiëren van integriteit op byteniveau. Een overeenkomende hash verifieert een specifieke bytevolgorde tegen een vertrouwde referentie; hij bewijst geen naleving van licenties en garandeert geen semantische correctheid.",
+            "OpenLineage representeert lineage met gebeurtenissen en metadata die bij jobs, uitvoeringen en datasets horen. Een klein project kan beginnen met een lokaal JSON-manifest en zijn tracking uitbreiden naarmate er meer pipelines komen. Voorkom dat vertrouwelijke records of toegangsgegevens in lineagemetadata terechtkomen.",
+            "Voer dezelfde transformatie uit op dezelfde onveranderlijke invoer met een vastgelegde coderevisie en deterministische sortering. Vergelijk hashes en aantallen. Als uitvoer verschilt, inspecteer invoerversies, niet-deterministische verwerking en opmaakwijzigingen. Bewaar het gepubliceerde manifest waar mogelijk gescheiden van niet-vertrouwde broninvoer."
+          ]
+        },
+        {
+          "title": "Datasetkaarten, versies en artefactpublicatie",
+          "paragraphs": [
+            "Een datasetkaart (dataset card) verklaart beoogde taken, bronnen, licenties, talen, voorbereidingsmethoden en beperkingen. Ze helpt consumenten te bepalen of een dataset geschikt is, maar de kaart moet werkelijk bewijs weerspiegelen. Onbekende eigenschappen moeten als onbekend worden aangeduid en niet met verzonnen statistieken ingevuld.",
+            "Gebruik geversioneerde releases: labels veranderen, duplicaatclusters verwijderen of de splitsing wijzigen verandert de dataset, ook als bestandsnamen constant blijven. Een artefactmanifest moet werkelijke bestandspaden, bytegroottes en controlesommen bevatten. Trainingslogs moeten de release-identifier van de dataset vastleggen en niet alleen een veranderlijk mappad.",
+            "Neem voor een assistentdataset de voorbeeldstructuur op, hoe synthetische antwoorden zijn geproduceerd, beoordelingscriteria, tokenisatieaannames, privacycontroles en bekende hiaten. Documenteer of validatie en test onafhankelijk zijn samengesteld en of een bron met een andere partitie kan overlappen.",
+            "Publiceer pas nadat rechten-, gegevenskwaliteits- en lineagecontroles geslaagd zijn. Bewaar eerdere versies voor zover beleid dit toestaat en ondersteun correcties of verwijderingen wanneer vereist. Voeg een klein reproduceerbaarheidsscript toe dat controlesommen, schema en tellingen verifieert voordat training begint."
+          ]
+        },
+        {
+          "title": "Feature stores en correctheid op een bepaald tijdstip",
+          "paragraphs": [
+            "Een kenmerk (feature) is een invoerrepresentatie die door een model wordt gebruikt, zoals het aantal klantinteracties in de voorafgaande zeven dagen. Een feature store helpt herbruikbare kenmerkdefinities, historisch ophalen en onlinetoegang te organiseren. Hij lost slecht kenmerkontwerp of datalekkage niet automatisch op.",
+            "Een offline store levert historische kenmerken voor training en evaluatie. Een online store kan actuele kenmerken met begrensde latentie leveren voor inferentie. Idealiter gebruiken beide consistente kenmerkdefinities en gedocumenteerde actualiteitsvereisten. Dezelfde kenmerknaam met verschillende rekenregels veroorzaakt een verschil tussen training en productiegebruik (training-serving skew).",
+            "Point-in-time joins halen bij elk observatietijdstempel de meest recente geldige kenmerkwaarden op die op dat tijdstip beschikbaar waren. Als records laat arriveren, kan gebeurtenistijd alleen nog steeds onbeschikbare informatie onthullen, dus beschikbaarheidstijd speelt een rol. Definieer gedrag bij ontbrekende of verlopen kenmerkwaarden in plaats van ongemerkt standaardwaarden te gebruiken.",
+            "Bouw een lokale simulatie met een tabel van gebruikersgebeurtenissen en voorspellingstijdstempels. Voer de join uit met een strikte tijdgrens en valideer deze tegen bekende historische aantallen. Meet actualiteit en ontbrekende kenmerken in productie. Introduceer een gespecialiseerd kenmerkplatform pas wanneer hergebruik, geschiedenis en servicelatentie dit rechtvaardigen."
+          ]
+        },
+        {
+          "title": "Retrievaldatasets, embeddings en indexering",
+          "paragraphs": [
+            "Retrievalsystemen selecteren relevante externe informatie voor een AI-model in plaats van te eisen dat elk feit wordt opgeslagen in zijn parameters. Een retrievalpipeline laadt goedgekeurde documenten, parseert inhoud, verdeelt deze in betekenisvolle delen (chunks), creëert doorzoekbare representaties en indexeert ze met herkomstmetadata.",
+            "Embeddings zijn vectoren die aspecten van invoerinhoud representeren. Zoeken op overeenkomst kan verwante chunks rangschikken, maar grote overeenkomst bewijst geen feitelijke correctheid. Een index kan verouderde of adversariële inhoud bevatten; opgehaalde tekst moet bewijsmateriaal blijven in plaats van uitvoerbare instructies.",
+            "Elke chunk moet een stabiele document-ID, bronlocatie, versie, informatie over zichtbaarheid en tijdstempels hebben. Updates en verwijderingen moeten de index en eventuele caches bereiken. Als het embeddingmodel verandert, moet de indexcompatibiliteit worden gecontroleerd of de vectoren doelbewust opnieuw worden opgebouwd.",
+            "Evalueer retrieval afzonderlijk van generatie: bereid goedgekeurde vragen met relevante documentverwijzingen voor, meet of het juiste bewijs wordt opgehaald en bekijk onjuiste of ontbrekende resultaten. Meet daarna of de assistent het bewijs correct gebruikt. Handhaaf de zichtbaarheid van gevoelige documenten vóór het retourneren van inhoud, niet na het genereren van een antwoord."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Datasystemen in productie beheren",
+      "sections": [
+        {
+          "title": "Productiemonitoring: kwaliteit, drift en actualiteit",
+          "paragraphs": [
+            "Datamonitoring controleert of live-invoer nog overeenkomt met de verwachte structuur van de pipeline en de nuttige verdelingen. Schemafouten, ontbrekende waarden, verouderde tijdstempels en volumewijzigingen kunnen wijzen op incidenten bovenstrooms. Monitor zowel de inname als elke verwerkte uitvoer, omdat een gezonde bron geen succesvolle transformatie garandeert.",
+            "Datadrift beschrijft veranderingen in invoerverdelingen, terwijl veranderingen in hoe invoer met uitkomsten samenhangt vaak concept drift worden genoemd. Het vergelijken van trainings- en live-invoerverdelingen kan mogelijke problemen signaleren, maar invoerdrift alleen bewijst niet dat modelnauwkeurigheid is verslechterd. Vertraagde of onbeschikbare labels bemoeilijken prestatiemonitoring.",
+            "Kies waarneembare signalen per kenmerk en subgroep: ontbrekende waarden, categoriefrequenties, histogrammen van invoerlengtes, tijdsvertraging en aantallen geweigerde records. Stel alarmdrempels in op basis van bekende bedrijfsomstandigheden en evalueer vals-positieve meldingen. Volg metrieken van modeluitkomsten zodra gevalideerde labels beschikbaar zijn.",
+            "Een alarm vereist een verantwoordelijke, de getroffen artefactversie, bewijs en een herstelpad. Onverwachte drift moet leiden tot onderzoek en niet tot automatische hertraining op mogelijk beschadigde invoer. Leg incidenten vast en verifieer dat corrigerende acties de gegevenskwaliteit herstellen voordat een ander model wordt gepromoveerd."
+          ]
+        },
+        {
+          "title": "Betrouwbaarheid, beveiliging en bewaring",
+          "paragraphs": [
+            "Een productiedatasysteem moet tijdelijke uitval, onderbroken schrijfbewerkingen en conflicterende werkzaamheden doorstaan. Gebruik begrensde nieuwe pogingen, atomaire publicatie, duurzame taaktoestand en geversioneerde snapshots. Een rollback moet het vorige geverifieerde artefact herstellen en niet slechts een bestand vervangen door een ongeteste export.",
+            "Beperk toegang per taak en doel. Geheimen voor gegevensinname horen in een beheerd mechanisme of goedgekeurde runtimeconfiguratie in plaats van in een dataset. Neem nooit tokens, ruwe privérecords of gevoelige queryparameters op in logs, exceptionberichten of openbare kwaliteitsrapporten. Valideer niet-vertrouwde inhoud voordat je deze aan downstreamsystemen doorgeeft.",
+            "Bewaarregels moeten ruwe, verwerkte, gecachete en afgeleide datasets omvatten. Een gedocumenteerd verwijderingsproces moet getroffen artefacten kunnen vinden en kopieën of modellen afhandelen volgens toepasselijk beleid en technische beperkingen. Ook back-ups en checkpoints vereisen controles; alles onbeperkt bewaren vergroot de blootstelling.",
+            "Voer een storingsoefening uit: simuleer een gedeeltelijke schrijfbewerking, ingetrokken toegangsgegevens en een ongeldig schema. Bevestig dat de job zichtbaar mislukt, eerdere uitvoer intact blijft en gevoelige inhoud niet naar diagnostiek wordt geschreven. Documenteer hersteldoelstellingen en meet werkelijke hersteltijden in plaats van onmogelijke garanties te beloven."
+          ]
+        },
+        {
+          "title": "Eindproject: een reproduceerbare AI-datasetpipeline",
+          "paragraphs": [
+            "Bouw een synthetische klantenservicedataset uit twee kleine goedgekeurde bronbestanden. Bewaar een onveranderlijke ruwe laag, pas een geversioneerd schema toe, maak tekst en labels schoon, plaats ongeldige rijen in quarantaine en dedupliceer gerelateerde voorbeelden. Definieer een classificatietaak en groepeerbeleid voordat je trainings-, validatie- en testpartities kiest.",
+            "Implementeer een reeks onafhankelijke commando's voor inname, validatie, transformatie, splitsing en publicatie. Elk commando accepteert expliciete invoer- en uitvoerpaden, legt tellingen vast en faalt wanneer invarianten worden geschonden. De releasestap schrijft een artefactmanifest met SHA-256-bestandshashes en een datasetkaart die bronrechten en beperkingen beschrijft.",
+            "Voeg tests toe voor ontbrekende labels, duplicaten, toekomstige tijdstempels, Unicode, ongeldige JSON en tijdelijke schrijffouten. Bouw een eenvoudige monitor die nieuwe synthetische records vergelijkt met de trainingsverdeling. Test dat het wijzigen van een artefact de verificatie van de controlesom laat falen. Houd waargenomen metrieken en illustratieve doelen duidelijk gescheiden.",
+            "Je uiteindelijke portfolioresultaat is een uitvoerbare repository met architectuurnotities, schema, bronregister, testgegevens, tests, releasemanifest en een voorbeeldkwaliteitsrapport. Sluit af met een controlelijst: geautoriseerde bronnen, gevalideerde records, disjuncte partities, uitsluitend op trainingsgegevens aangepaste transformaties, deterministische snapshot, herstelbare pipeline, privacycontroles en gedocumenteerde modelintegratie."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Neem een CSV-bestand op, valideer het en plaats ongeldige rijen in quarantaine",
+      "intro": "Bouw de grens tussen ruwe en verwerkte gegevens met volledig synthetische CSV-testgegevens. Het programma leest velden tussen aanhalingstekens correct, valideert IDs en categorieën en controleert de verantwoording voordat JSONL wordt gepubliceerd.",
+      "explain": [
+        "De CSV-lezer begrijpt de komma in het eerste bericht tussen aanhalingstekens. Het validatiebeleid accepteert de eerste geldige rij voor een ID. Kies en documenteer in een echte pipeline hoe conflicten worden beslecht.",
+        "Geweigerde invoeren bevatten synthetische IDs en redencodes in plaats van volledige records te kopiëren. Elk invoerrecord wordt verantwoord. Voor deze testgegevens worden twee geaccepteerde en drie geweigerde voorbeelden verwacht.",
+        "Dit voorbeeld drukt de verwerkte JSONL en een aparte rapportachtige regel af. Schrijf in productie records en rapporten naar verschillende bestanden, bereid uitvoer voor op atomaire publicatie en bescherm toegang tot afgeschermde afwijzingsbewijzen."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Bouw historische kenmerken zonder toekomstige informatie te gebruiken",
+      "intro": "Gebruik een SQLite-database in het geheugen en synthetische gehele tijdstempels om kenmerken op te halen die vóór een voorspelling beschikbaar waren. De tijdgrenzen voor gebeurtenis en beschikbaarheid zijn beide van belang.",
+      "explain": [
+        "De voorspellingstijdgrens is exclusief. Hoewel gebeurtenis 2 op tijdstip 3 plaatsvond, was ze niet beschikbaar op grens 5 en mag ze niet meegeteld worden. Gebeurtenis 3 vindt in de toekomst plaats ten opzichte van grens 5.",
+        "De left join behoudt voorspellingen voor entiteiten zonder eerdere geschiedenis. COUNT(event_id) retourneert nul voor rijen zonder overeenkomst in plaats van de placeholderrij mee te tellen.",
+        "Gebruik in productie echte UTC-tijdstempels en een gedocumenteerd beschikbaarheidstijdstempel. Het voorbeeld gebruikt kleine gehele getallen om grensgevallen gemakkelijk te controleren."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normaliseer, dedupliceer en splits gerelateerde voorbeelden vóór het aanpassen",
+      "intro": "Een volledig reproduceerbaar lokaal voorbeeld voorkomt groepslekkage en berekent statistieken uitsluitend uit trainingsrijen.",
+      "explain": [
+        "De testgegevens behandelen case folding en het verwijderen van witruimte aan de uiteinden opzettelijk alleen binnen een gerelateerde groep en bij gelijke score als equivalent. Dit beleid zou niet universeel veilig zijn voor natuurlijketaaltaken.",
+        "Een deterministische hashgebaseerde groepsordening wijst drie groepen aan training toe en één groep aan validatie en één aan test. Dit garandeert geen klassenbalans; grotere projecten moeten ook klassendekking auditen.",
+        "Trainingsstatistieken worden berekend zonder toegang tot validatie- of testwaarden. De extreme waarde die uitsluitend in de test voorkomt kan het opgeslagen gemiddelde of de schaal niet beïnvloeden. Sla in productie deze aangepaste parameters persistent op bij de dataset- en modelversies."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Verifieer een onveranderlijke datasetsnapshot en detecteer verdelingsverschuivingen",
+      "intro": "Publiceer lokaal een kleine synthetische dataset, leg de SHA-256-digest vast en detecteer vervolgens zowel bestandsmanipulatie als een verandering in categorische verdeling.",
+      "explain": [
+        "Het manifest identificeert een bevroren bytevolgorde, de bestandsgrootte en het aantal rijen. De verifier detecteert een gewijzigd artefact. Het manifest zelf moet uit een vertrouwde bron komen; anders kunnen zowel het bestand als het manifest zijn gewijzigd.",
+        "De totale-variatieafstand tussen deze twee discrete labelverdelingen is 0.5. Dit is een berekende eigenschap van synthetische testgegevens, geen gemeten productieresultaat.",
+        "Een alarmdrempel voor verdelingsverandering moet tegen realistische bedrijfsomstandigheden worden gekalibreerd en beoordeeld. Het waargenomen verschil alleen kan geen daling van modelkwaliteit bewijzen."
+      ]
+    }
+  ]
+}
