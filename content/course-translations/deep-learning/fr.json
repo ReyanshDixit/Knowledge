@@ -1,0 +1,379 @@
+{
+  "course": "deep-learning",
+  "target": "fr",
+  "source_sha256": "f32f7310795fc102e874cbc6a2a47278995d62fecfaefb767f294487c0d9297c",
+  "title": "Apprentissage profond",
+  "parts": [
+    {
+      "title": "Fondements : ce qu'apprend l'apprentissage profond",
+      "sections": [
+        {
+          "title": "Qu'est-ce que l'apprentissage profond ?",
+          "paragraphs": [
+            "L'apprentissage profond (deep learning) est une famille de méthodes d'apprentissage automatique qui composent plusieurs transformations apprenables. Un classificateur d'images peut transformer les valeurs des pixels en motifs locaux de contours, puis en formes plus grandes, puis en scores de classes. On n'attribue pas manuellement de signification aux couches : le processus d'optimisation ajuste leurs paramètres numériques pour produire des prédictions utiles.",
+            "Comparez cette approche à une règle écrite à la main, comme le rejet d'un courriel dès qu'il contient un mot particulier. Le comportement de cette règle est prévisible, mais elle tient difficilement compte des nuances de formulation. Un réseau profond estime plutôt des relations à partir d'exemples ; les exemples et la façon de mesurer les performances deviennent donc des éléments de la conception.",
+            "L'architecture désigne l'agencement des opérations, des largeurs et des connexions ; les poids sont les valeurs apprises au sein de cet agencement. Une architecture sauvegardée sans poids entraînés n'est pas un modèle entraîné. Une architecture puissante ne garantit pas non plus des résultats corrects sur une population inconnue.",
+            "Exercice : énumérez trois problèmes de votre vie quotidienne et décrivez les entrées, les sorties souhaitées et une méthode de référence fondée sur des règles pour chacun d'eux. Choisissez un modèle profond uniquement si sa souplesse est susceptible de justifier les besoins supplémentaires en données, en calcul, en tests et en maintenance."
+          ]
+        },
+        {
+          "title": "Du problème au modèle, puis retour au problème",
+          "paragraphs": [
+            "Commencez par une tâche mesurable. Pour un système de tri des tickets d'assistance, l'entrée est un message, les étiquettes peuvent être la facturation et l'assistance technique, et l'action est le routage. Mal orienter un incident de sécurité peut coûter davantage que confondre deux catégories ordinaires : définissez donc les conséquences avant de définir le modèle.",
+            "Une chaîne d'apprentissage obtient les données, valide leur format et leur provenance, prétraite les entrées, initialise un modèle, calcule les prédictions et une perte, puis modifie les paramètres. Une chaîne d'évaluation fige au contraire les paramètres et estime le comportement sur des exemples non utilisés pour l'apprentissage. Le déploiement transforme les prédictions approuvées en actions soumises à des contraintes opérationnelles.",
+            "L'entraînement est coûteux par rapport à une simple prédiction, car il nécessite non seulement le calcul en propagation avant, mais aussi les gradients, l'état de l'optimiseur et souvent la conservation des activations intermédiaires. L'inférence ne nécessite généralement que la propagation avant. Cette distinction explique pourquoi un appareil ordinaire peut servir un petit modèle quantifié tandis que l'entraînement de son équivalent plus volumineux exige de puissants accélérateurs.",
+            "Exercice : dessinez un flux de tri de tickets comportant un bloc pour la validation des données, l'entraînement, l'évaluation sur des données réservées, le service par API, la révision manuelle et la surveillance. Indiquez quels blocs peuvent modifier les poids du modèle et lesquels ne peuvent que les lire. Ajoutez une branche explicite pour les entrées invalides ou incertaines."
+          ]
+        },
+        {
+          "title": "Tenseurs, formes, types de données et traitement par lots",
+          "paragraphs": [
+            "Un tenseur est un tableau numérique multidimensionnel. Un scalaire est de rang zéro, un vecteur de rang un et une matrice de rang deux. Un lot d'images de rang quatre peut avoir la forme (B, C, H, W), où B est le nombre d'images, C le nombre de canaux de couleur, H la hauteur et W la largeur. Les conventions de forme font partie de l'interface de chaque modèle.",
+            "Les opérations sur les tenseurs agissent souvent sur des tableaux entiers. La diffusion (broadcasting) aligne les dimensions finales et permet d'ajouter un biais de forme (32,) à des activations de forme (8, 32). Une dimension de taille un peut être étendue logiquement sans copier un tableau entier. Une diffusion apparemment valide peut tout de même constituer une erreur de modélisation si elle combine les mauvais axes.",
+            "Les types de données influent sur le stockage, le comportement numérique et la compatibilité. Les identifiants entiers servent souvent d'indices dans une table de plongements (embeddings) ; les poids à virgule flottante permettent le calcul des gradients. Le placement sur les dispositifs compte aussi : les tenseurs du CPU et de l'accélérateur doivent généralement se trouver sur des dispositifs compatibles avant d'être combinés dans une opération.",
+            "Exercice : définissez les formes d'entrée et de sortie d'un lot de 16 images en niveaux de gris de 28 par 28 pixels et d'un classificateur à dix classes. Expliquez ensuite pourquoi transformer une image en vecteur n'équivaut pas à apprendre sa structure spatiale. Écrivez des assertions de forme à chaque couche avant de tenter l'entraînement."
+          ]
+        },
+        {
+          "title": "Algèbre linéaire et multiplication matricielle",
+          "paragraphs": [
+            "Une couche dense combine les caractéristiques d'entrée par des produits scalaires. Avec un vecteur de caractéristiques x et un vecteur de poids w de même longueur, leur produit scalaire multiplie les éléments correspondants et additionne les résultats. Un biais décale la valeur obtenue, de sorte que la couche n'est pas contrainte de passer par l'origine.",
+            "Pour un lot X de forme (B, D), une couche dense peut être représentée par XW + b, avec W de forme (D, H), où H désigne la largeur de sortie. La sortie a la forme (B, H). Certains frameworks stockent la matrice des poids transposée : consultez la convention documentée lorsque vous comparez les formules au code.",
+            "Chaque colonne de sortie combine toutes les dimensions d'entrée en utilisant un vecteur de poids différent. Cela peut être utile pour des données numériques structurées, mais aplatir une grande image engendre de nombreux poids indépendants. La convolution et l'attention offrent des motifs de connexion différents, donc des compromis différents en matière de performances et de calcul.",
+            "Exercice : multipliez manuellement une matrice à deux lignes et trois colonnes par une matrice à trois lignes et deux colonnes. Ajoutez un biais à deux éléments aux deux lignes du résultat. Comptez les poids et biais nécessaires, puis recommencez avec 100 entrées et 32 sorties afin de pouvoir estimer la mémoire nécessaire aux couches réelles."
+          ]
+        },
+        {
+          "title": "Paramètres, hyperparamètres et capacité",
+          "paragraphs": [
+            "Un paramètre est une valeur numérique apprise, comme un poids ou un biais ; un hyperparamètre est un choix qui régit l'architecture ou la procédure d'apprentissage, comme la largeur d'une couche, le taux d'apprentissage ou la taille d'un lot. Ajuster le taux d'apprentissage modifie la manière dont les paramètres évoluent pendant l'entraînement, et non ce que calcule la propagation avant.",
+            "Augmenter la profondeur ou la largeur élargit la gamme de fonctions qu'un réseau peut approximer. Cependant, les modèles plus grands peuvent nécessiter davantage de mémoire, d'efforts d'optimisation et de données d'entraînement. Ils peuvent également apprendre des relations fortuites, par exemple s'appuyer sur l'arrière-plan de la photo d'un produit plutôt que sur le produit lui-même.",
+            "Conservez une méthode de référence simple. Une régression logistique peut donner des résultats étonnamment bons sur des caractéristiques structurées, tandis qu'un réseau multicouche peut faciliter l'apprentissage d'interactions complexes. Effectuez les comparaisons à l'aide des mêmes données réservées, et non de la seule exactitude à l'entraînement. Un modèle plus grand doit justifier ses coûts en ressources par une amélioration pertinente.",
+            "Exercice : calculez le nombre de paramètres d'un réseau dense de largeurs 12, 20 et 3, biais compris. Notez quels nombres sont des hyperparamètres. Portez la largeur de la couche cachée à 40 et comparez le nombre de paramètres avant de décider si cette expérience est réalisable avec vos ressources."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "À l'intérieur d'un réseau neuronal : prédiction et gradients",
+      "sections": [
+        {
+          "title": "La propagation avant et les représentations cachées",
+          "paragraphs": [
+            "Une propagation avant part d'un tenseur d'entrée et le transforme à plusieurs reprises pour produire une sortie. Un réseau dense pourrait calculer h = ReLU(XW1 + b1) et z = hW2 + b2. La représentation cachée h n'est pas une prédiction finale ; c'est une représentation intermédiaire que les couches suivantes peuvent exploiter.",
+            "Les logits sont des scores bruts de prédiction. Pour la classification binaire, un logit peut devenir une probabilité grâce à la fonction sigmoïde. Pour des classes mutuellement exclusives, un vecteur de logits devient une distribution de probabilités grâce à softmax. Pendant l'entraînement, de nombreuses fonctions de perte des frameworks acceptent directement les logits bruts pour améliorer la stabilité numérique.",
+            "Des vérifications de forme et un petit exemple calculé à la main sont souvent plus instructifs que l'entraînement immédiat d'un grand réseau. Un changement d'agencement des données peut réordonner silencieusement les caractéristiques, amenant un modèle aux formes parfaitement valides à apprendre des relations sans signification. Conservez une définition claire de chaque axe d'entrée et de sortie.",
+            "Exercice : choisissez deux valeurs d'entrée, deux neurones cachés et un neurone de sortie, avec des poids et des biais précis. Calculez toutes les valeurs intermédiaires à la main ; modifiez une entrée et observez quels neurones s'activent. Conservez ces résultats attendus sous forme de test unitaire."
+          ]
+        },
+        {
+          "title": "Fonctions d'activation et décisions non linéaires",
+          "paragraphs": [
+            "Si un réseau ne comporte que des couches linéaires ou affines, leur succession peut se ramener à une seule transformation affine. Les activations non linéaires permettent de combiner l'information d'une manière qu'une seule frontière affine ne peut pas représenter. L'activation rend l'empilement de couches plus expressif, plutôt que simplement plus coûteux.",
+            "ReLU renvoie le maximum entre zéro et son entrée ; sa dérivée est simple en dehors de zéro. La sigmoïde transforme les nombres réels en valeurs comprises entre zéro et un, et tanh en valeurs comprises entre moins un et un. Ces deux fonctions peuvent saturer pour de grandes valeurs absolues, entraînant de petits gradients. GELU et SiLU sont également courantes dans les architectures modernes.",
+            "Une activation ne constitue pas une amélioration universelle. ReLU peut laisser un neurone inactif sur toutes les données observées, tandis qu'une activation lisse à mécanisme de porte peut conserver un profil de gradient différent. Les fonctions de sortie doivent être choisies en fonction de la tâche, et non copiées des couches cachées : les cibles de régression n'exigent souvent aucune activation finale bornée.",
+            "Exercice : établissez un tableau des valeurs de ReLU, de la sigmoïde et de tanh pour les entrées -5, -1, 0, 1 et 5. Comparez leurs pentes près de zéro et aux valeurs extrêmes. Réfléchissez à l'activation adaptée à une probabilité binaire et à la raison pour laquelle une sortie probabiliste n'est pas automatiquement calibrée."
+          ]
+        },
+        {
+          "title": "Fonctions de perte et stabilité numérique",
+          "paragraphs": [
+            "Une fonction de perte ramène l'écart entre une prédiction et sa cible à une valeur numérique utilisée pour l'apprentissage. L'erreur quadratique moyenne calcule la moyenne des carrés des résidus et pénalise fortement les grandes erreurs de régression. L'erreur absolue moyenne est moins dominée par quelques erreurs extrêmes, mais présente un point non différentiable en zéro.",
+            "L'entropie croisée binaire compare une probabilité prédite à une cible appartenant à {0,1}. L'entropie croisée multiclasse pour une étiquette entière est l'opposé du logarithme de la probabilité prédite attribuée à cette classe. Les grandes erreurs commises avec une forte confiance entraînent une pénalité élevée, ce qui fournit un signal d'apprentissage utile.",
+            "Calculer exp de logits immenses puis prendre les logarithmes peut provoquer un dépassement de capacité ou un sous-dépassement numérique. Un calcul stable de log-sum-exp soustrait le score le plus élevé avant l'exponentiation, puis rétablit ce décalage. Utilisez une fonction de perte combinée documentée qui reçoit les logits, plutôt que d'appliquer softmax deux fois ou d'ajouter un arrondi arbitraire.",
+            "Exercice : comparez la perte pour la classe cible A lorsque la probabilité attribuée vaut 0.9, 0.5 et 0.01. Construisez ensuite deux classificateurs de même exactitude mais de confiance différente. Expliquez pourquoi l'exactitude peut rester constante alors que l'entropie croisée change considérablement."
+          ]
+        },
+        {
+          "title": "Dérivées, gradients et descente",
+          "paragraphs": [
+            "Une dérivée mesure la variation d'une sortie pour une petite variation d'une entrée. Pour f(x)=x², la dérivée est 2x. En x=3, une petite variation positive augmente f d'environ six fois cette variation. Un gradient étend cette idée à une perte qui dépend de nombreux paramètres.",
+            "La descente de gradient met à jour un vecteur de paramètres θ en soustrayant un multiple de son gradient : θ_new = θ - η∇L, où η est le taux d'apprentissage. Cette direction locale est utile pour des pas suffisamment petits, mais l'objectif d'un réseau neuronal est généralement non convexe ; atteindre un optimum global n'est donc pas garanti.",
+            "Un taux d'apprentissage trop élevé peut faire dépasser le minimum, entraîner des oscillations ou produire des valeurs non finies. Un taux trop faible peut rendre les progrès imperceptibles. La pente varie au cours de l'entraînement : examinez donc une courbe sur de nombreuses mises à jour au lieu de supposer que la première diminution prédit la qualité finale.",
+            "Exercice : partez de x=4 et minimisez x² avec les taux d'apprentissage 0.1, 0.8 et 1.1 sur dix mises à jour. Affichez chaque valeur de x et la perte. Expliquez pourquoi les deux premiers taux convergent avec des comportements différents tandis que le dernier entraîne une divergence."
+          ]
+        },
+        {
+          "title": "Rétropropagation et règle de dérivation en chaîne",
+          "paragraphs": [
+            "La rétropropagation calcule efficacement les gradients d'une perte scalaire par rapport aux paramètres du modèle en parcourant le graphe de dépendances en sens inverse. Pour une composition simple L=(wx-y)², la dérivée par rapport à w vaut 2(wx-y)x. Chaque facteur est la dérivée locale d'une opération.",
+            "Lorsque des valeurs intermédiaires alimentent plusieurs chemins en aval, leurs contributions au gradient doivent être additionnées. La différentiation automatique en mode inverse enregistre assez d'informations sur les opérations de propagation avant pour propager ces contributions. Cette méthode est bien plus rapide que de perturber individuellement des millions de poids pour estimer leurs gradients.",
+            "Une bibliothèque de différentiation automatique calcule les dérivées des opérations réellement exécutées. Elle ne peut pas détecter qu'une cible a été mélangée de manière incorrecte ou qu'un paramètre a été détaché accidentellement du graphe. Vérifiez que les paramètres prévus reçoivent des gradients, que les ordres de grandeur des gradients sont raisonnables et que la perte utilise la cible prévue.",
+            "Exercice : exécutez l'atelier sur les différences finies à la fin de ce guide. Modifiez la cible utilisée pour calculer l'erreur et les poids ; comparez le gradient analytique à l'approximation numérique. Essayez un epsilon excessivement petit pour observer les effets de la soustraction en virgule flottante."
+          ]
+        },
+        {
+          "title": "Initialisation et propagation stable du signal",
+          "paragraphs": [
+            "Initialiser tous les poids à zéro peut conduire des neurones aux rôles similaires à recevoir des gradients identiques et à apprendre des fonctions identiques. Des poids initiaux aléatoires contribuent à rompre cette symétrie. Les biais peuvent souvent commencer à zéro sans provoquer le même problème lorsque les poids diffèrent.",
+            "L'échelle initiale des poids influe sur l'amplitude des activations et des gradients. L'initialisation de Xavier ou Glorot utilise le nombre d'entrées (fan-in) et de sorties (fan-out) pour contrôler la variation au travers des couches. L'initialisation de He ou Kaiming ajuste l'échelle aux activations de type rectificateur. Examinez les hypothèses de la méthode au lieu d'appliquer aveuglément un seul initialiseur.",
+            "Dans les modèles profonds, les multiplications répétées peuvent produire des gradients très petits ou très grands. Des chemins résiduels, une normalisation adaptée et une initialisation soigneuse peuvent atténuer cette difficulté. L'écrêtage des gradients peut limiter les mises à jour, mais ne corrige pas une fonction de perte fondamentalement défectueuse ni une mauvaise distribution des entrées.",
+            "Exercice : échantillonnez des poids avec des écarts-types de 0.01, 0.1 et 1.0 et propagez un vecteur fixe dans plusieurs couches denses aléatoires. Mesurez l'amplitude des activations après chaque couche. Comparez la croissance ou la décroissance obtenue et expliquez pourquoi une échelle adaptée à un réseau peu profond peut échouer dans un réseau plus profond."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Conception de l'entraînement et évaluation",
+      "sections": [
+        {
+          "title": "Descente de gradient stochastique par mini-lots",
+          "paragraphs": [
+            "Calculer la perte sur chaque exemple avant d'effectuer une mise à jour correspond à la descente de gradient par lot complet. La descente de gradient stochastique peut utiliser un seul exemple ou un mini-lot, en remplaçant le gradient exact du jeu de données par une estimation bruitée moins coûteuse. Les mini-lots vectorisés permettent au matériel d'effectuer efficacement de nombreuses opérations numériques.",
+            "Une époque correspond à un passage sur le jeu de données d'entraînement ; un pas d'optimisation est une mise à jour des paramètres. Avec l'accumulation de gradients, plusieurs mini-lots peuvent contribuer à une seule mise à jour. Par exemple, 1024 exemples répartis en lots de 16 donnent 64 mini-lots ; accumuler quatre mini-lots de ce type donne 16 mises à jour, à condition qu'aucun exemple ne soit écarté.",
+            "Mélanger les exemples d'entraînement réduit généralement les dépendances entre les lots voisins. Une évaluation qui dépend du temps doit cependant respecter l'ordre chronologique, et les exemples groupés peuvent nécessiter un échantillonnage particulier. La taille du lot influe sur la mémoire et sur la distribution du bruit du gradient : l'augmenter n'est donc pas automatiquement préférable.",
+            "Exercice : calculez le nombre de mises à jour de l'optimiseur pour 205 exemples, une taille de lot de 10 et une accumulation de quatre, en conservant le dernier lot partiel et la dernière accumulation partielle. Écrivez une boucle qui suit le nombre réel d'exemples et les mises à jour de l'optimiseur ; vérifiez que votre planificateur du taux d'apprentissage progresse au moment prévu."
+          ]
+        },
+        {
+          "title": "Momentum, Adam et planification du taux d'apprentissage",
+          "paragraphs": [
+            "Le momentum accumule une direction au fil des gradients, ce qui donne de l'inertie aux mises à jour et permet de progresser régulièrement le long de pentes répétées. Adam suit en outre une moyenne mobile des carrés des gradients et adapte l'échelle de mise à jour à chaque paramètre. Les optimiseurs adaptatifs facilitent souvent l'entraînement initial, mais impliquent leurs propres compromis de réglage.",
+            "AdamW dissocie la décroissance des poids (weight decay) de la transformation adaptative du gradient. Le calendrier du taux d'apprentissage peut augmenter progressivement le taux pendant une phase d'échauffement, le maintenir constant ou le réduire à mesure que l'entraînement avance. La meilleure combinaison dépend de l'architecture, de la taille des lots, des données et du budget ; des valeurs copiées ne prouvent pas leur pertinence.",
+            "Les planificateurs peuvent être définis à l'échelle des époques ou des mises à jour de l'optimiseur. Appeler un planificateur fondé sur les pas une fois par micro-lot lorsque l'accumulation de gradients est activée modifie le calendrier effectif. Enregistrez le taux d'apprentissage réel et le nombre de mises à jour dans vos journaux d'entraînement afin d'éliminer les ambiguïtés.",
+            "Exercice : implémentez une mise à jour unidimensionnelle avec momentum pour x² et comparez-la à la descente de gradient simple à partir du même x initial. Tracez les deux trajectoires ou affichez leur succession de valeurs. Observez les oscillations et déterminez s'il est utile de modifier le momentum ou le taux d'apprentissage avant d'ajuster d'autres paramètres."
+          ]
+        },
+        {
+          "title": "Entraînement, validation, test et fuite de données",
+          "paragraphs": [
+            "Les exemples d'entraînement servent à mettre à jour les poids. Les exemples de validation guident la sélection du modèle, le choix des hyperparamètres et l'arrêt anticipé. La partition de test doit être réservée à la comparaison finale non biaisée des candidats retenus. Utiliser à plusieurs reprises les scores de test pour régler un modèle compromet leur fonction, même si les poids ne voient jamais directement les étiquettes de test.",
+            "Les doublons et les enregistrements apparentés peuvent provoquer des fuites d'information entre les partitions. Pour des observations médicales d'un même patient, effectuez la séparation par patient plutôt que par ligne ; pour la prévision, effectuez-la selon le temps et empêchez les statistiques futures d'entrer dans l'entraînement. Dédupliquez ou regroupez les données avant de décider de leur partition.",
+            "Ajustez les statistiques de prétraitement apprises uniquement sur la partition d'entraînement. Par exemple, si la standardisation numérique utilise la moyenne des données de validation, le modèle a indirectement obtenu des informations provenant de cette distribution de validation. Réutilisez la transformation de prétraitement déjà ajustée lors de l'évaluation ou de la mise en service.",
+            "Exercice : créez un petit tableau contenant l'identifiant du patient, le numéro de visite, l'âge et la cible. Concevez une séparation par patient et une séparation temporelle, en expliquant laquelle convient à chaque question de déploiement. Enregistrez le manifeste des partitions et assurez-vous qu'aucun identifiant de patient ne se retrouve dans plusieurs partitions lorsque l'indépendance par patient est recherchée."
+          ]
+        },
+        {
+          "title": "Une boucle d'entraînement et d'évaluation",
+          "paragraphs": [
+            "Une boucle d'entraînement récupère un mini-lot, efface les gradients précédents, exécute la propagation avant, calcule la perte, effectue la rétropropagation et met à jour les paramètres. Les frameworks accumulent généralement les gradients à moins de les effacer explicitement ; une accumulation accidentelle modifie donc les mises à jour prévues. L'accumulation de gradients doit être un choix délibéré.",
+            "Une boucle d'évaluation fait passer les couches telles que le dropout et la normalisation par lots en mode évaluation, et désactive l'enregistrement des gradients si nécessaire. Désactiver l'enregistrement des gradients et passer en mode évaluation ont des fonctions différentes. Le modèle ne doit ni mettre à jour l'état de l'optimiseur ni ajuster le prétraitement pendant l'évaluation.",
+            "Agrégez les métriques avec des dénominateurs pertinents. Accorder le même poids à la perte moyenne de chaque lot biaise le résultat si le dernier lot est plus petit. Pour les tâches portant sur des tokens, normalisez par le nombre prévu de tokens de prédiction non masqués. L'exactitude, la précision, le rappel, la calibration et la latence répondent à des questions différentes.",
+            "Exercice : examinez l'atelier XOR. Ajoutez une boucle de validation qui ne modifie pas les poids et comptabilisez tous les exemples. Modifiez la taille du dernier lot dans un jeu de données fictif et calculez à la fois la moyenne correcte pondérée par les exemples et la moyenne incorrecte des moyennes de lots. Expliquez l'écart."
+          ]
+        },
+        {
+          "title": "Régularisation et généralisation",
+          "paragraphs": [
+            "Le surapprentissage se produit lorsqu'un modèle apprend des motifs utiles sur les exemples d'entraînement mais qui échouent sur de nouveaux exemples. Une perte d'entraînement qui diminue accompagnée d'une perte de validation qui augmente peut signaler ce comportement. Le sous-apprentissage peut au contraire se traduire par de mauvais résultats sur les deux partitions, en raison d'une capacité, de caractéristiques, d'une optimisation ou d'un effort d'entraînement insuffisants.",
+            "La régularisation peut introduire une pénalité sur l'amplitude des poids, désactiver aléatoirement des unités par dropout pendant l'entraînement ou limiter la durée de celui-ci par un arrêt anticipé. L'augmentation de données modifie les exemples d'une manière qui doit préserver leurs étiquettes. En vision, de légers déplacements peuvent être utiles ; inverser une étiquette qui dépend de la gauche et de la droite ne l'est pas.",
+            "L'arrêt anticipé doit utiliser une métrique de validation déclarée et une règle de patience. Sauvegardez le meilleur point de contrôle admissible plutôt que de supposer que la dernière époque est la meilleure. Évaluez les performances par sous-groupe et les exemples d'échec, car les métriques agrégées peuvent masquer une faiblesse sur des classes rares.",
+            "Exercice : entraînez un modèle jouet sur de nombreuses mesures bruitées d'une courbe simple avec deux capacités différentes. Comparez les erreurs d'entraînement et de validation en variant la taille du modèle ou l'arrêt anticipé. Choisissez le meilleur candidat selon ses performances de validation, et non sa capacité à reproduire chaque observation bruitée."
+          ]
+        },
+        {
+          "title": "Débogage, reproductibilité et conception des expériences",
+          "paragraphs": [
+            "Commencez par un petit échantillon fixe et essayez intentionnellement de le surajuster. Si le modèle ne parvient pas à apprendre une douzaine d'exemples propres, examinez les étiquettes, les échelles des caractéristiques, les dimensions de sortie, le branchement de la perte et la propagation des gradients jusqu'aux paramètres entraînables avant d'augmenter les ressources de calcul. Cela permet souvent d'isoler rapidement les problèmes d'implémentation.",
+            "Enregistrez la révision du code, la version des données et les empreintes des partitions, la configuration du modèle, les versions des dépendances, la graine aléatoire, le matériel et les commandes d'exécution. Les graines aléatoires améliorent la répétabilité, mais ne la garantissent pas absolument entre matériels, bibliothèques ou noyaux de calcul non déterministes. Documentez la variance observée entre plusieurs exécutions utilisant des graines indépendantes.",
+            "Surveillez la perte, le taux d'apprentissage de l'optimiseur, les normes des gradients, le nombre de mises à jour et la mémoire. Arrêtez-vous et examinez les NaN ou les valeurs infinies au lieu de les masquer. Pour comparer des modifications, faites varier un seul facteur à la fois ou utilisez un plan d'expérience consigné, et conservez les exécutions qui échouent comme éléments utiles au diagnostic.",
+            "Exercice : définissez une petite expérience comparant deux taux d'apprentissage avec les mêmes partitions d'entraînement et de validation et la même graine du modèle. Consignez un budget de calcul identique et précisez quelle métrique déterminera le gagnant avant l'entraînement. Réitérez ensuite avec des graines supplémentaires et rapportez les performances typiques ainsi que leur variabilité."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architectures : adapter le réseau aux données",
+      "sections": [
+        {
+          "title": "Réseaux neuronaux convolutifs",
+          "paragraphs": [
+            "Une couche convolutive déplace un petit filtre appris à travers les positions spatiales et calcule des combinaisons locales des caractéristiques d'entrée. Réutiliser les poids du filtre d'une position à l'autre rend la convolution économe en paramètres pour les motifs susceptibles d'apparaître partout dans une image. Les implémentations des frameworks utilisent souvent la corrélation croisée tout en appelant l'opération convolution.",
+            "Le pas (stride) contrôle le déplacement du filtre, le remplissage (padding) contrôle le traitement des bords et la dilatation modifie l'espacement entre les éléments du filtre. Pour une entrée de 5 par 5, un noyau de 3 par 3, aucun remplissage, un pas unitaire et une dilatation unitaire, le résultat est de 3 par 3. La mise en commun (pooling) peut également réduire la résolution spatiale.",
+            "Des empilements de convolutions construisent des champs réceptifs progressivement plus grands ; une couche précoce peut réagir à un contour tandis que des combinaisons ultérieures peuvent représenter des structures plus grandes. Le sous-échantillonnage améliore l'efficacité mais élimine des détails spatiaux, ce qui importe particulièrement pour la détection de défauts minuscules ou la segmentation au niveau du pixel.",
+            "Exercice : exécutez l'atelier sur la convolution. Comptez les poids d'une couche RGB comportant huit filtres de forme 3 par 3 et huit biais, puis comparez-la à une couche dense sur une image de 32 par 32. Modifiez le pas et le remplissage dans votre propre implémentation et vérifiez les formes de sortie."
+          ]
+        },
+        {
+          "title": "Réseaux résiduels et transfert d'apprentissage en vision",
+          "paragraphs": [
+            "Un bloc résiduel ajoute une représentation transformée F(x) à son entrée x, à condition que leurs formes correspondent. Le bloc peut préserver l'information d'entrée et apprendre une correction. Lorsque la résolution spatiale ou le nombre de canaux change, une projection ou une autre opération compatible peut aligner la branche résiduelle.",
+            "Les connexions de saut fournissent des chemins de calcul courts pour les gradients et facilitent ainsi l'optimisation des réseaux profonds. La normalisation peut améliorer la stabilité des activations, mais certaines méthodes de normalisation dépendent des statistiques de lot et exigent une gestion soigneuse avec de très petits lots et pendant l'évaluation.",
+            "Pour un petit jeu de données d'inspection industrielle, réutilisez un réseau de base (backbone) de vision préentraîné et entraînez une nouvelle tête de classification comme méthode de référence. Dégeler des couches supplémentaires peut être utile si les images cibles diffèrent substantiellement du domaine du préentraînement, mais augmente aussi le coût de calcul et peut conduire au surapprentissage sur un nombre limité d'étiquettes.",
+            "Exercice : esquissez les formes d'entrée et de sortie d'un bloc résiduel passant de 64 à 128 canaux et réduisant la hauteur et la largeur de moitié. Expliquez pourquoi l'addition sans projection échoue. Concevez une comparaison entre un réseau de base gelé, un ajustement fin partiel et un modèle initialisé aléatoirement."
+          ]
+        },
+        {
+          "title": "Réseaux neuronaux récurrents et état des séquences",
+          "paragraphs": [
+            "Un réseau neuronal récurrent traite une séquence ordonnée en appliquant à plusieurs reprises une transformation apprise à l'entrée courante et à l'état caché précédent. En notation symbolique, h_t=f(W_x x_t + W_h h_(t-1) + b). Les poids partagés permettent d'appliquer la même règle de traitement à chaque pas de temps.",
+            "Un RNN peut produire une prédiction à chaque pas, comme dans l'étiquetage de séquences, ou produire une seule sortie après le traitement de la séquence, comme dans la classification d'un relevé de capteur. L'état caché résume les observations antérieures, mais sa capacité est limitée et il peut perdre de l'information sur de longues séquences.",
+            "L'entraînement à travers le temps déplie le graphe de calcul récurrent et propage les gradients en arrière à travers ses opérations répétées. Chaque pas de temps additionnel ajoute une dépendance : les gradients peuvent donc disparaître ou exploser, et les longues séquences peuvent consommer une quantité importante de mémoire.",
+            "Exercice : calculez manuellement une récurrence scalaire h_t = 0.5 h_(t-1) + x_t pour les entrées [1,0,0,0]. Comparez ensuite avec un coefficient de récurrence de 1.2. Expliquez la décroissance et la croissance, puis reliez le comportement observé aux gradients à travers une séquence."
+          ]
+        },
+        {
+          "title": "Portes de mémoire des LSTM et GRU",
+          "paragraphs": [
+            "Les réseaux à mémoire à court et long terme (LSTM) introduisent un état de cellule et des portes qui contrôlent l'écriture, l'oubli et l'exposition de l'information. Une porte d'oubli met à l'échelle le contenu précédent de la cellule et une porte d'entrée régule les nouvelles informations. La mise à jour additive peut préserver les signaux utiles plus longtemps que des transformations récurrentes simples répétées.",
+            "Une unité récurrente à portes (GRU) fusionne certains de ces mécanismes en portes de mise à jour et de réinitialisation. Les deux architectures apprennent les valeurs des portes à partir des données au lieu de suivre des règles écrites par l'utilisateur. Leurs paramètres supplémentaires améliorent la souplesse mais ne garantissent pas l'apprentissage d'une dépendance à long terme.",
+            "Pour les applications de traitement en continu aux ressources limitées, la récurrence à portes peut être intéressante parce qu'elle maintient un état compact d'un pas de temps à l'autre sans stocker chaque token précédent. Les approches de type Transformer peuvent permettre un accès plus riche au contexte mais utiliser davantage de mémoire pour les longs historiques. Comparez la qualité sur la tâche, la taille de l'état et la latence.",
+            "Exercice : imaginez le suivi de la température d'une machine et de l'état d'une alarme. Attribuez à la porte d'oubli une valeur proche de un lorsque l'alarme est active et proche de zéro après un signal de réinitialisation. Calculez des mises à jour hypothétiques de l'état de cellule afin de comprendre comment des portes apprises pourraient représenter un événement qui conserve un état."
+          ]
+        },
+        {
+          "title": "Attention, requêtes, clés et valeurs",
+          "paragraphs": [
+            "L'attention permet à une représentation de combiner des informations provenant d'autres positions plutôt que de dépendre d'un unique résumé récurrent fixe. Chaque position produit un vecteur de requête, de clé et de valeur grâce à des projections apprises. Une requête est comparée aux clés afin de déterminer quelle quantité d'information recueillir de chaque valeur correspondante.",
+            "L'attention par produit scalaire mis à l'échelle calcule QKᵀ divisé par la racine carrée de la dimension des clés, applique softmax sur les clés accessibles et multiplie les poids par V. La mise à l'échelle aide à contrôler l'amplitude des scores. Des masques limitent les positions contributrices, par exemple en bloquant l'accès aux tokens futurs.",
+            "L'attention à plusieurs têtes calcule des projections apprises distinctes afin que différentes têtes puissent représenter diverses relations. Leurs sorties sont combinées, puis projetées à nouveau. Une attention dense sur une séquence de longueur T forme T par T scores ; des noyaux de calcul optimisés peuvent réduire le surcoût de mémoire, mais la longueur de séquence reste un facteur de coût important.",
+            "Exercice : exécutez l'atelier sur l'attention. Modifiez le dernier vecteur de valeur et vérifiez que les sorties causales antérieures restent inchangées. Retirez ensuite le masque des positions futures et observez le changement obtenu. Expliquez pourquoi l'entraînement d'un décodeur entraînerait une fuite d'information provenant des cibles sans le masque correct."
+          ]
+        },
+        {
+          "title": "Blocs Transformer et architecture des modèles de langage",
+          "paragraphs": [
+            "Un bloc Transformer combine l'attention avec un réseau à propagation avant appliqué indépendamment à chaque position, des chemins résiduels et une normalisation. Les identifiants de tokens sont transformés en vecteurs denses. Les informations de position sont ajoutées ou représentées dans le mécanisme d'attention, car l'attention seule n'établit pas l'ordre souhaité des tokens.",
+            "Un encodeur peut porter une attention sur l'ensemble de son entrée afin de produire des représentations tenant compte du contexte. Un modèle de langage causal composé uniquement d'un décodeur prédit chaque token suivant à partir des tokens précédents accessibles ; un modèle encodeur-décodeur utilise en plus une attention croisée vers la source encodée. Ces variantes correspondent à des tâches et à des objectifs d'entraînement différents.",
+            "La génération de texte consiste à choisir à plusieurs reprises un token et à l'ajouter au contexte. Réutiliser les représentations de clés et de valeurs déjà stockées peut éviter de recalculer toutes les projections antérieures, mais le cache grandit avec la longueur de séquence. La température d'échantillonnage et le filtrage modifient le comportement de génération sans modifier les paramètres entraînés.",
+            "Exercice : prenez la séquence de tokens [start, red, fox, end]. Écrivez les paires entrée/cible pour le token suivant et dessinez la matrice de visibilité causale. Identifiez quels tokens un décodeur peut examiner à chaque position. Expliquez en quoi un encodeur-décodeur de traduction diffère d'un classificateur utilisant les sorties d'un encodeur."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Apprentissage de représentations et systèmes génératifs",
+      "sections": [
+        {
+          "title": "Apprentissage supervisé, non supervisé et auto-supervisé",
+          "paragraphs": [
+            "L'apprentissage supervisé utilise des étiquettes cibles explicitement fournies, comme une catégorie de produits. L'apprentissage non supervisé recherche une structure sans ces étiquettes, par exemple des groupes ou des représentations de dimension plus faible. L'apprentissage auto-supervisé crée des cibles de prédiction à partir des données elles-mêmes, par exemple en masquant une partie d'une séquence et en prédisant la partie masquée.",
+            "Le préentraînement des modèles de langage est couramment auto-supervisé : le token suivant est directement disponible dans chaque séquence d'entraînement. Il n'est pas nécessaire qu'un humain annote chaque token, mais la sélection, le nettoyage, la gestion des licences et le filtrage du corpus sous-jacent restent des tâches d'ingénierie importantes.",
+            "Un plongement (embedding) associe une entité à un vecteur numérique. L'apprentissage contrastif peut entraîner des plongements de façon à rapprocher les exemples apparentés et à éloigner ceux qui ne le sont pas selon une mesure de similarité choisie. L'échantillonnage des paires positives et négatives détermine le type de similarité appris et peut introduire des biais indésirables.",
+            "Exercice : concevez trois jeux de données distincts pour des textes d'assistance client : des étiquettes supervisées de routage, des conversations non étiquetées pour le regroupement et la prédiction auto-supervisée de tokens. Décrivez comment exclure les informations privées, regrouper les messages liés dans une même partition et évaluer si chaque approche résout le véritable problème métier."
+          ]
+        },
+        {
+          "title": "Autoencodeurs et variables latentes variationnelles",
+          "paragraphs": [
+            "Un autoencodeur contient un encodeur qui associe les entrées à une représentation et un décodeur qui tente de reconstruire l'entrée à partir de cette représentation. Un goulot d'étranglement ou une régularisation décourage l'approche triviale consistant à mémoriser chaque valeur d'entrée. La perte de reconstruction mesure l'écart entre l'entrée et la sortie.",
+            "Un autoencodeur variationnel apprend plutôt une distribution sur des variables latentes pour chaque entrée. Un objectif typique combine la qualité de reconstruction avec un terme qui encourage cette distribution apprise à rester proche d'une distribution a priori. Échantillonner un vecteur latent et le décoder peut générer de nouveaux exemples à partir du modèle approximatif appris.",
+            "Les dimensions latentes peuvent permettre une exploration contrôlée entre les exemples, mais rien ne garantit qu'une dimension individuelle corresponde à un concept interprétable par l'humain. Un système utilisant l'erreur de reconstruction pour détecter les anomalies peut reconstruire trop fidèlement des anomalies inédites : son seuil doit donc être testé sur de véritables cas d'échec réservés à l'évaluation.",
+            "Exercice : dessinez un autoencodeur 784→32→784 pour des images en niveaux de gris et comparez son nombre de paramètres à celui d'une application linéaire identité directe. Décrivez la différence entre un vecteur encodé déterministe et une distribution latente définie par une moyenne et une variance, puis identifiez ce que vous mesureriez sur les entrées normales et anormales."
+          ]
+        },
+        {
+          "title": "Réseaux antagonistes génératifs",
+          "paragraphs": [
+            "Un réseau antagoniste génératif (GAN) entraîne deux modèles. Le générateur transforme une entrée aléatoire en échantillons candidats et le discriminateur apprend à distinguer les échantillons générés des échantillons réels. Leurs objectifs opposés encouragent le générateur à créer des exemples qui ressemblent à la distribution d'entraînement.",
+            "Comme les deux modèles apprennent, l'objectif change du point de vue de chacun à mesure que l'autre est mis à jour. Si l'un devient trop performant ou que les mises à jour sont mal équilibrées, l'entraînement peut devenir instable. L'effondrement des modes (mode collapse) désigne un générateur qui produit trop peu de diversité, même lorsque ses échantillons individuels paraissent convaincants.",
+            "Un GAN entraîné peut produire des échantillons en un seul passage du générateur, ce qui peut être utile lorsque la faible latence de génération importe. Cependant, juger le réalisme de quelques sorties sélectionnées ne tient pas compte de la diversité, de la mémorisation ni des performances par sous-groupe. Comparez les échantillons générés aux données d'entraînement et évaluez leur adéquation à l'usage prévu en aval.",
+            "Exercice : esquissez le flux de données du générateur au discriminateur pour un système jouet générant des points bidimensionnels. Indiquez les pertes sur les points réels et générés ainsi que les paramètres mis à jour à chaque étape. Concevez une vérification de l'effondrement des modes si les données d'origine comportent trois groupes séparés."
+          ]
+        },
+        {
+          "title": "Diffusion et débruitage itératif",
+          "paragraphs": [
+            "Un modèle de diffusion apprend à inverser un processus de dégradation. Dans un cas typique de traitement d'images, du bruit est ajouté progressivement aux données pendant un processus direct. Le modèle de débruitage appris reçoit un échantillon bruité et un indicateur de temps ou de niveau de bruit ; il est entraîné à prédire le bruit ou une cible de reconstruction équivalente.",
+            "La génération commence par un bruit aléatoire et applique une succession de mises à jour de débruitage apprises. Certains systèmes effectuent ce processus dans un espace latent appris et décodent la représentation finale en pixels. Du texte ou une autre entrée de conditionnement peut guider les sorties, mais le mécanisme exact de conditionnement et l'échantillonneur varient.",
+            "Le nombre d'étapes de débruitage crée un compromis important entre latence et qualité. Un échantillonneur plus rapide peut utiliser moins d'évaluations du réseau, même si la qualité de ses sorties doit être mesurée sur la tâche cible. Les images générées peuvent toujours contenir des artefacts, des caractéristiques biaisées ou des éléments ressemblant aux exemples d'entraînement.",
+            "Exercice : ajoutez du bruit gaussien aléatoire à une petite grille numérique à trois intensités et examinez les valeurs dégradées. Dessinez la séquence d'inférence inverse, du bruit aléatoire à l'échantillon, et indiquez où intervient le modèle entraîné. Distinguez cette expérience illustrative de dégradation d'un modèle de diffusion entraîné."
+          ]
+        },
+        {
+          "title": "Préentraînement, transfert et ajustement fin",
+          "paragraphs": [
+            "Le préentraînement apprend des représentations largement utiles à partir d'un jeu de données plus vaste ou de tâches apparentées. L'apprentissage par transfert réutilise un modèle préentraîné, tandis que l'ajustement fin (fine-tuning) met à jour une partie ou la totalité de ses paramètres dans un but précis. Un modèle gelé équipé d'une nouvelle tête de classification peut constituer une référence moins coûteuse qu'un réentraînement complet.",
+            "Les méthodes économes en paramètres, telles que l'adaptation de faible rang, introduisent des matrices entraînables relativement petites dans certaines transformations tout en conservant les poids de base. L'entraînement à partir d'une base quantifiée peut réduire les besoins en mémoire, mais l'entraînement et le service nécessitent toujours des logiciels compatibles, les révisions exactes du modèle de base, les fichiers du tokenizer et des adaptateurs correctement appariés.",
+            "L'ajustement fin peut modifier le format de sortie, le comportement dans un domaine et les associations apprises, mais il ne remplace pas de manière fiable la recherche d'informations à jour ou les outils mathématiques vérifiés. Entraîner sur des réponses non vérifiées peut renforcer les erreurs. Évaluez un modèle ajusté par rapport à son modèle de base sur les mêmes requêtes indépendantes, y compris des entrées hors du domaine cible.",
+            "Exercice : concevez une expérience d'ajustement fin pour un assistant technique bilingue. Comparez les variantes de base, utilisant uniquement une instruction système, disposant d'une recherche documentaire et fondées sur des adaptateurs avec la même évaluation sur des données réservées. Définissez comme métriques séparées l'exactitude des réponses, l'expression appropriée de l'incertitude, la résistance aux injections et la qualité de la langue."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production : efficacité des ressources, mise en service et maintenance",
+      "sections": [
+        {
+          "title": "Accélérateurs, mémoire et précision mixte",
+          "paragraphs": [
+            "Les GPU exécutent en parallèle de grands ensembles d'instructions numériques et accélèrent souvent les réseaux riches en opérations matricielles. La mémoire d'entraînement comprend les paramètres du modèle, les gradients, l'état de l'optimiseur, les activations intermédiaires et les espaces de travail temporaires. La taille du fichier de paramètres d'un modèle n'est pas à elle seule une estimation suffisante de la mémoire d'entraînement.",
+            "La précision mixte utilise des représentations de moindre précision lorsque c'est approprié, tout en conservant une stabilité numérique suffisante pour les calculs sensibles. La précision mixte automatique peut sélectionner la précision des opérations admissibles. L'entraînement en Float16 peut nécessiter une mise à l'échelle des gradients pour éviter le sous-dépassement numérique ; bfloat16 possède une plage d'exposants différente et peut se comporter différemment.",
+            "Le gradient checkpointing conserve moins d'activations et en recalcule certaines pendant le calcul en rétropropagation, échangeant du temps contre de la mémoire. L'accumulation de gradients réduit les besoins en mémoire d'activation des mini-lots, mais ne réduit pas nécessairement ceux des paramètres et de l'état de l'optimiseur. Mesurez les ressources avant de choisir une stratégie ; l'épuisement de la mémoire peut résulter de la fragmentation ou des allocations temporaires autant que de la taille du modèle.",
+            "Exercice : estimez le stockage brut d'un million de paramètres sur 32 et 16 bits. Ajoutez à cette estimation des gradients de tailles correspondantes et deux tenseurs de moments de l'optimiseur sur 32 bits. Comparez cette borne inférieure à l'allocation réelle sur un accélérateur, en notant les activations exclues, le surcoût de l'allocateur et la précision propre à l'implémentation."
+          ]
+        },
+        {
+          "title": "Entraînement distribué et parallélisme",
+          "paragraphs": [
+            "Le parallélisme de données envoie différents mini-lots aux répliques d'un modèle, puis combine leurs gradients pour que les répliques soient mises à jour de manière cohérente. La communication doit s'effectuer de façon coordonnée, et la taille effective du lot augmente avec le nombre de processus de travail participants et les paramètres d'accumulation.",
+            "Le parallélisme de modèle ou de tenseurs répartit les calculs du modèle entre les dispositifs ; le parallélisme par pipeline attribue les étapes successives aux dispositifs. Ces approches permettent d'héberger des modèles qui ne tiennent pas sur un seul dispositif, mais les communications, la synchronisation, les déséquilibres et le chevauchement des calculs deviennent importants pour l'efficacité.",
+            "Une machine équipée de plusieurs GPU n'est pas automatiquement deux fois plus rapide qu'un dispositif unique. Le chargement des données, la bande passante réseau, les interconnexions, la taille des lots et les opérations collectives déterminent la mise à l'échelle. Mesurez le nombre d'échantillons ou de tokens par seconde, l'utilisation des accélérateurs, la mémoire et la convergence dans des configurations cohérentes.",
+            "Exercice : dessinez quatre processus de travail en parallélisme de données avec une taille de micro-lot de huit et deux cycles d'accumulation. Calculez la taille effective du lot global en supposant que chaque processus reçoit des exemples distincts. Comparez avec une disposition en parallélisme de modèle et expliquez pourquoi le calcul en parallélisme de modèle ne peut pas simplement multiplier la taille du lot par le nombre de dispositifs."
+          ]
+        },
+        {
+          "title": "Points de contrôle, provenance et reprise sûre",
+          "paragraphs": [
+            "Un point de contrôle de déploiement (checkpoint) stocke les poids et les informations nécessaires à la reconstruction du modèle. Un point de contrôle permettant de reprendre l'entraînement peut en plus nécessiter l'état de l'optimiseur, l'état du planificateur, les compteurs de progression, les états des générateurs de nombres aléatoires et la position dans les données. Sauvegarder les poids seuls permet l'inférence, mais pas forcément une reprise exacte de l'entraînement.",
+            "La publication d'un point de contrôle doit être atomique afin qu'une interruption du processus n'expose pas un artefact partiellement écrit comme étant complet. Conservez un manifeste contenant les empreintes cryptographiques et la configuration attendue du modèle. Consignez l'environnement et la révision de base exacts, notamment lorsque les poids sont stockés séparément d'un modèle de base.",
+            "Ne chargez pas des objets sérialisés inconnus comme s'il s'agissait de données sûres. Certains formats de sérialisation peuvent exécuter du code arbitraire lors du chargement. Utilisez des formats de poids restreints ou des procédures de chargement documentées et plus sûres pour les sources non fiables, vérifiez l'intégrité à partir d'un manifeste de confiance et imposez des contrôles d'accès aux points de contrôle privés.",
+            "Exercice : rédigez un manifeste de publication contenant les chemins, les valeurs SHA-256, la révision du code, la version de configuration et la référence au rapport d'évaluation d'un modèle hypothétique. Décrivez ce qui doit se produire si l'empreinte d'un fichier diffère ou si la configuration du modèle ne peut pas être reconstruite ; adoptez par défaut un refus sûr (fail closed)."
+          ]
+        },
+        {
+          "title": "Optimisation de l'inférence et quantification",
+          "paragraphs": [
+            "Le coût de l'inférence dépend de la taille du modèle, de la longueur de séquence ou de la résolution des entrées, du matériel, de la précision, du traitement par lots et des noyaux de calcul logiciels. Pour les modèles de langage interactifs, distinguez le délai jusqu'au premier token du nombre de tokens de sortie par seconde ; pour la classification d'images, mesurez la latence de requête complète et le débit sous une charge représentative.",
+            "La quantification réduit la précision des représentations, ce qui réduit souvent considérablement le stockage des poids et les besoins en bande passante mémoire. Toutes les opérations n'ont pas besoin de la même précision et certaines méthodes exigent des données de calibration ou un entraînement prenant en compte la quantification. Le format numérique et l'implémentation choisis déterminent la vitesse et l'exactitude réelles.",
+            "Évaluez indépendamment chaque modèle exporté ou quantifié à partir des mêmes exemples significatifs. Une conversion qui se termine sans erreur ou dont le fichier correspond à l'empreinte attendue prouve son intégrité, pas sa qualité. Examinez les changements de confiance dans les prédictions, les réponses techniques, le comportement multilingue et les cas liés à la sécurité avant d'approuver le déploiement.",
+            "Exercice : mesurez les performances d'une boucle numérique Python ordinaire avec de petites et de grandes entrées, en consignant la durée et les hypothèses de mémoire. Concevez ensuite une comparaison équitable de deux exports de modèle avec les mêmes conditions matérielles, tailles de lots, longueurs d'entrées et conditions d'échauffement. Incluez la latence aux percentiles élevés et la parité des sorties, pas seulement la latence moyenne."
+          ]
+        },
+        {
+          "title": "Mise en service et observabilité des modèles en production",
+          "paragraphs": [
+            "Un système de production ne se résume pas aux poids du modèle. Il valide généralement les requêtes entrantes, normalise les entrées, appelle un modèle via une interface contrôlée, formate les réponses et enregistre des signaux opérationnels. Pour des entrées incertaines ou mal formées, un modèle peut s'abstenir ou transmettre le cas à une personne chargée de l'examiner au lieu de renvoyer une prédiction peu fiable.",
+            "Un service d'inférence doit imposer des limites de taille de requête, une authentification si nécessaire, des délais d'expiration, des limites de concurrence, un mécanisme de contre-pression de la file d'attente et un suivi des ressources. Le traitement par lots peut augmenter le débit au prix d'un délai d'attente supplémentaire. Séparez les secrets, les journaux d'application et le contenu visible par le modèle afin d'éviter de divulguer des identifiants ou d'autres données privées.",
+            "Surveillez à la fois l'état du service et la qualité du modèle. La disponibilité, la latence et les erreurs décrivent l'infrastructure ; la dérive, la qualité des étiquettes, le comportement par sous-groupe et les corrections des utilisateurs décrivent les performances prédictives. La télémétrie respectueuse de la vie privée ne doit recueillir que le nécessaire. Les déploiements progressifs doivent conserver une version antérieure vérifiée et permettre un retour en arrière.",
+            "Exercice : dessinez une architecture de service comportant un client, une passerelle, un processus d'inférence, un magasin d'artefacts, des métriques et une procédure d'escalade vers un humain. Simulez une requête mal formée, un processus surchargé, une prédiction de faible confiance et une mauvaise nouvelle version du modèle. Pour chacun, précisez la réponse attendue et le signal de surveillance ou de retour en arrière qui révélerait l'échec."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "gradient-check",
+      "title": "Vérifier le gradient à travers un neurone",
+      "intro": "Exécutez ce fichier avec Python 3. Aucun paquet ni accès au réseau n'est nécessaire. Il compare une dérivée exacte obtenue par la règle de dérivation en chaîne à une approximation indépendante par différences finies.",
+      "explain": [
+        "L'activation est tanh et sa dérivée locale est 1-h². En la multipliant par la dérivée de la perte et l'entrée, on obtient dL/dw ; en remplaçant l'entrée par un, on obtient dL/db.",
+        "L'approximation numérique échantillonne la perte à des distances égales de part et d'autre d'un paramètre. Elle est volontairement indépendante de la dérivée analytique, ce qui en fait une technique utile pour déboguer les petits réseaux.",
+        "Modifiez la cible et observez comment le signe de la dérivée change. Répétez avec un epsilon beaucoup plus petit en expliquant pourquoi l'arithmétique à précision finie finit par limiter la vérification."
+      ]
+    },
+    {
+      "id": "xor-network",
+      "title": "Entraîner un réseau neuronal à deux couches à partir de zéro",
+      "intro": "Construisez un classificateur non linéaire pour XOR sans utiliser de framework d'apprentissage automatique. Les quatre combinaisons d'entrée distinctes ont pour étiquettes 0, 1, 1 et 0 ; un classificateur affine unique ne peut pas les séparer.",
+      "explain": [
+        "La première couche contient quatre neurones tanh dont les sorties alimentent une prédiction sigmoïde. La transformation non linéaire permet au réseau de représenter la frontière de décision de XOR.",
+        "L'entropie croisée binaire est calculée à partir du logit à l'aide d'une expression stable. Sa dérivée par rapport à ce logit se simplifie en p-y ; la règle de dérivation en chaîne fournit ensuite les gradients des poids antérieurs.",
+        "Les quatre exemples contribuent à chaque mise à jour ; les gradients sont moyennés, de sorte que le taux d'apprentissage n'est pas multiplié involontairement par le nombre d'exemples. Les assertions valident l'apprentissage sur ces quatre exemples seulement, et non la généralisation à un jeu de données distinct.",
+        "Essayez une autre graine, supprimez l'activation cachée ou modifiez la largeur de la couche. Comparez les pertes d'entraînement et expliquez pourquoi ajuster un modèle à XOR constitue un tout petit test de cohérence, plutôt qu'une preuve de fiabilité dans le monde réel."
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "Implémenter un filtre bidimensionnel de contours",
+      "intro": "Cet atelier utilise une petite grille et un noyau sensible aux contours. Comme dans les opérateurs courants de convolution des réseaux neuronaux, il applique la corrélation croisée sans retourner le noyau.",
+      "explain": [
+        "Chaque position de sortie est un produit scalaire des neuf mêmes valeurs du noyau avec la région correspondante de la grille. Cette réutilisation des poids est une propriété caractéristique des couches de convolution.",
+        "Le filtre choisi détecte une transition de pixels sombres vers des pixels clairs. Dans un CNN, les filtres sont généralement appris pendant l'entraînement plutôt que sélectionnés à la main.",
+        "Passez le pas à deux ou inversez la luminosité de l'image. Calculez les dimensions de sortie attendues avant d'exécuter le programme, puis expliquez comment les réponses des filtres changent sur les bords avec remplissage."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implémenter l'attention masquée par produit scalaire",
+      "intro": "Écrivez un petit mécanisme d'attention utilisant trois représentations bidimensionnelles de requêtes, de clés et de valeurs. Le test contrôle la normalisation et vérifie qu'une valeur future ne peut pas influencer les sorties causales antérieures.",
+      "explain": [
+        "Le produit scalaire mesure la compatibilité des requêtes avec les clés. La division par la racine carrée de la largeur des clés et la soustraction du maximum avant l'exponentiation améliorent le comportement numérique du calcul des scores.",
+        "Une position future reçoit un score égal à moins l'infini ; son exponentielle vaut zéro, de sorte que la valeur correspondante ne contribue pas au résultat. Cela implémente l'attention causale pour des positions de requête et de clé alignées.",
+        "Chaque ligne est une distribution de probabilités utilisée pour mélanger les vecteurs de valeurs. Le test explicite d'invariance prouve que la modification d'une seule valeur future n'influe pas sur les sorties antérieures de ce calcul jouet.",
+        "Il s'agit d'une seule tête dotée de projections fixes, et non d'un Transformer entraîné. Étendez-la à des projections apprises ou à d'autres masques uniquement après avoir vérifié les formes et le comportement du masquage."
+      ]
+    }
+  ]
+}
