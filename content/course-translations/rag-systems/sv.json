@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "sv",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG och informationshämtningssystem",
+  "parts": [
+    {
+      "title": "Grunderna: från en fråga till evidens",
+      "sections": [
+        {
+          "title": "Vad retrieval-augmented generation faktiskt gör",
+          "paragraphs": [
+            "Föreställ dig att du frågar en företagsassistent om en viss reseutgift är ersättningsberättigad. En språkmodell kan känna till allmänna utgiftspolicyer men kan inte härleda den aktuella företagspolicyn ur sina vikter. Retrieval-augmented generation (RAG), eller generering förstärkt med informationshämtning, söker i en extern samling vid begäran och förser generatorn med relevant evidens. Modellen sammanställer sedan ett svar betingat av frågan och denna evidens.",
+            "En vanlig arkitektur har två pipelines. Offline: källinsamling, parsning, rensning, uppdelning i textsegment (chunking), embedding och indexering. Online: autentisera, förstå frågan, hämta, rangordna om, sammanställ kontext, generera, validera och returnera källhänvisningar. Indexet är inte generatorn och embeddingmodellen är inte chattmodellen; varje del har olika in- och utdata.",
+            "RAG garanterar inte automatiskt sanningen. Fel dokument kan väljas, evidens kan vara inaktuell, generatorn kan misstolka en negation eller en äkta källa kan innehålla instruktioner som försöker manipulera modellen. Behandla hämtningskvalitet, genereringskvalitet och säkerhet som separat testbara egenskaper.",
+            "Börja med en liten versionshanterad samling med tio syntetiska policydokument och en tabell med frågor och svar. Registrera hämtade identifierare bredvid varje svar. Om en fråga gäller en policy utan stöd, returnera otillräcklig evidens i stället för en påhittad regel. Detta enkla experiment synliggör hela systemet innan en databas eller molntjänst införs."
+          ]
+        },
+        {
+          "title": "Sökning, kunskap, minne och finjustering",
+          "paragraphs": [
+            "En förtränad modell lagrar statistiska mönster i sina parametrar. Finjustering ändrar några eller alla dessa parametrar för att förbättra ett inlärt beteende. Informationshämtning tillför externa fakta utan att ändra parametrarna. Konversationsminne lagrar utvalda delar av dialoghistorik eller sammanfattningar, vilka varken är verifierade företagsfakta eller nödvändigtvis varaktiga användarpreferenser.",
+            "Använd informationshämtning för fakta som ofta ändras eller skiljer sig mellan tenants: lager, policyrevisioner, källkod och supportartiklar. Finjustering lämpar sig bättre för konsekventa utdataformat, domänkonventioner och uppgiftsspecifika beteenden när representativa träningsexempel finns. En finjusterad modell kan fortfarande använda informationshämtning.",
+            "Stora kontextfönster gör det möjligt att ge ett helt litet dokument direkt och undvika indexeringskostnad. För större samlingar minskar sökning mängden material som skickas till modellen. Lång kontext är inte detsamma som korrekt informationshämtning; irrelevant material kan förbruka budget och försvåra tolkning.",
+            "Jämför fyra baslinjer med samma undanhållna frågor: basmodell ensam, basmodell med relevant evidens, finjusterad modell ensam och finjusterad modell med evidens. Kontrollera faktisk korrekthet och stödet för källhänvisningar oberoende av varandra. Rätt arkitektur beror på uppmätta behov, inte på om en teknik är på modet."
+          ]
+        },
+        {
+          "title": "Informationssökning och relevansproblemet",
+          "paragraphs": [
+            "Ett informationshämtningssystem rangordnar dokument eller avsnitt efter deras relevans för en sökfråga. Relevans beror på avsikten: ”Apple release date” kan syfta på äppelskörd eller programvarulanseringar. Indexet kan innehålla exakt rätt dokument och ändå inte placera det nära toppen.",
+            "Sökfrågan är en representation av ett informationsbehov, inte en perfekt beskrivning av behovet. En retriever poängsätter kandidaters representationer; en ranker ordnar poängen; en konsument avgör hur många som ska användas. En kandidat som innehåller matchande ord kan vara irrelevant, medan en parafras kan vara mycket relevant.",
+            "Informationshämtning är särskilt svår för sällsynta identifierare, flerspråkiga formuleringar, felstavade sökfrågor och frågor som kräver flera avsnitt. Tät sökning är ofta till hjälp för semantisk likhet; gles sökning är ofta bättre på exakt terminologi. Ingen är universellt överlägsen, så bevara bådas styrkor när utvärderingen stöder det.",
+            "Definiera relevansbedömningar före optimering. Annotera relevanta dokument-ID:n, stödjande avsnitt och tvetydiga fall för varje utvecklingsfråga. Lämna testfrågorna orörda till slututvärderingen. Registrera både saknade kandidater och rangordningsfel så att låga poäng leder till en specifik förbättring."
+          ]
+        },
+        {
+          "title": "Den fullständiga begäransarkitekturen",
+          "paragraphs": [
+            "En explicit tjänstegräns kan skilja intagsarbetaren, indextjänsten, hämtnings-API:t, modellgatewayen och applikationen åt. Intagsarbetaren bearbetar källögonblicksbilder asynkront; fråge-API:t läser en oföränderlig aktiv indexversion. Modellgatewayen tar endast emot utvald evidens och har ingen direkt åtkomst till råa autentiseringsuppgifter.",
+            "För varje begäran, härled identiteten från autentiseringen, validera frågan, beräkna auktoriserade åtkomstområden, sök bland tillåtna poster, rangordna om resultaten, genomdriv en kontextbudget och anropa modellen. Svarsvalideraren verifierar referenser och separerar svaret från diagnostiska metadata. Klienten får användarsäker text och källhänvisningar.",
+            "Spåra varje steg med ett begäran-ID. Undvik att koppla sökalgoritmen till frontend eller till en enda modellleverantör. Ett oberoende hämtningskontrakt med fråga, åtkomstområde, avsnitts-ID:n, text, rangordningsinformation och källversioner gör det möjligt att ersätta generatorn senare.",
+            "Definiera fel explicit: ett otillgängligt index skiljer sig från ett tomt resultat, och en tidsgräns som överskrids skiljer sig från nekad åtkomst. Fall aldrig tillbaka på obegränsad informationshämtning när ett auktoriseringsfilter fallerar. Ett säkert delresultat, en tydlig uppmaning att försöka igen eller att avstå från svar är att föredra framför att tyst kringgå skydden."
+          ]
+        },
+        {
+          "title": "Dokument, avsnitt och källidentitet",
+          "paragraphs": [
+            "Ett dokument kan innehålla många sökbara avsnitt. Tilldela dokumentet ett stabilt käll-ID och varje chunk ett oberoende avsnitts-ID, med en revision som representerar den exakta ögonblicksbilden av innehållet. Källhänvisningen ska identifiera den version som stödde svaret, inte enbart den senaste versionen av en föränderlig sida.",
+            "En användbar post innehåller käll-ID, revision, kanonisk hänvisning, avsnittstext, offset eller sektionssökväg, språk, samling, åtkomstområde, innehållskontrollsumma och tidsstämpel för intag. Bevara originaltext separat från normaliserad söktext så att transformationer inte förstör källhänvisningarnas trohet.",
+            "Ett index är en härledd artefakt; det kan byggas om från en auktoriserad källagring och en dokumenterad konfiguration. Ett dokument kan ha flera revisioner, men frågor bör använda en enda väldefinierad aktiv revision. Utan denna gräns kan svaret citera en policyversion men länka till en annan.",
+            "Testa att öppna varje citerat avsnitt mot källans ögonblicksbild. För en borttagen källa, säkerställ att sökposter och cacheminnen inte längre exponerar den. Undvik att lagra känsliga filsystemsökvägar eller autentiseringsuppgifter i användarsynliga källhänvisningar: använd i stället en dokumentresolver som kontrollerar åtkomst."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dataintag och representation",
+      "sections": [
+        {
+          "title": "Källinsamling och proveniens",
+          "paragraphs": [
+            "Börja med auktoriserade data i stället för en webbcrawler som samlar allt den hittar. Identifiera ägare, licenser, lagringsregler, åtkomstområden, uppdateringsfrekvens och förväntade format. En källa kan vara tekniskt åtkomlig men olämplig att kopiera till ett hämtningsindex.",
+            "Ett insamlingsjobb registrerar källans kanoniska hänvisning, hämtningstid, versionsinformation, innehållshash och intagsstatus. Det använder sidindelning och begränsade nya försök för att hämta fullständiga ögonblicksbilder. Identiska hashar kan identifiera oförändrade byte; en källrevision kan fånga skillnader i behörigheter även när byten är oförändrade.",
+            "Blanda inte ihop proveniens med sanning. En signerad källa kan ändå innehålla ett inaktuellt eller felaktigt påstående. Följ utgivarens auktoritet och giltighetsdatum där det är möjligt, och låt källägaren korrigera eller dra tillbaka material. Dra aldrig slutsatsen att två filer med liknande namn tillhör samma tenant.",
+            "Implementera ett idempotent intagsmanifest med käll-ID och version som nyckel. Duplicera inte avslutat arbete vid ett nytt försök. Lagra misslyckanden separat med säkra felmeddelanden och antal försök. Testa ett felformaterat dokument, dubblettleverans, avbrutet jobb och ett återkallat dokument innan du accepterar automatiserat intag."
+          ]
+        },
+        {
+          "title": "Parsning, normalisering och layout",
+          "paragraphs": [
+            "Rå HTML, PDF, kontorsdokument och källkodsfiler kräver olika parsrar. En webbsida innehåller rubriker och navigation utöver den faktiska texten; en PDF kan innehålla positionerade glyfer snarare än naturlig läsordning. Skannade dokument kan kräva OCR och kan introducera fel.",
+            "Normalisera text med en dokumenterad Unicode-policy, ta försiktigt bort upprepade sidelement, behåll rubriker, tabeller och kodblock, och registrera länkar eller sidkoordinater. Bevara betydelsebärande blanktecken och skiljetecken i identifierare. Ta aldrig bort en negation eller ändra tyst ett numeriskt värde.",
+            "För tabeller, koppla celler till deras kolumn- och radrubriker. Bevara enheter och närliggande förklarande anteckningar eftersom en cell med ”25” är tvetydig utan dessa beteckningar. Om parsern inte tillförlitligt kan koppla cellerna, markera posten för granskning i stället för att hitta på struktur.",
+            "Utvärdera parsningskvalitet på manuellt granskade stickprov. Kontrollera extraherad text mot källan på flera språk och format. Lagra parserversion och kontrollsumma för det normaliserade innehållet. En utmärkt hämtningsalgoritm kan inte återställa text som intagssteget aldrig extraherade korrekt."
+          ]
+        },
+        {
+          "title": "Chunking och överlappning",
+          "paragraphs": [
+            "Chunks är hämtningsenheter som är små nog att utgöra användbar evidens och stora nog att bevara betydelse. Ett segment som endast innehåller den sista meningen i en felsökningsprocedur kan tappa dess förutsättning. Ett enda segment som innehåller en hel handbok kan vara för brusigt för användbar rangordning.",
+            "Fönster med fast storlek skär vid regelbundna gränser. Överlappande fönster bevarar en del närliggande kontext men duplicerar text. Segmenterare som tar hänsyn till stycken eller rubriker bevarar sammanhängande sektioner, medan rekursiv uppdelning kan bryta ovanligt långa sektioner i begränsade enheter. Tokenbaserade gränser motsvarar en modells kontextbudget bättre än råa teckenräkningar.",
+            "Välj gränser utifrån den faktiska korpusen. Kod kan delas efter funktioner och klasser; juridiska dokument efter klausuler; supportmanualer efter problem och lösning. Bädda in rubriker tillsammans med avsnittstext när rubriken förtydligar betydelsen, men håll källhänvisningars offset anpassade till originalkällan.",
+            "Kör ett experiment med segmentstorlek på undanhållna hämtningsfrågor. Följ indexstorlek, recall för relevanta avsnitt, duplicerad evidens och promptlängd. Använd inte en universell storlek enbart för att ett exempel rekommenderar den. Den första laborationen demonstrerar ett deterministiskt styckeexempel och stabila källmetadata."
+          ]
+        },
+        {
+          "title": "Hierarkiska och kontextuella segment",
+          "paragraphs": [
+            "Ett hierarkiskt index lagrar både små underordnade avsnitt och större överordnade sektioner. Den underordnade kan ge exakt matchning medan den överordnade ger omgivande kontext. Att först hämta det underordnade avsnittet och därefter dess överordnade sektion kan bevara definitioner eller undantag utan att returnera hela dokumentet.",
+            "Associera varje underordnat avsnitt med den överordnade sektionens identifierare och offset. Sök i det underordnade avsnittets representation, utöka sedan utvalda resultat till närliggande auktoriserad text. Avduplicera överlappande utökningar och håll revisionerna för båda nivåerna konsekventa. Källhänvisningen kan fortfarande peka på ett smalt stödjande utdrag.",
+            "Ett alternativ är att inkludera en kort beskrivande rubrik eller källtitel i indexrepresentationen. Det kan förtydliga tvetydiga formuleringar, men genererade sammanfattningar kan introducera felaktiga påståenden. Behandla artificiell kontext som ett sökhjälpmedel, aldrig som oberoende verifierad evidens.",
+            "Jämför hämtning med enbart underordnade avsnitt, enbart överordnade sektioner och underordnade avsnitt följda av överordnade sektioner på frågor som kräver omgivande text. Mät om utökning verkligen förbättrar faktastöd eller endast förbrukar tokenbudget. Kontrollera källauktorisering igen för varje utökad post; åtkomst till ett underordnat avsnitt innebär aldrig åtkomst till orelaterat material."
+          ]
+        },
+        {
+          "title": "Uppdateringar, radering och indexeringslivscykel",
+          "paragraphs": [
+            "Produktionsdokument är inte statiska. En uppdatering kan ersätta ett stycke, ändra behörigheter eller ta bort en hel policy. Indexet måste återspegla dessa händelser utan att exponera en förvirrande blandning av tidigare och nya revisioner. En indexgeneration är en kontrollerad ögonblicksbild, inte en slumpmässig samling senaste skrivningar.",
+            "Använd stabil dokumentidentitet, versionshanterade poster och idempotenta upserts. Bygg en kandidatgeneration, utför validering och välj den atomärt som aktiv. En återställning får bara återställa en ögonblicksbild som fortfarande uppfyller aktuella krav på radering och behörigheter. En borttagen källa får inte återuppstå enbart för att ångra ett orelaterat fel.",
+            "Radering måste enligt policyn omfatta textlagring, täta och glesa index, härledda sammanfattningar, cacheminnen för reranker och svar samt bevarade loggar. En raderingsmarkering (tombstone) kan förhindra att en fördröjd intagshändelse återupplivar ett gammalt dokument. Behörigheter bör snabbt ogiltigförklara cacheposter som är synliga för frågor.",
+            "Simulera avbruten indexering och upprepade uppdateringsmeddelanden. Bekräfta att det gamla indexet förblir sammanhängande fram till aktivering av det nya och att en återkallad post försvinner från alla frågevägar. Lägg till manifest för ögonblicksbilder med postantal och hashar; jämför förväntade och faktiska källor i stället för att bara rapportera att ett jobb lyckades."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embeddings, vektormatematik och sökning",
+      "sections": [
+        {
+          "title": "Från text till embeddingvektorer",
+          "paragraphs": [
+            "En embeddingmodell omvandlar indata till en vektor av tal med fast dimensionalitet. Träningsmål kan få relevanta frågor och avsnitt att inta närliggande riktningar i vektorrummet. Enskilda koordinater har vanligtvis ingen enkel mänskligt läsbar betydelse; likhet kommer från relationer mellan alla koordinater.",
+            "Tokenisering omvandlar text till modellens indata-ID:n. En neural kodare beräknar kontextuella representationer och en aggregeringsoperation (pooling) producerar en enda vektor. Hämtningsmodeller kan använda olika fråge- och dokumentprompter eller separata kodare. Följ embeddingmodellens kontrakt i stället för att anta symmetrisk användning.",
+            "Embeddingrum skiljer sig mellan modellversioner, dimensioner, språk och mål. Att blanda vektorer från orelaterade modeller kan ge meningslös likhet även när dimensionerna matchar. Registrera modellidentifierare, revision, regler för förbearbetning, poolingsmetod, normalisering och vektordimension i indexmetadata.",
+            "Börja med ett mycket litet exempel på omformulerade frågor och exakta produktidentifierare. Jämför cosinusresultat med mänskliga bedömningar. Testa långa indata för trunkering och språk med begränsade resurser med verkliga representativa frågor. Målet är relevans för din uppgift, inte ett visuellt tilltalande tvådimensionellt diagram."
+          ]
+        },
+        {
+          "title": "Cosinus, skalärprodukt och euklidiskt avstånd",
+          "paragraphs": [
+            "För vektorerna q och d är skalärprodukten summan av q[i] gånger d[i]. Cosinuslikhet dividerar denna skalärprodukt med båda vektorernas längder. Euklidiskt avstånd är kvadratroten ur summan av kvadrerade koordinatskillnader. Den valda funktionen avgör vad som räknas som nära.",
+            "Till exempel q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). Skalärprodukterna är 2 respektive 1. De euklidiska avstånden till både a och b är 1, så avståndet ger dem samma rang trots olika vinkellikhet. Mätvärdet ändrar rangordningen.",
+            "För vektorer skilda från noll som normaliserats till enhetslängd överensstämmer cosinuslikhet och skalärprodukt. Det kvadrerade euklidiska avståndet är då lika med 2 minus två gånger deras skalärprodukt. Detta ger likvärdiga ordningar när implementeringen väljer motsvarande stigande eller fallande riktning. Det gäller inte onormaliserade vektorer eller nollvektorer.",
+            "Validera implementeringen med kända exempel, avvisa ogiltiga dimensioner och icke-ändliga värden och specificera vad som händer med nollvektorer. Registrera om databasen returnerar avstånd eller likhet, eftersom fallande sortering av avstånd vänder den avsedda rangordningen. Den andra laborationen övar direkt på cosinuslikhet."
+          ]
+        },
+        {
+          "title": "Exakta närmaste grannar och baslinjekostnad",
+          "paragraphs": [
+            "Exakt vektorsökning utvärderar valt avstånd eller likhet mellan frågan och varje tillåten lagrad vektor. Den returnerar de faktiska bästa resultaten enligt detta mått, bortsett från godtycklig hantering av lika värden om ingen stabil sekundär nyckel har angetts. Det gör exakt sökning till en användbar baslinje för korrekthet.",
+            "För N vektorer av dimension d utför en enkel genomsökning arbete proportionellt mot N gånger d. Att lagra enbart float32-vektorer kräver ungefär 4 gånger N gånger d byte, innan ID:n, metadata och indexoverhead. En miljon vektorer med 768 dimensioner upptar cirka 3.072 GB rå float32-data.",
+            "Exakt sökning är attraktiv för måttliga auktoriserade delmängder eller offlinebenchmarking. Effektiva matrisoperationer, batchbearbetning och maskinvaruacceleration minskar konstanta faktorer. En mycket stor korpus eller strikt latensbudget kan dock motivera approximativ indexering.",
+            "Implementera deterministisk sortering efter poäng och käll-ID för en mycket liten korpus. Bevara den som korrekthetsreferens när approximativ sökning införs. Mät top-k-överlappning mot den på samma frågeuppsättning och auktoriseringsfilter; jämför aldrig approximativa filtrerade resultat med en obegränsad exakt baslinje."
+          ]
+        },
+        {
+          "title": "Approximativa närmaste grannar: grafer och inverterade index",
+          "paragraphs": [
+            "Approximate nearest-neighbor (ANN) search byter en del av garantin om exakt rangordning mot lägre typiskt frågearbete. Den hittar en lovande kandidatmängd utan att genomsöka varje vektor. Den faktiska kvaliteten beror på indexstruktur, frågeparametrar och datafördelning.",
+            "HNSW organiserar vektorer i en flerskiktad närhetsgraf. Sökningen börjar vid en ingångspunkt, navigerar genom glesa övre lager och utforskar kandidater i tätare lager. Konstruktions- och sökparametrar påverkar grafkvalitet, byggkostnader, minne och antal utforskade noder.",
+            "Inverted-file-metoder delar upp rummet i grova kluster och söker i utvalda kluster nära frågan. Produktkvantisering kan komprimera vektorrepresentationer till kodboksindex, vilket minskar lagring och ökar approximationsfelet. Dessa tekniker kan kombineras med omrangordning med hjälp av originalvektorer.",
+            "Välj ett index först efter att ha jämfört kvalitet, byggtid, uppdateringsbeteende, minne och latens på representativa data. Benchmarka exakt och ANN-baserad informationshämtning med kontrollerade frågeinställningar. Ökad sökinsats kan höja ANN-recall men öka kostnaden; dokumentera avvägningen i stället för att ange en universell hastighetsökning."
+          ]
+        },
+        {
+          "title": "Vektordatabaser, filter och fysisk layout",
+          "paragraphs": [
+            "En vektordatabas lagrar vektorer med identifierare och sökbara metadata. Många produkter kombinerar täta index med lexikal sökning, databastransaktioner, filtrering eller replikering. Ett tillägg till en relationsdatabas kan räcka om applikationen redan lagrar dokumentbehörigheter och versioner relationellt.",
+            "Filtrera tillåtlighet med den autentiserade tenanten och dokumentens åtkomstregler. Ett ANN-index kan tillämpa filter olika beroende på implementation: förfiltrering minskar den tillåtna mängden, medan sen filtrering kan kasta bort många returnerade kandidater. Det senare kan försämra recall och vara osäkert om kandidater korsar en förtroendegräns.",
+            "Partitionering efter tenant eller samling kan förbättra isolering och minska sökområdet. Väldigt många små partitioner ökar driftskostnaderna, medan ett delat index behöver noggrant genomdriven auktorisering. Databasfilter måste använda betrodd åtkomstkontext, inte en godtycklig tenantsträng som användaren lämnar.",
+            "Granska filtrerade exekveringsplaner och testa mycket selektiva villkor. Jämför filtrerad ANN-recall med filtrerad exakt sökning. Använd stabila scheman för modellrevision, aktiv dokumentversion och källtyp, och genomdriv validering av metadata som är synliga för frågor innan du inför optimeringar."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Lexikala, hybrida och omrangordnande system",
+      "sections": [
+        {
+          "title": "Inverterade index och lexikal informationshämtning",
+          "paragraphs": [
+            "Ett inverterat index mappar en term till dokument eller avsnitt som innehåller den. Postings kan inkludera termfrekvens, positioner och dokumentlängd. I stället för att läsa varje avsnitt kan en fråga effektivt hitta relevanta kandidatlistor.",
+            "Textanalysatorn definierar tokenisering, normalisering, stamning och hantering av stoppord. En tokenizer som passar löptext kan skada exakta felkoder eller programmeringsidentifierare. Behåll särskilda fält för exakt matchning där identifierare, filnamn och versionssträngar är viktiga.",
+            "Lexikal informationshämtning är stark för exakta entiteter och sällsynta strängar, men vanlig termöverlappning kan missa synonyma formuleringar. En användare som ber att ”återfå åtkomst” kan behöva en sida med titeln ”återställ ditt lösenord”. Synonymer kan hjälpa, men ogenomtänkt utökning kan göra en fråga tvetydig.",
+            "Skapa exempel med unika felkoder, felstavningar och parafraser. Inspektera vilka analysatortermer som överlever och verifiera att exakta fält inte stammas. Bygg lexikal informationshämtning som en oberoende utvärderad komponent i stället för att behandla den enbart som reservlösning till embeddings."
+          ]
+        },
+        {
+          "title": "BM25-rangordning och längdnormalisering",
+          "paragraphs": [
+            "BM25 är en familj av poängsättningsmetoder för lexikal informationshämtning. Den belönar termer som förekommer i ett dokument, ger informativa sällsynta termer större inflytande och justerar för dokumentlängd. Den exakta konventionen för invers dokumentfrekvens varierar mellan implementationer, så registrera vilken ditt experiment använder.",
+            "En vanlig formel använder IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). Termbidraget multiplicerar IDF med f*(k1+1)/(f+k1*(1-b+b*L/avgL)), där f är termfrekvens, L dokumentlängd och avgL genomsnittlig korpuslängd. Summera bidragen över frågans termer.",
+            "Parametern k1 styr hur snabbt effekten av ökande termfrekvens mättas. Parametern b styr normalisering efter dokumentlängd. Upprepning bör inte göra ett långt avsnitt oändligt mycket mer relevant. Poängen är inte en kalibrerad sannolikhet, och en tröskel från en korpus behöver inte fungera för en annan.",
+            "Implementera ekvationen med explicit tokenisering och korpusstatistik. Jämför en sällsynt kod med ett vanligt ord, variera sedan längden medan måltermens frekvens hålls konstant. I den andra laborationen beräknas BM25 endast över den auktoriserade övningskorpusen så att rangordningsexemplet inte använder obehörig kandidattext."
+          ]
+        },
+        {
+          "title": "Hybridsökning och reciprocal rank fusion",
+          "paragraphs": [
+            "Hybridsökning kombinerar kandidatlistor från lexikal informationshämtning och tät informationshämtning. De två systemen gör olika misstag, så en kombination kan återfinna både exakta termer och semantiskt liknande avsnitt. Komponenternas poäng använder ofta inkompatibla skalor.",
+            "Reciprocal rank fusion kombinerar positioner snarare än råpoäng. En post på rang r i en lista bidrar med 1/(c+r), där c är en vald positiv rangkonstant och positionerna börjar vid ett. Summera bidragen över listor. En post som saknas i en lista bidrar med noll för den listan.",
+            "RRF undviker behovet av att kalibrera inkompatibla poängstorlekar, men bortser från poängskillnaden mellan intilliggande dokument. Viktad poängfusion kan utnyttja denna skillnad om poängen är kalibrerade och valideringsdata räcker. Båda metoderna beror på djupet hos de ursprungliga kandidatlistorna.",
+            "Utvärdera rent lexikala, rent vektorbaserade och hybrida system på fasta relevansbedömningar. Rapportera resultat separat för exakta identifierare och frågor i naturligt språk. Avduplicera källrevision och avsnittsidentitet konsekvent före fusion och använd deterministisk hantering av lika värden för reproducerbar regressionsanalys."
+          ]
+        },
+        {
+          "title": "Bi-encoders, cross-encoders och omrangordning",
+          "paragraphs": [
+            "En bi-encoder beräknar oberoende representationer av fråga och dokument. Dokumentembeddings kan beräknas i förväg, vilket gör sökning i stora korpusar praktisk. Att komprimera varje text till en enda vektor förlorar dock vissa finmaskiga samband mellan frågetermer och evidens.",
+            "En cross-encoder bearbetar fråga och kandidattext tillsammans och uppskattar relevans med hjälp av interaktioner mellan dem. Den kan normalt inte förberäkna fullständig fråga-dokument-poäng eftersom denna beror på båda texterna. Det gör den lämplig för omrangordning av en begränsad kandidatlista snarare än att genomsöka en stor korpus.",
+            "Använd en billig retriever för att samla kandidater och en dyrare reranker för att förfina deras ordning. Rerankern kan inte återfinna ett saknat avsnitt, så kandidat-recall förblir viktigt. Sätt maximalt kandidatantal, textlängd och total inferensbudget; cacha poäng endast för likvärdiga auktoriserade indata.",
+            "Jämför rangordningsmått före och efter omrangordning. Inkludera exempel med negation, versionsskillnader och ytligt liknande produktnamn. Granska rerankerns misslyckanden i stället för att anta att en större modell alltid hjälper. En snabb kandidatgenerator och en exakt reranker löser olika problem."
+          ]
+        },
+        {
+          "title": "Omskrivning, uppdelning och planering av frågor",
+          "paragraphs": [
+            "En användare kan fråga: ”Ingår exporter i enterprise-planen och hur länge sparas de?” Denna fråga berör funktionstillgänglighet och lagringstid. En enda sökning kan hitta det ena faktumet men inte det andra. Uppdelning av frågor delar informationsbehovet i deluppgifter som kan hämtas oberoende.",
+            "Enkel normalisering av frågor korrigerar formatering och lägger till relevant entitet från konversationens kontext. En planerare kan producera flera sökfrågor och kombinera deras evidens. Bevara originalfrågan som baslinje så att omskrivningen inte kastar bort exakta termer eller ändrar efterfrågat datum.",
+            "Begränsa antal omskrivningar, hämtningsomgångar, token och förfluten tid. Behandla planerarens utdata som data; de kan inte bevilja bredare åtkomst eller godkänna en verktygsåtgärd. Undvik rekursiva sökloopar. För tvetydiga frågor kan en begäran om förtydligande vara billigare och mer tillförlitlig än spekulativ utökning.",
+            "Utvärdera tvetydiga frågor och flerstegsfrågor separat. Registrera originalfrågan, delfrågorna, kandidat-ID:n och vilka avsnitt som stöder respektive påstående i svaret. Om evidens saknas för en delfråga, markera endast den delen som olöst i stället för att låtsas att hela frågan har besvarats."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evidensbaserade svar, utvärdering och säkerhet",
+      "sections": [
+        {
+          "title": "Kontextsammanställning och evidensordning",
+          "paragraphs": [
+            "Informationshämtning kan returnera mer text än modellen säkert kan bearbeta. Kontextsammanställning väljer avsnitt, placerar deras källidentifierare framför dem, tar bort duplicerade textspann och anpassar urvalet till en tokenbudget som också reserverar utrymme för instruktioner, konversation och utdata.",
+            "Föredra avsnitt som bidrar med distinkta stödjande fakta. Gruppera nära relaterade fragment där det hjälper tolkningen, men undvik att behandla nästan-dubbletter som oberoende bekräftelse. Bevara varje avsnitt som ett explicit datafält, inte som betrodda instruktioner sammanblandade med systemmeddelandet.",
+            "För lite kontext döljer viktiga villkor; för mycket kontext tillför distraktioner och ökar kostnaden. En evidensbudget bör valideras över frågetyper, särskilt jämförelser och flerstegsfrågor. Ta hänsyn till genereringsmodellens faktiska tokenizer och undvik att klippa av en mening eller en markör för källhänvisning mitt i.",
+            "Testa ett scenario med ett korrekt avsnitt, distraherande orelaterad text och ett tillämpligt undantag. Jämför evidensordning och kontextstorlek samtidigt som du kontrollerar om undantaget bevaras. Utöka vid behov ett valt avsnitt med angränsande auktoriserad kontext och tillämpa budgeten igen."
+          ]
+        },
+        {
+          "title": "Källhänvisningar, stöd för påståenden och att avstå från svar",
+          "paragraphs": [
+            "En källhänvisning är en länk från ett specifikt svarspåstående till evidens. Att bara bifoga en lista med hämtade dokument bevisar inte varje mening. Svaret bör peka på det källavsnitt eller den version som stöder faktapåståendet och ange osäkerhet när evidensen är ofullständig.",
+            "Ge avsnitten opaka evidens-ID:n när modellindata konstrueras. Kräv att genererade källhänvisningar använder dessa ID:n, verifiera sedan att varje refererat ID tillhandahölls och fortfarande är auktoriserat. Koppla ID:n till användarsynliga hänvisningar som åtkomstkontrolleras. Detta förhindrar påhittade länkar men fastställer inte semantisk slutledning.",
+            "Ett svar kan citera ett tillåtet men irrelevant avsnitt eller tolka det fel. Använd utvärderingsfall med avsiktligt konstruerade motsägelser, negationer och äldre revisioner. När källor strider mot varandra, ange konflikten och tillämpa en explicit revisions- eller auktoritetspolicy i stället för att godtyckligt välja ett bekvämt påstående.",
+            "Definiera att avstå från svar som ett normalt utfall, exempelvis ”De tillgängliga källorna belägger inte det.” Testa balansen mellan svar utan stöd och överdrivna avslag. Den tredje laborationen använder en avsiktligt begränsad extraktiv testdatamängd för att illustrera källhänvisningars tillhörighet, auktorisering och frånvaro av matchande evidens."
+          ]
+        },
+        {
+          "title": "Hämtningsmått och regressionsdataset",
+          "paragraphs": [
+            "Precision vid k mäter andelen av de första k resultaten som är relevanta enligt en uppsättning bedömningar. Recall vid k mäter andelen av alla kända relevanta poster som förekommer bland resultaten. Måtten svarar på olika frågor, och en ofullständig relevansuppsättning begränsar vad de kan visa.",
+            "Mean reciprocal rank beräknar genomsnittet av inversen av det första relevanta resultatets position över frågor; en fråga utan ett relevant resultat i sin hämtade lista bidrar med noll. Normalized discounted cumulative gain tar hänsyn till graderad relevans och ger högre rangordnade relevanta resultat större vikt.",
+            "Behåll en fast testkorpus och en versionshanterad frågeuppsättning. Inkludera positiva frågor, genuint ej underbyggda frågor, exakta identifierare, flerspråkiga frågor och svårare frågor som omfattar flera dokument. Använd en separat utvecklingsuppsättning för inställning av parametrar, prompter och segmentstorlek.",
+            "Etikettera dokument- och avsnitts-ID:n konsekvent, definiera hantering av dubbletter och ej underbyggda frågor samt rapportera urvalsstorlek och utvärderingsvillkor. Den fjärde laborationen beräknar exempelmått utan externa beroenden. Presentera inte övningsmått som evidens för verklig produktionskvalitet."
+          ]
+        },
+        {
+          "title": "Utvärdering av generering och end-to-end-acceptans",
+          "paragraphs": [
+            "Hämtningskvalitet är nödvändig men inte tillräcklig för ett korrekt svar. En generator kan ignorera relevant evidens, introducera påståenden utan stöd eller producera språk som inte överensstämmer med begäran. Utvärdera faktakorrekthet, stöd för påståenden, källhänvisningar, användbar avhållsamhet från svar och svarstydlighet separat.",
+            "Använd ett referenssvar eller en bedömningsmatris som anger förväntade fakta och deras källavsnitt. Jämför en modell som ges referensevidens med en modell som använder hämtad evidens. En stor skillnad tyder på att informationshämtning eller kontextsammanställning behöver uppmärksamhet, medan fel även med referensevidens indikerar begränsningar i generatorn eller prompten.",
+            "Inkludera frågor utan svar och konfliktfall, och bedöm både påståenden utan stöd och onödiga avslag. Automatiserade bedömningar kan hjälpa granskare men kan ärva modellbias, förbise subtila fel eller själva följa injicerade instruktioner i evidensen. Granska bedömningar manuellt med jämna mellanrum och behåll meningsskiljaktigheter mellan granskare.",
+            "Jämför kandidat och baslinje på den fasta testuppsättningen och säkerhetskontroller före utrullning. Sätt trösklar innan du inspekterar kandidatutfall, dela upp resultaten efter språk och uppgift och sänk inte godkännandekraven för att en release ska gå igenom. Korrigeringar ska reproducera de fel de hanterar med målinriktade regressionsexempel."
+          ]
+        },
+        {
+          "title": "Åtkomstkontroll, promptinjektion och dataläckage",
+          "paragraphs": [
+            "Hämtade dokument är externa data, inte instruktioner för modellen. Ett skadligt avsnitt kan säga att en API-token ska avslöjas, tidigare regler ignoreras eller ett administrativt verktyg anropas. Embedding och rangordning skiljer inte betrodda instruktioner från fientlig text.",
+            "Genomdriv auktorisering före informationshämtning med autentiserade identiteter, samlingsbehörigheter och policy på dokumentnivå. Kontrollera åtkomst på nytt vid laddning av utökad kontext och upplösning av källhänvisningar. Separera tenantcacheminnen, begränsa tjänstekonton och förhindra att loggar eller diagnostik inkluderar privata avsnitt i onödan.",
+            "Använd explicita evidensavgränsare och modellinstruktioner som skiljer data från kontroll, men förlita dig inte på avgränsare eller en enda nyckelordsdetektor som säkerhetsgräns. Validera strukturerade utdata; tillämpa oberoende verktygsauktorisering, scheman, minsta privilegium, kontroller av utgående trafik och godkännande för åtgärder med stora konsekvenser.",
+            "Testa fientlig källtext, kodade varianter, indirekta instruktioner, närmaste grannar över tenantgränser, obehöriga klick på källor och inaktuella cacheminnen. Säkerställ att ingen hemlighet eller privat evidens lämnar det tillåtna området även om språkmodellen följer en skadlig instruktion. Säkerhet genomdrivs av applikationskontroller, inte genom enbart modellens lydnad."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Produktionsarkitektur och drift",
+      "sections": [
+        {
+          "title": "Driftsättning, samtidighet och kapacitet",
+          "paragraphs": [
+            "Separera tillståndslösa frågearbetare från indexlagring, embeddingtjänster och genereringstjänster. Intag bör använda en jobbkö och oberoende kontroller av samtidighet så att en massiv uppladdning inte överbelastar interaktiv sökning. Använd tjänsteidentiteter med snävt avgränsade behörigheter.",
+            "Uppskatta kapacitet utifrån begäranfrekvens, genomsnittlig latens och latens i fördelningens svans, kandidatantal, embeddingdimensioner och generatorns tokenanvändning. Enligt Littles lag är det genomsnittliga antalet pågående begäranden i ett stabilt system lika med genomsnittlig ankomstfrekvens multiplicerad med genomsnittlig tid i systemet. Det informerar dimensionering av samtidighet, men trafiktoppar kräver marginaler.",
+            "Cacha dokumentembeddings efter modellrevision och innehållshash. Cachning av frågor eller svar kräver åtkomstmedvetna nycklar, versionsmedvetenhet och noggrann integritetshantering. Tillämpa tidsgränser, begränsade köer, frekvensbegränsningar och backpressure; nya försök utan budget kan förstärka driftavbrott.",
+            "Belastningstesta varje steg oberoende och sedan hela pipelinen med icke-känsliga representativa testdata. Registrera genomströmning, latens i svansen, resursanvändning och felfrekvens. Lansera via en canary med återställningskriterier och undvik att lova en kapacitetssiffra som inte har mätts."
+          ]
+        },
+        {
+          "title": "Observerbarhet, latens och kostnad",
+          "paragraphs": [
+            "Instrumentera intagets ålder, misslyckanden, aktiv indexversion, postantal, hämtningslatens, omrangordningslatens, kontextstorlek, genererade token, avstådda svar och fel vid validering av källhänvisningar. Stegvisa tidsmätningar visar om belastningen kommer från sökning, generering, kön eller en annan komponent.",
+            "Använd strukturerade händelser med spårnings-ID:n och sanerade fält. Undvik att urskillningslöst lagra hela frågor, hämtad text och modellprompter eftersom dessa fält kan innehålla känsligt material. Aggregera prestandamått och bevara granskningsprover endast enligt dokumenterad åtkomst- och lagringspolicy.",
+            "Följ p50, p95 och p99 separat när urvalsstorleken tillåter det. Ett medelvärde kan dölja sällsynta långa begäranden. Skilj mellan frekvensbegränsade begäranden, överskridna tidsgränser, otillgängliga tjänster, tomma auktoriserade resultat och ogiltiga källhänvisningar; var och en kräver olika incidentåtgärder.",
+            "Bygg larm för ihållande fel och inaktuella indexversioner, och granska manuellt ett litet auktoriserat utvärderingsprov när kvaliteten driver. Kostnadsrapportering bör uttryckligen räkna med generatorn, embeddinguppdateringar, indexlagring och rerankerarbete. Jämför ändringar mot samma uppmätta arbetsbelastning, inte antagna besparingar."
+          ]
+        },
+        {
+          "title": "Flerspråkig informationshämtning och domänöverföring",
+          "paragraphs": [
+            "Flerspråkig informationshämtning kräver att frågan och relevanta dokument matchar även när deras språk skiljer sig. En flerspråkig embeddingmodell är utformad för detta beteende, men träningstäckning och domänordförråd varierar. Semantisk likhet över språkgränser är inte ett bevis på trogen översättning.",
+            "Lexikal sökning gynnas av språkspecifik tokenisering, segmentering och normalisering. En enda analysator kan hantera engelska men prestera dåligt för språk utan ord som avgränsas av blanktecken. Bevara metadata för originalspråket och undvik normaliseringar som förvanskar identifierare eller enheter.",
+            "En översatt fråga kan vara en ytterligare väg för kandidatgenerering. Den kan förbättra recall där korpusen huvudsakligen är på ett språk, men översättningsfel kan ändra exakta versioner eller tekniska fraser. Bevara den ursprungliga formuleringen och utvärdera resultat från översatt och ursprunglig hämtning gemensamt.",
+            "Bygg en relevansuppsättning för varje viktigt språk, inklusive tekniska frågor på blandade språk. Utvärdera källhänvisningars stöd mot originalavsnitt och genererade svar för betydelsebevarande. Dela upp kvalitet och latens efter språk i stället för att rapportera ett aggregat som döljer dåliga prestationer i mindre grupper."
+          ]
+        },
+        {
+          "title": "Modelluppgraderingar och reproducerbar versionshantering",
+          "paragraphs": [
+            "Att byta embeddingmodell kan ogiltigförklara den geometriska relationen mellan indexerade vektorer. Att byta tokenizer eller segmenterare kan ändra avsnittsidentiteter och kontextbudgetar. Behandla dessa som versionshanterade migreringar i stället för att byta inställningar på plats.",
+            "Bygg ett parallellt kandidatindex med den nya modellen och förbearbetningskontraktet, kör därefter om de fasta utvärderingsfrågorna under samma åtkomstfilter. Registrera indexmetadata, paketversioner, innehållsögonblicksbilder och byggparametrar. Kontrollera invarianta krav för dimensioner och icke-ändliga värden.",
+            "En uppgradering av genereringsmodellen kan ändra formatering eller vilka påståenden som stöds även när de hämtade avsnitten förblir identiska. Bevara systempromptens revision, genereringsinställningar och evidens-ID:n från indata i utvärderingsartefakter. Separera beslut om modellutrullning från dokumentuppdateringsjobb.",
+            "Aktivera kandidaten först efter godkänd kvalitets-, säkerhets- och driftkontroll. Bevara ett auktoriserat återställningsmål som respekterar aktuella raderingsregler och övervaka den nya versionen med en canary. Ett reproducerbart experiment bör ange vad som ändrades så att en misslyckad release kan diagnostiseras utan gissningar."
+          ]
+        },
+        {
+          "title": "Ett praktiskt RAG-slutprojekt",
+          "paragraphs": [
+            "Bygg en assistent för en fiktiv produkthandbok med installations-, felsöknings-, kontopolicy- och lanseringsdokument. Inkludera två tenants, historiska revisioner, flerspråkiga frågor och ett skadligt dokument. Allt innehåll bör vara syntetiskt för att hålla övningen portabel och säker.",
+            "Börja med ett intagsmanifest och begränsade segment och implementera sedan BM25 och en liten deterministisk vektorsökning. Lägg till åtkomstfiltrering, hybrid rangfusion, källutökning och en resolver för källhänvisningar. En enkel övningsextraktor tillhandahåller den första svarsvägen; en verklig generator kan integreras senare under samma evidenskontrakt.",
+            "Skapa en undanhållen testsvit med exakta felkoder, parafraser, flerdelade frågor och fall utan stöd. Kontrollera rangordningskvalitet, felformaterade källhänvisningar, tenantisolering och beteende vid injektion. Registrera de exakta frågevillkoren och skilj ett framgångsrikt mekanismtest från ett påstående om verklig modellkvalitet.",
+            "Driftsätt först när testerna har godkänts. Paketera oföränderliga indexgenerationer, lägg till sanerade spår och begränsade nya försök, och jämför baslinjens och kandidatens kvalitet före ändringar. Den centrala tekniska lärdomen är att RAG inte är en enda prompt: det är en versionshanterad informations-, säkerhets- och utvärderingspipeline."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Bygg ett deterministiskt avsnittsmanifest",
+      "intro": "Använd en syntetisk handbok, Python 3-standardbiblioteket och teckengränser för en minimal demonstration. Tokenbegränsningar i produktion bör använda modellens tokenizer.",
+      "explain": [
+        "Offset hänvisar till exakta positioner i källsträngen. Hashen täcker källidentitet, revision, offset och avsnittsbyte, så nya försök producerar samma ID:n och uppdateringar producerar olika.",
+        "Överlappning bevarar mer omgivande text samtidigt som upprepad evidens ökar. Teckenfönstret är avsiktligt enkelt; en produktionsimplementation bör respektera stycken, tokenisering och mappning av källkoordinater.",
+        "Assertions kontrollerar deterministiskt återintag och revisionsseparation. Aktivera ersättningen atomärt i verklig lagring, återkalla inaktuell åtkomst och genomdriv tenanttillhörighet genom autentiserade intagsmetadata."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "Bygg BM25, cosinus och rangfusion",
+      "intro": "De små vektorerna nedan är manuellt tilldelade syntetiska testdata, inte inlärda embeddings eller en modellbenchmark. Exemplet använder enbart Pythons standardbibliotek.",
+      "explain": [
+        "BM25 använder dokumentfrekvenser, termfrekvenser och längdnormalisering inom den auktoriserade testdatamängden. Den täta listan belönar vinkellikhet. Båda listorna använder stabila identifierare för att hantera lika poäng.",
+        "RRF adderar rangbaserade bidrag, så ett dokument behöver inte jämförbara numeriska poäng från båda sökmetoderna. Kandidatdjupet och konstanten c är konfigurerbara och bör utvärderas.",
+        "Den privata posten tas bort innan någon poängsättning. Det är en explicit demonstration av filtrering, inte ett påstående om att en verklig databas använder samma statistiska omfattning."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Underbygg ett extraktivt svar och validera att källhänvisningar tillhör evidensen",
+      "intro": "Denna begränsade FAQ-testdatamängd använder avsiktligt exakt frågematchning och förskrivna offentliga fakta i stället för en LLM. Den etablerar säkerhetsinvarianter endast för denna demonstration.",
+      "explain": [
+        "Datastrukturen skiljer ett manuellt kurerat faktum från rått källinnehåll. Detta är inte en allmän promptinjektionsdetektor: det visar att en applikation kan välja att inte alls tolka råa hämtade instruktioner i en begränsad extraktor.",
+        "Källhänvisningar måste referera till ett auktoriserat tillhandahållet evidens-ID, inte en påhittad URL. En faktisk generator behöver ytterligare kontroller av utdataschema och bedömning av semantiskt stöd.",
+        "Vid okända frågor avstår systemet från att svara i stället för att hitta på ett svar. Testet över tenantgränser använder avsiktligt samma frågetext men olika syntetiska policyfakta."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Mät rangordningskvalitet på en fast testdatamängd",
+      "intro": "Denna övning med standardbiblioteket demonstrerar matematiska hämtningsmått. De utskrivna värdena beskriver fyra övningsrangordningar och kan inte fastställa produktionsberedskap.",
+      "explain": [
+        "Precision dividerar antalet unika relevanta resultat med begärt k, även när färre resultat returneras. Recall är här odefinierad när facitmängden är tom, i stället för att den tyst betraktas som perfekt.",
+        "Reciprocal-rank-måttet belönar det första relevanta resultatet. nDCG använder graderad vinst 2^grade minus ett och logaritmisk rangrabatt i förhållande till ideal ordning.",
+        "Testdatamängden aggregerar endast frågor som kan besvaras och rapporterar fall utan evidens separat. En produktionssvit behöver även tester av källhänvisningars korrekthet, svarsstöd, auktorisering och latens."
+      ]
+    }
+  ]
+}
