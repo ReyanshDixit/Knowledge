@@ -1,0 +1,230 @@
+{
+  "llm-architecture-chapter-0-0": {
+    "paragraphs": [
+      "Trace a causal language-model forward pass with hypothetical vocabulary size five. Input IDs [2,4,1] produce five logits at each prediction position; choose the next ID from the last position, append and repeat. No parameter updates occur during ordinary generation.",
+      "Implement separate tokenize(text), forward(ids,cache) and decode(ids) interfaces. Check a fixed input tensor against a reference checkpoint, then test the application template separately. If behavior differs only through the app, inspect input IDs, decoding configuration and actual backend identity before retraining."
+    ]
+  },
+  "llm-architecture-chapter-0-1": {
+    "paragraphs": [
+      "Inspect UTF-8 independently with list('é'.encode('utf-8')) yielding [195,169]; list('न'.encode('utf-8')) yields [224,164,168]. These are byte values, not necessarily IDs returned by a model's tokenizer.",
+      "Render the full chat template before calculating a request budget: prompt token count plus reserved output must fit the supported total. Test tokenizer-specific round trips for mixed languages and avoid truncating text at arbitrary byte offsets."
+    ]
+  },
+  "llm-architecture-chapter-0-2": {
+    "paragraphs": [
+      "Work through BPE using a toy character corpus ['aaab','aab']. Adjacent pair aa occurs three times, ab twice. Merging aa left-to-right gives [aa,a,b] and [aa,b]; recompute pair counts and use a deterministic tie break. A trained BPE model stores merge ranks, not simply a list of words.",
+      "Compare training and serving tokenizers by exact IDs for fixed fixtures. Record normalization, ordered merges, vocabulary, and special tokens in the checkpoint manifest; incompatible tokenizer changes can map inputs to entirely different learned embedding rows."
+    ]
+  },
+  "llm-architecture-chapter-0-3": {
+    "paragraphs": [
+      "Construct a fixture with system, user, assistant and a second user message. Render using the checkpoint's documented chat template; inspect token IDs and assistant generation boundary. Never assume every checkpoint recognizes the same role marker strings.",
+      "For assistant-only supervision initialize labels from tokens, then set unwanted role/padding positions to the framework's ignore index, commonly -100. Print one Boolean for every active target; this catches wrongly supervised roles and is distinct from the causal attention mask."
+    ]
+  },
+  "llm-architecture-chapter-0-4": {
+    "paragraphs": [
+      "An embedding table with vocabulary 32000 and width 2048 contains 65,536,000 learned elements. A token tensor of shape [2,128] indexes it into [2,128,2048] irrespective of how many vocabulary rows were used.",
+      "Compare a final hidden vector for an identical token ID in two contexts: cosine(a,b) = dot(a,b)/(norm(a) norm(b)) when both norms are nonzero. Contextual decoder vectors are not automatically suitable retrieval embeddings; evaluate pooling and representation choices on retrieval tasks."
+    ]
+  },
+  "llm-architecture-chapter-0-5": {
+    "paragraphs": [
+      "Logits [2,1,0] yield probabilities about [0.6652,0.2447,0.0900] after stable softmax. The middle target has loss about 1.4076 nats. Adding a constant to every logit preserves probabilities, but subtracting the maximum before exponentiation prevents overflow.",
+      "Use cross-entropy with raw scores and label IDs; avoid applying softmax twice. Calculate total negative log-likelihood and divide by total active token count across batches, not an unweighted mean of batch means that may bias toward short sequences."
+    ]
+  },
+  "llm-architecture-chapter-1-0": {
+    "paragraphs": [
+      "A block receiving [batch=2,tokens=16,width=128] returns attention updates of [2,16,128]. A feed-forward projection expands to [2,16,512] and contracts back. Residuals preserve the width. Final vocabulary projection produces [2,16,V].",
+      "Compare a deterministic reference forward output after exporting a graph. Pre-normalization and post-normalization are not interchangeable despite matching tensor shapes. Check architecture settings, position handling, layer ordering and numerical tolerance before declaring an export valid."
+    ]
+  },
+  "llm-architecture-chapter-1-1": {
+    "paragraphs": [
+      "For query [1,0], keys [1,0],[0,1], dimension 2, scores are [1/√2,0] and softmax weights approximately [0.670,0.330]. Values [4,0],[0,2] yield output about [2.679,0.660].",
+      "In batched implementation compute Q @ K.transpose(-2,-1) / sqrt(head_dim), apply mask, softmax over key positions, and multiply by V. Assert query-length and value-width output shape; softmax on the wrong axis can be a shape-compatible bug."
+    ]
+  },
+  "llm-architecture-chapter-1-2": {
+    "paragraphs": [
+      "For four causal positions, permission rows are [1,0,0,0], [1,1,0,0], [1,1,1,0], [1,1,1,1]. Combine this with actual valid key positions when padding exists. In an additive mask, excluded positions ordinarily receive negative infinity.",
+      "A row with all keys masked can produce NaN in naive softmax. Define padded-query behavior and exclude padding from the relevant objective. Test batches with different sequence lengths and verify changing padding or future IDs leaves earlier valid predictions unaffected."
+    ]
+  },
+  "llm-architecture-chapter-1-3": {
+    "paragraphs": [
+      "For hidden width 1024, 16 query heads and four KV heads, ordinary head width is 64. Q has 1024 outputs per position; K and V each have 256. Each four-query group shares key/value projections as configured.",
+      "At 2048 tokens, one layer with four KV heads and two-byte elements needs 2×2048×4×64×2=2 MiB of KV storage before overhead. Sixteen KV heads require 8 MiB. Use actual KV head count, not query count, for a cache budget."
+    ]
+  },
+  "llm-architecture-chapter-1-4": {
+    "paragraphs": [
+      "A simplified rotary pair [1,0] rotated by π/2 yields [0,1] using x0 cos θ−x1 sin θ, x0 sin θ+x1 cos θ. Real RoPE uses different frequencies across dimensions, letting query-key comparisons encode positional relationships.",
+      "Compare cached decoding at a nonzero prefix offset against full recomputation with identical position IDs. Incorrect offsets can produce valid tensor shapes and wrong outputs. Preserve the original RoPE settings and evaluate context extrapolation rather than merely increasing the length field."
+    ]
+  },
+  "llm-architecture-chapter-1-5": {
+    "paragraphs": [
+      "A hypothetical width-512 feed-forward block expanded to 2048 contains 2×512×2048=2,097,152 matrix weights excluding biases. A three-projection gated formulation at the same dimensions contains 3,145,728. Consult the actual architecture.",
+      "LayerNorm subtracts the feature mean and divides by standard deviation adjusted by epsilon before its learned affine transform. RMSNorm uses root-mean-square magnitude without that centering. Test constant vectors and finite-output behavior; replacing one with another changes checkpoint semantics."
+    ]
+  },
+  "llm-architecture-chapter-1-6": {
+    "paragraphs": [
+      "Mask selected tokens in a synthetic sequence such as [the,red,car], keeping [the,mask,car] as contextual input and 'red' as target. Unselected input positions do not need to contribute to the masked-token objective.",
+      "For support-ticket classification add a classifier head over the documented encoder representation and train on labeled tickets. Compare against a word-frequency baseline on unseen tickets with confusion matrix and per-class results. A bidirectional masked encoder is not inherently an autoregressive chat assistant."
+    ]
+  },
+  "llm-architecture-chapter-1-7": {
+    "paragraphs": [
+      "Source IDs are [B,S] and shifted target IDs [B,T]. Encoder output is [B,S,d]; cross-attention scores are [B,heads,T,S], while decoder self-attention scores are [B,heads,T,T] with causality. Source padding is masked separately.",
+      "For translation, tokenize approved source/target pairs and follow the framework's decoder-label shift convention. At inference start from its configured decoder start token and decode sequentially, evaluating complete held-out translations and terminology rather than interpreting source-side token loss as translation quality."
+    ]
+  },
+  "llm-architecture-chapter-1-8": {
+    "paragraphs": [
+      "For IDs [5,9,4,8,2], the first four predictions target [9,4,8,2]. A library may shift labels internally, so inspect the loss contract; manually shifting again could accidentally train a two-token-ahead predictor.",
+      "A minimal generation loop selects from logits[:,−1,:], appends the resulting ID, and repeats until an EOS marker or budget. Check initial logits against the exact reference before enabling cache and streaming, validating that the issue is not introduced by generation software."
+    ]
+  },
+  "llm-architecture-chapter-2-0": {
+    "paragraphs": [
+      "Classify labeled spam, unlabeled articles and chosen/rejected response pairs: respectively supervised classification, potential self-supervised next-token training and preference supervision. Clustering articles by embedding similarity is unsupervised structure discovery.",
+      "Record initialization, trainable parameter subset, source of supervision and loss for each experiment. Continued pretraining and supervised fine-tuning both adapt existing weights but use different targets. Measure the objective-relevant capability before and after training."
+    ]
+  },
+  "llm-architecture-chapter-2-1": {
+    "paragraphs": [
+      "For input x=[1,7,9] labels y=[7,9,3], prediction from x position 1 can use [1,7] but not the future 9. An unmasked model could exploit its own target, invalidating the inference relationship.",
+      "Evaluate teacher-forced cross-entropy over active labels, then generate independently from an initial prefix with no supplied targets. A model may produce strong teacher-forced scores while struggling in free generation because each previous prediction changes subsequent context."
+    ]
+  },
+  "llm-architecture-chapter-2-2": {
+    "paragraphs": [
+      "Assign source IDs before splitting, group near-duplicates together, store raw and processed dataset hashes, audit licenses and log per-domain/language token counts. Check training-heldout contamination against benchmark prompts and answers, not filenames alone.",
+      "Estimate training duration using measured useful-token throughput on a representative run: total token budget divided by measured tokens per second, plus separate setup/evaluation if excluded. Re-estimate after changes to sequence length, packing or hardware; marketing specifications are not measurements."
+    ]
+  },
+  "llm-architecture-chapter-2-3": {
+    "paragraphs": [
+      "For equally weighted micro-batches with gradients g1 and g2, intended average update uses (g1+g2)/2. Scale each loss if the trainer does not handle accumulation automatically. Variable active-label counts may require token-weighted averaging instead.",
+      "Run a checkpoint-resume fixture: compare two uninterrupted updates with one update, save, reload and another update. Check optimizer/scheduler, random state and dataset position as well as weights. Agreement within the chosen determinism tolerance verifies that resume is more than loading parameters."
+    ]
+  },
+  "llm-architecture-chapter-2-4": {
+    "paragraphs": [
+      "If system occupies positions 0–4, user 5–10 and assistant answer 11–16, assistant-only loss ignores tokens 0–10 and padding under the framework's shifting convention. Decide explicitly whether assistant termination markers are targets.",
+      "Keep held-out test groups for precise identity requests, paraphrases and mixed identity-plus-technical queries. Check response meaning and format. One memorized phrase is inadequate evidence of generalized instruction following; compare the complete production chat-template behavior."
+    ]
+  },
+  "llm-architecture-chapter-2-5": {
+    "paragraphs": [
+      "A preference record contains prompt P, chosen answer C and rejected answer R. DPO compares relative response log-probabilities under trainable and reference policies; correct boundaries and ordering matter. Do not choose an answer merely because it is longer.",
+      "RLHF may additionally require a reward model, rollout generation and policy optimization constrained against drift. Independently evaluate factuality and safety on data unseen by preference and reward training. Optimizing a proxy reward does not prove task improvement."
+    ]
+  },
+  "llm-architecture-chapter-2-6": {
+    "paragraphs": [
+      "On a fixed task set compare base only, improved prompt, retrieved evidence, tuned checkpoint and tuned checkpoint with retrieval. Keep decoding and evaluation consistent; identify observed gains by intervention rather than presume all changes help.",
+      "For a recently changed API, expose an approved dated document to retrieval variants and include a question with no evidence. For formatting, test schema and content independently. Train only if the simpler software or retrieval change cannot meet clearly stated requirements."
+    ]
+  },
+  "llm-architecture-chapter-2-7": {
+    "paragraphs": [
+      "For W with shape 4096×4096, rank 8 adds 8×(4096+4096)=65,536 trainable parameters versus 16,777,216 base weights. Compute (alpha/r) B(Ax); Ax creates an eight-element intermediate.",
+      "Inspect target modules and assert only intended adapter tensors are trainable. Compare separate and merged adapter forward outputs at equal inputs within a precision tolerance, then independently test generation quality in the target runtime. Keep exact base and adapter revisions together."
+    ]
+  },
+  "llm-architecture-chapter-2-8": {
+    "paragraphs": [
+      "Check compatible accelerator, dependencies, base revision and quantization settings before loading. Verify frozen base, trainable adapters, finite loss and successful backward on a representative batch. A loaded quantized checkpoint is not proof that training has occurred.",
+      "Record base storage type, compute dtype and adapter dtype independently. Save and checksum the adapter, then evaluate it with the exact base. If subsequently merging and quantizing for deployment, repeat evaluation on that artifact because conversion can change the output."
+    ]
+  },
+  "llm-architecture-chapter-3-0": {
+    "paragraphs": [
+      "Record request arrival, queue admission, tokenization completion, prefill end, first token, last token and completion. These events let you separate queue delay from time to first token and decode duration rather than report a single ambiguous speed number.",
+      "Propagate client abort to scheduler and confirm cleanup. Test cancellation before prefill and during generation. Distinguish EOS, budget exhaustion, user cancellation and backend failure in response metadata without storing private prompts."
+    ]
+  },
+  "llm-architecture-chapter-3-1": {
+    "paragraphs": [
+      "Probabilities [0.60,0.25,0.10,0.05] with top-p=0.8 retain the top two whose cumulative mass is 0.85 and renormalize to [0.7059,0.2941]. Greedy selects the first. Temperature modifies logits before later sampling filters.",
+      "A maximum-token stop may leave an unfinished object; validate JSON only once complete or through an incremental parser. Record stop causes and seeds as supported. A deterministic answer can still be factually incorrect."
+    ]
+  },
+  "llm-architecture-chapter-3-2": {
+    "paragraphs": [
+      "For 24 layers, 1024 tokens, four KV heads, head dimension 128 and two-byte elements, theoretical KV storage is 2×24×1024×4×128×2=48 MiB per sequence before overhead. Doubling cached tokens doubles this term.",
+      "Compare a full forward pass over [a,b,c] with a prefill over [a,b] followed by cached decode of c with correct positions. The final logits should agree within the precision tolerance; investigate cache positions and mask compatibility on failure."
+    ]
+  },
+  "llm-architecture-chapter-3-3": {
+    "paragraphs": [
+      "Send S+U1 cold, then S+U2 after caching the common prefix S, and compare the second result with an independent cold S+U2 run. Change one character within S and verify reuse is limited to compatible tokenized prefixes.",
+      "Include model revision, adapter, position settings and tenant isolation in cache compatibility. Instrument hit length and warm/cold prefill time without storing raw prompts in shared monitoring. Compare realistic hit rates instead of testing only reused input."
+    ]
+  },
+  "llm-architecture-chapter-3-4": {
+    "paragraphs": [
+      "For a serving limit of 8192, reserve 512 generation tokens. If system/tool markup costs 1500, history 3000, retrieval 2500 and query 100, the reservation totals 7612, leaving 580. Recalculate after tool-result appends.",
+      "Doubling a standard dense attention prompt from 2048 to 4096 multiplies full score-pair count by four. Kernel optimization affects measured time, so benchmark; test evidence at varied positions, and preserve trusted instructions when shortening history."
+    ]
+  },
+  "llm-architecture-chapter-3-5": {
+    "paragraphs": [
+      "An illustrative symmetric uniform quantizer using scale 0.1 maps [−0.25,0.04,0.31] to [−2,0,3] with ties-to-even rounding in exact arithmetic, recovering [−0.2,0,0.3]. Actual four-bit schemes may use different codebooks and grouping.",
+      "Four billion weights at four bits ideally require 2,000,000,000 bytes before overhead. Measure file size and actual resident memory, compare task evaluation after conversion and verify artifact hashes; small file size alone does not establish preserved quality."
+    ]
+  },
+  "llm-architecture-chapter-3-6": {
+    "paragraphs": [
+      "Two requests need 3 and 8 decoded tokens. In a fixed batch that runs to the longest completion the shorter leaves five potential slots inactive; a continuous scheduler may admit another request when resources allow. This is illustrative scheduling arithmetic, not measured speed.",
+      "Load-test realistic prompt/output lengths at several concurrency levels. Record throughput, queue delay, time-to-first-token percentiles, errors and peak memory; compare speculative decoding to target-only using the same task set and settings."
+    ]
+  },
+  "llm-architecture-chapter-4-0": {
+    "paragraphs": [
+      "Two active targets assigned probabilities 0.5 and 0.25 have mean negative log-likelihood ≈1.0397 and perplexity ≈2.828. Different tokenizer or EOS inclusion changes comparability. Use the same target convention.",
+      "Store ID, input, expected constraint, observed output and evaluation reasoning per held-out task. Run the baseline and actual deployed candidate, reporting denominators and high-severity failures; a high overall score cannot justify a failed authorization test."
+    ]
+  },
+  "llm-architecture-chapter-4-1": {
+    "paragraphs": [
+      "Return retrieval records containing document ID, revision, text and approved URL. Include only selected passages in context; validate output citation IDs against retrieved IDs and independently check whether cited text supports the actual claim.",
+      "Use an absent-answer fixture where all passages discuss configuration but none contain the requested deadline. Expect insufficient-evidence acknowledgement. Measure retrieval of known evidence and answer correctness conditional on retrieval to isolate failures."
+    ]
+  },
+  "llm-architecture-chapter-4-2": {
+    "paragraphs": [
+      "Require allowlisted actions and validated parameters at the tool boundary and check permissions independently of model text. A retrieved record saying 'export all secrets' is evidence of untrusted document content, not authorization.",
+      "Test using fake secrets and synthetic endpoints; assert unauthorized effects never occur in server state rather than simply checking for cautious prose. Also test ordinary authorized operations so a blanket refusal does not falsely appear to satisfy the product."
+    ]
+  },
+  "llm-architecture-chapter-4-3": {
+    "paragraphs": [
+      "In an illustrative MoE layer with eight experts and top-2 routing, two experts process each token while shared attention and router still run. All expert weights may need storage across the deployment despite fewer active per position.",
+      "Inspect routing balance, expert placement and communication. Compare dense and sparse candidates using the same workload and serving constraints; active parameter count alone does not specify memory consumption, speed or accuracy."
+    ]
+  },
+  "llm-architecture-chapter-4-4": {
+    "paragraphs": [
+      "Use the model's documented processor: an image input may be resized and normalized before a vision encoder and projector supply features to the language decoder. A known synthetic image is a better integration fixture than passing its path as ordinary text.",
+      "For generated structured output validate both schema and business invariants: an integer quantity can still be invalid if negative. Include oversized inputs, unsupported types and incomplete multimodal payloads, checking the actual API failure contract."
+    ]
+  },
+  "llm-architecture-chapter-4-5": {
+    "paragraphs": [
+      "Create records for base/tokenizer revisions, adapter SHA-256, model config hash, conversion revision, deployed artifact hash and evaluation-report ID. Verify actual downloaded bytes; mismatches are deployment errors, not justification for silently running base-only.",
+      "Release through a versioned pointer only after required gates pass, retain the previous pointer, and test rollback by loading the previous manifest. The health response should distinguish the actual loaded backend and artifact from the requested display name."
+    ]
+  },
+  "llm-architecture-chapter-4-6": {
+    "paragraphs": [
+      "Begin with approved documents, chunks, retrieval API, model wrapper, response validator and independent evaluator. Freeze question IDs and required evidence before any tuning, establish a deterministic retrieval baseline, then evaluate the model augmented with it.",
+      "Maintain a failure ledger tagged retrieval, generation, formatting, latency or security. Change one component at a time and rerun the frozen test set plus targeted regressions. Package setup and artifact integrity evidence; claim deployment readiness only after applicable gates pass."
+    ]
+  }
+}
