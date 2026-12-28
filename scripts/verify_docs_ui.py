@@ -112,11 +112,9 @@ try:
             figure.scroll_into_view_if_needed()
             image=figure.locator('img')
             page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
-            toggle=figure.locator('.figure-toggle');toggle.click()
-            assert image.get_attribute('src').endswith('.gif')
-            page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
-            toggle.click()
-            assert image.get_attribute('src').endswith('.png')
+            assert figure.locator('.figure-toggle,.figure-open').count()==0
+            assert figure.locator('.figure-reference').count()==1
+            page.wait_for_function("(el)=>el.getAttribute('src').endsWith('.png')",arg=image.element_handle(),timeout=10000)
             if width>820:
                 assert page.locator('#section-nav').is_visible()
                 assert page.locator('#section-links a').filter(has_text='Training landscape').count()==1

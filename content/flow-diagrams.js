@@ -345,7 +345,40 @@
     }
     equivalent.append(list);
     figure.append(equivalent);
-    let width = 0, observer, resizeObserver, destroyed = false;
+    let width = 0, observer, resizeObserver, nodeObserver, destroyed = false;
+    const seenNodes = new Set();
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const levels = Object.create(null);
+    for (const node of Object.values(named)) levels[node.id]=0;
+    const forward=spec.edges.filter(edge=>edge.kind!=="feedback");
+    for (let round=0;round<Object.keys(named).length;round++) {
+      let changed=false;
+      for (const edge of forward) {
+        const next=Math.min(5,levels[edge.from]+1);
+        if(next>levels[edge.to]){levels[edge.to]=next;changed=true;}
+      }
+      if(!changed)break;
+    }
+    function observeNodes(){
+      nodeObserver?.disconnect();
+      if(motion.matches||typeof IntersectionObserver!=="function")return;
+      nodeObserver=new IntersectionObserver(entries=>{
+        for(const entry of entries){
+          if(!entry.isIntersecting||destroyed)continue;
+          const node=entry.target,id=node.dataset.node;
+          if(!seenNodes.has(id)){
+            seenNodes.add(id);
+            node.style.setProperty("--kfd-order",levels[id]||0);
+            node.classList.add("kfd-enter");
+            for(const edge of svg.querySelectorAll(".kfd-edge")){
+              if(edge.dataset.to===id){edge.style.setProperty("--kfd-order",levels[id]||0);edge.classList.add("kfd-enter");}
+            }
+          }
+          nodeObserver.unobserve(node);
+        }
+      },{threshold:.35});
+      for(const node of svg.querySelectorAll(".kfd-node"))if(!seenNodes.has(node.dataset.node))nodeObserver.observe(node);
+    }
     const marker = prefix+"-arrow";
     function draw() {
       if (destroyed) return;
@@ -430,10 +463,11 @@
         for(const line of n.detail){g.append(svgElement("text",{x:n.x+n.w/2,y,"text-anchor":"middle",class:"kfd-node-detail"},line));y+=15;}
         svg.append(g);
       }
+      observeNodes();
     }
-    figure.stopAnimation=()=>{};
+    figure.stopAnimation=()=>{for(const el of svg.querySelectorAll(".kfd-enter"))el.classList.remove("kfd-enter");};
     figure.disposeDiagram=()=>{
-      destroyed=true;observer?.disconnect();resizeObserver?.disconnect();
+      destroyed=true;observer?.disconnect();resizeObserver?.disconnect();nodeObserver?.disconnect();
     };
     if(typeof ResizeObserver==="function"){
       resizeObserver=new ResizeObserver(()=>draw());
