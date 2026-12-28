@@ -322,31 +322,30 @@
     const svg = svgElement("svg", { role:"img", "aria-labelledby":prefix+"-svgtitle", "aria-describedby":prefix+"-svgdesc", focusable:"false", preserveAspectRatio:"xMidYMid meet" });
     viewport.append(svg);
     figure.append(viewport);
-    const controls = element("div", "kfd-controls");
-    const play = element("button", "kfd-control", "Replay flow");
-    play.type = "button";
-    const prev = element("button", "kfd-control kfd-step", "Previous");
-    const next = element("button", "kfd-control kfd-step", "Next");
-    prev.type = next.type = "button";
-    const status = element("span", "kfd-status", "Explore the flow");
-    status.setAttribute("aria-live", "polite");
-    controls.append(play, prev, next, status);
-    figure.append(controls);
-    const details = element("details", "kfd-details"), list = element("ol", "kfd-text-flow");
-    details.append(element("summary", "", "Read diagram as text"));
     const named = Object.create(null);
     for (const lane of spec.lanes) for (const node of lane.nodes) named[node.id] = node;
+    const notes = element("ul", "kfd-connector-notes");
+    notes.setAttribute("aria-hidden", "true");
+    notes.hidden = true;
+    figure.append(notes);
+    const equivalent = element("div", "kfd-accessible");
+    equivalent.id = prefix+"-text";
+    equivalent.append(element("p", "", "Diagram components"));
+    const componentList = element("ul");
+    for (const lane of spec.lanes) for (const node of lane.nodes) {
+      componentList.append(element("li", "", lane.label + ": " + node.label + (node.detail ? " — " + node.detail : "")));
+    }
+    equivalent.append(componentList, element("p", "", "Directed connections"));
+    const list = element("ol", "kfd-text-flow");
     for (const edge of spec.edges) {
       const description = named[edge.from].label + " → " + named[edge.to].label +
         (edge.label ? " (" + edge.label + ")" : "") +
         (edge.kind === "feedback" ? ". Feedback loop." : edge.kind === "conditional" ? ". Conditional path." : ".");
       list.append(element("li", "", description));
     }
-    if (!spec.edges.length) for (const node of Object.values(named)) list.append(element("li", "", node.label + (node.detail ? ": " + node.detail : "")));
-    details.append(list);
-    figure.append(details);
-    let current = -1, timer = null, width = 0, paths = [], groups = Object.create(null), observer, resizeObserver, destroyed = false;
-    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    equivalent.append(list);
+    figure.append(equivalent);
+    let width = 0, observer, resizeObserver, destroyed = false;
     const marker = prefix+"-arrow";
     function draw() {
       if (destroyed) return;
@@ -364,12 +363,20 @@
       svg.replaceChildren(svgElement("title",{id:prefix+"-svgtitle"},spec.title),
         svgElement("desc",{id:prefix+"-svgdesc"},spec.caption),defs);
       for (const lane of layout.lanes) {
-        svg.append(svgElement("rect",{x:lane.x,y:lane.y,width:lane.w,height:lane.h,rx:10,class:"kfd-lane"}));
         const label=labelGeometry(lane,layout.compact);
         label.lines.forEach((line,i)=>svg.append(svgElement("text",{x:label.x,y:label.y+i*12,"text-anchor":label.anchor,class:"kfd-lane-label"},line)));
       }
-      const badgeBounds=[],routes=routeDiagram(spec,layout);
-      paths = spec.edges.map((edge,i)=>{
+      const routes=routeDiagram(spec,layout);
+      const labelBounds=Object.values(layout.nodes).map(n=>({x:n.x-3,y:n.y-3,w:n.w+6,h:n.h+6}));
+      for (const lane of layout.lanes) labelBounds.push(labelGeometry(lane,layout.compact).box);
+      const allSegments=routes.flatMap(route=>segmentList(route.points));
+      const overlaps=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+      const crosses=(seg,b)=>seg.h
+        ? seg.a[1]>=b.y-2&&seg.a[1]<=b.y+b.h+2&&Math.max(seg.a[0],seg.b[0])>=b.x-2&&Math.min(seg.a[0],seg.b[0])<=b.x+b.w+2
+        : seg.a[0]>=b.x-2&&seg.a[0]<=b.x+b.w+2&&Math.max(seg.a[1],seg.b[1])>=b.y-2&&Math.min(seg.a[1],seg.b[1])<=b.y+b.h+2;
+      notes.replaceChildren();
+      const annotations=[];
+      spec.edges.forEach((edge,i)=>{
         const route=routes[i], group=svgElement("g", {class:"kfd-edge-group"});
         const currentSegments=segmentList(route.points);
         const bridges=[];
@@ -382,73 +389,51 @@
         if(bridges.length)group.append(svgElement("path",{d:bridges.join(" "),class:"kfd-crossing-gap","aria-hidden":"true"}));
         const path=svgElement("path",{d:route.d,class:"kfd-edge kfd-"+(edge.kind||"normal"),"data-from":edge.from,"data-to":edge.to,"marker-end":"url(#"+marker+")"});
         group.append(path);
-        if(edge.label && !routes.some(other=>other!==route&&segmentList(other.points).some(seg=>seg.h?Math.abs(seg.a[1]-route.y)<10&&route.x+9>Math.min(seg.a[0],seg.b[0])&&route.x-9<Math.max(seg.a[0],seg.b[0]):Math.abs(seg.a[0]-route.x)<10&&route.y+9>Math.min(seg.a[1],seg.b[1])&&route.y-9<Math.max(seg.a[1],seg.b[1]))) && !Object.values(layout.nodes).some(n=>route.x+9>n.x && route.x-9<n.x+n.w && route.y+9>n.y && route.y-9<n.y+n.h) && !badgeBounds.some(([x,y])=>Math.hypot(route.x-x,route.y-y)<19) && !layout.lanes.some(l=>{const b=labelGeometry(l,layout.compact).box;return route.x+9>b.x&&route.x-9<b.x+b.w&&route.y+9>b.y&&route.y-9<b.y+b.h;})){
-          badgeBounds.push([route.x,route.y]);
-          const badge=svgElement("g",{class:"kfd-edge-label", "aria-hidden":"true"});
-          const n=i+1, tag=svgElement("circle",{cx:route.x,cy:route.y,r:8,class:"kfd-edge-badge"});
-          badge.append(tag,svgElement("text",{x:route.x,y:route.y+3.5,"text-anchor":"middle"},n));
-          group.append(badge);
+        if (edge.label) {
+          path.append(svgElement("title", {}, edge.label));
+          const ctx = document.createElement("canvas").getContext("2d");
+          if (ctx) ctx.font = "600 10px Arial, sans-serif";
+          const measure=t=>ctx?ctx.measureText(t).width:t.length*6.2;
+          const lines=wrap(edge.label, Math.min(110, width*.38),10,true);
+          const w=Math.ceil(Math.max(...lines.map(measure)))+6, h=lines.length*12+4;
+          const candidates=[];
+          for (const seg of currentSegments) {
+            const [x,y]=[(seg.a[0]+seg.b[0])/2,(seg.a[1]+seg.b[1])/2];
+            const length=Math.abs(seg.a[0]-seg.b[0])+Math.abs(seg.a[1]-seg.b[1]);
+            if(seg.h&&length>=w+8) candidates.push({x:x-w/2,y:y-h-5,w,h},{x:x-w/2,y:y+5,w,h});
+            if(!seg.h&&length>=h+10) candidates.push({x:x+5,y:y-h/2,w,h},{x:x-w-5,y:y-h/2,w,h});
+          }
+          const box=candidates.find(b=>b.x>=5&&b.y>=5&&b.x+b.w<=layout.width-5&&b.y+b.h<=layout.height-5
+            &&!labelBounds.some(r=>overlaps(b,r))&&!allSegments.some(seg=>crosses(seg,b)));
+          if (box) {
+            labelBounds.push(box);
+            const label=svgElement("g",{class:"kfd-edge-label","aria-hidden":"true","data-edge-label":edge.label});
+            lines.forEach((line,i)=>label.append(svgElement("text",{x:box.x+box.w/2,y:box.y+11+i*12,"text-anchor":"middle"},line)));
+            annotations.push(label);
+          } else {
+            const note=element("li", "kfd-connector-note");
+            note.dataset.edgeLabel=edge.label;
+            note.append(element("strong", "", edge.label),element("span", "", named[edge.from].label+" → "+named[edge.to].label));
+            notes.append(note);
+          }
         }
-        svg.append(group);return group;
+        svg.append(group);
       });
-      groups=Object.create(null);
+      notes.hidden=!notes.childElementCount;
+      svg.append(...annotations);
       for (const [id,n] of Object.entries(layout.nodes)) {
         const g=svgElement("g",{class:"kfd-node kfd-tone-"+(n.node.tone||"process"),"data-node":id});
-        g.append(svgElement("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:8}));
+        g.append(svgElement("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:11}));
         let y=n.y+20;
         for(const line of n.label){g.append(svgElement("text",{x:n.x+n.w/2,y,"text-anchor":"middle",class:"kfd-node-label"},line)); y+=16;}
         if(n.detail.length)y+=5;
         for(const line of n.detail){g.append(svgElement("text",{x:n.x+n.w/2,y,"text-anchor":"middle",class:"kfd-node-detail"},line));y+=15;}
-        svg.append(g);groups[id]=g;
+        svg.append(g);
       }
-      highlight();
     }
-    function highlight() {
-      paths.forEach((p,i)=>p.classList.toggle("kfd-active",i===current));
-      Object.values(groups).forEach(g=>g.classList.remove("kfd-active"));
-      if (current>=0 && spec.edges[current]) {
-        const e=spec.edges[current];
-        groups[e.from]?.classList.add("kfd-active");
-        groups[e.to]?.classList.add("kfd-active");
-        status.textContent=(current+1)+"/"+spec.edges.length+" — "+named[e.from].label+" → "+named[e.to].label+(e.label?" · "+e.label:"");
-      } else status.textContent="Explore "+spec.edges.length+" connections";
-      prev.disabled=current<=0;
-      next.disabled=current>=spec.edges.length-1;
-    }
-    function stop() {
-      if(timer!==null)clearInterval(timer);
-      timer=null;
-      play.textContent=media?.matches?"Step flow":"Replay flow";
-      figure.classList.remove("kfd-playing");
-    }
-    function step(delta) {
-      stop();
-      current=Math.max(0,Math.min(spec.edges.length-1,current+delta));
-      highlight();
-    }
-    function start() {
-      if (!spec.edges.length || destroyed) return;
-      if(media?.matches) { step(1); return; }
-      stop();
-      current=0;highlight();
-      play.textContent="Pause";
-      figure.classList.add("kfd-playing");
-      timer=setInterval(()=>{
-        if (!figure.isConnected || figure.closest("[hidden]")) { stop(); return; }
-        if(current>=spec.edges.length-1){stop();return;}
-        current++;highlight();
-      },1450);
-    }
-    play.addEventListener("click",()=>timer!==null?stop():start());
-    prev.addEventListener("click",()=>step(-1));
-    next.addEventListener("click",()=>step(1));
-    if(media?.matches)play.textContent="Step flow";
-    const syncMotion=()=>{if(media?.matches){stop();play.textContent="Step flow";}};
-    media?.addEventListener?.("change",syncMotion);
-    figure.stopAnimation=()=>{stop();};
+    figure.stopAnimation=()=>{};
     figure.disposeDiagram=()=>{
-      destroyed=true;stop();observer?.disconnect();resizeObserver?.disconnect();
-      media?.removeEventListener?.("change",syncMotion);
+      destroyed=true;observer?.disconnect();resizeObserver?.disconnect();
     };
     if(typeof ResizeObserver==="function"){
       resizeObserver=new ResizeObserver(()=>draw());
@@ -458,13 +443,11 @@
       observer=new IntersectionObserver(entries=>{
         for(const entry of entries) {
           if(entry.isIntersecting){draw();}
-          else if(timer!==null)stop();
         }
       }, {threshold:.1});
       observer.observe(figure);
     }
     requestAnimationFrame(draw);
-    highlight();
     return figure;
   }
   window.knowledgeFlowDiagrams = { register, render, validate, getSpec:(course,key)=>registry[course]?.[key]||null };

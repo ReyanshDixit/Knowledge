@@ -14,7 +14,7 @@ valid={
 "fine-tuning":["133","444","512","536","565","1028"]}
 extra=json.loads(external.read_text().removeprefix("window.knowledgeFlowDiagramSpecs = ").rstrip().removesuffix(";"))
 expected=sum(map(len,valid.values()))+sum(map(len,extra.values()))
-article_css="\n".join(re.findall(r"<style[^>]*>(.*?)</style>",(repo/"index.html").read_text(),re.S)) if repo.exists() else ""
+article_css="\n".join(re.findall(r"<style[^>]*>(.*?)</style>",(repo/"index.html").read_text(),re.S)) if (repo/"index.html").is_file() else ""
 check=r"""() => {
   const failures=[],stats={diagrams:0,edges:0,straight:0,bends:[],crossings:0,sharedTrackPx:0,reverseSegments:0,sharedPairs:[]};
   const eps=.12;
@@ -36,7 +36,13 @@ check=r"""() => {
     }
     const all=[...boxes.values()];
     for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)if(intersects(all[i],all[j]))failures.push(f.dataset.test+': node overlap');
-    for(const g of svg.querySelectorAll('.kfd-edge-label'))if(all.some(r=>intersects(g.getBBox(),r)))failures.push(f.dataset.test+': badge overlaps node');
+    const edgeLabels=[...svg.querySelectorAll('.kfd-edge-label')].map(g=>g.getBBox());
+    for(let i=0;i<edgeLabels.length;i++){
+      const r=edgeLabels[i];
+      if([...all,...labels].some(b=>intersects(r,b)))failures.push(f.dataset.test+': technical label overlaps node or lane label');
+      if(edgeLabels.slice(i+1).some(b=>intersects(r,b)))failures.push(f.dataset.test+': technical labels overlap');
+      if(r.x<0||r.y<0||r.x+r.width>vb.width||r.y+r.height>vb.height)failures.push(f.dataset.test+': technical label outside viewbox');
+    }
     for(const path of svg.querySelectorAll('.kfd-edge')){
       stats.edges++;
       const pts=[...path.getAttribute('d').matchAll(/[ML]\s+(-?[\d.]+)\s+(-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
@@ -51,6 +57,7 @@ check=r"""() => {
         if(i&&s.h===segments[i-1].h){stats.reverseSegments++;failures.push(key+' straight reversal or unmerged');}
         for(const [id,r] of boxes)if(inside(s,r))failures.push(key+' crosses node '+id);
         for(const r of labels)if(inside(s,r))failures.push(key+' crosses lane label');
+        for(const r of edgeLabels)if(inside(s,r))failures.push(key+' crosses technical edge label');
         if([s.a,s.b].some(([x,y])=>x<0||y<0||x>vb.width||y>vb.height))failures.push(key+' outside viewbox');
       }
       const last=segments.at(-1),target=boxes.get(path.dataset.to),[x,y]=last.b;
@@ -71,6 +78,12 @@ check=r"""() => {
     }
     if(svg.getBoundingClientRect().width>f.getBoundingClientRect().width+1)failures.push(f.dataset.test+': horizontal overflow');
     if(f.querySelectorAll('.kfd-edge').length!==f.querySelectorAll('.kfd-text-flow li').length)failures.push(f.dataset.test+': text flow mismatch');
+    if(f.querySelector('button, summary, details, .kfd-status, .kfd-controls'))failures.push(f.dataset.test+': obsolete controls');
+    const alt=f.querySelector('.kfd-accessible');
+    if(!alt||alt.hidden||getComputedStyle(alt).display==='none'||alt.getBoundingClientRect().width>2||alt.getBoundingClientRect().height>2)failures.push(f.dataset.test+': inaccessible or visible text equivalent');
+    const actual=[...f.querySelectorAll('[data-edge-label]')].map(n=>n.dataset.edgeLabel).sort();
+    const expected=[...svg.querySelectorAll('.kfd-edge > title')].map(n=>n.textContent).sort();
+    if(JSON.stringify(actual)!==JSON.stringify(expected))failures.push(f.dataset.test+': missing visible technical edge labels');
   }
   return {failures,stats};
 }"""
@@ -103,18 +116,17 @@ with sync_playwright() as p:
         assert not errors
         assert not result["failures"],result["failures"][:10]
         assert s["sharedTrackPx"]<.01,s["sharedPairs"][:5]
-        control=page.locator(".knowledge-flow").first
-        control.get_by_role("button",name="Next").click();assert "1/" in control.locator(".kfd-status").inner_text()
-        control.locator("summary").click();assert control.locator("details").get_attribute("open") is not None
         page.close()
     page=browser.new_page(viewport={"width":850,"height":900},reduced_motion="no-preference")
     page.set_content("<main id='test'></main>")
     page.add_style_tag(path=str(css));page.add_script_tag(path=str(source))
     page.evaluate("document.getElementById('test').append(knowledgeFlowDiagrams.render('rag-systems','0-0'))")
     page.wait_for_function("document.querySelector('.kfd-node')")
-    page.get_by_role("button",name="Replay flow").click()
-    page.wait_for_function("document.querySelector('.kfd-status').textContent.startsWith('2/')")
-    page.get_by_role("button",name="Pause").click();assert not page.locator(".kfd-playing").count()
+    assert not page.locator(".knowledge-flow button,.knowledge-flow summary").count()
+    before=page.locator(".knowledge-flow svg").inner_html()
+    page.wait_for_timeout(1600)
+    assert before==page.locator(".knowledge-flow svg").inner_html()
+    page.locator(".knowledge-flow").evaluate("f=>f.stopAnimation()")
     page.locator(".knowledge-flow").evaluate("f=>f.disposeDiagram()")
     browser.close()
-    print("Normal motion play/pause/dispose PASS")
+    print("Normal motion: static diagram, no replay controls, dispose PASS")
