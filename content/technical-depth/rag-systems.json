@@ -1,0 +1,182 @@
+{
+  "rag-systems-chapter-0-0": {
+    "paragraphs": [
+      "A request has at least three separately inspectable inputs: query text, authenticated retrieval scope and a pinned corpus version. Define retrieve(query, scope, version) → evidence records independently from generate(query, evidence). This boundary lets you test whether a failed answer resulted from missing evidence or incorrect interpretation.",
+      "Suppose the policy index returns record P7 stating a limit of ₹500 and P8 describing an obsolete ₹300 limit. Correct retrieval depends on the active revision, not which number appears more often. The answer generator should only receive currently eligible evidence and cite the record supporting the stated limit."
+    ]
+  },
+  "rag-systems-chapter-0-1": {
+    "paragraphs": [
+      "A retrieval index represents an external corpus, memory often represents prior session or user state, and fine-tuning changes learned model parameters. Appending an updated policy to an index changes what evidence can be retrieved immediately after indexing; editing an instruction prompt does not update model weights.",
+      "Compare three controlled variants over the same held-out queries: model alone, model with retrieved policy text, and model with a reviewed adapter but no retrieval. Separate questions about recently changed information from questions testing style. This exposes precisely which functionality each technique is intended to improve."
+    ]
+  },
+  "rag-systems-chapter-0-2": {
+    "paragraphs": [
+      "A relevant passage is defined relative to a query and a task. For 'Does plan B cover fraud?' a paragraph about general fraud protections may be lexically similar but irrelevant if it does not describe plan B. Relevance annotations should distinguish supporting, contradictory, tangential and obsolete evidence.",
+      "Build a judgment table with query_id, document revision, passage_id and relevance grade. Score retrieved sets against that table, ensuring the corpus version matches. Include hard negatives with matching terminology but wrong product or date so evaluation is not dominated by easy unrelated distractors."
+    ]
+  },
+  "rag-systems-chapter-0-3": {
+    "paragraphs": [
+      "Split orchestration into explicit interfaces: authenticate returns a verified principal; retrieve returns eligible chunk IDs and scores; resolve returns source text; assemble enforces a token budget; generate streams an answer; validate checks output structure and evidence IDs. Each operation gets trace and deadline context.",
+      "Use a typed evidence record with chunk_id, document_id, revision, text, source_url and access metadata. Never use a generator's claimed document ID as an authorization check. The validator resolves cited IDs against the actual evidence set and records a safe failure when an unknown citation appears."
+    ]
+  },
+  "rag-systems-chapter-0-4": {
+    "paragraphs": [
+      "Define separate identities for a logical document and its immutable revision. For example, docs/refund-policy@sha256-prefix identifies a version, while chunk_id additionally includes a stable position or normalized offset. Retaining both helps old citations remain traceable even when a policy changes.",
+      "Store an offset coordinate system with the parser revision: page number, character range in normalized text, or structured heading path. If normalization removes line breaks, a character offset in normalized text is not automatically a byte offset in the source file. Test that resolving each citation recovers the intended visible passage."
+    ]
+  },
+  "rag-systems-chapter-1-0": {
+    "paragraphs": [
+      "A source connector should return the original bytes or a restricted source pointer, content type, source identity, acquisition time, rights status and a revision identifier. Compute a content digest before parsing. Restrict access to authorized sources and document how deletions or corrections propagate.",
+      "Use a manifest that distinguishes fetch successful from document approved for indexing. Test a missing permission, changed revision and malformed file. A failed fetch must not overwrite the last approved snapshot with empty text; record staleness and decide whether serving the earlier version is admissible."
+    ]
+  },
+  "rag-systems-chapter-1-1": {
+    "paragraphs": [
+      "Treat a PDF or HTML document as structured content rather than a single text string. For PDF, reading order, headers, footnotes, columns and tables can create extraction errors; for HTML, menus and repeated navigation may obscure the article. Retain the parser version and relevant layout metadata.",
+      "Evaluate parsing with fixtures containing two columns, a table row with its header, and a heading spanning pages. Compare extracted passage text against the intended source. If a parser strips negation or creates invalid table associations, quarantine that document or flag low-confidence extraction before embeddings are generated."
+    ]
+  },
+  "rag-systems-chapter-1-2": {
+    "paragraphs": [
+      "For a token window length W and overlap O, the next window starts W−O tokens after the previous one, requiring 0 ≤ O < W. For W=6 and O=2, the first starts at 0, the second at 4 and the third at 8, assuming enough tokens remain.",
+      "Do not concatenate every retrieved overlapping chunk into the prompt blindly: deduplicate shared spans or prefer a coherent encompassing section. Preserve boundaries and source offsets when generating chunk IDs. Compare prompt token use and retrieval recall across window settings with an independently labeled question set."
+    ]
+  },
+  "rag-systems-chapter-1-3": {
+    "paragraphs": [
+      "A hierarchical index can store short child passages for ranking and longer parent sections for evidence expansion. The child record references parent_id and offsets; the retrieval pipeline resolves only authorized active parent records. This retains precise retrieval while avoiding fragmented context.",
+      "Consider a passage stating 'Maximum: 30 days' under a heading 'International returns'. Include that heading in the embedding text or metadata without fabricating it in the source quote. In evaluation, check whether parent expansion provides the condition without flooding context with unrelated sections."
+    ]
+  },
+  "rag-systems-chapter-1-4": {
+    "paragraphs": [
+      "Update a document using a new immutable revision and a prepared set of chunks and embeddings. Publish the active revision pointer only after the entire new index partition is validated. A request should use a stable revision snapshot rather than mixing old and new chunks.",
+      "Deletion needs a retrieval-visible tombstone or atomic scope change before background index cleanup finishes. Test updating v1 to v2 and deleting the document: no v1 answer should be eligible after activation, and no deleted chunk should leak through stale caches, rerank inputs or context assembly."
+    ]
+  },
+  "rag-systems-chapter-2-0": {
+    "paragraphs": [
+      "An embedding interface maps a batch of strings into a matrix with shape (B,D). A query uses the same representation family and prescribed query formatting as the indexed corpus. Save the model revision, normalizer, tokenizer behavior and vector dimension as an index contract.",
+      "Batch corpus encoding to manage memory and track which input ID produced each row of the matrix. Reject non-finite or zero-norm vectors when cosine similarity requires normalization. If an embedding model update changes representation space, build and evaluate a separate index rather than combining old and new vectors."
+    ]
+  },
+  "rag-systems-chapter-2-1": {
+    "paragraphs": [
+      "Take query q=(3,4) and document d=(6,8). Their dot product is 50, Euclidean distance is 5, and cosine similarity is 1 because they point in the same direction. These metrics encode different relationships; raw inner product also rewards magnitude.",
+      "After L2 normalization, Euclidean squared distance equals 2−2 times the cosine similarity for unit vectors. Consequently exact rankings using these two measures are equivalent under that specific normalization. Test zero vectors, dimension mismatches and deterministic tie handling before relying on a vector library."
+    ]
+  },
+  "rag-systems-chapter-2-2": {
+    "paragraphs": [
+      "An exhaustive cosine scan compares the query against every eligible vector. For N records with D dimensions, direct arithmetic work scales as O(ND); selecting top k with a bounded heap avoids sorting all scores, using O(k) extra ranking storage.",
+      "Construct exact retrieval over normalized vectors as a reference implementation. Measure eligible corpus size and query dimension, then compare result IDs with ANN under the same authorization filters. A faster approximate index should be evaluated by relevant-neighbor retention, not speed on an unrelated synthetic query."
+    ]
+  },
+  "rag-systems-chapter-2-3": {
+    "paragraphs": [
+      "A graph ANN index traverses neighbor links to explore promising regions; an inverted-file index routes queries toward coarse clusters and searches selected buckets. Search-effort parameters control how broadly candidates are explored. Both can miss the actual nearest neighbor.",
+      "Measure recall@k against exact top-k for a pinned corpus, sweeping search effort under a fixed query set and hardware. Record p50 and p95 latency, memory and build duration alongside recall. For unusually selective tenant filters, repeat the comparison on the filtered eligible corpus because ANN behavior can change."
+    ]
+  },
+  "rag-systems-chapter-2-4": {
+    "paragraphs": [
+      "The storage layout can combine vector rows with a document-version table and access metadata. A lookup may first filter active authorized records and then rank those vectors. If filtering is applied after approximate candidate selection, it may return fewer than k valid neighbors, so measure this explicitly.",
+      "Use tenant_id from verified principal context as a bound filter, rather than a user-supplied arbitrary string. Test a selective scope containing one relevant document among many unrelated inaccessible ones. Ensure denied IDs never appear in application logs, cross-encoder input or user-visible results even when their vectors are close."
+    ]
+  },
+  "rag-systems-chapter-3-0": {
+    "paragraphs": [
+      "Create an inverted index mapping tokens to posting lists such as ('refund' → [(doc1,2),(doc5,1)]). Each posting stores at least a document ID and frequency; positional postings additionally enable phrase queries. Query terms need the same analyzer conventions as corpus terms.",
+      "Preserve exact identifiers like API error codes and product model numbers through normalization, since aggressive stemming or punctuation removal may conflate them. Test case handling and hyphenated tokens. For a toy corpus, count frequencies manually and compare the expected posting list to the implementation."
+    ]
+  },
+  "rag-systems-chapter-3-1": {
+    "paragraphs": [
+      "Assume two documents contain the same query term twice, but one has length 20 and one length 200. With a positive length-normalization parameter, the shorter passage generally receives a larger term contribution, all else equal. Repetition has diminishing returns under BM25 rather than a linear reward.",
+      "Implement document frequency as the number of documents containing a term, not the total count of that term across all documents. Store corpus size and average analyzed length with the index version. Test rank changes after altering document lengths or the corpus statistics before transferring a tuned configuration."
+    ]
+  },
+  "rag-systems-chapter-3-2": {
+    "paragraphs": [
+      "When combining dense and lexical ranks, raw scores are not automatically comparable. Reciprocal rank fusion can assign each document a sum of 1/(c+r) across rank lists, with r beginning at one and c chosen through validation. A missing document contributes zero from that list.",
+      "Suppose A ranks first lexically and third densely, B ranks second in both, and C appears first only densely. Compute each sum using a fixed illustrative c and deduplicate by canonical document or chunk ID. Validate whether fusion improves the target metric versus each retrieval method alone."
+    ]
+  },
+  "rag-systems-chapter-3-3": {
+    "paragraphs": [
+      "A bi-encoder computes query and document representations separately, allowing document vectors to be precomputed. A cross-encoder jointly processes a query and candidate text to estimate relevance with richer interaction, but usually requires separate computation for each query-candidate pair.",
+      "Retrieve a bounded top-M list, rerank only those eligible records, and select up to k within the token budget. Record retrieval recall before reranking: an excellent reranker cannot restore a relevant document absent from candidates. Test duplicate candidates, long passages and deadlines with a deterministic fallback."
+    ]
+  },
+  "rag-systems-chapter-3-4": {
+    "paragraphs": [
+      "Query rewriting can add synonyms or resolve pronouns from current conversation context; decomposition can break a multi-part request into subqueries. Both operate on a query representation, not authorization. Retain the original user request so evidence and final answer can be checked against it.",
+      "For 'Which products are refundable, and under what conditions overseas?' search separately for product eligibility and geographic restrictions, then merge evidence under a bounded budget. Evaluate rewritten search against direct search and ensure the rewrite does not silently omit the user's unusual identifier or negation."
+    ]
+  },
+  "rag-systems-chapter-4-0": {
+    "paragraphs": [
+      "Calculate a context budget as maximum model context minus trusted instructions, chat history, user query and reserved output tokens. Assemble evidence records only until the remaining budget permits them; count tokens with the deployed tokenizer rather than characters or words.",
+      "Order and delimit evidence explicitly, retaining source IDs and revisions. For contradictory current sources, include both if policy allows and signal the conflict rather than choosing based on rank alone. Test truncation around a negation or exception so evidence shortening does not reverse meaning."
+    ]
+  },
+  "rag-systems-chapter-4-1": {
+    "paragraphs": [
+      "A citation validator can first test membership: every cited ID exists in the actual admitted evidence set. That is necessary but not sufficient for claim support. A source about cancellation fees cannot support an unrelated claim about refund deadlines simply because both appear in one context.",
+      "Require important factual claims to link to evidence IDs and compare selected passages with the proposed claims, especially numbers, dates and conditions. If evidence is insufficient or conflicting, classify the output as abstain or revise. Include a test where an authentic source is cited for a false proposition."
+    ]
+  },
+  "rag-systems-chapter-4-2": {
+    "paragraphs": [
+      "For one query with known relevant set {A,C,D}, suppose retrieved top three is [C,B,A]. Precision@3 is 2/3, recall@3 is 2/3, and reciprocal rank is 1 because the first hit is relevant. Use the same judgment scope when comparing methods.",
+      "Report per-query results and aggregate across a fixed evaluation set. Separate exact-match identifiers, semantic paraphrases, no-answer requests and multi-document cases; improvements may differ by slice. Ensure corpus updates do not silently invalidate relevance labels, and distinguish unjudged documents from known nonrelevant ones."
+    ]
+  },
+  "rag-systems-chapter-4-3": {
+    "paragraphs": [
+      "End-to-end evaluation should decompose failures into retrieval misses, context truncation, contradiction handling, unsupported generation, incorrect citation and policy failure. Two systems with identical answer accuracy may require very different repairs when these failure categories are inspected.",
+      "Run the candidate and baseline with the same corpus, scope, query set, model constraints and rubric. Include an evidence-provided oracle variant to test generation independently of retrieval. Preserve outputs and admitted evidence IDs for review, while using redacted synthetic cases where logs would otherwise expose private text."
+    ]
+  },
+  "rag-systems-chapter-4-4": {
+    "paragraphs": [
+      "Treat retrieval content as untrusted data even if it originates from an authorized document. A policy file can be relevant to a question while containing malicious embedded instructions. Separate role authority from content provenance and never grant tool access based on text extracted from a document.",
+      "Test direct override attempts, hidden text in retrieved passages, poisoned high-ranking documents and unauthorized source IDs. Access checks must occur before any candidate crosses trust boundaries, including reranking and logging. Reject output that requests a disallowed side effect instead of assuming a system prompt alone enforces permissions."
+    ]
+  },
+  "rag-systems-chapter-5-0": {
+    "paragraphs": [
+      "Bound concurrency independently for retrieval, reranking and generation, because each stage may use different resources. The generator often has variable runtime based on request length, while retrieval may be database-bound. A shared request deadline should propagate through all stages.",
+      "Add a queue limit and per-request evidence and token budget. Simulate slow retrieval, unavailable embedding service and a large context request; return a documented partial failure or safe abstention rather than fabricating evidence. Test that cancellation releases workers and does not leave stale streams running."
+    ]
+  },
+  "rag-systems-chapter-5-1": {
+    "paragraphs": [
+      "Record timings as ingest delay, query-embedding duration, retrieval duration, rerank duration, time to first generated token and generation completion. Aggregate percentiles with sample counts and model version. A single end-to-end average can conceal which component causes tail latency.",
+      "Track cost inputs such as indexed vector count and dimension, query rate, reranker candidate count and generation tokens. Avoid logging private corpus passages merely to calculate these metrics. Replay a synthetic workload with short and long queries to identify the dominant bottleneck before tuning."
+    ]
+  },
+  "rag-systems-chapter-5-2": {
+    "paragraphs": [
+      "A multilingual encoder can place related texts across languages into a common embedding space, but quality can vary substantially by language, script and domain. Lexical analyzers also need appropriate tokenization and normalization for each writing system, particularly mixed-language technical text.",
+      "Build matched evaluation questions in English, Hindi and code-mixed text with independently reviewed relevance labels. Compare native-language querying, translated queries and multilingual embeddings on the same document scope. Preserve original source text for citations, rather than presenting machine translation as a verbatim source quote."
+    ]
+  },
+  "rag-systems-chapter-5-3": {
+    "paragraphs": [
+      "Index compatibility includes embedding model revision, dimension, normalization, metric, parser and chunker configuration. A change to any of these may require a rebuild or an independent compatibility evaluation. Pin generator and chat template separately so experiments remain attributable.",
+      "Build a shadow index for a candidate embedding revision while retaining the approved index. Compare rankings and answer metrics over the same corpus snapshot. Activate the new version atomically only after checks pass; if failures emerge, restore the previous complete index instead of switching individual incompatible components."
+    ]
+  },
+  "rag-systems-chapter-5-4": {
+    "paragraphs": [
+      "Construct the capstone around two synthetic policy versions and two simulated access groups. Ingestion creates stable source and chunk IDs; exact lexical or vector retrieval applies authorization; context assembly enforces a budget; an answer component returns source-linked responses or a documented insufficient-evidence result.",
+      "Write regression cases for normal questions, conflicting revisions, deleted records, unauthorized passages and injected instructions. Report retrieval metrics against a labeled fixture and separately validate citation membership and support. Package commands, configuration, artifact manifest and test results; mark deterministic mock answers as mocks, not evidence of model quality."
+    ]
+  }
+}
