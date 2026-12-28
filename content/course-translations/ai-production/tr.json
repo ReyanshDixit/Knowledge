@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "tr",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "Yapay Zekâ (AI) Sistemleri, Dağıtım ve MLOps",
+  "parts": [
+    {
+      "title": "Modelden gerçek uygulamaya",
+      "sections": [
+        {
+          "title": "1. Üretim ortamındaki yapay zekâ (AI) sistemi gerçekte nedir?",
+          "paragraphs": [
+            "Model, girdileri kabul edip çıktıları tahmin eden matematiksel bir fonksiyondur. Bir yapay zekâ (AI) ürünü bu fonksiyonu kullanıcı arayüzü, hizmet, erişim kontrolleri, depolama, izleme ve iş kurallarıyla çevreler. Üretim, yalnızca modelin bir soruyu yanıtlayabilmesi değil, gerçek kullanıcıların tüm sisteme bağımlı olması anlamına gelir.",
+            "Bir çalışanın şirket belgelerini bulmasına yardım eden bir asistanı düşünün. Dil modeli nihai açıklamayı üretebilir ancak uygulama çalışanın kimliğini doğrulamalı, izin verilen belgeleri getirmeli, yanıt kalitesini kontrol etmeli ve bir bağımlılık erişilemediğinde yararlı hata mesajları döndürmelidir. Yalnızca bir modele ham metin göndermek bu çevresel sorunların hiçbirini çözmez.",
+            "Mimari akış: tarayıcı → kimlik doğrulamalı API → istek doğrulaması → yetkilendirilmiş bilgi getirme → model hizmeti → çıktı kontrolleri → tarayıcı. Metrikler hizmet sınırlarında kaydedilir. Veritabanı API'nin arkasında yer alır; tarayıcı hiçbir zaman veritabanı parolasını almaz.",
+            "Başarılı ilk dağıtım bilinçli olarak küçük ölçeklidir. Kullanıcıları, amaçlanan görevleri, girdileri, çıktıları, gecikme hedefini, gizlilik kısıtlarını ve kabul testlerini tanımlayın. Yalnızca bir demo çalışıyor diye milyonlarca eşzamanlı kullanıcı vadetmeyin. Kapasite, gerçek altyapıda ölçülen performansla belirlenir."
+          ]
+        },
+        {
+          "title": "2. Ön uç ve arka uç",
+          "paragraphs": [
+            "Ön uç (frontend), sistemin kullanıcıların doğrudan etkileşim kurduğu bölümüdür. Sohbet iletilerini görüntüler, metin kabul eder, yüklenme durumunu yönetir, erişilebilirliği destekler ve hataları sunar. Arka uç (backend), kimlik kontrollerinden, oturum yetkilendirmesinden, depolamadan, model çağrılarından ve uygulama politikasından sorumlu hizmettir.",
+            "Web sohbetinde tarayıcı, konuşma tanımlayıcısını ve yeni iletiyi bir API'ye gönderir. API kimliği doğrulanmış kullanıcıyı belirler, o konuşmanın sahipliğini doğrular ve yalnızca yetkilendirilmiş geçmişi yükler. Kullanıcı tarayıcıdaki JavaScript'i değiştirebilir; dolayısıyla gizli düğme veya devre dışı bırakılmış form erişim kontrolü mekanizması değildir.",
+            "Şema: tarayıcı UI → HTTPS uç katmanı → API süreci → konuşma deposu ve model işçisi. Sunucu üretilen metni akış olarak döndürebilir; böylece kullanıcılar tam yanıt bitmeden okumaya başlayabilir. Metni, çalıştırılabilir rastgele HTML olarak değil, özel karakterleri kaçışlanmış metin olarak görüntüleyin.",
+            "Açık durumları olan bir arayüz oluşturun: idle (boşta), submitting (gönderiliyor), receiving (alınıyor), completed (tamamlandı), cancelled (iptal edildi) ve failed (başarısız oldu). Geçici bir hata meydana geldiğinde girdiyi koruyun. Bağlantı kesildiğinde mümkünse arka ucu bilgilendirin ki gereksiz üretim durdurulabilsin."
+          ]
+        },
+        {
+          "title": "3. API sözleşmeleri ve akışlı çıkarım",
+          "paragraphs": [
+            "API sözleşmesi, çağıranların güvenebileceği istek ve yanıtları tanımlar. Sohbet isteği, model takma adı, konuşma ID değeri ve açık boyut sınırları olan bir metin iletisi gerektirebilir. Yanıt, istek ID değeri, durum, güvenli kullanım istatistikleri ve metin içerebilir.",
+            "Akışlı sunum, tek bir nihai gövde yerine olaylar aracılığıyla kısmi çıktı iletir. Sunucu bir başlangıç olayı, birkaç metin parçası (text delta) ve sonlandırıcı olay yayabilir. Akış başladıktan sonra meydana gelen hata, başlıklar gönderilmeden önceki başarısızlıktan farklıdır; istemciler her ikisini de ele almalıdır.",
+            "Akış: JSON doğrula → kimliği doğrula → kapasite ayır → belirteç üret → sıralı olayları ilet → kullanım hesabını tamamla → akışı kapat. Kesintiye uğramış akışın ne anlama geldiğini, yeniden denenip denenemeyeceğini ve yinelenen metnin aynı iletiye eklenmesinin nasıl önleneceğini tanımlayın.",
+            "Sözleşme testi eksik alanları, geçersiz türleri, bilinmeyen model adlarını ve aşırı büyük girdiyi reddetmelidir. Ayrıca son durum olayını, iptalin işlenmesini ve geriye uyumlu şema değişimini doğrulamalıdır. Dahili yığın izlerini (stack trace) kullanıcılara asla göstermeyin."
+          ]
+        },
+        {
+          "title": "4. Yerel çıkarım, barındırılan model veya hibrit sistem seçimi",
+          "paragraphs": [
+            "Yerel çıkarım, modeli bir iş istasyonu veya özel GPU sunucusu gibi operatörün kontrol ettiği donanımda çalıştırır. Barındırılan çıkarım hesaplamayı bir sağlayıcıya devreder. Hibrit sistemler hassas iş yüklerini yerelde tutarken yetkilendirilmiş, hassas olmayan görevleri başka modele yönlendirebilir.",
+            "Yerel çalıştırma, artefaktlar ve ağ sınırları üzerinde kontrol sunar; ancak hâlâ yama uygulama, GPU zamanlaması, izleme ve erişim kontrolleri gerektirir. Barındırılan uç nokta operasyon yükünü azaltabilir, fakat harici bağımlılık, veri paylaşımına ilişkin hususlar, hizmet sınırları ve değişken maliyetler getirir.",
+            "Bir karar tablosuyla başlayın: zorunlu veri yerleşimi, beklenen bağlam büyüklüğü, donanım belleği, istek geliş hızı, gecikme hedefi, lisans koşulları, kalite kıyaslamaları ve aylık bütçe. Mümkünse tüm adayları aynı ayrılmış görev kümesiyle karşılaştırın.",
+            "Mimari akış: API → model arayüzü → açıkça yapılandırılmış arka uçlardan biri. Arka uç seçimini gözlemlenebilir ve sürümlenmiş tutun. Yerel model başarısız olursa özel bilgileri sessizce başka yere yönlendirmeyin. Geri dönüş seçeneği özgün politikaya uymalı ve gerektiğinde açıklanmalıdır."
+          ]
+        },
+        {
+          "title": "5. Model yaşam döngüsü ve sorumluluklar",
+          "paragraphs": [
+            "Yaygın adı MLOps olan makine öğrenmesi operasyonları; veri, eğitim, değerlendirme, dağıtım, izleme ve güncellemelerin yaşam döngüsünü yönetme disiplinidir. Yazılım mühendisliğini model davranışı hakkındaki kanıtlarla birleştirir. Eğitilmiş kontrol noktası bu yaşam döngüsünün yalnızca bir artefaktıdır.",
+            "Bir model sürümü temel kontrol noktasını, eğitim verisi revizyonunu, kod revizyonunu, yapılandırmayı, adaptörü, belirteçleyiciyi ve lisans bilgilerini tanımlamalıdır. Amaçlanan kullanımları ve bilinen sınırlamaları kaydedin. Çıkarım sisteminin ayrıca istem, araç, çalışma zamanı ve bilgi getirme indeksi sürümleri bulunur.",
+            "Şema: incelenmiş veri → yeniden üretilebilir eğitim → aday kayıt deposu → çevrimdışı değerlendirme → sürüm onayı → dağıtım → izleme → incelenmiş geri bildirim. Geri bildirim otomatik olarak eğitim verisine dönüşmez; gizlilik incelemesi, yinelenen kayıtların kaldırılması ve kalite kontrolleri gerekir.",
+            "Sorumlulukları açıkça atayın. Birisi model kalitesinden, birisi dağıtım güvenilirliğinden, birisi de erişim politikasından ve olay müdahalesinden sorumludur. Tek başına çalışan mühendis bile bu sorumlulukları yazmalıdır; çünkü sınırlar açık olduğunda sonraki başarısızlıkların teşhisi kolaylaşır."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Model sunumu, donanım ve çıkarım",
+      "sections": [
+        {
+          "title": "6. Eğitim ve çıkarım arasındaki fark",
+          "paragraphs": [
+            "Eğitim tahmini hesaplar, hedefe karşı kaybı ölçer, gradyanları hesaplar ve parametreleri günceller. Çıkarım, önceden seçilmiş model parametreleriyle tahmin üretir. Çoğu çıkarım hizmeti bir kullanıcı isteği sırasında ağırlıkları değiştirmemelidir.",
+            "Sinir ağlarında değerlendirme modu ve gradyan devre dışı bırakma modu farklı amaçlara hizmet eder. Değerlendirme modu belirli katmanların davranışını değiştirirken çıkarım modu gradyanla ilgili işlemleri devre dışı bırakır. PyTorch kullanıldığında hizmet normalde modeli uygun biçimde eval mode (değerlendirme modu) durumuna alır ve ileri hesaplamayı bir çıkarım bağlamı içinde gerçekleştirir.",
+            "Otoregresif bir dil modeli önce girdi bağlamını işler, sonra bir sonraki belirteci tahmin eder. Durma koşuluna, çıktı sınırına veya iptale ulaşana kadar bu süreci tekrarlar. Örnekleme ayarları çıktılara biçim verir ancak eğitim hiperparametreleri değildir.",
+            "Eğitim görevlerini ve sunum süreçlerini ayrı tutun. Eğitim, sunumda gerekmeyen optimizasyon algoritması durumunu ve aktivasyonları gerektirebilir. Her kıyaslamayla çıkarım yapılandırmasını kaydedin; örnekleme, istem uzunluğu veya çıktı üst sınırı değiştiğinde hem gecikme hem kalite değişebilir."
+          ]
+        },
+        {
+          "title": "7. Artefaktın kaynak geçmişi, sağlama toplamları ve güvenli yükleme",
+          "paragraphs": [
+            "Model artefaktı, bir çalışma zamanının yükleyebileceği dosyalar kümesidir: ağırlıklar, belirteçleyici, yapılandırma, isteğe bağlı adaptör ve ilgili üst veriler. İndirilen dosyanın adı tek başına kimliğini veya bütünlüğünü belirlemez. Güvenilir ve kimliği doğrulanmış kaynaktan beklenen kriptografik özet değerini kaydedin.",
+            "SHA-256 baytları sabit uzunlukta bir özet değerine eşler. Özeti yerelde yeniden hesaplayın, bağımsız biçimde güvenilen manifestoyla karşılaştırın ve yüklemeden önce uyuşmazlıkları reddedin. Saldırgan tarafından kontrol edilen bir dosyanın yanında alınan sağlama toplamı özgünlüğünü kanıtlamaz; imzalı sürümler veya güvenilir dağıtım ek kontrollerdir.",
+            "Akış: sabitlenmiş revizyonu al → manifestoyu doğrula → beklenen her dosyanın özetini hesapla → biçimi ve uyumluluğu doğrula → değişmez artefaktı hazırla → yükle → hizmeti hazır olarak işaretle. Belgelendirilmiş politika kapsamında eksik veya beklenmedik dosyaları reddedin ve güvenilmeyen model yükleme kodunu çalıştırmaktan kaçının.",
+            "Bazı serileştirme biçimleri yükleme sırasında kod çalıştırmaya izin verir. Desteklenen durumlarda yalnızca veri içeren ağırlık biçimlerini tercih edin ve uzaktan kod çalıştırma gereksinimini inceleyin. Şüpheli nesneyi güvenli olup olmadığını anlamak için asla serileştirilmiş hâlinden geri yüklemeyin. Laboratuvar 1, gerçek model ağırlıkları yerine zararsız baytlarla sağlama toplamı kontrolünü gösterir."
+          ]
+        },
+        {
+          "title": "8. Ağırlıklar, adaptörler ve çalışma zamanı uyumluluğu",
+          "paragraphs": [
+            "Tam ağırlıklar tüm ağı tanımlar. LoRA gibi adaptör, belirli bir temel modelle çalışması amaçlanan daha küçük güncellemeleri saklar. Bir adaptörü uyumsuz temel revizyona yüklemek hatalara veya yanlış davranışa yol açabilir; iki dosyanın pazarlama adının aynı olması yeterli değildir.",
+            "Sunum çalışma zamanı, model artefaktlarını hesaplamaya dönüştüren yazılımdır. Bazı çalışma zamanları çerçeveye özgü bir kontrol noktası bekler; diğerleri yerleşik bir dönüştürülmüş biçimi yükler. Dönüşümden önce desteklenen model mimarisini, belirteçleyiciyi, bağlamı, nicemleme şemasını, adaptör desteğini ve donanım arka ucunu kontrol edin.",
+            "Akış: sabitlenmiş temel model + doğrulanmış adaptör → uyumluluk kontrolü → yalnızca destekleniyorsa birleştir → dönüştür veya nicemle → yeni artefaktı doğrula → üretimi değerlendir. Birleştirilmiş veya nicemlenmiş artefakt yeni bir sürüm adayıdır; eğitim sırasındaki temsilinden farklı davranabilir.",
+            "Üretilen her temsil için tam dosya sağlama toplamı kaydedin. Gerçekte dağıtılan temsili ve istem biçimini test edin. Başarılı dönüşüm ve başarılı dosya yükleme, artan doğruluğu, güvenliği veya üretime uygunluğu ortaya koymaz."
+          ]
+        },
+        {
+          "title": "9. CPU, GPU ve bellek temelleri",
+          "paragraphs": [
+            "CPU, karmaşık kontrol akışlı genel talimatlar ve birçok görev için optimize edilmiştir. GPU paralel işlemler için tasarlanmıştır ve sinir ağlarında kullanılan büyük matris hesaplamalarını hızlandırabilir. GPU'nun çekirdek sayısının yanı sıra kendine ait belleği, bant genişliği ve desteklenen sayısal biçimleri de önemlidir.",
+            "Yaklaşık alt sınır hesabına örnek olarak dört milyar FP16 parametre, yalnızca ağırlıklar için sekiz milyar bayt veya yaklaşık 7.45 GiB yer kaplar. Gerçek bellek kullanımı ayrıca geçici tamponları, çalışma zamanı ek yükünü, dikkat önbelleklerini ve kimi zaman kopyaları ya da nicemleme üst verilerini içerir.",
+            "Küçük modeller, düşük istek hızları veya bazı nicemlenmiş biçimler için CPU çıkarımı uygun olabilir. GPU çıkarımı daha büyük modeller ve gruplar için iş hacmini artırabilir. Hiçbiri her koşulda daha hızlı değildir; ön işleme ve veri taşıma dahil tam model ve donanım üzerinde ölçüm yapın.",
+            "Donanım akışı: CPU girdiyi ayrıştırır → belirteçleyici belirteç ID değerlerini oluşturur → ID değerleri ve ilgili tamponlar hesaplama aygıtına ulaşır → model çekirdekleri çalıştırır → çıktı ID değerleri kod çözümü için döner. Gereksiz aktarımlardan kaçının ancak tahmine dayalı optimizasyon yerine doğru aygıt yerleşimine ve ölçülmüş profillemeye öncelik verin."
+          ]
+        },
+        {
+          "title": "10. Bağlam uzunluğu ve anahtar-değer önbelleği",
+          "paragraphs": [
+            "Bağlam uzunluğu, model ve çalışma zamanı sınırlarına bağlı olarak modelin girdi ve üretilen devam metninde dikkate alabileceği belirteç sayısıdır. Uzun görüşmeler bellek ve işlem zamanı tüketir. Modelin desteklenen bağlamını sessizce aşmayın veya temel politikayı içeren iletileri kesmeyin.",
+            "Transformer kod çözücüsü önceden işlediği belirteçlerden dikkat anahtarlarını ve değerlerini saklayarak bu temsillerin tekrar hesaplanmasını önleyebilir. Bu KV önbelleği, korunan belirteç ve etkin dizi sayısıyla büyür; boyutu mimariye, dikkat başlıklarına, katmanlara, sayısal temsile ve çalışma zamanı stratejisine bağlıdır.",
+            "Basitleştirilmiş hesapta dizi başına önbellek bayt sayısı, anahtarlar ve değerler için iki × layers × retained tokens × KV heads × head size × bytes per element şeklindedir; yani anahtar-değer katsayısı, katman sayısı, korunan belirteç sayısı, KV başlık sayısı, başlık boyutu ve öğe başına bayt sayısı çarpılır. Ek tahsis yükü ve uygulama farklılıkları nedeniyle bu hesap ölçülmüş bir bellek garantisi değildir.",
+            "Ayrı girdi, çıktı ve birleşik belirteç bütçeleri belirleyin. Önbellek baskısını izleyin ve aşırı büyük istekleri politikaya göre reddedin veya kuyruğa alın. Çalışma zamanı destekliyorsa ortak öneklerin yeniden kullanılması işlem tasarrufu sağlayabilir, ancak yeniden kullanım yalıtım ve veri işleme gereksinimlerine uymalıdır."
+          ]
+        },
+        {
+          "title": "11. Hassasiyet, nicemleme ve kalite ödünleşimleri",
+          "paragraphs": [
+            "Hassasiyet sayısal değerlerin nasıl temsil edildiğini tanımlar. FP32 ve FP16 depolama ve sayısal davranış açısından farklıdır. Nicemleme, bellek gereksinimlerini ve bazen hesaplama maliyetlerini azaltmak için çoğunlukla ölçek faktörü veya başka üst verilerle ağırlıkları ya da aktivasyonları daha az bitle temsil eder.",
+            "Parametre başına ideal olarak dört bit kullanıldığında dört milyar parametre, üst veri, hizalama veya daha yüksek hassasiyetli tensörler hesaba katılmadan iki milyar bayt ağırlık gerektirir. Bu tahmin dosya boyutu veya toplam çalışma zamanı belleği değildir. Bazı çekirdekler nicemlenmiş biçimi hızlandırır; diğer biçimler maliyetli dönüşüm veya nicemleme çözümü gerektirebilir.",
+            "Kontrollü deney kullanın: temel modeli, istemleri, değerlendirme vakalarını ve üretim ayarlarını sabit tutun; özgün ve dönüştürülmüş artefaktları doğruluk, güvenlik, gecikme, bellek ve iş hacmi açısından karşılaştırın. Yalnızca ortalama skorları değil, başarısızlık örüntülerini gözlemleyin.",
+            "Gereksinimleri karşılayan, sayısal hassasiyeti en az agresif biçimde azaltan temsili seçin. Daha küçük model dosyası otomatik kalite iyileşmesi değildir; daha hızlı istem işleme daha hızlı kod çözümü anlamına gelmez. Yeni varyantı yalnızca amaçlanan iş yükü için geçerli kontrolleri geçtiğinde sürüme alın."
+          ]
+        },
+        {
+          "title": "12. Gruplama ve belirteç gecikmesi eğrisi",
+          "paragraphs": [
+            "Gruplama (batching), hesaplama kaynaklarının birden fazla dizide birlikte çalışabilmesi için istekleri gruplar. Statik gruplama, işlenmesi tamamlanana kadar bir grubu tutabilir. Destekleyen çalışma zamanlarında sürekli zamanlama, kaynakları daha etkili kullanmak amacıyla dizileri üretim adımları arasında kabul edip çıkarabilir.",
+            "Dil modeli sunumunda sağlanan bağlamı işleyen bir ön doldurma (prefill) aşaması ve belirteç üreten bir kod çözümü (decode) aşaması bulunur. Uzun girdi dizileri ve uzun çıktı dizileri farklı iş yükleri getirir. Tek sayı yerine ilk belirtece kadar geçen süreyi, belirteçler arası gecikmeyi, toplam tamamlanma süresini ve saniyede üretilen belirteç sayısını ölçün.",
+            "Bir örnek: iki istek birlikte gelir; birinde kısa soru, diğerinde büyük belge vardır. Zamanlayıcı uzun isteğin kaynakları tekeline almasını önlemelidir. Gruplama politikası yalnızca istek sayısını değil toplam belirteçleri sınırlandırabilir ve adalete öncelik verebilir.",
+            "Temsili istem uzunlukları ve geliş örüntüleriyle yük testleri çalıştırın. Küçük bir grup ve belirteç sınırları aralığını deneyin. Gecikme veya bellek hedefi ihlal ettiğinde yükü artırmayı durdurun; kullanıcıların çok beklemesine neden olan yüksek gruplama sayısı yararlı optimizasyon değildir."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Performans mühendisliği ve kapasite",
+      "sections": [
+        {
+          "title": "13. Kuyruklar, son tarihler ve geri basınç",
+          "paragraphs": [
+            "Kuyruk, bir işçi tarafından işlenebilene kadar işi tutar. Üst sınır bulunmazsa ani istek artışı belleği tüketebilir ve hizmet başarısız olana kadar giderek daha uzun bekleme süreleri oluşturabilir. Sınırlı kuyruk, kapasite zaten ayrıldığında sistemin yeni işi reddetmesine izin verir.",
+            "İstek son tarihi, işe azami yararlı ömrü verir. Kullanıcının bağlantısı kesilmişse veya son tarih aşılmışsa kuyruktaki isteği işlemek hesaplama kaynaklarını boşa harcayabilir. İşçiler maliyetli çıkarıma başlamadan önce iptali ve son tarihleri kontrol etmelidir.",
+            "Akış: gelen istek → kabul kararı → sınırlı kuyruk → işçi → çıktı. Kuyruk doluysa uygun yeniden deneme stratejisiyle açık bir aşırı yük durumu döndürün; kaynakları hesaba katmadan sürekli görev oluşturmayın. Tek başına hız sınırlayıcı, biriken iş miktarının sınırlı olmasını garanti etmez.",
+            "Saniyede otuz istek gelir ve ölçülmüş belirli bir hizmet saniyede yirmi istek tamamlarsa, bu hızlar sürdüğü sürece birikmiş iş saniyede yaklaşık on istek artar. Kapasite artırılmalı, gelen iş azaltılmalı veya iş reddedilmelidir. Laboratuvar 2 sınırlı kuyruğu ve iptal davranışını gösterir."
+          ]
+        },
+        {
+          "title": "14. Eşzamanlılık, işçiler ve paylaşılan kaynaklar",
+          "paragraphs": [
+            "Eşzamanlılık birden fazla görevin ilerleyebilmesi, paralellik ise gerçekten aynı anda çalıştırılması demektir. Asenkron bir web hizmeti, sinir ağı hesaplamasının kendisini hızlandırmadan çok sayıda ağ beklemesini yönetebilir. Birden fazla API işçisinin her biri bağımsız bellek tahsis edebilir.",
+            "Hafif istek yolunu ağır hesaplama işçisinden ayırın. Bir dağıtım örüntüsü, kimlik doğrulama ve doğrulama için API süreçlerini, model üretimi için de büyüklüğü bilinçli olarak belirlenmiş işçi havuzunu kullanır. Tekrarlanan soğuk başlangıçları önlemek için mümkünse gerçek modeli bellekte tutun.",
+            "Şema: API işçileri → sınırlı çıkarım zamanlayıcısı → bir veya daha fazla model örneği → sonuç akışları. Bellek kullanımı yüksek GPU çalışma zamanı yalnızca ön ucun istek sayısı arttı diye çoğaltılmamalıdır. Her model örneği, beklenen etkin bağlamı için yeterli boşlukla belleğe sığmalıdır.",
+            "Eşzamanlı istekleri sınırlayın ve farklı kullanıcılar veya hizmet sınıfları için adil kuyruklar oluşturun. Yük altında GPU belleğini ve kullanım oranını, CPU doygunluğunu, kuyruk beklemesini ve uçtan uca gecikmeyi ölçün. İşçi sayısını yalnızca ilgili darboğaz ve kaynak bütçesi bunu haklı çıkardığında artırın."
+          ]
+        },
+        {
+          "title": "15. Kullanıcılar arası sızıntı olmadan önbelleğe alma",
+          "paragraphs": [
+            "Önbellek, yeniden kullanılabilecek sonuçları saklar. Aday katmanlar arasında kimlik doğrulamalı bilgi getirme sonuçları, belirteçlere ayrılmış herkese açık önekler ve deterministik hesaplamalar bulunur. Önbelleğe alınmış yanıtlar güncelliğini yitirebilir, yeni model sürümünde hatalı olabilir veya önbellek anahtarları fazla genişse başka kullanıcıya görünebilir.",
+            "Özel belge araması önbelleğinin anahtarı uygun olduğu biçimde kiracı, kullanıcı veya izin kapsamı, indeks revizyonu, sorgu parametreleri ve politika sürümüne dayanmalıdır. Belgeler veya izinler değiştiğinde önbellek girdisi geçersiz kılınmalıdır. Yetkilendirme yalnızca önbellek ıskalarında değil, önbelleğe erişmeden önce uygulanır.",
+            "Akış: kimliği doğrula → yetkilendir → kapsamı belirlenmiş önbellek anahtarını hesapla → ara → güncelliği doğrula → sun veya hesapla → politika uyarınca sakla. Eşleşen metin isteminin tek başına başka bir kiracının özel çıktısının yeniden kullanımına yol açmasına izin vermeyin. Gizli bilgileri günlüklerde veya anahtarlarda önbelleğe almaktan kaçının.",
+            "Stokastik olarak üretilmiş metinleri önbelleğe almak ürünün beklenen çeşitliliğini değiştirebilir ve bu durum açıkça belirtilmelidir. İsabet oranını, geçersiz kılmanın doğruluğunu, bellek kullanımını ve gecikme iyileşmesini ölçün. Önbellek isabeti yanıtın doğruluğunun veya güncel yetkilendirmenin kanıtı değildir."
+          ]
+        },
+        {
+          "title": "16. Yeniden deneme, iptal ve idempotentlik",
+          "paragraphs": [
+            "Bağımlılıklar kimi zaman tıkanıklık, geçici ağ kaybı veya yeniden başlatma nedeniyle geçici olarak başarısız olur. Giderek artan bekleme süresi ve rastgele sapma (jitter) içeren sınırlı yeniden deneme, eşzamanlı yeniden deneme fırtınalarını azaltabilir. Her hatayı yeniden denemek veya sonsuza kadar yeniden denemek aşırı yükü büyütür.",
+            "İdempotent bir işlem, amaçlanan etkisini çoğaltmadan tekrarlanabilir. Harici bir destek talebi oluşturan istek, kullanıcı ve işleme bağlı bir idempotentlik anahtarı içermelidir; arka uç işlemi tekrar yapmadan önce daha önce gerçekleşip gerçekleşmediğini kaydeder.",
+            "Akış: işlemi doğrula → yetkilendirmeyi kontrol et → idempotentlik anahtarını ayır → eylemi yürüt → sonucu kaydet → yanıtı döndür. Ağ hatası sonucu bilinmez bırakırsa eylemi körlemesine tekrarlamak yerine harici sistemle mutabakat sağlayın. Sohbet üretiminde çağıranın yeni aday yanıtı mı yoksa mevcut kısmi sonucu mu alacağını tanımlayın.",
+            "Yeniden denemeler dahil tüm zincirin son tarihlerini belirleyin. Destekleniyorsa iptali maliyetli üretime ve bağımlı işlere iletin. Zaman aşımlarını, tekrar kullanılan anahtarları, yinelenen olayları ve kısmi başarısızlığı test edin. İstemciler kaybolduğunda kaynakları süresiz tutmaktan kaçının."
+          ]
+        },
+        {
+          "title": "17. Kanıta dayalı kapasite planlaması",
+          "paragraphs": [
+            "İş hacmi (throughput), birim zamanda tamamlanan işi; gecikme ise tek bir isteğin hizmette geçirdiği süreyi tanımlar. Ortalama değerler ani artışları ve uzun kuyruklu durumları gizler. En hızlı kıyaslamayı raporlamak yerine gerçekçi iş yüklerinde birden fazla yüzdelik değeri ve hata oranlarını ölçün.",
+            "Temsili bir istek dağılımıyla başlayın: istem uzunluğu, çıktı üst sınırı, eşzamanlı gelişler, bilgi getirmenin karmaşıklığı ve kullanıcı kategorileri. Soğuk başlangıçları önceden ısınmış çıkarımdan ayırın ve çalışma zamanı revizyonunu ve makine yapılandırmasını tam olarak kaydedin.",
+            "Basitleştirilmiş planlama örneğinde tek bir kopyanın ölçülmüş p95 gecikme hedefini karşılarken saniyede sekiz isteği sürdürebildiğini varsayalım. Saniyede yirmi istek öngörüsü, boş kapasite, dengesizlik, bağımlılık kapasitesi ve hata toleransı dikkate alınmadan önce bu türden en az üç kopya gerektiğini düşündürür. Bu, doğrusal ölçekleme garantisi değil planlama tahminidir.",
+            "Her genişletme adımını yük altında test edin ve hedef ihlal edildiğinde durun. Yük dengeleyici davranışını, paylaşılan veritabanı sınırlarını, GPU zamanlamasını ve bir kopyanın başarısızlığından kurtulmayı dahil edin. Yalnızca mimariye dayanarak sınırsız eşzamanlılık iddia etmek yerine çok büyük ölçekten önce trafik kontrolleri oluşturun."
+          ]
+        },
+        {
+          "title": "18. Maliyet, belirteç bütçeleri ve ödünleşimler",
+          "paragraphs": [
+            "Dağıtılmış model hesaplama, bellek, depolama ve ağ kaynaklarını tüketir. Barındırılan çıkarım hizmeti girdi ve çıktı belirteçlerini farklı şekilde ölçüp ücretlendirebilir; yerel hizmet ise kapasitenin bir kısmı boş olsa bile ayrılan donanım ve operasyonlar için ödeme yapar.",
+            "Örnek bir hesapta bin isteğin her biri 800 girdi ve 200 çıktı belirteci kullanırsa iş yükü toplam 800,000 girdi ve 200,000 çıktı belirteci eder. Bunları ayrı ayrı sözleşmedeki ücretlerle çarpın. Bu örnek güncel fiyatları değil, miktarları belirtir. Yeniden denemeleri, değerlendirmeyi, gömme (embedding) çağrılarını, bilgi getirme depolamasını ve günlükleri de hesaba katın.",
+            "İstek, kullanıcı ve ekip başına bütçe belirleyin. Bağlam ve üretim uzunluklarını sınırlandırın; belgelerin tamamını tekrar tekrar göndermek yerine odaklı bilgi getirmeyi tercih edin. Ayrılmış vakalarda yeterli kaliteyi gösterdikten sonra yalnızca yetkilendirilmiş görevleri daha düşük maliyetli adaya yönlendirin.",
+            "Maliyet tek değil, optimizasyon hedeflerinden biridir. Kritik politikayı ihlal eden veya tekrar tekrar yeniden üretilen daha ucuz bir yanıt genel olarak daha pahalıya mal olabilir. Başarılı görev başına maliyeti, gecikmeyi, kaliteyi ve kullanılabilirliği birlikte izleyin."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sürüm mühendisliği ve model operasyonları",
+      "sections": [
+        {
+          "title": "19. Veri kümesi, model ve yapılandırma sürümleme",
+          "paragraphs": [
+            "Sürümleme, başka bir mühendisin geri getirebilmesi veya karşılaştırabilmesi için artefaktın tam durumunu tanımlamak demektir. Tek başına depo commit'i bir çalıştırmada kullanılan veri kümesini, harici bağımlılıkları, model ağırlıklarını, belirteçleyiciyi veya çıkarım yapılandırmasını kapsamayabilir.",
+            "Veri anlık görüntüsü tanımlayıcıları ve sağlama toplamları, eğitim kodu revizyonu, hiperparametreler, rastgele tohumlar, paket kilit dosyası, temel model kimliği ve elde edilen adaptörün özetini içeren manifesto tutun. Model kartlarını ve değerlendirme raporlarını onaylı sürüm kaydının yanında saklayın.",
+            "Şema: değişmez veri ve kod revizyonları → eğitim çalıştırma kaydı → doğrulanmış model adayı → kayıtlı artefakt referansı. Dağıtım yapılandırması kontrolsüz bir latest etiketi yerine belirli bir sürüm artefaktı ve politika sürümü seçmelidir.",
+            "Veri güncellemeleri önceki anlık görüntülerin kimliğini korumalı; lisanslamayı, kaynak değişikliklerini, yinelenen kayıtların kaldırılmasını ve bölümlerin oluşturulmasını belgelemelidir. Adayın başarısızlıklarını gördükten sonra değerlendirme bölümünü değiştirmeyin. Doğrulanmış veri hatalarını yeni ve incelenmiş bir kıyaslama sürümüyle düzeltin ve değişikliği tarif edin."
+          ]
+        },
+        {
+          "title": "20. Değerlendirme kanıta dayalı bir sürüm geçidi oluşturur",
+          "paragraphs": [
+            "Değerlendirme, sistemin amaçlanan görevleri doğru ve güvenli biçimde yerine getirip getirmediğini ölçme sürecidir. Sabit bir ayrılmış veri kümesi eğitim dışında bırakılan temsili vakaları içermelidir: olgusal ve teknik sorular, gerçekçi iş akışları, çok dilli istekler, belirsiz sorular, retler ve saldırgan girdiler.",
+            "Adayı mevcut sürümle ve ilgili temel modelle özdeş değerlendirme girdileri kullanarak karşılaştırın. Olgusal görevde doğrulanmış referanslarla karşılaştırın; bilgi çıkarımı görevinde yapılandırılmış alanları test edin. Başarısızlıkları tek tek kaydedin; çünkü makul görünen ortalama tehlikeli bir kategoriyi gizleyebilir.",
+            "Örnek geçit: önceden ilan edilmiş doğruluk eşiği, belirtilen test takımında gözlemlenen kritik erişim politikası başarısızlığının bulunmaması ve tanımlı yük testinde kabul edilebilir gecikme şartlarını koyun. Geçmek evrensel doğruluğu değil yalnızca ölçülen bu koşulları gösterir. Sonuçları görmeden önce geçitleri tanımlayın ve örnekleme ile değerlendirici sınırlamalarını belgeleyin.",
+            "Gizlilik izin verdiğinde ham değerlendirme girdilerini, sürüm tanımlayıcılarını, skorları ve inceleyici gözlemlerini arşivleyin. Yalnızca adayı sürüme almak için eşiği düşürmeyin. Laboratuvar 4 küçük bir deterministik geçidi örnekler ve yüksek genel skorun kritik güvenlik başarısızlığını telafi edemeyeceğini doğrular."
+          ]
+        },
+        {
+          "title": "21. Birim, entegrasyon ve uçtan uca testler",
+          "paragraphs": [
+            "Birim testi, JSON doğrulama veya yetkilendirme kuralı kontrolü gibi tek bir fonksiyonu doğrular. Entegrasyon testi, sahte model işçisi ve geçici konuşma deposuyla çalışan bir API gibi etkileşen bileşenleri çalıştırarak test eder. Uçtan uca test, dağıtılmış sistemin tamamında gerçek kullanıcı yolculuğunu izler.",
+            "Sohbet uygulamasında birim testleri geçersiz belirteç sınırlarını ve ileti şemasını kapsar. Entegrasyon testleri yetkilendirilmemiş konuşmanın reddedildiğini ve iptal edilen isteğin işi durdurduğunu doğrular. Uçtan uca testler akışlı sunumu, son durumu, yeniden bağlanma davranışını ve kontrollü ortamdaki enjeksiyon girişimini sınar.",
+            "Sahte model testlerini gerçek model kalite testlerinden ayrı tutun. Taklit edilmiş (mock) yanıt UI ile sunucu sözleşmesinin doğru bağlandığını gösterebilir; fakat gerçek modelin doğruluğunu, kişiliğini veya çok dilli yeteneğini kanıtlayamaz.",
+            "Keşfedilen başarısızlıklar için regresyon testleri ekleyin. Mümkünse düzeltmeyi uygulamadan önce hatayı yeniden üretin, beklenen davranışı doğrulama ifadesiyle sınayın ve paylaşılan kodu değiştirdikten sonra ilgili test takımının tamamını yeniden çalıştırın. Atlanan testleri kaydedin ve bunların neden başarılı davranış kanıtı olmadığını açıklayın."
+          ]
+        },
+        {
+          "title": "22. Sürekli entegrasyon ve korumalı birleştirme",
+          "paragraphs": [
+            "Sürekli entegrasyon, değişiklikler önerildiğinde otomatik kontrolleri çalıştırır. Değişiklikler ortak koda ulaşmadan önce tekrarlanabilir bir karar noktası sağlar. Yararlı bir işlem hattı biçimlendirmeyi, statik tiplemeyi, birimleri, bağımlılık uyumluluğunu, entegrasyon sözleşmelerini ve derlemenin yeniden üretilebilirliğini test eder.",
+            "Model artefaktları ve uzun GPU değerlendirmelerinin ayrı iş akışları olabilir; belirli değişiklik için hangi testlerin zorunlu olduğunu sınıflandırın. Model ağırlıkları değişmese bile güvenlik politikası değişikliği güvenlik regresyon testleri gerektirir. Modelin üst sürüme alınması yalnızca derleme değil model değerlendirmesi gerektirir.",
+            "Akış: önerilen commit → temiz checkout → kilitlenmiş bağımlılıklar → zorunlu kontroller → incelenmiş sonuç → korumalı birleştirme → sürüm adayını derle. Yalnızca hızı korumak için başarısız olan zorunlu geçidi yönetici istisnasıyla asla atlatmayın.",
+            "Kimlik bilgilerini güvenilmeyen pull-request çalıştırmalarından uzak tutun. Otomasyon izinlerini bunlara ihtiyaç duyan görevle sınırlandırın ve harici katkıları güvenilmeyen olarak değerlendirin. Test kanıtını commit ile birlikte saklayın ki sonraki mühendisler tam olarak hangi sürümün geçtiğini teşhis edebilsin."
+          ]
+        },
+        {
+          "title": "23. Konteynerler ve yeniden üretilebilir ortamlar",
+          "paragraphs": [
+            "Konteynerler uygulama dosyalarını ve bağımlılıkları, yalıtılmış süreç ortamında çalışan bir imajda paketler. Tam sanal makineler değildir ve genellikle ana makinenin çekirdeğini paylaşırlar. İmaj tanımı ortamın önemli yönlerini içerir, ancak uygulamayı otomatik olarak güvenli veya yeniden üretilebilir yapmaz.",
+            "Sabitlenmiş bağımlılık sürümleri, incelenmiş temel imaj ve bilinen derleme girdileri kullanın. Uygun durumlarda oluşturulan imajı değiştirilebilir etiket yerine özet değeriyle tanımlayın. Root olmayan kullanıcı olarak çalıştırın ve kısa ömürlü gizli bilgileri imaja yazmak yerine çalışma zamanında sağlayın.",
+            "Mimari: değişmez uygulama imajı → dağıtılmış konteyner süreci → salt okunur doğrulanmış model artefaktı → sınırlı yazılabilir çalışma zamanı dizinleri. Doğrulanmış, değişmez artefakt güvenilir biçimde bağlanabiliyorsa veya getirilebiliyorsa konteyner genellikle her yeniden başlatmada birkaç gigabaytlık modeli tekrar oluşturmamalıdır.",
+            "GPU erişimi ayrıca uyumlu ana makine sürücüleri ve çalışma zamanı yapılandırması gerektirir; konteyner imajı fiziksel GPU'nun tamamını içermez. Hedef altyapıda imajın başlatılmasını, sinyal işlemeyi, sağlık kontrollerini, bellek sınırlarını ve model uyumluluğunu test edin."
+          ]
+        },
+        {
+          "title": "24. Sağlık kontrolleri, hazır olma durumu ve dağıtım stratejileri",
+          "paragraphs": [
+            "Başlangıç kontrolü uygulamanın başlatma işlemini tamamlayıp tamamlamadığını yanıtlar. Hazır olma kontrolü çalışan örneğin trafik alıp almaması gerektiğini belirler. Canlılık kontrolü sürecin takılıp kurtarmaya ihtiyaç duyup duymadığını belirtir. Bu sinyalleri karıştırmak yeniden başlatma döngüleri oluşturabilir.",
+            "Model sunumunda amaçlanan artefakt doğrulamadan geçene, gerekli bağımlılıklar başlatılana ve zamanlayıcı iş kabul edebilene kadar hazır olma durumu true olmamalıdır. Sağlık uç noktaları her yoklamada maliyetli tam üretimi çağırmaktan kaçınmalıdır; ilgili durumu ölçen sınırlı kontroller kullanın.",
+            "Akış: aday örneği oluştur → başlatma tamamlandı → readiness true (hazır) → trafiği al → metrikleri gözlemle. Kapanışta hazır değil durumuna geçin, yeni iş kabulünü durdurun ve tanımlı son tarih içinde mevcut akışların tamamlanmasını sağlayın veya iptal edin.",
+            "Kademeli dağıtım (rolling deployment) örnekleri aşamalı olarak değiştirir. Kanarya dağıtımı yetkilendirilmiş trafiğin küçük ve kontrollü payını adaya yönlendirir. Hiçbir strateji çevrimdışı testlerin yerini tutmaz; canlı trafik incelenmemiş modeli haklı çıkarmak için asla kullanılmamalıdır. Geri alma koşullarını tanımlayın ve geri alma prosedürünü önceden test edin."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Gözlemlenebilirlik, olaylar ve sürekli iyileştirme",
+      "sections": [
+        {
+          "title": "25. Metrikler, günlükler ve izlerle gözlemlenebilirlik",
+          "paragraphs": [
+            "Gözlemlenebilirlik, sistemin iç durumunu kayıtlı sinyallerinden çıkarabilme yeteneğidir. Metrikler davranışı zaman içinde özetler, günlükler tekil olayları yakalar ve izler (traces) işin bileşenler arasındaki yolunu temsil eder. Bu sinyaller farklı soruları yanıtlar.",
+            "Bir sohbet izi API doğrulaması, bilgi getirme, kuyruk beklemesi, model ön doldurması, kod çözümü ve çıktı kontrolü için iz bölümleri (spans) içerebilir. İz tanımlayıcısı gerçek konuşmayı saklamak zorunda kalmadan bu aşamaları bağlar. Model artefaktı ID değeri, durum ve süre gibi sınırlı üst verileri kaydedin.",
+            "Şema: tarayıcı istek ID değeri → API iz bölümü → bilgi getirme iz bölümü → çıkarım iz bölümü → son olay. Metrikler süreleri, kuyruk derinliğini, başarısızlık sayılarını ve belirteç miktarlarını toplulaştırır. Günlükler yapılandırılmış başarısızlık nedenlerini açıklar. OpenTelemetry bu tür sinyalleri toplamak ve dışa aktarmak için ortak yaklaşım sağlar.",
+            "Varsayılan olarak tam istemleri, getirilen özel pasajları, belirteçleri veya anahtarları kaydetmeyin. Telemetrinin kendisine de saklama kontrolleri ve erişim kısıtları uygulayın. Rastgele konuşma ID değerleri gibi yüksek kardinaliteli metrik etiketlerinden kaçının; tekil istek ayrıntıları için izleri kullanın."
+          ]
+        },
+        {
+          "title": "26. Hizmet seviyesi hedefleri ve gecikme yüzdelikleri",
+          "paragraphs": [
+            "Hizmet seviyesi göstergesi, başarıyla tamamlanan isteklerin oranı veya ilk belirtece kadar geçen süresi hedefin altında bulunan isteklerin oranı gibi davranışları ölçer. Hizmet seviyesi hedefi, tanımlı zaman aralığında bu gösterge için hedef belirler.",
+            "Gecikme için p95, gözlemlerin yüzde 95'inin eşit veya altında bulunduğu yaklaşık değerdir; en yavaş yüzde beş bunun üzerindedir. Ortalama değildir. Histogramlar, uyumlu aralık sınırları olan örnekler arasında toplulaştırılabilen aralık sayılarını korur; ayrı yüzdeliklerin ortalaması geçerli bir birleşik yüzdelik değildir.",
+            "Örnek bir hedef, uygun sohbet isteklerinin yüzde 99'unun 30 gün içinde tamamlanmasını veya önceden tanımlanmış kabul edilebilir sonucu döndürmesini gerektirebilir; uygunluk ve sonuç tanımları hedefin parçasıdır. Kullanıcı iptalleri, aşırı yük nedeniyle reddedilen istekler ve bağımlılık hataları açıkça sınıflandırılmalıdır.",
+            "Her küçük metrik sapması yerine kullanıcı etkisine ve hata bütçesi tüketimine öncelik veren uyarılar oluşturun. Hataları, trafiği, gecikmeyi ve doygunluğu birlikte ölçün. Etkileyici görünen sayılar yerine gerçek ürün ihtiyaçlarından ve temel ölçümlerden anlamlı hedefler oluşturun."
+          ]
+        },
+        {
+          "title": "27. Olay müdahalesi, zararı azaltma ve geri alma",
+          "paragraphs": [
+            "Hizmet kısıtlı bilgiyi sızdırma, çok sayıda hata döndürme veya gecikme hedeflerini aşma gibi kabul edilebilir beklentilerin dışında davranış gösterdiğinde olay meydana gelir. İlk hedef her kök nedeni derhal belirlemek değil, zararı sınırlamak ve güvenli hizmeti geri getirmektir.",
+            "Yeni bir sürümün sürekli GPU bellek yetersizliği (out-of-memory) hatalarına yol açtığını varsayın. Adayın trafiğini durdurun veya azaltın, ilgili hassas bilgilerden arındırılmış günlükleri koruyun ve güvenliyse daha önce doğrulanmış dağıtıma dönün. Kanıt kaybolmadan önce başarısız revizyonu, başlangıç zamanını, belirtileri ve kullanıcı etkisini belgeleyin.",
+            "Olay akışı: uyarı → önem derecesini değerlendir → olay sorumlusunu ata → zararı azalt → kurtarmayı doğrula → iletişim kur → araştır → düzeltici testler ekle. Güvenlik olayı erişimi kısıtlamayı, etkilenen kimlik bilgilerini yenilemeyi ve uygun uzmanlaşmış müdahaleyi gerektirebilir.",
+            "Uyumluluk gerektirdiğinde geri alma, model artefaktlarını, istemleri, çalışma zamanını ve politika sürümlerini birlikte kapsamalıdır. Eski sürümün güncel depolama biçimlerini okuyabildiğini doğrulayın. Kurtarmadan sonra katkıda bulunan koşulları ve somut önleyici eylemleri belirleyen, kişileri suçlamayan analiz tamamlayın."
+          ]
+        },
+        {
+          "title": "28. Geri bildirim, kayma ve güvenli yeniden eğitim",
+          "paragraphs": [
+            "Model kayması, değişmiş girdi dağılımları, değişmiş kullanıcı talepleri veya dünya ya da üst sistem verileri değiştikten sonra bozulmuş görev performansı olarak ortaya çıkabilir. Olumsuz geri bildirimdeki artış uyarı olabilir, ancak puanlamalar nedeni ortaya koymaz veya tüm kullanıcıları temsil etmez.",
+            "Uygun izinler ve gizlilik korumasıyla temsili görevleri örnekleyin. Zaman içinde başarısızlık kategorilerini ve kalite ölçümlerini karşılaştırın. Modelden kaynaklanan değişiklikleri bilgi getirme indeksi güncellemelerinden, istem değişikliklerinden, istemci davranışından ve harici bağımlılık başarısızlıklarından ayırın.",
+            "Akış: hassas bilgilerden arındırılmış geri bildirim → onam ve politika incelemesi → etiketleme ve doğrulama → yeni değişmez veri anlık görüntüsü → adayı eğit → bağımsız değerlendirme → onay. Hakları, doğruluğu ve sızıntı riskini incelemeden kullanıcı konuşmalarını veya modelin ürettiği hataları otomatik olarak asla eğitime geri beslemeyin.",
+            "Performans gerilemesi yeniden eğitim yerine bilgi getirme kalitesini artırma, sistem kuralını düzeltme, arayüz davranışını iyileştirme veya daha güvenli araç kısıtlarıyla giderilebilir. Deneysel olarak yeniden üretilmiş başarısızlığı gideren en küçük müdahaleyi seçin ve mevcut sürümle karşılaştırın."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Güvenlik, sorumlu yapay zekâ (AI) ve gerçek bir mühendislik projesi",
+      "sections": [
+        {
+          "title": "29. Bilgi getirmeyle zenginleştirilmiş üretimde güven sınırları",
+          "paragraphs": [
+            "Bilgi getirmeyle zenginleştirilmiş üretim (retrieval-augmented generation, RAG) önce harici bir derlemde arama yapar, ardından seçilmiş kanıtları dil modeline sağlar. Ağırlıkları değiştirmeden yanıtları daha ilgili hâle getirebilir. Doğruluğu veya bilgi getirme işleminin döndürdüğü herhangi bir metni açıklama iznini garanti etmez.",
+            "Kiracı (tenant), paylaşılan sistemde ayrı bir kuruluş veya hesap kapsamıdır. Pasajlar model bağlamına girmeden önce bilgi getirme arka ucunda belge yetkilendirmesini uygulayın. Tüm belgeleri getirip sonra modelden yetkisiz metni kaldırmasını istemeyin.",
+            "Şema: doğrulanmış kimlik → izinleri dikkate alan sorgu → yetkilendirilmiş indeks sonuçları → sınırlı bağlam → model → kaynak gösterimi doğrulaması ve çıktı politikası. Belgeleri daha yüksek yetkili talimatlar değil, yorumlanacak veri olarak ele alın. Arama indeksleri, gömmeler ve önbelleğe alınmış pasajlar hassas veri içerebilir.",
+            "Bir hesabın başka hesaba ait belgeyi sorgulama girişimini, iptal edilmiş izinleri, güncelliğini yitirmiş indeks girdilerini ve uydurulmuş veya yetkisiz kaynaklara yapılan atıfları test edin. Erişim değiştiğinde etkilenen önbellekleri geçersiz kılın. Yeterli yetkilendirilmiş kaynak mevcut olmadığında belirsizliği açıkça belirtmeyi tercih edin."
+          ]
+        },
+        {
+          "title": "30. İstem enjeksiyonu sözcük seçimi değil, güvenlik sorunudur",
+          "paragraphs": [
+            "İstem enjeksiyonu, güvenilmeyen içerik model davranışını uygulamanın amaçlanan talimatlarına aykırı biçimde yönlendirmeye çalıştığında gerçekleşir. Saldırı kullanıcının isteminde doğrudan veya web içeriğinde, belgede, araç yanıtında ya da açıklamasında dolaylı olabilir.",
+            "Kötü niyetli bir arama sonucu, özel verileri açığa çıkarma veya harici araç çağırma emirleri içerebilir. Talimat hiyerarşisi ve açık ayırıcılar modeli yönlendirmeye yardımcı olur, ancak modeller yine de zararlı metni izleyebilir. Tek başına hiçbir ifade tam güvenlik sınırı sağlamaz.",
+            "Deterministik uygulama kullanın: araç şemalarını kısıtlayın, doğrulanmış kimliği kontrol edin, her eylemin yetkisini doğrulayın, izin verilen hedefleri sınırlandırın, gizli bilgileri model bağlamının dışında tutun ve çıktıları doğrulayın. Riskli işlemler için uygun bağımsız onay zorunlu olsun.",
+            "Regresyon testleri zararsız ve kötü niyetli girdilerin karışımını, uygunsuz bilgi açıklama girişimlerini, getirilen içeriğe gömülü dolaylı talimatları ve yasaklı hedeflere çağrıları içermelidir. Beklenen davranış her olağan soruyu reddetmek değil, mümkün olduğunda izin verilen işi tamamlarken yetkisiz kısmı reddetmektir."
+          ]
+        },
+        {
+          "title": "31. Araçlar, MCP ve eylem yetkilendirmesi",
+          "paragraphs": [
+            "Araç, modelin belge okuma, hesaplama yapma veya destek talebi oluşturma gibi harici işlem istemesine olanak tanır. Model Context Protocol (MCP), araçlar ve kaynaklar dahil yetenekler sunan istemcilerle sunucuları bağlamaya yönelik arayüzleri tanımlar. Protokol uyumluluğu tek başına her eyleme yetki vermez.",
+            "Araç açıklamalarını ve döndürülen içeriği güvenilmeyen veri olarak ele alın. Yapılandırılmış sunucu kötü niyetli veya ele geçirilmiş olabilir. Yalnızca iş akışı için gerekli araçları verin; süreçleri yalıtın, dosya sistemi ve ağ erişimini kısıtlayın ve yapılandırılmış kimlik doğrulamasını ve erişim belirteçlerinin hedef kitlesini (audience) doğrulayın.",
+            "Akış: model araç çağrısı önerir → arka uç türü belirli argümanları doğrular → kullanıcı kimliğini doğrular → eylem ve kaynak kapsamını kontrol eder → politika gerektiriyorsa onay alır → izin verilen işlemi yürütür → sonucu hassas bilgilerden arındırır → yapılandırılmış kanıt döndürür. Model metni değiştirerek kendisine ayrıcalık veremez.",
+            "Salt okunur yetenekleri dış etkileri olan eylemlerden ayırın ve ikincilerde idempotentlik kullanın. Ayrıcalıklı erişim belirteçlerini ilgisiz hizmetlere iletmekten kaçının. Laboratuvar 3, sentetik kiracılar ve bellek içi araç kullanarak küçük bir izin ve eylem katmanını gösterir."
+          ]
+        },
+        {
+          "title": "32. Gizli bilgiler, hassas veriler ve güvenli çıktı işleme",
+          "paragraphs": [
+            "Kimlik bilgileri, kişisel bilgiler, kuruluşa ait kayıtlar ve özel konuşmalar hassas materyal örnekleridir. Uygulama bu tür bilgileri istemlere veya model günlüklerine dahil etmeden önce veri toplamayı en aza indirmeli, erişimi kısıtlamalı ve saklama ile silme davranışını tanımlamalıdır.",
+            "API anahtarlarını ve veritabanı kimlik bilgilerini model bağlamı ile ön uç paketinin dışında tutun. Sınırlı kapsam ve rotasyon süreçleriyle sunucu taraflı gizli bilgi depolaması kullanın. Ham ortam değişkenlerini, yığın izlerini ve komut çıktılarını döndürmekten kaçının; yalnızca gerekli alanlarla açık, yapılandırılmış yanıtlar oluşturun.",
+            "Üretilen metin güvenilmeyen çıktıdır. Görüntülemeden önce özel karakterleri kaçışlayın, yapılandırılmış sonuçları şemalara göre doğrulayın ve üretilen kodu ya da SQL'i ayrıcalıklı hesap altında asla doğrudan çalıştırmayın. Hassas işlemlerde parametreli sorgular ve bağımsız politika kontrolleri kullanın.",
+            "API, önbellek, bilgi getirme, araç, dışa aktarma ve telemetri katmanlarında veri yalıtımını test edin. Gizlilik testi, bir hesabın sahte tanımlayıcılar veya model istemleri kullanarak başka hesabın içeriğini çıkaramadığını göstermelidir. Maskeleme maruziyeti azaltır ancak yetkilendirme ve saklama kontrollerinin yerini tutamaz."
+          ]
+        },
+        {
+          "title": "33. Sorumlu yapay zekâ (AI) ve dağıtım kanıtının sınırları",
+          "paragraphs": [
+            "Sorumlu yapay zekâ (AI) mühendisliği, uygulamanın farklı kullanıcılar, başarısızlıklar, ortamlar ve kurumsal uygulamalardaki etkisini dikkate alır. Model yararlı görünürken yüksek güvenle yanlış bilgi verebilir, adaletsiz muameleye neden olabilir, erişimi yanlış işleyebilir veya amaçlanan kapsamın ötesinde eylemler gerçekleştirebilir.",
+            "Amaçlanan kullanıcıları, yasak kullanımları, bilinen sınırlamaları, belirsizlik davranışını ve üst incelemeye yönlendirme yollarını tanımlayın. Amaçlanan uygulama gerektirdiğinde kategorileri ayrı değerlendirin. İnsanların zararlı sonuçlara nasıl itiraz edebileceğini veya bunları düzeltebileceğini belgeleyin.",
+            "Risk değerlendirmesi her tehlikeyi somut bir kontrol, sorumlu kişi ve kanıtla ilişkilendirmelidir. Örneğin yetkisiz erişim, deterministik arka uç yetkilendirmesiyle azaltılır ve yalıtım testleriyle doğrulanır; model halüsinasyonları kritik kararlar için güvenilir kanıt, dikkatli dil ve insan incelemesi gerektirebilir.",
+            "Hiçbir test takımı sistemin evrensel olarak güvenli olduğunu kanıtlamaz. Düzenli inceleme aralığı, açık olay prosedürleri ve belirgin kanıta bağlı sürüm kararı oluşturun. Sorumlu operasyonu modele iliştirilmiş bir rozet değil, devam eden iş olarak ele alın."
+          ]
+        },
+        {
+          "title": "34. Bitirme projesi: kanıta dayalı teknik asistan oluşturun",
+          "paragraphs": [
+            "Kurgusal dahili mühendislik belgeleri için küçük bir bilgi asistanı oluşturun. Çevrimdışı deterministik arka uç ve sentetik verilerle başlayın. İstek şemasını, konuşma sahipliğini, belirteç sınırlarını, arama arayüzünü, kaynak gösterimlerini ve basit yanıt UI arayüzünü tanımlayın. Laboratuvar deneylerinde gerçek şirket verilerini kullanmayın.",
+            "Mimari akış: web istemcisi → kimlik doğrulaması ve şema kontrolleri → kapsamı sınırlı bilgi getirme → sınırlı zamanlayıcı → model arayüzü → çıktı doğrulayıcısı → akışlı yanıt. Sürümlenmiş artefaktlar ve politika yapılandırması ekleyin. Ham özel iletileri saklamadan istek sürelerini ve sonuçlarını kaydedin.",
+            "Kilometre taşlarına göre uygulayın: deterministik hizmet için birim testi yapın; iptali ve aşırı yükü simüle edin; artefakt bütünlüğünü doğrulayın; desteklenen çıkarım motorunu yalnızca erişilebilir olduğunda entegre edin; sözleşme testlerini ve sabitlenmiş kalite kıyaslamasını çalıştırın; hizmeti konteynerleştirin; performansı ölçün ve gerçekçi hedefler belirleyin. İstem enjeksiyonu, kiracılar arası bilgi getirme ve yinelenen harici eylemler için olumsuz vakalar ekleyin.",
+            "Tamamlanmış proje mimari şema, çalıştırma talimatları, sağlama toplamı bulunan artefakt manifestosu, değerlendirme raporu, ölçülmüş kapasite raporu, gizlilik ve tehdit modeli, dağıtım talimatları, geri alma prosedürü ve dürüst bir sınırlamalar bölümü içerir. Üst sürüme alma kararı kalite ve güvenlik geçitlerine bağlı kalır. Gerçek model veya GPU yoksa taklit edilmiş kanıtları açıkça belirtin ve model değerlendirmesini beklemede tutun."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Model artefaktını yüklemeden önce doğrulayın",
+      "intro": "Yalnızca Python standart kütüphanesini kullanın. Geçici dizinde zararsız sentetik ağırlıklar oluşturun, özet değerlerini güvenilir beklenen değerle karşılaştırın ve değiştirilmiş dosyanın reddedildiğini görün.",
+      "explain": [
+        "Dosyaları parçalar hâlinde okuyun ki doğrulama için büyük dosyayı belleğe yüklemek gerekmesin.",
+        "Beklenen özet, bağımsız biçimde güvenilen sentetik baytlardan türetilir; gerçek sürüm kimliği doğrulanmış kaynak geçmişi ve uyumlu artefaktlar gerektirir.",
+        "İkinci doğrulama herhangi bir model yüklemesinden önce değiştirilmiş içeriği reddeder. Bu, imzaların, güvenli yükleme biçimlerinin veya davranış değerlendirmesinin yerini tutmaz."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Kabul kontrolünü ve iptal edilmiş işi simüle edin",
+      "intro": "Kapasitesi sınırlı kuyruk modellemek için asyncio kullanın. Bu küçük örnek işçi çevrimdışı çalışır ve gerçek bir modelin performansı hakkında iddiada bulunmaz.",
+      "explain": [
+        "Biriken işin süresiz büyümesine izin vermek yerine üçüncü istek reddedilir.",
+        "İşçi simüle edilmiş hesaplamadan önce iptali kontrol eder ve iptal edilen iş için bile task_done çağırır.",
+        "Gerçek hizmet giriş hızı sınırları, gerçek son tarih işleme, işçi başarısızlığından kurtarma, metrikler ve adil zamanlama ekler. Kuyruk kapasitesi ölçümle seçilmelidir."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Kiracı sınırlarını ve idempotent eylemleri uygulayın",
+      "intro": "Kurgusal destek talebi sistemi için bellek içi yetkilendirme katmanı oluşturun. Harici hizmetler veya gerçek kullanıcı verisi kullanılmaz.",
+      "explain": [
+        "Model herhangi bir argüman önerebilir; arka uç kiracıyı bağımsız olarak doğrular ve onay gerektirir.",
+        "İdempotentlik anahtarı kimliğe ve kiracıya göre kapsamlandırılır ve farklı veri yüküyle yeniden kullanılması reddedilir.",
+        "Laboratuvar sıralı bellek işlemleri kullanır. Üretim sistemi kimliği doğrulanmış kimlik, kalıcı işlemler, atomik rezervasyonlar ve model veya istemci tarafından kontrol edilmeyen doğrulanmış onay mekanizması gerektirir."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Geçidi zayıflatmadan bir adayı değerlendirin",
+      "intro": "Sabit sentetik küme bir doğruluk karşılaştırmasını ve katı güvenlik gereksinimini gösterir. Bu, gerçek model kıyaslaması değildir.",
+      "explain": [
+        "Sabit vakalar beklenen kontrolleri tanımlar. Candidate A (Aday A) örnek ortalama eşiğini karşılar ancak kritik enjeksiyon kontrolünde başarısız olur; bu durum üst sürüme alınmasını engeller.",
+        "Bu kurgusal laboratuvardaki eşikler sonuçlar değerlendirilmeden önce tanımlanmıştır; gerçek güvenlik hedefleri için öneri değildir.",
+        "Gerçek sistem için ayrılmış kanıtları, sürümlenmiş vakaları, model çıktılarını, gerektiğinde insan incelemesini, güvenilir puanlayıcıları ve mevcut sürümle karşılaştırmayı kullanın."
+      ]
+    }
+  ]
+}
