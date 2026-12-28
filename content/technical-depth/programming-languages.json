@@ -488,127 +488,169 @@
   "programming-languages-chapter-3-0": {
     "paragraphs": [
       "Type annotations constrain the values accepted by TypeScript's compiler, while the executable JavaScript still performs actual operations. console.log prints the text and the conditional expression selects ready when enabled is true.",
-      "Change enabled to false and observe disabled. Types are stripped when transpiled, so a network response needs runtime validation even if a variable has a declared type. The Shell only runs an isolated local program rather than starting a real web server."
+      "Change enabled to false and observe disabled. Types are stripped when transpiled, so a network response needs runtime validation even if a variable has a declared type. The Shell only runs an isolated local program rather than starting a real web server.",
+      "Read the first line from left to right: const creates a binding named project; : string declares its expected type; = assigns the string literal AI Chat. The semicolon ends the statement. The second const declares enabled with the boolean literal true, not the text \"true\". The third line accesses console.log and calls it with the value of project.",
+      "The last line passes a conditional expression to console.log. Its three parts are the condition enabled, the value before the colon when true, and the value after the colon when false. Edit project to \"Model Lab\" and enabled to false. Expect Model Lab on the first output line and disabled on the second. Editing enabled to the string \"false\" violates the declared boolean type; a type-stripping runner might nevertheless treat that nonempty string as truthy. Check types separately before deployment."
     ]
   },
   "programming-languages-chapter-3-1": {
     "paragraphs": [
       "Message describes an object whose role can only be user or assistant in the static type. filter keeps messages with the desired role, map extracts their text and join produces a single printable line.",
-      "Add another assistant message and see that it is excluded. In real chat systems validate roles from external sources, maintain message ordering and avoid using arbitrary user text as trusted system instructions."
+      "Add another assistant message and see that it is excluded. In real chat systems validate roles from external sources, maintain message ordering and avoid using arbitrary user text as trusted system instructions.",
+      "The type statement defines the shape of every Message: role is a union of two string literals and text must be a string. Message[] says messages is an array of those objects. Brackets enclose the array, braces enclose each object, commas separate fields and objects. The m in the arrow function is one element at a time, not the whole array.",
+      "filter tests each element with strict equality; it retains objects 1 and 3 without changing their original order. map then turns those objects into their text fields. join inserts the separator only between adjacent strings. Edit the third text to \"done\" and append { role: \"user\", text: \"next\" } before the closing bracket: expect hello | done | next. Changing the role check to assistant instead gives hi. A production transcript should keep message identifiers alongside text for ordering, editing and traceability."
     ]
   },
   "programming-languages-chapter-3-2": {
     "paragraphs": [
       "unknown forces a shape check before using the value as a request. The guard rejects null and nonobjects, verifies prompt is nonempty and maxTokens is an integer in an allowed range. Only then is the value treated as RequestShape.",
-      "Try an array, floating-point limit, empty prompt or null. The static type assertion does not validate runtime values; the checks do. Real endpoints also need size limits, authorization and validation of all fields used by downstream services."
+      "Try an array, floating-point limit, empty prompt or null. The static type assertion does not validate runtime values; the checks do. Real endpoints also need size limits, authorization and validation of all fields used by downstream services.",
+      "RequestShape describes the expected API payload, but incoming JSON starts as unknown. The function's return annotation value is RequestShape is a type predicate. The first if returns immediately for nonobjects and null, since JavaScript reports typeof null as object. The assertion into Record<string, unknown> lets the code inspect named properties without assuming their types.",
+      "The && operators short-circuit from left to right. trim removes surrounding whitespace only after checking prompt is a string; Number.isInteger runs after checking maxTokens is numeric. The limits include 1 and 512. The three log calls pass separate objects: the valid pair returns true, an empty prompt returns false, and a quoted 64 returns false. Replace the first maxTokens with 512, then 513 on separate runs: the first output switches from true to false. Add isRequest(null) and expect false. This guard permits additional properties, so a strict endpoint may need a schema that rejects unknown fields."
     ]
   },
   "programming-languages-chapter-3-3": {
     "paragraphs": [
-      "The async function returns a promise representing its eventual result. Promise.all waits for every lookup and yields results in the original order, even if completion order differs. catch handles rejection of main.",
-      "A rejected input promise rejects Promise.all but does not automatically cancel its other tasks. For real I/O use an abort signal, deadlines and bounded concurrency; do not create thousands of simultaneous requests from a large input list."
+      "The async function returns a promise representing its eventual result. Promise.all waits for every lookup and yields results in the original order, even if completion order differs. The lesson runner reports a rejection when await main() fails.",
+      "A rejected input promise rejects Promise.all but does not automatically cancel its other tasks. For real I/O use an abort signal, deadlines and bounded concurrency; do not create thousands of simultaneous requests from a large input list.",
+      "lookup accepts a number and declares Promise<string> as its return type. async wraps the returned string in a promise. The plus operator joins the prefix with the converted ID. main is another async function returning a promise that resolves without a result value, as indicated by Promise<void>.",
+      "Both lookup(1) and lookup(2) are called before Promise.all waits for them. await pauses only the remaining execution of main until the aggregate promise settles. results is therefore an array of strings; join inserts a comma with no spaces. The last line await main() keeps the lesson's execution pending until main settles. If main rejects, the rejection propagates to the lesson runner so it can report the error. Swap lookups to lookup(2), lookup(1) and expect record-2,record-1, irrespective of timing. This fixture computes strings locally; it does not perform network I/O. A real asynchronous client must distinguish local errors, remote timeouts and cancellation."
     ]
   },
   "programming-languages-chapter-3-4": {
     "paragraphs": [
       "Result<T> is a discriminated union: ok=true accompanies a value and ok=false accompanies a reason. Checking ok lets TypeScript narrow to the corresponding member before property access. The two calls display success and error outcomes.",
-      "Try adding a different success type with a matching generic parameter. Explicit result shapes distinguish failures from an empty successful response, and prevent ambiguous combinations such as an error reason plus success value."
+      "Try adding a different success type with a matching generic parameter. Explicit result shapes distinguish failures from an empty successful response, and prevent ambiguous combinations such as an error reason plus success value.",
+      "The generic parameter T stands for a type chosen when the result is used. Each branch of the union has a literal boolean ok; a successful branch contains value, while a failed branch contains reason. show chooses Result<string>, so on success value is a string. The return annotation on show also requires a string.",
+      "The ternary operator branches on result.ok: the true branch reads result.value, and the false branch prefixes result.reason with Error: and a space. The two console.log calls illustrate both variants in order. Change the first value to \"cached\" and the second reason to \"rate limit\": expect cached then Error: rate limit. If the ok field is false and only value is supplied, a proper type check rejects the object. This pattern can represent a retrieval result without mixing a real empty result with a service error."
     ]
   },
   "programming-languages-chapter-3-5": {
     "paragraphs": [
       "State carries a request ID, accumulated text and phase. append accepts a token only if the request IDs match and phase remains streaming; it returns a new state rather than mutating the old value.",
-      "Try an event from a different ID and another after phase becomes complete. Both should leave the displayed text unchanged. Production chat streams also need cancellation, reconnect policy, ordering or sequence checks and bounded buffering."
+      "Try an event from a different ID and another after phase becomes complete. Both should leave the displayed text unchanged. Production chat streams also need cancellation, reconnect policy, ordering or sequence checks and bounded buffering.",
+      "State describes a snapshot containing requestId, text and a phase limited to streaming or complete. Token describes an event with requestId and delta, the fragment to append. In append, || means either a non-streaming state or a mismatched request ID is enough to return immediately. An early return returns the original object without touching text.",
+      "The last return creates a new object: ...state copies the existing enumerable fields, then the explicit text property replaces the old text with its concatenated value. let allows the outer state binding to be reassigned. The old request is ignored, the matching event changes the text from empty to hello, and console.log prints hello. Add state = append(state, { requestId: \"a\", delta: \" world\" }); before logging and expect hello world. Instead insert state = { ...state, phase: \"complete\" }; before that extra event and expect only hello. In a browser, this avoids appending late tokens from a cancelled conversation."
     ]
   },
   "programming-languages-chapter-3-6": {
     "paragraphs": [
       "The session's userId is compared with the document ownerId. The assertions check owner access and check that another caller is rejected. This demonstrates authorization on the server's record rather than trusting a Boolean from the client.",
-      "Actual user identifiers must originate from authenticated sessions, and all access paths must enforce the same permission. Include negative cross-user tests for list and retrieval endpoints as well as direct document reads."
+      "Actual user identifiers must originate from authenticated sessions, and all access paths must enforce the same permission. Include negative cross-user tests for list and retrieval endpoints as well as direct document reads.",
+      "Session and DocumentRecord are types for two different objects. mayRead receives them and returns the boolean produced by strict equality of their IDs. The const record describes document d1 owned by alice. The first if negates mayRead using !, so an incorrect denial of Alice produces an exception; curly braces are optional for this single throw statement.",
+      "The second if does not negate its test: if Bob is granted access, execution throws before reaching console.log. With the original record both assertions succeed. Change ownerId to \"bob\" and expect an uncaught Error: owner rejected rather than the pass message. To test a Bob-owned document, also swap the two user IDs in the assertions; the fixture should pass again. In practice, compare the authenticated caller with a server-loaded owner ID; never accept a client-supplied session or document owner as proof of identity."
     ]
   },
   "programming-languages-chapter-4-0": {
     "paragraphs": [
       "CREATE TABLE defines the shape of stored records and constraints. The primary key identifies each row; NOT NULL and CHECK require actual nonnegative token values. INSERT adds sample rows and SELECT retrieves specified columns sorted by ID.",
-      "Try inserting a duplicate ID or negative count and observe rejection. Domain constraints are essential even if the application validates first, since several clients or background jobs may write to the same database."
+      "Try inserting a duplicate ID or negative count and observe rejection. Domain constraints are essential even if the application validates first, since several clients or background jobs may write to the same database.",
+      "Read the table definition as a contract: each column has a name, a storage affinity and possibly constraints. In SQLite INTEGER PRIMARY KEY makes id the row identifier; model is text that cannot be null; tokens must be present and satisfy the nonnegative check. The closing parenthesis and semicolon end the CREATE statement.",
+      "INSERT supplies two tuples in the table's column order: id, model, tokens. SELECT asks only for those named columns, and ORDER BY id sorts ascending by default. The Shell formats columns with vertical bars, not as database text inside each field. Add (3,'tiny',12) to the INSERT list and expect a third output row 3|tiny|12. Try replacing 12 with -1 in a separate run; the constraint should reject the statement rather than silently correcting it. For billing, validate counts before inserting and keep schema constraints as a second protection."
     ]
   },
   "programming-languages-chapter-4-1": {
     "paragraphs": [
       "WHERE keeps calls with status ok and latency at most 150; the NULL latency cannot meet a numeric comparison. ORDER BY latency_ms then id ensures a stable ordering among equal latencies, and LIMIT restricts the output.",
-      "Change the threshold or add an equal-latency record. NULL denotes unknown rather than zero; explicitly use IS NULL when checking missing data. Always specify a deterministic ordering if limiting or paginating data."
+      "Change the threshold or add an equal-latency record. NULL denotes unknown rather than zero; explicitly use IS NULL when checking missing data. Always specify a deterministic ordering if limiting or paginating data.",
+      "CREATE and INSERT set up four request records, including one unknown latency represented by SQL NULL. SELECT chooses only id and latency_ms. WHERE requires both comparisons to be true. Its AND connects status='ok' with latency_ms <= 150. A row with latency above 150 is removed; a missing latency produces unknown rather than true.",
+      "ORDER BY latency_ms,id sorts remaining rows by ascending latency then ID, and LIMIT 2 caps the result after the ordering. The qualifying rows are id 3 at 80 followed by id 1 at 120. Set latency_ms <= 100 and expect only 3|80. Alternatively set the limit to 1 while keeping the original threshold and expect the same single row. Removing ORDER BY would make the chosen subset unspecified. For latency dashboards record rejected calls separately, and define whether missing observations contribute to the denominator."
     ]
   },
   "programming-languages-chapter-4-2": {
     "paragraphs": [
       "The calls table stores model IDs, creating a relation to models. Enabling SQLite foreign-key enforcement helps reject references that do not exist. An inner JOIN pairs matching rows and returns human-readable model names alongside usage.",
-      "Try a different model name or examine a model without calls. Use LEFT JOIN when rows with no matching data should still appear. Joins can multiply rows in one-to-many relations, affecting counts or totals if not understood."
+      "Try a different model name or examine a model without calls. Use LEFT JOIN when rows with no matching data should still appear. Joins can multiply rows in one-to-many relations, affecting counts or totals if not understood.",
+      "PRAGMA foreign_keys = ON enables foreign-key enforcement for this SQLite connection. The models table assigns each model an ID; calls.model_id references that identifier. Three call rows point to two actual model rows. In the SELECT, c is an alias for calls and m an alias for models, so c.id and m.name unambiguously identify columns.",
+      "JOIN models m ON c.model_id=m.id forms one output row per matching pair. Two calls match small, one matches large, and ORDER BY c.id preserves a predictable output. Change the second call to (102,2,35) and expect its row to become 102|large|35 while the other two remain unchanged. Try inserting a call with model_id 99 in a fresh run: with foreign_keys active the insert violates the reference. In an inference metrics database this relation lets model metadata evolve separately from historical usage records."
     ]
   },
   "programming-languages-chapter-4-3": {
     "paragraphs": [
       "GROUP BY model,status partitions usage into combinations of those attributes. COUNT(*) counts records including rows with NULL columns, while SUM(tokens) aggregates available numeric values. The results distinguish success and failure within each model.",
-      "Add a row with a missing token count and compare COUNT(*) with COUNT(tokens). A metric definition should say whether errors and missing data are included; otherwise a seemingly correct query can present misleading operational statistics."
+      "Add a row with a missing token count and compare COUNT(*) with COUNT(tokens). A metric definition should say whether errors and missing data are included; otherwise a seemingly correct query can present misleading operational statistics.",
+      "The input has four rows of usage, two of them sharing the pair (small, ok). SELECT specifies model and status plus two aggregate functions. GROUP BY partitions rows into groups with identical model and status; it does not merge small errors into small successes. COUNT(*) counts rows in each group, and SUM adds the tokens of that group.",
+      "ORDER BY sorts group results by model and then status. The first result is large with 1 call and 90 tokens; small error has 1 call and 0 tokens; small ok has 2 calls and 40 tokens. Append ('small','ok',5) to the INSERT and predict small|ok|3|45 as the last output line. Add an additional ('small','ok',NULL) instead and predict small|ok|3|40. A team must not interpret unknown token usage as zero without a defined accounting rule."
     ]
   },
   "programming-languages-chapter-4-4": {
     "paragraphs": [
       "WITH names a derived query. ROW_NUMBER ranks events independently for each user, sorted by minute and then ID; filtering n=1 selects that user's earliest observed event. The tie-breaker matters when times are equal.",
-      "Try two events with the same minute. In actual event systems use stable timestamps plus unique IDs and consider late-arriving data. Window functions preserve original rows until you filter them, unlike GROUP BY which collapses each group."
+      "Try two events with the same minute. In actual event systems use stable timestamps plus unique IDs and consider late-arriving data. Window functions preserve original rows until you filter them, unlike GROUP BY which collapses each group.",
+      "The table stores a stable ID, user identifier and integer minute. The WITH ranked AS clause defines a common table expression, a named query usable by the final SELECT. Inside it, ROW_NUMBER() OVER constructs ranks per partition; PARTITION BY user_id creates independent groups, ORDER BY minute,id assigns an order within each group, and AS n names the resulting rank.",
+      "For a, id 1 receives n=1 and id 2 receives n=2. For b, id 3 receives n=1. The outer SELECT filters ranked to n=1 and sorts by user_id. Add (4,'a',5) and expect a|4 followed by b|3. Add (4,'a',10) instead; ties use id, so the original a|1 remains. For AI evaluation split design, selecting first events can prevent repeated activity from dominating per-user metrics, but it does not alone guarantee that users' later records are excluded from training."
     ]
   },
   "programming-languages-chapter-4-5": {
     "paragraphs": [
       "BEGIN opens a transaction; COMMIT persists the first insert and ROLLBACK abandons the second. The final query shows only request-1 because the second transaction was not committed.",
-      "Try a duplicate primary key and see how the engine reports violation. Production database code binds values with parameters rather than concatenating SQL, and uses transactions to protect multi-step changes. Transaction failure must not be silently ignored."
+      "Try a duplicate primary key and see how the engine reports violation. Production database code binds values with parameters rather than concatenating SQL, and uses transactions to protect multi-step changes. Transaction failure must not be silently ignored.",
+      "CREATE TABLE defines a unique text ID and non-null outcome. BEGIN opens a transaction. The first INSERT adds request-1 inside it, and COMMIT makes that transactional change persist in the current database. A new BEGIN starts a distinct transaction; the second INSERT adds request-2 only within that pending transaction.",
+      "ROLLBACK undoes the second transaction without undoing the previously committed one. SELECT returns only request-1|ok. Replace the second ROLLBACK with COMMIT and expect request-1|ok and request-2|rejected in sorted order. Replace the first COMMIT with ROLLBACK in the original script and expect no data rows. A production workflow can transactionally persist a result alongside its associated metadata, but an external model call cannot be undone just by rolling back a database transaction."
     ]
   },
   "programming-languages-chapter-4-6": {
     "paragraphs": [
       "The composite index begins with customer and then day, matching equality on the first key followed by a range on the second. The query selects two rows for customer a before day ten.",
-      "Use EXPLAIN QUERY PLAN in SQLite to inspect how the engine intends to access data; tiny fixtures may not demonstrate performance benefits. For evaluation datasets avoid using future observations or labels in training features, and choose split boundaries before optimizing queries."
+      "Use EXPLAIN QUERY PLAN in SQLite to inspect how the engine intends to access data; tiny fixtures may not demonstrate performance benefits. For evaluation datasets avoid using future observations or labels in training features, and choose split boundaries before optimizing queries.",
+      "The orders fixture contains three rows for a and one for b. CREATE INDEX ix_customer_day ON orders(customer,day) creates a separate data structure ordered by customer first and then day for equal customers. It does not modify the number of rows or their logical values. SELECT COUNT(*) counts the records satisfying both conditions in WHERE.",
+      "customer='a' identifies days 1, 7 and 12. day<10 excludes 12, and the b row at day 4 does not qualify, so the count is 2. Set day<8 to retain 2; set day<7 to retain only 1, because the comparison is strict. Removing CREATE INDEX should still return the same count, though the planner's access path may change. Use EXPLAIN QUERY PLAN SELECT COUNT(*) FROM orders WHERE customer='a' AND day<10; to compare plans without assuming the tiny test table is faster with an index."
     ]
   },
   "programming-languages-chapter-5-0": {
     "paragraphs": [
       "Assignment stores a string in project without spaces around equals. printf's fixed format receives the quoted variable as one argument, even though the value contains whitespace, and the newline escape creates a separate output line.",
-      "Change the project name to include spaces. Bash divides pipeline work among commands and arguments; it is not a universal permission boundary. This Shell executes only in a restricted lesson runner, not against the user's host."
+      "Change the project name to include spaces. Bash divides pipeline work among commands and arguments; it is not a universal permission boundary. This Shell executes only in a restricted lesson runner, not against the user's host.",
+      "In Bash a variable assignment does not use spaces around =. Double quotes group AI Workspace as one value. The printf command receives a format string in single quotes and then \"$project\", which substitutes the value without splitting it on spaces. %s tells printf to place a string there and \\n requests a newline.",
+      "The second printf contains literal text with no variable argument. Edit project to \"Evaluation Run 01\" and expect Project: Evaluation Run 01 followed by the unchanged second line. As a separate safe experiment, remove only the quotes around \"$project\" in the original: Bash splits AI Workspace into two arguments, and printf repeats its format for each, so you may see Project: AI and Project: Workspace on separate lines. Restore quoting before using paths or model names in real scripts."
     ]
   },
   "programming-languages-chapter-5-1": {
     "paragraphs": [
       "Single quotes preserve the wildcard literally during assignment. The array has exactly two elements, run and the complete model directory. Double-quoted array expansion with @ passes each element as a separate argument without expanding spaces or the asterisk.",
-      "Change the directory value to include brackets or extra spaces. Unquoted expansion can split words and expand patterns; always quote dynamic paths and use argument arrays rather than constructing executable strings."
+      "Change the directory value to include brackets or extra spaces. Unquoted expansion can split words and expand patterns; always quote dynamic paths and use argument arrays rather than constructing executable strings.",
+      "model_dir='My Models/*' assigns literal characters: single quotes suppress expansion. args=(\"run\" \"$model_dir\") creates an indexed array with two separate entries, not a string containing a command. ${#args[@]} expands to the element count, printed by the %d format specifier.",
+      "\"${args[@]}\" expands each element into its own quoted argument. printf repeats '<%s>\\n' for every supplied element, so it prints <run> and <My Models/*> on separate lines. Set model_dir='Model [A] 01' and expect the count to remain 2 and the second element to be exactly <Model [A] 01>. To represent three arguments append \"--dry-run\" inside the array before its closing parenthesis and expect a third bracketed line. The safe pattern passes arguments to a command rather than using eval on a constructed string."
     ]
   },
   "programming-languages-chapter-5-2": {
     "paragraphs": [
       "The for loop iterates through three known stage names. A shell if checks a command's exit status: false returns a nonzero status, so the else branch runs and displays failed check handled.",
-      "Replace false with true and compare. Explicitly check important command failures before continuing; a printed success message is not proof of completion. Avoid treating a command's output text as its exit status."
+      "Replace false with true and compare. Explicitly check important command failures before continuing; a printed success message is not proof of completion. Avoid treating a command's output text as its exit status.",
+      "for stage in data train evaluate; do begins a loop over three literal words. On each iteration Bash assigns the current word to stage and executes printf; done marks the loop's end. The following if does not test a string: it invokes the built-in command false, which intentionally exits with status 1.",
+      "then contains the success branch, else contains the failure branch, and fi closes the conditional. Original output lists all three stages, followed by failed check handled. Add test after evaluate in the for list and predict a fourth stage: test line before the failure line. Change false to true and expect unexpected instead of failed check handled. In a training workflow, replace the synthetic condition with a real validation command, and gate training on a known successful exit rather than on its descriptive log."
     ]
   },
   "programming-languages-chapter-5-3": {
     "paragraphs": [
       "pipefail causes the whole pipeline's status to reflect a failure in its commands rather than simply the last command. printf sends synthetic lines to awk; the field separator is colon and only accepted records increment the counter.",
-      "Change one accepted line to rejected and predict the count. Pipelines operate on streams, often useful for large text files, but delimiters and escaped data need careful parsing. Use structured tools for JSON or complex CSV rather than relying on fragile text splits."
+      "Change one accepted line to rejected and predict the count. Pipelines operate on streams, often useful for large text files, but delimiters and escaped data need careful parsing. Use structured tools for JSON or complex CSV rather than relying on fragile text splits.",
+      "set -o pipefail makes a pipeline return a nonzero status when any component fails (the rightmost nonzero status, if several fail). printf uses %s\\n once per argument to write exactly three lines. The pipe connects that standard output to awk's standard input; awk -F: configures colon as the field separator.",
+      "The single-quoted awk program contains its own language: $1 is the first colon-delimited field, == compares strings, count++ increments a variable for matching rows, and END runs once, printing count+0 so an unset count displays as zero. The provided lines match accepted twice, giving accepted rows: 2. Change accepted:3 to rejected:3 and expect accepted rows: 1; change all three to rejected and expect accepted rows: 0. Counting records does not inspect a model output's accuracy; it only counts the explicit synthetic status."
     ]
   },
   "programming-languages-chapter-5-4": {
     "paragraphs": [
       "mktemp -d makes a fresh temporary directory and the assignment captures its path. A file inside is created, printed and removed, then the now-empty directory is removed. Quoted paths and the option terminator -- prevent unintended interpretation.",
-      "The sample operates only on an isolated fixture. A real script should arrange cleanup for failures as well, commonly with a narrowly scoped trap, and verify the path before deletion. Never use uncontrolled variables in destructive commands."
+      "The sample operates only on an isolated fixture. A real script should arrange cleanup for failures as well, commonly with a narrowly scoped trap, and verify the path before deletion. Never use uncontrolled variables in destructive commands.",
+      "The command substitution $(mktemp -d) runs mktemp and captures its printed temporary directory path. The assignment stores that path in work; || exit 1 stops if the command fails. file adds /sample.txt to the quoted path with no word splitting. The > operator redirects printf's standard output into that temporary file, creating or replacing it.",
+      "cat reads the file to standard output. rm -- \"$file\" removes that specific temporary file; -- ends option parsing. rmdir -- \"$work\" then removes only an empty directory, not its contents recursively. Change only synthetic result to evaluation fixture in printf and expect evaluation fixture as output. To demonstrate append safely, insert printf 'second line\\n' >> \"$file\" before cat; expect both lines in order. Keep cleanup limited to the directory made by mktemp; do not point this fixture at actual checkpoints, datasets or shared host paths."
     ]
   },
   "programming-languages-chapter-5-5": {
     "paragraphs": [
       "run_stage accepts a single local parameter and dispatches supported names using case. Unknown stages print an error to standard error and return status 2. The && operator runs evaluate only after validate succeeds.",
-      "Try an unsupported stage and confirm the later command is skipped. A real orchestrator should propagate status codes clearly, record timestamps and avoid leaking environment variables or credentials into logs."
+      "Try an unsupported stage and confirm the later command is skipped. A real orchestrator should propagate status codes clearly, record timestamps and avoid leaking environment variables or credentials into logs.",
+      "run_stage() { starts a shell function. local stage=\"$1\" captures its first positional argument in a function-scoped binding. The case command compares that value against patterns. validate|evaluate means either literal name matches the same branch, which prints the stage and ends with ;;.",
+      "The * pattern is the catch-all; >&2 redirects its error text to standard error and return 2 ends only this function call with a failure status. esac and } close the case and function. In the last line, && starts evaluate only if validate returns zero. Replace the first validate call with train and expect unknown stage on standard error and no evaluate output, because status 2 prevents the second call. Replace it with evaluate and both invocations print evaluate: done. In deployment, leave orchestration stages explicit so an unknown stage cannot be mistaken for progress."
     ]
   },
   "programming-languages-chapter-5-6": {
     "paragraphs": [
       "check_equal compares two quoted values. A mismatch writes a message to stderr and returns failure; each caller uses logical OR with exit 1 so a failed check prevents the final success text. The example's two equal pairs pass.",
-      "Change one expected version and confirm the script exits before reporting success. Real release scripts need meaningful preflight checks, bounded external actions and a tested rollback plan, not merely equality comparisons against hardcoded strings."
+      "Change one expected version and confirm the script exits before reporting success. Real release scripts need meaningful preflight checks, bounded external actions and a tested rollback plan, not merely equality comparisons against hardcoded strings.",
+      "check_equal is a function with two positional arguments, $1 and $2. [[ ... ]] is a Bash conditional expression, not a command line built from text. != compares the two strings for inequality. If they differ, printf writes check failed to standard error and return 1 reports failure. If no mismatch occurs, the if statement finishes successfully.",
+      "Each invocation uses || exit 1, so failure from any check terminates the whole script. The final printf runs only when both checks succeed. Change the expected second version to version-2 and expect check failed on standard error, exit status 1, and no 2 checks passed line. Restore version-1 and expect the original success output with status 0. A real preflight should compare the expected and observed version from reliable inputs, including a model revision or checksum, rather than simply compare two hardcoded strings."
     ]
   }
 }
