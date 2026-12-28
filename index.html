@@ -246,6 +246,7 @@ body.guide-active .nav #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181
 </style>
 <link rel="stylesheet" href="content/flow-diagrams.css">
 <link rel="stylesheet" href="content/worked-examples.css">
+<link rel="stylesheet" href="content/technical-depth.css">
 <link rel="stylesheet" href="content/programming-shell.css">
 <link rel="stylesheet" href="content/programming-hub.css">
 </head>
@@ -298,6 +299,7 @@ body.guide-active .nav #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181
 <script src="content/flow-diagrams.js"></script>
 <script src="content/worked-examples.js"></script>
 <script src="content/worked-examples-renderer.js"></script>
+<script src="content/technical-depth-renderer.js"></script>
 <script src="content/programming-shell.js"></script>
 <script src="content/programming-shell-examples.js"></script>
 <script src="content/programming-course-attach.js"></script>
@@ -579,7 +581,7 @@ function replaceCourse(id,course,code,anchor=null){
  const panel=document.getElementById(id+"-lesson"),button=document.getElementById(id+"-button"),old=courseObservers.get(id);
  if(old){old.disconnect();courseObservers.delete(id)}
  panel.querySelectorAll(".lesson-figure").forEach(figure=>{figure.stopAnimation?.();figure.disposeDiagram?.()});
- window.disposeKnowledgeProgrammingShells?.(panel);panel.replaceChildren(renderCourse(id,course));window.appendKnowledgeWorkedExamples(panel,id,code);window.appendKnowledgeProgrammingWalkthroughs?.(panel,id,code);window.appendKnowledgeProgrammingShells?.(panel,id);panel.lang=code==="original"?"hi-Latn":code;panel.dir=rtlLanguages.has(code)?"rtl":"ltr";courseRenderLanguages.set(id,code);
+ window.disposeKnowledgeProgrammingShells?.(panel);panel.replaceChildren(renderCourse(id,course));window.appendKnowledgeWorkedExamples(panel,id,code);window.appendKnowledgeTechnicalDepth?.(panel,id,code);window.appendKnowledgeProgrammingWalkthroughs?.(panel,id,code);window.appendKnowledgeProgrammingShells?.(panel,id);panel.lang=code==="original"?"hi-Latn":code;panel.dir=rtlLanguages.has(code)?"rtl":"ltr";courseRenderLanguages.set(id,code);
  panel.hidden=false;button.setAttribute("aria-expanded","true");if(id==="programming-languages")window.prepareKnowledgeProgrammingView?.(panel,anchor||id);refreshReadingNavigation(id);maybeShowGuide();
  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window){
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("ink");observer.unobserve(entry.target)}}),{threshold:0.08});
@@ -597,7 +599,7 @@ async function revealCourse(id){
  if(request!==courseRenderRequest||activeTopic!==id||panel.hidden)return;
  const code=coursePackAvailable(id,preferredLanguage)?preferredLanguage:baseLanguage(id);
  if(courseRenderLanguages.get(id)===code&&panel.querySelector("[data-lesson-block]")){refreshReadingNavigation(id);maybeShowGuide();return}
- try{const course=await loadCoursePack(id,code);if(request===courseRenderRequest&&activeTopic===id&&!panel.hidden)replaceCourse(id,course,code)}
+ try{const course=await loadCoursePack(id,code);await window.loadKnowledgeTechnicalDepth?.(id,code);if(request===courseRenderRequest&&activeTopic===id&&!panel.hidden)replaceCourse(id,course,code)}
  catch{if(request===courseRenderRequest&&activeTopic===id&&!panel.hidden){if(extraCourses[id])replaceCourse(id,extraCourses[id],baseLanguage(id));else panel.replaceChildren(courseElement("p","This lesson could not be loaded. Close it and try again."))}}
 }
 function observeFineLesson(){
@@ -613,7 +615,7 @@ async function revealLesson(){
  const request=++languageRequest,desired=preferredLanguage;
  if(!lesson.querySelector("[data-lesson-block]")){const status=courseElement("p","Loading lesson…");status.setAttribute("role","status");lesson.replaceChildren(status)}
  try{
-  const nodes=desired==="original"?originalBlocks():await loadLanguagePack(desired);
+  const nodes=desired==="original"?originalBlocks():await loadLanguagePack(desired);await window.loadKnowledgeTechnicalDepth?.("fine-tuning",desired);
   if(request===languageRequest&&activeTopic==="fine-tuning"&&!lesson.hidden)replaceLesson(nodes,desired);
  }catch{
   if(request===languageRequest&&activeTopic==="fine-tuning"&&!lesson.hidden){
@@ -806,7 +808,7 @@ function renderTranslation(blocks){const originals=originalBlocks();if(!Array.is
 function replaceLesson(nodes,code,anchor=null){
  if(inkObserver){inkObserver.disconnect();inkObserver=null}
  lesson.querySelectorAll(".lesson-figure").forEach(figure=>{figure.stopAnimation?.();figure.disposeDiagram?.()});
- lesson.replaceChildren(presentLesson(nodes));window.appendKnowledgeWorkedExamples(lesson,"fine-tuning",code);lesson.lang=code==="original"?"hi-Latn":code;lesson.dir=rtlLanguages.has(code)?"rtl":"ltr";activeLanguage=code;
+ lesson.replaceChildren(presentLesson(nodes));window.appendKnowledgeTechnicalDepth?.(lesson,"fine-tuning",code);window.appendKnowledgeWorkedExamples(lesson,"fine-tuning",code);lesson.lang=code==="original"?"hi-Latn":code;lesson.dir=rtlLanguages.has(code)?"rtl":"ltr";activeLanguage=code;
  lesson.hidden=false;fineButton.setAttribute("aria-expanded","true");refreshReadingNavigation("fine-tuning");observeFineLesson();maybeShowGuide();
  if(anchor)document.getElementById(anchor)?.scrollIntoView();
 }
@@ -818,7 +820,7 @@ async function chooseLanguage(lang){
   if(courseRenderLanguages.get(id)===code){saveLanguage(code);langDialog.close();return}
   suspendProgress();translationBusy=true;renderLanguages();showLanguageStatus("Opening saved translation…");
   const request=++courseRenderRequest,anchor=navState.current?.id;
-  try{const course=await loadCoursePack(id,code);if(request!==courseRenderRequest||activeTopic!==id)return;replaceCourse(id,course,code,anchor);saveLanguage(code);langDialog.close();showLanguageStatus("")}
+  try{const course=await loadCoursePack(id,code);await window.loadKnowledgeTechnicalDepth?.(id,code);if(request!==courseRenderRequest||activeTopic!==id)return;replaceCourse(id,course,code,anchor);saveLanguage(code);langDialog.close();showLanguageStatus("")}
   catch(error){showLanguageStatus(error.message||"Course translation unavailable.")}
   finally{translationBusy=false;renderLanguages();if(activeTopic===id)enableProgress(id)}
   return;
@@ -832,7 +834,7 @@ async function chooseLanguage(lang){
  suspendProgress();translationBusy=true;renderLanguages();showLanguageStatus("Opening saved translation…");
  const request=++languageRequest,anchor=navState.current?.id;
  try{
-  const nodes=lang.code==="original"?originalBlocks():await loadLanguagePack(lang.code);
+  const nodes=lang.code==="original"?originalBlocks():await loadLanguagePack(lang.code);await window.loadKnowledgeTechnicalDepth?.("fine-tuning",lang.code);
   if(request!==languageRequest||activeTopic!=="fine-tuning"||lesson.hidden)return;
   replaceLesson(nodes,lang.code,anchor);saveLanguage(lang.code);langDialog.close();showLanguageStatus("");
  }catch(error){showLanguageStatus(error.message||"Translation unavailable. Current lesson preserved.")}
