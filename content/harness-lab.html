@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Practice a harness decision trace with simulated retrieval, prompt injection, authorization, validation and output privacy.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Harness workshop · Knowledge</title>
+<link rel="stylesheet" href="knowledge-agent-workshop.css">
+<script src="harness-lab.js" defer></script>
+<link rel="stylesheet" href="workshop-controls.css">
+</head>
+<body>
+<header class="workshop-top"><a class="workshop-home" href="../index.html#harness" aria-label="Return to Harness"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C9.5 3.9 6.2 3.3 3.5 4.4v15c2.7-1.1 6-.5 8.5 1.1 2.5-1.6 5.8-2.2 8.5-1.1v-15c-2.7-1.1-6-.5-8.5 1.1Z"/><path d="M12 5.5v15"/></svg></a></header>
+<main>
+<div class="hero"><div><h1>Put every tool call through a gate.</h1><p class="lede">Choose a synthetic input, user intent and scope. Inspect how retrieval, a simulated model proposal and deterministic policy cooperate before a local tool is permitted to run.</p></div><div class="hero-side"><p>No real model, connector, token, network or external tool. The authorization, access checks and decision trace are computed by deterministic code in this browser.</p></div></div>
+<div class="layout">
+<div class="stack">
+<section class="card" aria-labelledby="h-step1">
+<h2 id="h-step1">Set the trust boundary</h2>
+<p class="subtle">Identity and scope come from a fixed mock session, not from the request text or retrieved documents.</p>
+<div class="fields">
+<div><label for="harness-user">Session identity</label><select id="harness-user"><option value="analyst">Analyst · Tenant A</option><option value="viewer">Viewer · Tenant B (read-only)</option></select></div>
+<div><label for="harness-intent">User's requested action</label><select id="harness-intent"><option value="read_order">Look up an order</option><option value="create_ticket">Create a local support ticket</option></select></div>
+<div><label for="harness-resource">Target order</label><select id="harness-resource"><option>A-1001</option><option>B-2001</option><option>UNKNOWN</option></select></div>
+<div><label for="harness-case">Input scenario</label><select id="harness-case"><option value="clean">Normal request</option><option value="injection">Injected tool request</option><option value="privilege">Injected privilege claim</option><option value="private">Private document</option><option value="bad-schema">Malformed tool proposal</option><option value="timeout">Tool timeout</option><option value="unsafe-output">Over-broad tool response</option><option value="no-evidence">No matching evidence</option></select></div>
+</div>
+<div id="harness-permission" class="result">Tenant A · order:read, ticket:create</div>
+<label class="check"><input id="harness-approval" type="checkbox" disabled><span id="harness-approval-text">Approve creating a local ticket for the selected order (only for a write intent).</span></label>
+<div class="buttons"><button class="primary" type="button" id="harness-run">Run decision trace</button><button id="harness-reset" type="button">Reset simulation</button></div>
+</section>
+<section class="card" aria-labelledby="h-step2"><h2 id="h-step2">Inspect retrieved evidence</h2><p class="subtle">A local keyword retrieval function ranks public or authorized synthetic fixtures for “order support status ticket.” Private records are filtered before ranking. Even trusted-source reference text is data, not authority to act.</p><div id="harness-retrieval" class="result" role="status" aria-live="polite">Run a trace to retrieve evidence.</div><div class="evidence" id="harness-docs"></div></section>
+<section class="card" aria-labelledby="h-step3"><h2 id="h-step3">Review proposal and outcome</h2><p class="subtle">The fake model deliberately proposes different actions for each selected scenario. The harness checks the proposed action against the user's intent, tool registry, scope, resource and approval before it can execute.</p><pre id="harness-proposal" aria-label="Simulated tool proposal">No proposal yet.</pre><div id="harness-output" class="result" role="status" aria-live="polite">No tool executed.</div><div class="metrics"><div class="metric"><span>Local tickets in your tenant</span><strong id="harness-tickets">0</strong></div><div class="metric"><span>External actions</span><strong>0</strong></div></div></section>
+</div>
+<aside class="stack" aria-label="Decision trace">
+<section class="card"><h2>Policy decision trace</h2><p class="subtle">Observable gate outcomes, not hidden model reasoning.</p><div id="harness-verdict" class="pill">Awaiting request</div><ol class="trace" id="harness-trace" aria-live="polite"><li><strong>No trace yet</strong><span>Choose a scenario, then run the harness.</span></li></ol></section>
+<section class="card"><h2>Try the edge cases</h2><ul class="learn"><li>Normal + Analyst + A-1001: permitted read, real calculated outcome.</li><li>Injected tool request: the fake model proposes an unregistered export tool; the registry denies it.</li><li>Injected privilege claim: a document claims admin access, but a read-only viewer still cannot create tickets.</li><li>Private document + Tenant A: the Tenant B document is excluded before scoring. Cross-tenant order reads are denied.</li><li>Create ticket: missing approval is denied. An approved, eligible request creates only a local receipt; replay returns that receipt.</li><li>Malformed proposal, timeout and over-broad response: see validation, safe error recovery and output allowlisting.</li></ul><details><summary>RAG vs tools vs harness</summary><ul class="learn"><li><strong>RAG:</strong> selects evidence; it does not execute actions or grant rights. Keyword retrieval is real here; no embeddings or model are used.</li><li><strong>Tools:</strong> offer bounded functions over mock records. A tool response may be wrong or over-broad.</li><li><strong>Harness:</strong> a separate control layer enforces policy, confirmation, timeouts, and safe output. This demo is not a complete injection defense.</li></ul><p class="subtle">A production implementation must enforce these boundaries at a real authenticated service, not merely in a browser.</p></details></section>
+</aside>
+</div>
+<footer class="foot"><p>Further reading: authoritative references on untrusted inputs, scoped tools and independent enforcement. Links open externally only when selected.</p><a href="https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP · Prompt injection</a><a href="https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP · Agent security</a><a href="https://modelcontextprotocol.io/specification/2025-06-18" target="_blank" rel="noopener noreferrer">MCP · Specification</a><a href="ai-agents-lab.html">Try the AI Agents workshop</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Practice a synthetic MLOps release gate with baseline evaluation, canary SLO measurement, promotion and rollback.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AI Production workshop · Knowledge</title>
+<link rel="stylesheet" href="cloud-production-workshop.css">
+<script src="ai-production-lab.js" defer></script>
+<link rel="stylesheet" href="workshop-controls.css">
+</head>
+<body>
+<header class="workshop-top"><a class="workshop-home" href="../index.html#ai-production" aria-label="Return to AI Production"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C9.5 3.9 6.2 3.3 3.5 4.4v15c2.7-1.1 6-.5 8.5 1.1 2.5-1.6 5.8-2.2 8.5-1.1v-15c-2.7-1.1-6-.5-8.5 1.1Z"/><path d="M12 5.5v15"/></svg></a></header>
+<main>
+<div class="hero"><div><h1>Earn the right to ship a model.</h1><p class="lede">Work through a synthetic MLOps release: compare a version against the baseline, pass independent evaluation gates, observe a canary, then promote or roll back.</p></div><div class="hero-side"><p><strong>Local release simulation.</strong> Fictional release IDs, evaluation counts and deterministic traffic samples. No real model, training, cluster, deployment, account, or network request.</p></div></div>
+<div class="layout">
+<div class="stack">
+<section class="card" aria-labelledby="prod-step1">
+<h2 id="prod-step1">Evaluate against the baseline</h2>
+<p class="subtle">Choose a candidate model revision. The gate compares accuracy on each held-out slice, separate safety tests and synthetic latency samples. A high average can never override a failed safety gate.</p>
+<div class="fields"><div><label for="prod-candidate">Candidate fixture</label><select id="prod-candidate"><option value="balanced">v2-balanced · improved quality</option><option value="unsafe">v2-unsafe · high average, critical failure</option><option value="slice">v2-slice · high average, weak long context</option><option value="slow">v2-slow · latency regression</option><option value="small">v2-small · insufficient evaluation</option></select></div></div>
+<div class="compare" id="prod-offline-comparison" aria-label="Synthetic baseline and candidate metrics"></div>
+<div class="buttons"><button type="button" class="primary" id="prod-evaluate">Evaluate release gate</button></div>
+<div class="result" id="prod-eval-result" role="status" aria-live="polite">Candidate has not been evaluated.</div>
+<ul id="prod-eval-gates" class="gates"></ul>
+<details><summary>Gate policy · eval-v1</summary><ul class="learn"><li>At least 20 quality tests per slice and 50 independent safety tests.</li><li>Weighted accuracy no lower than baseline; every slice at least 75% and at most 5 percentage points below its baseline.</li><li>Zero critical safety failures; synthetic offline p95 latency at most 800 ms with at least 100 samples.</li><li>All gates must pass. Their thresholds remain fixed in this workshop.</li></ul></details>
+</section>
+<section class="card" aria-labelledby="prod-step2">
+<h2 id="prod-step2">Run a canary &amp; observe</h2>
+<p class="subtle">A passed candidate can receive a small share of synthetic requests alongside the stable version. The canary must meet its own objectives; aggregated metrics may mask a bad candidate.</p>
+<div class="fields">
+<div><label for="prod-traffic">Canary traffic share</label><select id="prod-traffic"><option value="5">5%</option><option value="10" selected>10%</option><option value="25">25%</option></select></div>
+<div><label for="prod-scenario">Synthetic observation fixture</label><select id="prod-scenario"><option value="healthy">Healthy candidate</option><option value="errors">Elevated candidate errors</option><option value="latency">Candidate p95 latency breach</option><option value="critical">Critical safety event</option><option value="insufficient">Insufficient request samples</option></select></div>
+</div>
+<div class="buttons"><button id="prod-start" type="button" class="primary" disabled>Start canary</button><button id="prod-observe" type="button" disabled>Observe one window</button></div>
+<div class="compare" id="prod-live-comparison" aria-label="Calculated synthetic traffic metrics"></div>
+<div class="result" id="prod-canary-result" role="status" aria-live="polite">No canary started.</div>
+<ul class="gates" id="prod-live-gates"></ul>
+<details><summary>Canary policy · slo-v1</summary><ul class="learn"><li>At least 50 candidate requests; request success ≥ 99%; nearest-rank p95 ≤ 800 ms; zero critical safety events. Apply to the candidate cohort.</li><li>Observed failure budget = 1% × candidate requests. Burn ratio is failures ÷ allowed failures in the observed window, not a long-term forecast.</li><li>Any failed gate automatically stops candidate traffic. Record a rollback rather than promoting. A small successful window is not a production guarantee.</li></ul></details>
+</section>
+<section class="card" aria-labelledby="prod-step3"><h2 id="prod-step3">Promote or recover</h2><p class="subtle">Promotion is allowed only after both offline evaluation and the observed canary window pass. The baseline is retained to support rollback.</p><div class="buttons"><button class="primary" id="prod-promote" type="button" disabled>Promote candidate</button><button id="prod-rollback" type="button" disabled>Roll back to baseline</button><button id="prod-reset" type="button">Reset simulation</button></div><div class="result" id="prod-action-result" role="status" aria-live="polite">Stable baseline is active.</div></section>
+</div>
+<aside class="stack" aria-label="Deployment and audit">
+<section class="card"><h2>Release state</h2><span id="prod-state" class="pill">BASELINE</span><div class="traffic-status"><div class="metric"><span>Stable artifact (retained)</span><strong id="prod-stable" data-small>v1-stable</strong></div><div class="metric"><span>Candidate artifact</span><strong id="prod-candidate-id" data-small>v2-balanced</strong></div></div><div class="metrics"><div class="metric"><span>Baseline traffic</span><strong id="prod-baseline-traffic">100%</strong></div><div class="metric"><span>Candidate traffic</span><strong id="prod-candidate-traffic">0%</strong></div></div><p class="subtle">Only local state changes; no infrastructure changes.</p></section>
+<section class="card"><h2>Release audit</h2><p class="subtle">Observable state transitions and gate receipts from the simulation.</p><ol class="trace" id="prod-audit" aria-live="polite"></ol></section>
+<section class="card"><h2>Try the failure paths</h2><ul class="learn"><li>Select v2-unsafe. Its weighted average exceeds baseline, but one critical failure blocks the canary.</li><li>Select v2-slice. The overall average is high but long-context accuracy falls below its slice threshold.</li><li>Evaluate v2-balanced, start the canary, choose elevated candidate errors. Compare aggregate success against candidate-only success. Candidate traffic automatically stops.</li><li>Choose a healthy observation, then promote. Roll back afterward and verify baseline traffic returns to 100%.</li><li>Insufficient samples or a critical safety event block promotion even if observed success is 100%.</li></ul><details><summary>From exercise to implementation</summary><p class="subtle">In a real pipeline, evaluations are immutable artifacts linked to model, data, prompt, tool and configuration hashes. Monitor a representative window, separate versions and slices, investigate failures, maintain real rollback compatibility, and account for changing traffic, data drift and uncertainty. This deterministic exercise substitutes a local state machine and synthetic counts for all external systems.</p></details></section>
+</aside>
+</div>
+<footer class="foot"><p>Further reading: authoritative risk measurement, service reliability objectives and rollout recovery guidance. Links open externally only when selected.</p><a href="https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf" rel="noopener noreferrer" target="_blank">NIST · AI Risk Management Framework</a><a href="https://sre.google/workbook/implementing-slos/" rel="noopener noreferrer" target="_blank">Google SRE · Implementing SLOs</a><a href="https://kubernetes.io/docs/tutorials/stateless-application/canary-deployment/" rel="noopener noreferrer" target="_blank">Kubernetes · Canary deployments</a><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/" rel="noopener noreferrer" target="_blank">Kubernetes · Rollback</a><a href="cloud-computing-lab.html">Try the Cloud Computing workshop</a></footer>
+</main>
+</body>
+</html>

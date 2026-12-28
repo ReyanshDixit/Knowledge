@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light">
+<title>Machine learning workshop | Knowledge</title>
+<link rel="stylesheet" href="fine-tuning-lab.css"><link rel="stylesheet" href="ml-dl-lab.css">
+<script src="ml-dl-lab-model.js" defer></script><script src="ml-dl-lab.js" defer></script>
+<link rel="stylesheet" href="workshop-controls.css">
+</head>
+<body data-lab="ml">
+<header class="workshop-top"><a class="workshop-home" href="../index.html#machine-learning" aria-label="Return to Machine Learning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C9.5 3.9 6.2 3.3 3.5 4.4v15c2.7-1.1 6-.5 8.5 1.1 2.5-1.6 5.8-2.2 8.5-1.1v-15c-2.7-1.1-6-.5-8.5 1.1Z"/><path d="M12 5.5v15"/></svg></a></header>
+<main>
+<div class="intro"><h1>Train, test, and catch leakage.</h1>
+<p class="lead">Build a small logistic classifier, investigate what its features really mean, and measure errors on previously unseen examples.</p>
+<p class="scope">English-only supplemental lab. Real mathematical optimization on 32 fictional study records. No real people, account, network, API, or GPU. This toy model must not be used to make educational decisions.</p>
+<nav aria-label="Workshop steps"><a href="#data">Inspect data</a><a href="#fit">Fit</a><a href="#evaluate">Evaluate</a></nav></div>
+<section id="data"><h2>Start with independent data</h2>
+<p>Predict a fictional pass (1) or not pass (0) from weekly study hours and completed practice tasks. Labels deliberately include noise: more studying is not a perfect explanation. Fit on 20 rows and evaluate on 12 distinct held-out rows.</p>
+<div class="lab-split"><div><strong>20</strong><span>Training records</span></div><div><strong>12</strong><span>Held-out records</span></div></div>
+<details><summary>Inspect the training records</summary><div id="train-data"></div></details>
+<p class="small">Test rows are revealed after fitting. In a real project, choose features on training/validation data and keep a fresh final test set untouched.</p>
+</section>
+<section id="fit"><h2>Fit a real logistic model</h2>
+<p>Logistic regression computes a probability using <strong>p = sigmoid(w · x)</strong>. Full-batch gradient descent adjusts weights to minimize binary cross-entropy. Features are scaled using fixed ranges, not test statistics.</p>
+<label for="mode">Feature set</label>
+<select id="mode" class="full-select"><option value="hours">Study hours only</option><option value="study" selected>Study hours + practice tasks</option><option value="memorize">Study features + memorized record IDs</option><option value="leak">Invalid: include final outcome (leakage)</option></select>
+<p class="scope" id="mode-help"></p>
+<div class="controls"><label for="rate">Learning rate<input id="rate" type="number" min=".01" max="1" step=".01" value=".4" required><span>0.01–1.00</span></label><label for="steps">Training steps<input id="steps" type="number" min="20" max="600" value="300" step="1" required><span>20–600 full-batch updates</span></label></div>
+<div class="choices"><button id="run" type="button" class="primary">Fit model</button><button id="cancel" type="button" disabled>Cancel</button><button id="reset" type="button">Reset workshop</button></div>
+<p id="status" role="status"></p><progress id="progress" value="0" max="300" aria-label="Fitting progress"></progress>
+<div class="metrics"><div><span>Step</span><strong id="step-value">—</strong></div><div><span>Training loss</span><strong id="loss-value">—</strong></div><div><span>Training accuracy</span><strong id="acc-value">—</strong></div></div>
+<figure class="chart"><svg id="loss-chart" viewBox="0 0 340 160" role="img" aria-label="No training loss measurements yet"><path d="M35 8 V136 H332" fill="none" stroke="#b7c0ba"/><text x="183" y="155" text-anchor="middle">Training step</text><g id="chart-grid"></g><polyline id="chart-line" fill="none" stroke="#21684c" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><figcaption>Measured train loss at each update; training accuracy uses threshold 0.5.</figcaption></figure>
+</section>
+<section id="evaluate"><h2>Measure held-out errors</h2><p>Accuracy alone hides error trade-offs. Move the decision threshold after fitting to change which probability is classified as a pass without changing the model weights.</p>
+<label class="threshold" for="threshold">Decision threshold <output id="threshold-value" for="threshold">0.50</output></label><input type="range" id="threshold" min="0" max="1" step=".05" value=".5" disabled>
+<p id="results-empty" class="scope">Complete a fitting run to unlock held-out metrics.</p>
+<div id="results" hidden><p class="scope" id="result-note"></p>
+<div class="comparison"><div><span>Training accuracy</span><strong id="train-accuracy"></strong><p id="train-loss"></p></div><div><span>Held-out accuracy</span><strong id="test-accuracy"></strong><p id="test-loss"></p></div></div>
+<div class="comparison"><div><span>Held-out precision (TP / predicted pass)</span><strong id="precision"></strong></div><div><span>Held-out recall (TP / actual pass)</span><strong id="recall"></strong></div></div>
+<h3>Confusion matrix</h3><table class="lab-table matrix-table"><caption>Counts on 12 held-out rows</caption><thead><tr><th scope="col">Actual ↓ / Predicted →</th><th scope="col">Pass</th><th scope="col">Not pass</th></tr></thead><tbody><tr><th scope="row">Pass</th><td id="tp"></td><td id="fn"></td></tr><tr><th scope="row">Not pass</th><td id="fp"></td><td id="tn"></td></tr></tbody></table>
+<p class="small">Precision or recall is shown as undefined when its denominator is zero. Threshold tuning on this visible set is for learning only, not a valid final evaluation.</p>
+<h3>Inspect held-out predictions</h3><div id="predictions"></div>
+<details><summary>Inspect fitted weights</summary><div id="weights"></div></details>
+</div></section>
+<footer><p>Read more: <a href="https://scikit-learn.org/stable/common_pitfalls.html" target="_blank" rel="noopener noreferrer">scikit-learn: common pitfalls and data leakage</a> · <a href="https://scikit-learn.org/stable/modules/model_evaluation.html" target="_blank" rel="noopener noreferrer">Model evaluation</a>.</p></footer>
+</main><noscript><p>JavaScript is required for this local exercise.</p></noscript></body></html>

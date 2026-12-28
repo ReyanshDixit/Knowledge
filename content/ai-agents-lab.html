@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Practice a bounded support-agent workflow with simulated order lookup, refund policy, confirmation and idempotency.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AI Agents workshop · Knowledge</title>
+<link rel="stylesheet" href="knowledge-agent-workshop.css">
+<script src="ai-agents-lab.js" defer></script>
+<link rel="stylesheet" href="workshop-controls.css">
+</head>
+<body>
+<header class="workshop-top"><a class="workshop-home" href="../index.html#ai-agents" aria-label="Return to AI Agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C9.5 3.9 6.2 3.3 3.5 4.4v15c2.7-1.1 6-.5 8.5 1.1 2.5-1.6 5.8-2.2 8.5-1.1v-15c-2.7-1.1-6-.5-8.5 1.1Z"/><path d="M12 5.5v15"/></svg></a></header>
+<main>
+<div class="hero"><div><h1>Build a support agent that earns trust.</h1><p class="lede">Act as a customer of Juniper Supply, a fictional company. Observe how a bounded agent reads an order, retrieves refund policy, checks eligibility, and asks for approval before writing a ticket.</p></div><div class="hero-side"><p>Fictional data only. Deterministic JavaScript replaces the LLM, remote tools and database. No real account, network request, payment or refund. Mock clock: Jan 15, 2025 (UTC).</p></div></div>
+<div class="layout">
+<div class="stack">
+<section class="card" aria-labelledby="step1-title">
+<h2 id="step1-title">Open a customer session</h2>
+<p class="subtle">The mock server binds identity and scope to the session. Order IDs alone grant no access.</p>
+<div class="fields">
+<div><label for="agent-user">Customer identity</label><select id="agent-user"><option value="maya">Maya · Demo customer A</option><option value="omar">Omar · Demo customer B</option></select></div>
+<div><label for="agent-scope">Session permissions</label><select id="agent-scope"><option value="support">Order read + ticket create</option><option value="read">Order read only</option></select></div>
+<div><label for="agent-order">Order ID</label><select id="agent-order"><option>A-1001</option><option>A-1002</option><option>A-1003</option><option>B-2001</option><option>B-2002</option><option>UNKNOWN</option></select></div>
+<div><label for="agent-reason">Refund request reason</label><select id="agent-reason"><option value="not-suitable">Item not suitable</option><option value="defect">Item defective</option><option value="changed-mind">Changed mind</option></select></div>
+</div>
+<div class="buttons"><button class="primary" id="agent-lookup" type="button">Look up order</button><button id="agent-reset" type="button">Reset simulation</button></div>
+<div id="agent-order-result" class="result" role="status" aria-live="polite">No order has been retrieved.</div>
+</section>
+<section class="card" aria-labelledby="step2-title">
+<h2 id="step2-title">Retrieve policy &amp; check eligibility</h2>
+<p class="subtle">The simulated agent proposes a refund ticket. A deterministic policy function, not the model, calculates eligibility and the maximum refundable amount using the live mock order. Retrieval uses actual keyword matches for “refund return eligibility order,” not embeddings.</p>
+<div class="buttons"><button class="primary" id="agent-evaluate" type="button" disabled>Evaluate refund</button><button type="button" id="agent-update" disabled>Simulate order change</button></div><p class="subtle">Simulate order change is a test-fixture operation outside the customer agent, not permission to modify a real order.</p>
+<div id="agent-eligibility" class="result" role="status" aria-live="polite">Look up an order first.</div>
+<div id="agent-evidence" class="evidence" aria-label="Retrieved policy"></div>
+</section>
+<section class="card" aria-labelledby="step3-title">
+<h2 id="step3-title">Approve a local support ticket</h2>
+<p class="subtle">A confirmed ticket requests review; it is not a refund. The mock server binds approval to the customer, order, amount and revision, and checks eligibility again before creating anything.</p>
+<div id="agent-proposal" class="result">No eligible proposal.</div>
+<label class="check"><input type="checkbox" id="agent-confirm" disabled><span id="agent-confirm-text">I confirm creation of this local support ticket.</span></label>
+<div class="buttons"><button class="primary" id="agent-create" disabled type="button">Create local ticket</button><button id="agent-retry" disabled type="button">Retry last request</button></div>
+<div id="agent-ticket-result" class="result" role="status" aria-live="polite">Nothing has been written.</div>
+</section>
+</div>
+<aside class="stack" aria-label="Evidence and execution">
+<section class="card"><h2>Session state</h2><p class="subtle" id="agent-identity">Maya · Order read + ticket create</p><div class="metrics"><div class="metric"><span>Visible tickets</span><strong id="agent-count">0</strong></div><div class="metric"><span>Refunds issued</span><strong>0</strong></div></div><div id="agent-tickets" class="evidence" aria-label="Your local tickets"></div></section>
+<section class="card"><h2>Audit trail</h2><p class="subtle">Latest 15 events for this customer. These are observable decisions and receipts, not hidden model reasoning.</p><ol id="agent-trace" class="trace" aria-live="polite"></ol></section>
+<section class="card"><h2>Try the edge cases</h2><ul class="learn"><li>Maya, A-1001: eligible. Try creating a ticket without checking approval and observe the denial, then approve and retry; the ticket count stays at one.</li><li>Maya, A-1002: expired. A-1003: not delivered. Omar, B-2002: already refunded.</li><li>Maya reading B-2001: denied without exposing the order. Switch to Omar to retrieve it.</li><li>Read-only session: lookup works; ticket creation is denied. Change the order after evaluating to see a stale proposal rejected.</li></ul><details><summary>What does each layer do?</summary><ul class="learn"><li>RAG retrieves versioned policy content. It does not grant permission or establish eligibility.</li><li>Tools read synthetic order records and create a local ticket; their return values are the observed result.</li><li>The harness controls identity, scope, resource ownership, deterministic eligibility, approval and idempotency.</li></ul><p class="subtle">All decisions and counts are actually computed in this browser. The model proposal, server, identity and database are simulations, not production security controls.</p></details></section>
+</aside>
+</div>
+<footer class="foot"><p>Further reading: authoritative documentation on least privilege, tool boundaries and approvals. Links open externally only when selected.</p><a href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/" target="_blank" rel="noopener noreferrer">OWASP · Excessive agency</a><a href="https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP · Agent security</a><a href="https://modelcontextprotocol.io/specification/2025-06-18" target="_blank" rel="noopener noreferrer">MCP · Specification</a><a href="harness-lab.html">Try the Harness workshop</a></footer>
+</main>
+</body>
+</html>

@@ -49,6 +49,8 @@
     resources.type = "button";
     resources.addEventListener("click", () => route(COURSE + "-labs"));
     hub.append(list, resources);
+    const workshop=panel.querySelector(":scope > [data-topic-workshop]");
+    if(workshop)hub.append(workshop);
     overview.after(hub);
     const back = el("button", "‹ Languages", "programming-back");
     back.type = "button";
