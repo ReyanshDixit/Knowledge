@@ -1,0 +1,289 @@
+{
+  "cloud-computing-chapter-0-0": {
+    "paragraphs": [
+      "Picture a developer whose laptop can validate a dataset but cannot fit a large model into memory. A remote compute service allocates a machine with the needed accelerator while separate durable storage holds dataset and checkpoint artifacts. The cloud's usefulness is that the developer requests resources programmatically rather than purchasing and operating every physical component.",
+      "Model the workload as compute, storage, network and identity requirements. A notebook is a user interface, not the cloud itself; it may connect to a remote machine behind the scenes. A server can continue working after a client disconnects only if the workload is launched and managed appropriately by the platform. Do not assume an interactive session persists forever.",
+      "Start with a local job that writes a reproducible report. Map which files, package dependencies and commands must be available remotely and which outputs must survive shutdown. This is the foundation of a sensible migration."
+    ]
+  },
+  "cloud-computing-chapter-0-1": {
+    "paragraphs": [
+      "With infrastructure as a service, the developer typically selects a VM, installs or selects the OS environment, configures networking and manages deployment. A managed platform instead takes responsibility for more of the execution infrastructure while the developer supplies code, settings and artifacts. A software service usually exposes an already developed capability through a UI or API.",
+      "Consider an AI application that needs a custom training job and a public chat interface. The training engineer might need a virtual machine for precise CUDA and driver control, a managed training job for scheduling and checkpoint integration, or a hosted model API if custom weights are unnecessary. Each choice changes who patches the environment and how failures are investigated.",
+      "Create a responsibility table for operating system maintenance, credentials, data access, artifact identity, model evaluation and billing. The provider owning infrastructure never implies that the user's data rights or application security are automatically managed correctly."
+    ]
+  },
+  "cloud-computing-chapter-0-2": {
+    "paragraphs": [
+      "A hypervisor mediates virtual hardware so independent guest systems can use portions of a physical host. A guest typically sees virtual CPUs, memory and block devices while the underlying scheduler and hardware determine actual performance. Accelerator access depends on the provider and configured virtualization support; it is not available automatically on every VM.",
+      "An instance description can list vCPUs and accelerator type, but sustainable performance also depends on memory capacity, network, disk throughput and resource limits. For an AI job, verify the accelerator device from inside the VM and confirm the framework can execute a computation on it.",
+      "Try a local memory and CPU benchmark before renting infrastructure. On the approved remote machine, record the exact instance configuration and run the same fixture. Treat a missing device or driver error as a preflight blocker rather than launching an expensive job blindly."
+    ]
+  },
+  "cloud-computing-chapter-0-3": {
+    "paragraphs": [
+      "A container image supplies a filesystem and startup specification for a process sharing the host kernel. A virtual machine provides a guest operating system environment. Containers can be launched on VMs, which lets a provider isolate hosts while developers package application dependencies in repeatable images.",
+      "For an inference API, build the application image with pinned packages and start it locally on synthetic inputs. Mount model files as read-only artifacts, inject runtime configuration separately and expose only the required port. Accelerator usage still requires a compatible host driver and container device configuration.",
+      "Verify reproducibility by launching the image from a fresh environment without developer cache files. Run a health check, verify the loaded artifact revision and terminate the container gracefully. A successful image build does not prove it supports the intended GPU or model."
+    ]
+  },
+  "cloud-computing-chapter-0-4": {
+    "paragraphs": [
+      "A region is a geographic deployment area; a zone is a more specific infrastructure grouping within a region, as defined by the provider. A failure domain is the group of components that can be affected by a related failure. Two replicas in one zone can improve process redundancy but may both become unavailable if that zone fails.",
+      "Place an interactive inference service close to its intended users or associated data when policy allows. Consider data residency, accelerator and service availability, inter-zone network cost and latency. A training dataset may be restricted to one geography even if another region has more compute.",
+      "Draw the placement of the API, inference workers, artifact store and database. Simulate the loss of one worker and discuss what happens if the entire zone is unavailable. The architecture should state its recovery limits rather than promise resilience it cannot demonstrate."
+    ]
+  },
+  "cloud-computing-chapter-1-0": {
+    "paragraphs": [
+      "The CPU often handles tokenization, request parsing, loading data and scheduling accelerator operations. The GPU performs suitable numerical kernels in parallel. If a GPU training run frequently waits for batches, increasing its theoretical computation rate may simply increase idle time. CPU preprocessing and storage deserve measurement too.",
+      "Create a small benchmark that records input-preparation time and model-execution time separately. For GPU timing, account for asynchronous execution; use the framework's documented synchronization or timing facilities when measuring actual kernel completion. Otherwise a reported interval may measure only command submission.",
+      "Compare actual throughput and memory under your intended input lengths, not marketing throughput alone. A CPU is sufficient for many development tasks; reserve an accelerator for operations where the model and framework can use it effectively."
+    ]
+  },
+  "cloud-computing-chapter-1-1": {
+    "paragraphs": [
+      "Specialized accelerators trade flexibility and ecosystem requirements for efficient supported numerical workloads. A tensor-oriented accelerator may expose compiled graph primitives and particular numeric formats; an NPU can target supported on-device inference operations. Compatibility varies by hardware, driver, library, model and operation.",
+      "Before selecting an accelerator, check the entire execution stack: supported framework, model architecture, compiler or runtime, precision, memory and required kernels. A model that works on one GPU cannot necessarily be moved to another accelerator by changing a device name alone.",
+      "Run a tiny representative forward pass and compare its outputs with a trusted reference within a defined numerical tolerance. Profile actual execution placement, because unsupported operations may fall back to another device or fail. Record these constraints in your deployment decision."
+    ]
+  },
+  "cloud-computing-chapter-1-2": {
+    "paragraphs": [
+      "Capacity is the amount of data a memory system can hold. Bandwidth describes the rate at which data can be transferred, while latency describes the delay to access it. In a discrete GPU system, host RAM and device VRAM are separate resources; a machine with abundant RAM can still run out of device memory.",
+      "Some systems use unified memory architectures, but CPU and accelerator activity still compete for finite capacity and bandwidth. The model weights may fit while key-value cache, activations, allocator overhead or concurrent tasks cause the complete workload to exceed limits. Model file size is therefore only one input to sizing.",
+      "Measure peak device and host usage separately while gradually increasing batch size and context length. Leave headroom for startup, temporary buffers and shared services. Stop before exhaustion and record the tested settings; a machine being advertised with a given total memory amount does not mean that all of it is available to one process."
+    ]
+  },
+  "cloud-computing-chapter-1-3": {
+    "paragraphs": [
+      "Parallel programming divides work among many execution units. A matrix multiplication computes many related products and sums; a GPU library can schedule suitable tiles and reuse data efficiently. Developers usually access these optimized kernels through a machine-learning framework rather than implementing every operation by hand.",
+      "CUDA targets supported NVIDIA devices, while Metal provides Apple's supported graphics and compute interface. Different platforms expose different capabilities and memory behavior. Verify the actual framework device and operator support; do not assume identical commands, data types or numerical outputs across all backends.",
+      "Use a small deterministic matrix operation on CPU and the intended accelerator. Compare outputs within a justified tolerance, time synchronized execution and inspect resource usage. A device being detected proves hardware visibility, while this test demonstrates that the selected software path can execute a relevant operation."
+    ]
+  },
+  "cloud-computing-chapter-1-4": {
+    "paragraphs": [
+      "For weights alone, parameters multiplied by bytes per parameter provides a first approximation. Four billion parameters at 16 bits require 8 decimal GB (about 7.45 GiB), and ideal packed four-bit weights require 2 decimal GB (about 1.86 GiB). Actual formats add scales and metadata, and inference requires additional activations, caches and runtime memory.",
+      "Full training includes gradient buffers, optimizer state and saved or recomputed activations. Parameter-efficient fine-tuning can reduce trainable parameters and associated optimizer storage, but still requires base weights and computation-related memory. Context length and microbatch size affect activation demand, and the exact footprint depends on implementation.",
+      "Use an estimate to reject clearly impossible environments, then run a documented single-batch preflight and record observed peak memory. Increase only approved settings. Do not fabricate a successful capacity figure or train when the preflight encounters unsupported hardware, nonfinite loss or memory exhaustion."
+    ]
+  },
+  "cloud-computing-chapter-1-5": {
+    "paragraphs": [
+      "A batch contains examples processed together. A microbatch is the subset processed in one forward/backward pass. Gradient accumulation can form a larger effective batch from multiple microbatches before an optimizer update; exact equivalence depends on weighting, loss reduction and distributed implementation.",
+      "In ordinary data parallel training, replicas process different examples and synchronize gradients. Replicating weights does not automatically pool each GPU's memory into one larger allocation. Model-sharding or other distributed strategies can distribute particular states but add communication, configuration complexity and failure modes.",
+      "Track examples or non-padding tokens consumed, update count, peak memory and synchronization time. Begin with a single-device verified configuration and compare a controlled distributed run rather than assuming two devices deliver double throughput. Use stable sharding and checkpoint state to support recovery."
+    ]
+  },
+  "cloud-computing-chapter-1-6": {
+    "paragraphs": [
+      "A training loop may require constant data delivery even when examples live in remote object storage. Small random reads, decompression, parsing and tokenization can become the slowest stage. Prefetching and caching can improve utilization, but only when they preserve dataset semantics and approved privacy rules.",
+      "Stage a verified snapshot onto appropriate storage where allowed. Save the source revision and manifest; do not silently replace a missing file with a similarly named dataset. A local cache should identify the exact snapshot version and reject corrupted or stale bytes. Monitor how much data is read and written, including checkpoints.",
+      "Benchmark the data loader independently with the same batch format used by training. Then observe accelerator idle intervals while the model runs. If input supply limits throughput, improve partitioning or CPU preparation before paying for a faster accelerator."
+    ]
+  },
+  "cloud-computing-chapter-2-0": {
+    "paragraphs": [
+      "An IP address identifies a network endpoint at the network layer; a port identifies a transport service on that endpoint. A model API might listen on localhost port 8000 during development, while a public deployment exposes an approved HTTPS edge and keeps the inference worker on a private network.",
+      "DNS resolves a name to network information. TLS then helps establish an authenticated encrypted connection to the intended service, subject to certificate validation and configuration. Neither DNS nor TLS authorizes a user to access another user's database rows. That decision belongs to the application and identity layer.",
+      "Use a local HTTP fixture to learn request/response behavior, then test an approved HTTPS endpoint with certificate verification enabled. Confirm the public path succeeds, the private backend is not directly reachable from unauthorized networks and confidential tokens do not appear in URLs or logs."
+    ]
+  },
+  "cloud-computing-chapter-2-1": {
+    "paragraphs": [
+      "A virtual network defines logical connectivity for a collection of resources. Subnets allocate address ranges and can be associated with routing or security policies. Routers and gateways determine where packets can go; firewall rules restrict which connections are permitted. A private address alone does not prove a service is inaccessible to every untrusted peer.",
+      "An example architecture places a public load balancer in a reachable network and passes approved requests to an API in a backend subnet. The API can contact a model worker on a specific private port. Data storage accepts only authenticated identities and relevant network paths. Admin access follows a restricted management route.",
+      "Document each allowed connection with source, destination, protocol, port and purpose. Test positive paths from authorized components and negative paths from an unintended source. Avoid broad inbound rules created merely to make debugging convenient."
+    ]
+  },
+  "cloud-computing-chapter-2-2": {
+    "paragraphs": [
+      "Block storage presents a block device that can support a filesystem or database on a machine. File storage exposes filesystem-like access that may be shared among permitted clients. Object storage normally stores named objects with metadata accessed through service operations rather than behaving exactly like a local disk.",
+      "For model training, keep the persistent dataset and checkpoints in an approved durable store. Copy or stream the needed inputs through a validated loader. A temporary scratch disk can help preparation, but a result written there may disappear when the machine is destroyed. Object stores require explicit consideration of object naming, upload completion and consistency guarantees.",
+      "Measure sequential read throughput and small-object access overhead with a harmless fixture. Verify that an uploaded artifact is retrievable and matches its local digest after the compute node is stopped. Use the provider's documented semantics rather than assuming filesystem commands imply durable remote publication."
+    ]
+  },
+  "cloud-computing-chapter-2-3": {
+    "paragraphs": [
+      "A resumable training checkpoint commonly includes model or adapter state, optimizer state, scheduler state, update count, random state and enough data-position information to continue correctly. Saving only final weights may support inference but may not be sufficient to resume optimization at an identical point.",
+      "Write checkpoints to a staging location, verify required files and publish an immutable completion marker or manifest after all pieces are durable. For a machine snapshot, verify what volumes and process state are included; a disk snapshot alone should not be assumed to preserve the running GPU computation.",
+      "Perform a recovery drill with a synthetic or tiny approved run. Interrupt after a known update, restore from the last verified checkpoint and confirm update counters and dataset position. If the training implementation cannot resume, report the limitation before using interruptible compute."
+    ]
+  },
+  "cloud-computing-chapter-2-4": {
+    "paragraphs": [
+      "Trace the path from user to DNS, TLS termination, edge routing, application validation, bounded inference queue and response streaming. A load balancer can distribute connections across healthy instances, but it does not make a GPU model intrinsically faster. Long-lived streaming sessions may need appropriate timeouts and draining behavior.",
+      "Separate liveness from readiness. A newly booted instance can answer a basic process check while model weights are still loading. Only a verified ready instance should admit inference work. If sessions contain durable state, avoid depending exclusively on a single worker's process memory.",
+      "Deploy two synthetic API instances and stop one while sending requests. Observe routing, errors and outstanding streams. Record which failures can recover through another replica and which require client retry or state restoration."
+    ]
+  },
+  "cloud-computing-chapter-3-0": {
+    "paragraphs": [
+      "An identity represents a user, service or workload. A permission expresses an action on a resource under stated conditions. Policies bind permissions to principals or roles. Least privilege means an approved training job can read its dataset and write its designated checkpoint area without gaining authority to delete unrelated buckets or change account settings.",
+      "Where supported, use workload identities and temporary credentials instead of distributing long-lived keys to notebooks or images. The application's authorization still checks which tenant and document the user is allowed to access; cloud IAM and application-level access answer different questions.",
+      "Create a synthetic permission matrix: trainer can read approved input and write run output, evaluator can read model and test dataset, web service can read released artifacts and no training role can alter billing. Test both permitted and denied actions before launching expensive resources."
+    ]
+  },
+  "cloud-computing-chapter-3-1": {
+    "paragraphs": [
+      "Consider three separate limits: a service quota permits a maximum allocation, current capacity determines whether the provider can fulfill an allocation now, and a budget expresses planned spend. Having quota for a GPU does not guarantee a device is available in the selected location; a budget notification may not enforce a hard spending stop.",
+      "Before starting, estimate the maximum runtime and persistent resource cost, review account-specific quotas and check permitted region and accelerator type. Configure usage alerts and an explicit teardown or job deadline where supported. Set a small approved trial scope rather than repeatedly requesting larger resources when capacity is unavailable.",
+      "Measure actual billed usage through the provider's official billing tools and compare it with your estimate. Document quota or capacity errors as blockers. Never claim a free or available allocation simply because a generic plan advertises one."
+    ]
+  },
+  "cloud-computing-chapter-3-2": {
+    "paragraphs": [
+      "Protect the account owner identity with supported strong authentication and recovery mechanisms. Use named restricted roles for routine resource work instead of signing in as a highly privileged owner or sharing passwords. Separate experimental resources and billing context from sensitive production systems when the account architecture permits.",
+      "Do not embed credentials in notebooks, repository commits, shell history, container build arguments or training datasets. Prefer approved secret management and workload identities. When debugging authentication, inspect the permission error and expected role without printing secret values.",
+      "Before allocating compute, confirm the intended account and project, owner-approved billing, resource visibility, data permissions and cleanup procedure. Test that the training workload's identity can perform its narrow operations but cannot change unrelated settings."
+    ]
+  },
+  "cloud-computing-chapter-3-3": {
+    "paragraphs": [
+      "Build a cost estimate by multiplying each resource's quantity by its billable rate for the intended location and plan. For example, a hypothetical compute rate of 0.80 units per hour for three hours gives 2.40 units of compute; storage and network charges are additional. This is arithmetic, not a current provider quote.",
+      "Include time spent downloading weights, loading checkpoints, failed training attempts and idle endpoints. Persistent disks, snapshots, object storage, public IP allocations and logs may continue to incur cost even when compute stops, depending on the provider and configuration. Investigate the official rates for your account before approving a run.",
+      "Track expected and actual cost against explicit run IDs and tags. On completion, list surviving resources and verify whether they should remain. Review billing again after the provider's reporting delay instead of assuming that stopping one process erased all costs."
+    ]
+  },
+  "cloud-computing-chapter-3-4": {
+    "paragraphs": [
+      "Interruptible instances offer compute with the possibility of provider reclamation. The exact interruption notice and behavior are provider-specific. They are useful when work is divisible, progress is checkpointed and the expected saving outweighs recovery overhead; they are risky when the training script saves only at the end.",
+      "Estimate checkpoint overhead and choose a recovery interval supported by the training implementation. A checkpoint taking two minutes every half hour sacrifices some compute to reduce possible lost progress. Store it durably, preserve exact configuration and verify that later workers can load it.",
+      "Test termination in a small experiment and resume the documented command. If the recovered job cannot restore optimizer or data position, state that it restarts or is only partially resumable. Do not label an interrupted run successful merely because partial files remain."
+    ]
+  },
+  "cloud-computing-chapter-4-0": {
+    "paragraphs": [
+      "An AWS-oriented training design can use an approved EC2 instance as the worker, an S3 bucket or designated prefix as durable artifact storage and an IAM role assigned to the workload. The job reads an immutable dataset, verifies its digest, runs the documented model task and writes checksummed outputs to the authorized run location.",
+      "Configure networking and access independently of the application. The training machine does not need a broadly exposed public inference port simply because it downloads approved dependencies. Its storage permissions should be limited to necessary prefixes. Use the current EC2 instance, region and driver documentation to verify accelerator compatibility.",
+      "Start with a tiny synthetic job, confirm the role's allowed and denied operations, download and hash an artifact after completion, then shut down and inspect remaining resources. This demonstrates the architecture before a long GPU training run."
+    ]
+  },
+  "cloud-computing-chapter-4-1": {
+    "paragraphs": [
+      "Distinguish custom model training and serving workflows from consuming a supported managed foundation-model API. SageMaker AI and Amazon Bedrock address different parts of these needs; particular model, customization, account and regional support must be checked in their current official documentation.",
+      "For a custom adapter, prepare the approved training code, dependency specification, input artifact, resource limits and output path. A managed model invocation still needs authentication, scoped retrieval, a request budget, timeout handling and evaluation; the provider supplying model infrastructure does not implement your application's full security policy.",
+      "Before adopting either service, verify one synthetic request or minimal training job under the correct account and permissions. Record actual model and configuration identifiers, resource use and outputs. Do not assume that a third-party weight format is supported without testing the documented import or deployment route."
+    ]
+  },
+  "cloud-computing-chapter-4-2": {
+    "paragraphs": [
+      "An example Google Cloud workload uses a Compute Engine VM for accelerator access, Cloud Storage for approved data and artifacts, and a workload service identity with limited permissions. The project and billing context establish the resource boundary; storage authorization should still be configured for the specific data and job purpose.",
+      "Select an instance series and accelerator documented for the chosen region and workload. Confirm quota, network controls, framework support and visible device before loading a large checkpoint. Keep the approved dataset and model versions recorded independently of the VM name.",
+      "Run a tiny job that writes a synthetic result to authorized Cloud Storage and verifies its digest. Confirm prohibited actions fail, then inspect any remaining VM, disks or other resources before ending the experiment."
+    ]
+  },
+  "cloud-computing-chapter-4-3": {
+    "paragraphs": [
+      "Managed ML workflows can replace manual VM setup with an explicit job specification containing an image or environment, training command, resource requirements, input references and output destination. This can improve reproducibility when the exact job configuration and artifacts are preserved. Product labels and supported features can evolve, so use the linked official documentation for current names and availability.",
+      "For deployment, the platform may manage supported model-hosting infrastructure while the developer supplies compatible artifacts and runtime configuration. Your own service still needs authentication and request validation, and every model candidate must pass its defined evaluation gates. Check artifact format and runtime compatibility first.",
+      "Submit a minimal synthetic job with bounded runtime under approved credentials, retrieve its logs and verify the output is durable. Capture the job and artifact IDs and compare them with the desired specification. Clean up experimental deployment endpoints and unused resources."
+    ]
+  },
+  "cloud-computing-chapter-4-4": {
+    "paragraphs": [
+      "An Azure-oriented training project can combine an approved subscription and resource group, a compatible virtual machine or managed machine-learning job, controlled storage and a workload identity. The resource group supports organization and lifecycle management; it should not be mistaken for a complete data access policy.",
+      "Pin the job environment and artifact references, verify the machine type and region support the chosen accelerator, and restrict which identities can read the training dataset or publish models. A managed job can simplify execution and logging, but reproducibility still depends on explicit versions, code and inputs.",
+      "Launch a small fixture using synthetic data, inspect actual compute visibility and verify the output in durable storage. Confirm access is restricted and review charges and remaining resources after stopping the experiment. Use official Azure documentation for current resource availability."
+    ]
+  },
+  "cloud-computing-chapter-4-5": {
+    "paragraphs": [
+      "Construct a decision matrix from workload requirements before comparing providers. Weight mandatory items such as privacy scope, region, memory and compatible runtime as pass/fail gates. Then compare acceptable options on measured runtime, cost estimate, recovery support, operational effort and integration with existing infrastructure.",
+      "For a two-hour custom training experiment, an interactive notebook may be useful if the workload can recover from session loss. A managed batch job may be better when durability, logs and reproducible resource specifications matter. A hosted inference API may avoid training infrastructure entirely when its capabilities and data terms fit the task.",
+      "Use a small proof-of-concept with identical fixture input and record observed behavior on options you are authorized to evaluate. Reject an option that fails a mandatory constraint rather than hiding the deficit in an attractive average score."
+    ]
+  },
+  "cloud-computing-chapter-5-0": {
+    "paragraphs": [
+      "Kubernetes accepts desired workload state through its API. The scheduler selects suitable nodes for Pods based on resource requests and constraints, while controllers help reconcile actual state with desired state. Container images need to be compatible with their nodes; accelerator allocation requires the documented device integration and supported drivers.",
+      "For a model API, a Deployment-like workload can maintain replicas and a Service can provide internal connectivity. A bounded batch training process uses an appropriate Job controller or specialized orchestration. Do not package an indefinitely running training loop as if it were a request-serving process.",
+      "Deploy a lightweight local or synthetic service first. Test readiness, resource requests, one replica failure and rolling update behavior. Then consider accelerators only after validating cluster support and actual budget; a cluster introduces operational overhead and is unnecessary for many beginner projects."
+    ]
+  },
+  "cloud-computing-chapter-5-1": {
+    "paragraphs": [
+      "Event-driven functions are useful for short tasks such as validating an uploaded manifest, recording a job request or notifying an approved orchestration system. A long-lived GPU process should generally have an appropriate compute/job lifecycle; function runtimes have service-specific resource and execution limits.",
+      "A storage event can enqueue work under a stable artifact ID. The handler checks whether that ID was processed, validates the manifest and creates an authorized job if required. Events can be repeated under some delivery and retry mechanisms, so idempotent processing is important even when the handler is small.",
+      "Test duplicate events, invalid input and dependency unavailability using a local fixture. Confirm the function creates at most the intended job and reports failures safely. Check current service limits and permissions before translating that design into a hosted service."
+    ]
+  },
+  "cloud-computing-chapter-5-2": {
+    "paragraphs": [
+      "A training submission API can return an opaque job ID immediately, then place work in a queue. A worker claims the job under an appropriate lease or ownership mechanism, verifies inputs and changes its state from pending to running to completed or failed. A lease timeout must not accidentally allow incompatible concurrent writes to the same output.",
+      "Store immutable configuration and version IDs with the job. Cancellation may mark a pending job cancelled immediately while a running job needs a cooperative shutdown or safe termination strategy. Never report that cancellation preserved training progress unless a valid resumable checkpoint exists.",
+      "Test worker failure after reservation, duplicate delivery, cancellation and queue saturation. Recover or retry only according to the job policy, and ensure each output path can identify the attempt that produced it. The status API should expose safe progress rather than raw secrets or private data."
+    ]
+  },
+  "cloud-computing-chapter-5-3": {
+    "paragraphs": [
+      "Scale the component limiting the workload. Additional HTTP workers improve concurrent request handling only if inference, storage and downstream capacity can support them. Extra GPU replicas can increase aggregate serving capacity but require independent model memory, warm-up time and artifact loading.",
+      "Use separate metrics for incoming rate, accepted rate, queue time, first-token latency, completion latency, active sequences and peak resource use. Configure scaling decisions from relevant measurements rather than total CPU utilization alone. Cold model loading can be expensive, so define readiness and limits before adding replicas.",
+      "Run controlled load increments and a burst test on authorized capacity. Preserve budget and resource safety limits; identify the point where latency or errors exceed the agreed objective. Measure the impact of scaling, rather than promising a number of users based solely on instance count."
+    ]
+  },
+  "cloud-computing-chapter-5-4": {
+    "paragraphs": [
+      "Use request IDs and safe telemetry to correlate failure across the edge, API, job queue, model, storage and database. Track infrastructure outcomes separately from model behavior. A service may be available but returning incorrect answers, or a correct model may be inaccessible because its dependency is down.",
+      "Group alerts into actionable symptoms: sustained overload, missing or corrupted artifacts, stale inputs, rising error rates and anomalous resource expense. Each alert needs an owner and recovery path. Avoid logging raw private inputs to explain why a request failed.",
+      "Practice restoring a known-good artifact or configuration while retaining useful safe diagnostics. Verify the actual revision and health after rollback. Record impact and post-incident changes; a rollback mechanism that has never been tested is only an assumption."
+    ]
+  },
+  "cloud-computing-chapter-6-0": {
+    "paragraphs": [
+      "Treat a free-tier offering as a specific contract with account eligibility, resource limits, time windows and possible paid overages rather than an architecture guarantee. Before activating an environment, open the linked official terms for the actual account and region. Do not infer GPU entitlement from the word free.",
+      "Choose learning exercises that do not require a large GPU: Python, SQL, dataset preparation, API mocks and small evaluation fixtures run locally. Reserve a remote accelerator for a task that already has verified data, a compatible runtime and a clear stopping condition.",
+      "Set a project-specific budget and resource checklist. If the service is not free or the terms are unclear, stop before provisioning. Record the missing capacity or authorization and continue local work that does not depend on it."
+    ]
+  },
+  "cloud-computing-chapter-6-1": {
+    "paragraphs": [
+      "A notebook interface combines code, text and outputs; its kernel executes code in a runtime. A hosted runtime's lifetime and hardware are independent of the local browser's CPU. However, disconnecting or closing the browser can affect an interactive session according to the platform's policies, so never assume unattended completion.",
+      "Before running a training cell, verify the actual device, runtime package versions, approved data paths and available storage. Download or attach only authorized inputs, save the manifest, and execute a short preflight. Store any completed durable artifacts according to the service's documented persistence options.",
+      "Run a small synthetic benchmark, intentionally restart the environment and test which files remain available. This teaches the distinction between notebook source, in-memory runtime state and saved dataset or model artifacts before attempting a costly or lengthy experiment."
+    ]
+  },
+  "cloud-computing-chapter-6-2": {
+    "paragraphs": [
+      "A hosted Kaggle notebook can connect to approved dataset inputs and use an optional accelerator when available. The browser's selected accelerator label is not sufficient evidence of usable VRAM; inspect the actual runtime using supported device tools and framework checks, then verify data integrity before training.",
+      "Keep public and private artifacts separate, check notebook and dataset visibility, pin package versions and avoid storing credentials in cells or outputs. Record command exit statuses and actual training metrics. If a run writes its adapter only at completion, canceling before that point may lose progress; confirm checkpoint support before interrupting.",
+      "After a completed run, export the actual model artifact and its manifest to an authorized durable location before ending the session. Recompute the artifact digest after transfer, run the documented evaluation and state clearly whether the result is a trained adapter, converted artifact or merely a mock."
+    ]
+  },
+  "cloud-computing-chapter-6-3": {
+    "paragraphs": [
+      "A demonstration host is useful for showing an interface and validating user interactions, but it should not automatically be treated as a production availability guarantee. Pick a small synthetic or permitted dataset, set input/output limits and avoid exposing a privileged tool or raw private model artifact to public users.",
+      "Package app dependencies and immutable model references, and keep protected configuration in supported secret mechanisms. Check the selected hardware's limits and startup behavior using official guidance. Handle a model loading delay or unavailable service with an honest UI state.",
+      "Test one normal request, malformed input, oversized request and a dependency failure. Inspect app logs for accidental private data and ensure the repository does not include credentials. If the backend is a mock, label the demo accurately."
+    ]
+  },
+  "cloud-computing-chapter-6-4": {
+    "paragraphs": [
+      "Start with local development when the task permits: implement the API, preprocessing, retrieval and test harness with fixtures and complete a model-independent integration test. This avoids paying for a GPU while debugging ordinary application issues. For local inference, estimate model and context memory before selecting an artifact.",
+      "On an Apple Silicon or other compatible system, a supported framework may use a device-specific acceleration backend. Older or different Mac hardware may require a CPU path, and backend support varies. Verify the actual model and runtime compatibility instead of assuming the laptop's product name establishes support.",
+      "Measure performance for your representative input and output lengths. Confirm the model identity and artifact hash, verify behavior against the intended schema and report limitations. A smaller quantized artifact may improve local accessibility but should be evaluated after conversion."
+    ]
+  },
+  "cloud-computing-chapter-7-0": {
+    "paragraphs": [
+      "Draw a concrete architecture for the fictional assistant: public HTTPS edge → authenticated API with input bounds → authorized retrieval → bounded queue → isolated model workers → checked streaming responses. Keep the durable dataset and model store private, and grant training, evaluation and serving identities only their required actions.",
+      "Define control-plane and data-plane boundaries. An administrator provisions an approved deployment and changes release aliases; an inference user can submit requests within scope but cannot change the checkpoint or expose infrastructure secrets. Log safe resource and request identifiers without retaining private conversation text.",
+      "Create a threat and failure matrix for unauthorized retrieval, credential exposure, overload, corrupt artifacts, unavailable workers and unexpected bills. For each, specify the prevention or recovery mechanism and one fixture test. Do not deploy the external surface until the relevant local invariants pass."
+    ]
+  },
+  "cloud-computing-chapter-7-1": {
+    "paragraphs": [
+      "Implement the smallest complete local path: fixture model, approved synthetic documents, authenticated request schema, deterministic evaluation, bounded execution and safe output handling. Unit-test contracts and permission checks and use a real HTTP client to exercise the application entry point. Then pin dependencies and package a reproducible environment.",
+      "Plan the cloud experiment with exact account approval, intended region, budget, compatible resources, dataset and artifact checksums, IAM roles, networking, output storage and cancellation behavior. Verify actual accelerator and data preflight before scheduling training. Save logs and measured results from real commands.",
+      "Teardown is part of implementation. Test artifact retrieval from durable storage, confirm it matches the manifest and list every running instance, endpoint, disk and other allocated resource. Retain only what is authorized and needed."
+    ]
+  },
+  "cloud-computing-chapter-7-2": {
+    "paragraphs": [
+      "Use a candidate identifier that binds model, runtime, dataset, prompt and infrastructure configuration. The release gate should include artifact integrity, actual behavioral evaluation, application tests, access-control checks, capacity measurements and a clear operational rollback route. Keep mock evidence distinctly labeled.",
+      "If a gate fails, preserve the approved deployment and record the exact failure. During a controlled rollout, observe real request and resource metrics under the declared conditions and restore the previous verified release if necessary. A successful startup or screenshot is not sufficient evidence of model quality.",
+      "After the experiment, verify that approved outputs are durably saved and checksummed, then terminate temporary compute and unneeded associated resources. Review the resource inventory and billing dashboard under the correct project. Write a run report specifying what completed, what remains blocked and what costs were actually observed."
+    ]
+  }
+}
