@@ -58,12 +58,16 @@ try:
    assert page.locator("#lesson-language-notice").is_hidden()
    if page.locator("#guide-dismiss").is_visible():page.locator("#guide-dismiss").click()
    page.locator("#menu-button").click();page.locator('#topic-menu-list a[href="#harness"]').click()
-   page.wait_for_function('document.querySelector("#harness-lesson").lang==="en"')
-   expect(page.locator("#lesson-language-notice")).to_be_visible()
-   assert page.locator("#lesson-language-notice").inner_text()==locale_data["fr"]["fallback"].replace("{language}","English")
+   harness_has_french="fr" in ready["harness"]
+   expect(page.locator("#harness-lesson")).to_have_attribute("lang","fr" if harness_has_french else "en",timeout=20000)
+   if harness_has_french:
+    expect(page.locator("#lesson-language-notice")).to_be_hidden()
+   else:
+    expect(page.locator("#lesson-language-notice")).to_be_visible()
+    assert page.locator("#lesson-language-notice").inner_text()==locale_data["fr"]["fallback"].replace("{language}","English")
    assert page.evaluate("localStorage.getItem('knowledge.language.v1')")=="fr"
    open_picker(False)
-   assert page.locator('#language-list button[data-locale-code="fr"]').count()==0
+   assert page.locator('#language-list button[data-locale-code="fr"]').count()==int(harness_has_french)
    page.locator("#close-language").click()
    page.locator(".brand").click()
    select("ur")
@@ -75,7 +79,7 @@ try:
    page.locator(".brand").click();select("en")
    assert page.locator("#landing-title").inner_text()=="Learn AI from the ground up."
    assert not errors,errors
-   print(w,"px: 24 landing locales/coverage, saved locale, French Fine-tuning, explicit English Harness fallback, Urdu Harness, UI controls, no overflow/errors",flush=True)
+   print(w,"px: 24 landing locales/coverage, saved locale, French Fine-tuning, French Harness coverage or explicit English fallback, Urdu Harness, UI controls, no overflow/errors",flush=True)
    page.close()
   b.close()
 finally:server.shutdown()
