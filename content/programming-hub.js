@@ -1,8 +1,7 @@
 (() => {
   const COURSE = "programming-languages";
   const progressKey = "knowledge.programming.track-progress.v1";
-  const primary = [[1, "Rust"], [2, "Go"], [0, "Python"]];
-  const secondary = [[3, "TypeScript / JavaScript"], [4, "SQL"], [5, "Bash"]];
+  const languages = [[1, "Rust"], [2, "Go"], [0, "Python"], [3, "TypeScript / JavaScript"], [4, "SQL"], [5, "Bash"]];
   function getTrackProgress() {
     try {
       const value = JSON.parse(localStorage.getItem(progressKey) || "{}");
@@ -45,15 +44,11 @@
       b.append(chevron);
       return b;
     }
-    for (const [index, name] of primary) list.append(button(index, name));
-    const extra = el("details", "", "programming-other-languages");
-    extra.append(el("summary", "More languages"));
-    const small = el("div", "", "programming-language-list programming-secondary-list");
-    for (const [index, name] of secondary) small.append(button(index, name));
+    for (const [index, name] of languages) list.append(button(index, name));
     const resources = el("button", "Labs and learning resources", "programming-resource-link");
     resources.type = "button";
     resources.addEventListener("click", () => route(COURSE + "-labs"));
-    small.append(resources);extra.append(small);hub.append(list, extra);
+    hub.append(list, resources);
     overview.after(hub);
     const back = el("button", "‹ Languages", "programming-back");
     back.type = "button";

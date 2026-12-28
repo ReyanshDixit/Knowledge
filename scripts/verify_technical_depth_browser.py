@@ -34,7 +34,6 @@ try:
      hub=panel.locator('.programming-hub');assert hub.is_visible()
      assert panel.locator('.technical-depth:visible').count()==0
      for track in range(6):
-      if track>=3 and hub.locator('.programming-other-languages').get_attribute('open') is None:hub.locator('summary').click()
       hub.locator(f'[data-programming-language="{track}"]').click()
       n=sum(key.startswith(f'{id}-chapter-{track}-') for key in data)
       assert panel.locator('.technical-depth:visible').count()==n,(track,n)

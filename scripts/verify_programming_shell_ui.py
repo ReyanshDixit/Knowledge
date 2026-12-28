@@ -29,12 +29,13 @@ try:
             shell=slot.locator('.knowledge-shell')
             expect(shell).to_be_visible()
             assert shell.locator('.ks-output').inner_text()==''
+            assert 30 <= shell.locator('.ks-output').bounding_box()['height'] <= 40
             assert 'Input (optional)' not in shell.inner_text()
             assert shell.locator('.ks-stdin').get_attribute('open') is not None
             for role in ('run','stop','reset'):
                 assert shell.locator('.ks-'+role).evaluate('e=>getComputedStyle(e).borderRadius')=='28px'
-            assert shell.locator('.ks-run').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(184, 223, 192)'
-            assert shell.locator('.ks-stop').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(239, 178, 174)'
+            assert shell.locator('.ks-run').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(199, 239, 207)'
+            assert shell.locator('.ks-stop').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(143, 36, 40)'
             editor=shell.locator('.ks-input');field=shell.locator('.ks-stdin-input')
             editor.click()
             assert editor.evaluate('e=>getComputedStyle(e).outlineStyle')=='none'
@@ -45,6 +46,7 @@ try:
             shell.locator('.ks-run').click()
             expect(shell.locator('.ks-output')).to_contain_text('input changed',timeout=120000)
             expect(shell.locator('.ks-output')).to_contain_text('Program finished.',timeout=120000)
+            assert shell.locator('.ks-output').bounding_box()['height']<70
             shell.locator('.ks-reset').click()
             assert field.input_value()==INPUT['stdin']
             assert editor.input_value()==INPUT['code']
