@@ -1,0 +1,379 @@
+{
+  "course": "deep-learning",
+  "target": "pt",
+  "source_sha256": "f32f7310795fc102e874cbc6a2a47278995d62fecfaefb767f294487c0d9297c",
+  "title": "Aprendizado profundo",
+  "parts": [
+    {
+      "title": "Fundamentos: o que o aprendizado profundo aprende",
+      "sections": [
+        {
+          "title": "O que é aprendizado profundo?",
+          "paragraphs": [
+            "O aprendizado profundo (deep learning) é uma família de métodos de aprendizado de máquina que combinam diversas transformações que podem ser aprendidas. Um classificador de imagens pode transformar valores de pixels em padrões locais de bordas, depois em formas maiores e, por fim, em pontuações de classes. Não se atribuem significados manualmente às camadas: o processo de otimização ajusta seus parâmetros numéricos para produzir previsões úteis.",
+            "Compare isso com uma regra escrita à mão, como rejeitar um e-mail sempre que ele contiver uma determinada palavra. Essa regra tem um comportamento previsível, mas dificilmente consegue levar em conta nuances da linguagem. Uma rede profunda, em vez disso, estima relações a partir dos exemplos, de modo que os exemplos e a forma de medir o desempenho se tornam parte do projeto.",
+            "Arquitetura significa a organização das operações, larguras e conexões; pesos são os valores aprendidos dentro dessa organização. Uma arquitetura salva sem pesos treinados não é um modelo treinado. Uma arquitetura poderosa também não garante resultados corretos em uma população desconhecida.",
+            "Exercício: liste três problemas da sua própria vida e descreva para cada um a entrada, a saída desejada e uma solução de referência baseada em regras. Escolha um modelo profundo apenas se sua flexibilidade provavelmente justificar os dados, o processamento, os testes e a manutenção adicionais."
+          ]
+        },
+        {
+          "title": "Do problema ao modelo e de volta ao problema",
+          "paragraphs": [
+            "Comece com uma tarefa mensurável. Para um sistema que classifica chamados de suporte, a entrada é uma mensagem, os rótulos podem ser cobrança e suporte técnico, e a ação é o encaminhamento. Encaminhar incorretamente um incidente de segurança pode ter um custo maior do que confundir duas categorias comuns; portanto, defina as consequências antes de definir o modelo.",
+            "Um pipeline de aprendizado obtém dados, valida seu formato e sua procedência, pré-processa as entradas, inicializa um modelo, calcula previsões e uma perda e, então, altera os parâmetros. Um pipeline de avaliação, por sua vez, congela os parâmetros e estima o comportamento em exemplos não utilizados no aprendizado. A implantação transforma previsões aprovadas em ações sujeitas a restrições operacionais.",
+            "O treinamento é caro em comparação com uma previsão simples porque requer tanto o cálculo de propagação direta quanto os gradientes, o estado do otimizador e, frequentemente, o armazenamento das ativações intermediárias. A inferência normalmente requer apenas a propagação direta. Essa distinção explica por que um dispositivo comum pode servir um pequeno modelo quantizado, enquanto treinar uma versão maior exige aceleradores potentes.",
+            "Exercício: desenhe um fluxo de trabalho para a classificação de chamados com um bloco para validação de dados, treinamento, avaliação em dados reservados, disponibilização por API, revisão manual e monitoramento. Indique quais blocos podem alterar os pesos do modelo e quais podem apenas lê-los. Adicione um ramo explícito para entradas inválidas ou incertas."
+          ]
+        },
+        {
+          "title": "Tensores, formatos, tipos de dados e processamento em lotes",
+          "paragraphs": [
+            "Um tensor é um arranjo numérico multidimensional. Um escalar tem ordem zero, um vetor tem ordem um e uma matriz tem ordem dois. Um lote de imagens de ordem quatro pode ter formato (B, C, H, W), em que B é o número de imagens, C o número de canais de cor, H a altura e W a largura. As convenções de formato fazem parte da interface de cada modelo.",
+            "As operações com tensores frequentemente atuam sobre arranjos inteiros. O broadcasting alinha as dimensões finais, permitindo somar um termo de viés (bias) de formato (32,) a ativações de formato (8, 32). Uma dimensão de tamanho um pode ser expandida logicamente sem copiar o arranjo inteiro. Um broadcasting aparentemente válido ainda pode ser um erro de modelagem se combinar os eixos errados.",
+            "Os tipos de dados afetam o armazenamento, o comportamento numérico e a compatibilidade. Identificadores inteiros frequentemente indexam uma tabela de embeddings; pesos de ponto flutuante permitem o cálculo de gradientes. A alocação em dispositivos também importa: tensores na CPU e em aceleradores geralmente precisam estar em dispositivos compatíveis antes de serem combinados em operações.",
+            "Exercício: defina os formatos de entrada e saída para um lote de 16 imagens em escala de cinza de 28 por 28 pixels e um classificador de dez classes. Em seguida, explique por que transformar uma imagem em um vetor não equivale a aprender sua estrutura espacial. Escreva verificações de formato em cada camada antes de tentar treinar."
+          ]
+        },
+        {
+          "title": "Álgebra linear e multiplicação de matrizes",
+          "paragraphs": [
+            "Uma camada densa combina atributos de entrada por meio de produtos escalares. Dados um vetor de atributos x e um vetor de pesos w de mesmo comprimento, seu produto escalar multiplica os elementos correspondentes e soma os resultados. Um termo de viés desloca o valor resultante, evitando que a camada fique restrita a passar pela origem.",
+            "Para um lote X de formato (B, D), uma camada densa pode ser representada por XW + b, com W de formato (D, H), em que H é a largura da saída. A saída tem formato (B, H). Alguns frameworks armazenam a matriz de pesos transposta; portanto, consulte a convenção documentada ao comparar fórmulas com o código.",
+            "Cada coluna de saída combina todas as dimensões de entrada com um vetor de pesos diferente. Isso pode ser útil para dados numéricos estruturados, mas achatar uma imagem grande cria muitos pesos independentes. A convolução e a atenção oferecem diferentes padrões de conexão e, portanto, diferentes compromissos entre desempenho e custo computacional.",
+            "Exercício: multiplique manualmente uma matriz de duas linhas e três colunas por uma matriz de três linhas e duas colunas. Some um viés de dois elementos a ambas as linhas do resultado. Conte os pesos e os vieses necessários e repita com 100 entradas e 32 saídas para conseguir estimar a memória necessária para camadas reais."
+          ]
+        },
+        {
+          "title": "Parâmetros, hiperparâmetros e capacidade",
+          "paragraphs": [
+            "Um parâmetro é um número aprendido, como um peso ou um viés; um hiperparâmetro é uma escolha que controla a arquitetura ou o procedimento de aprendizado, como a largura da camada, a taxa de aprendizado ou o tamanho do lote. Ajustar a taxa de aprendizado altera como os parâmetros se movem durante o treinamento, e não o que a propagação direta calcula.",
+            "Aumentar a profundidade ou a largura aumenta a variedade de funções que uma rede pode aproximar. No entanto, modelos maiores podem exigir mais memória, mais esforço de otimização e mais dados de treinamento. Eles também podem aprender relações acidentais, como se apoiar no fundo da foto de um produto em vez de no próprio produto.",
+            "Mantenha uma solução de referência simples. Uma regressão logística pode obter resultados surpreendentemente bons em dados de atributos estruturados, enquanto uma rede de múltiplas camadas pode ajudar em interações complexas. Faça a comparação usando os mesmos dados reservados, não apenas a acurácia de treinamento. Um modelo maior deve justificar seus custos de recursos por meio de uma melhoria relevante.",
+            "Exercício: calcule os parâmetros de uma rede densa com larguras 12, 20 e 3, incluindo os vieses. Registre quais números são hiperparâmetros. Altere a largura da camada oculta para 40 e compare as quantidades de parâmetros antes de decidir se esse experimento cabe no orçamento."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dentro de uma rede neural: previsão e gradientes",
+      "sections": [
+        {
+          "title": "A propagação direta e as representações ocultas",
+          "paragraphs": [
+            "Uma propagação direta (forward pass) começa com um tensor de entrada e o transforma repetidamente para produzir uma saída. Uma rede densa pode calcular h = ReLU(XW1 + b1) e z = hW2 + b2. A representação oculta h não é uma previsão final; é uma representação intermediária que as camadas subsequentes podem aproveitar.",
+            "Logits são pontuações brutas de previsão. Na classificação binária, um logit pode se transformar em uma probabilidade por meio da função sigmoide. Para classes mutuamente exclusivas, um vetor de logits se transforma em uma distribuição de probabilidades por meio da função softmax. Durante o treinamento, várias funções de perda de frameworks aceitam logits brutos para melhorar a estabilidade numérica.",
+            "As verificações de formato e um pequeno exemplo calculado à mão costumam ser mais informativos do que treinar imediatamente uma rede grande. Uma alteração na organização dos dados pode reordenar atributos silenciosamente, fazendo com que um modelo com formatos perfeitamente válidos aprenda relações sem significado. Mantenha uma definição clara de cada eixo de entrada e de saída.",
+            "Exercício: escolha dois números de entrada, dois neurônios ocultos e um neurônio de saída com pesos e vieses específicos. Calcule todos os valores intermediários à mão; altere uma entrada e observe quais neurônios se tornam ativos. Salve esses resultados esperados como um teste unitário."
+          ]
+        },
+        {
+          "title": "Funções de ativação e decisões não lineares",
+          "paragraphs": [
+            "Se uma rede consiste apenas em camadas lineares ou afins, a sequência pode ser reduzida a uma única transformação afim. As ativações não lineares permitem combinar informações de maneiras que uma única fronteira afim não consegue representar. A ativação torna as camadas repetidas mais expressivas, em vez de apenas mais custosas.",
+            "ReLU retorna o maior valor entre zero e sua entrada; sua derivada é simples fora de zero. A sigmoide mapeia números reais para o intervalo entre zero e um, e tanh os mapeia para o intervalo entre menos um e um. Ambas podem saturar para valores de grande magnitude, produzindo gradientes pequenos. GELU e SiLU também são comuns em arquiteturas modernas.",
+            "Uma função de ativação não é uma melhoria universal. ReLU pode deixar um neurônio inativo em todos os dados observados, enquanto uma ativação suave com mecanismo de porta pode preservar um perfil de gradientes diferente. As funções de saída devem ser escolhidas de acordo com a tarefa, e não copiadas das camadas ocultas: alvos de regressão frequentemente não requerem uma ativação final limitada.",
+            "Exercício: monte uma tabela de ReLU, sigmoide e tanh para as entradas -5, -1, 0, 1 e 5. Compare suas inclinações perto de zero e nos valores extremos. Considere qual ativação é adequada para uma probabilidade binária e por que uma saída probabilística não é automaticamente calibrada."
+          ]
+        },
+        {
+          "title": "Funções de perda e estabilidade numérica",
+          "paragraphs": [
+            "Uma função de perda reduz a diferença entre uma previsão e seu alvo a um número utilizado no aprendizado. O erro quadrático médio calcula a média dos resíduos ao quadrado e penaliza fortemente grandes erros de regressão. O erro absoluto médio é menos dominado por alguns erros extremos, mas tem um ponto não diferenciável em zero.",
+            "A entropia cruzada binária compara uma probabilidade prevista com um alvo em {0,1}. A entropia cruzada multiclasse para um rótulo inteiro é o negativo do logaritmo da probabilidade prevista atribuída àquela classe. Erros grandes cometidos com alta confiança recebem uma penalidade elevada, fornecendo um sinal de aprendizado útil.",
+            "Calcular exp de logits enormes e depois calcular os logaritmos pode causar estouro ou subfluxo numérico (overflow ou underflow). Um cálculo estável de log-sum-exp subtrai a maior pontuação antes da exponenciação e depois restaura esse deslocamento. Use uma função de perda combinada e documentada que recebe logits, em vez de aplicar softmax duas vezes ou acrescentar arredondamento arbitrário.",
+            "Exercício: compare a perda para a classe-alvo A quando a probabilidade atribuída é 0.9, 0.5 e 0.01. Em seguida, construa dois classificadores com a mesma acurácia, mas níveis de confiança diferentes. Explique por que a acurácia pode permanecer fixa enquanto a entropia cruzada varia significativamente."
+          ]
+        },
+        {
+          "title": "Derivadas, gradientes e descida",
+          "paragraphs": [
+            "Uma derivada mede quanto uma saída muda diante de uma pequena variação em uma entrada. Para f(x)=x², a derivada é 2x. Em x=3, uma pequena variação positiva aumenta f em aproximadamente seis vezes essa variação. Um gradiente estende essa ideia a uma perda que depende de muitos parâmetros.",
+            "A descida do gradiente atualiza um vetor de parâmetros θ subtraindo um múltiplo de seu gradiente: θ_new = θ - η∇L, em que η é a taxa de aprendizado. Essa direção local é útil para passos suficientemente pequenos, mas o objetivo de uma rede neural normalmente é não convexo; portanto, não há garantia de alcançar um ótimo global.",
+            "Uma taxa de aprendizado grande demais pode ultrapassar o ponto desejado, oscilar ou produzir valores não finitos. Uma taxa muito pequena pode tornar o progresso imperceptível. A inclinação muda durante o treinamento, então examine uma curva ao longo de muitas atualizações em vez de presumir que a primeira queda prevê a qualidade final.",
+            "Exercício: comece em x=4 e minimize x² com taxas de aprendizado de 0.1, 0.8 e 1.1 durante dez atualizações. Imprima cada valor de x e da perda. Explique por que as duas primeiras taxas convergem com comportamentos diferentes, enquanto a última provoca crescimento."
+          ]
+        },
+        {
+          "title": "Retropropagação e regra da cadeia",
+          "paragraphs": [
+            "A retropropagação (backpropagation) calcula de forma eficiente os gradientes de uma perda escalar em relação aos parâmetros do modelo, percorrendo o grafo de dependências na ordem inversa. Para uma composição simples L=(wx-y)², a derivada em relação a w é igual a 2(wx-y)x. Cada fator é a derivada local de uma operação.",
+            "Quando valores intermediários alimentam vários caminhos posteriores, suas contribuições para o gradiente precisam ser somadas. A diferenciação automática em modo reverso registra informações suficientes sobre as operações de propagação direta para propagar essas contribuições. Isso é muito mais rápido do que perturbar individualmente milhões de pesos para estimar seus gradientes.",
+            "Uma biblioteca de diferenciação automática calcula as derivadas das operações que realmente foram executadas. Ela não consegue detectar que um alvo foi embaralhado incorretamente ou que um parâmetro foi desconectado acidentalmente do grafo. Verifique se os parâmetros desejados recebem gradientes, se as magnitudes dos gradientes são razoáveis e se a perda utiliza o alvo pretendido.",
+            "Exercício: execute o laboratório de diferenças finitas no final deste guia. Modifique o alvo utilizado no cálculo do erro e os pesos; compare o gradiente analítico com a aproximação numérica. Experimente um épsilon excessivamente pequeno para observar os efeitos da subtração em ponto flutuante."
+          ]
+        },
+        {
+          "title": "Inicialização e propagação estável do sinal",
+          "paragraphs": [
+            "Definir todos os pesos como zero pode fazer com que neurônios com papéis semelhantes recebam gradientes idênticos e aprendam funções idênticas. Pesos iniciais aleatórios ajudam a romper essa simetria. Os vieses frequentemente podem começar em zero sem causar o mesmo problema quando os pesos são diferentes.",
+            "A escala inicial dos pesos influencia a magnitude das ativações e dos gradientes. A inicialização de Xavier ou Glorot utiliza fan-in e fan-out, isto é, o número de entradas e de saídas, para controlar a variação ao longo das camadas. A inicialização de He ou Kaiming ajusta a escala para ativações do tipo retificador. Examine as premissas do método em vez de aplicar um inicializador cegamente.",
+            "Em modelos profundos, multiplicações repetidas podem produzir gradientes muito pequenos ou muito grandes. Caminhos residuais, normalização adequada e inicialização cuidadosa podem reduzir essa dificuldade. O gradient clipping pode limitar atualizações, mas não corrige uma função de perda fundamentalmente defeituosa nem uma distribuição ruim de entradas.",
+            "Exercício: amostre pesos com desvios padrão de 0.01, 0.1 e 1.0 e propague um vetor fixo através de várias camadas densas aleatórias. Meça as magnitudes das ativações após cada camada. Compare o crescimento ou decaimento resultante e explique por que uma escala adequada a uma rede rasa pode falhar em uma rede mais profunda."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Projeto do treinamento e avaliação",
+      "sections": [
+        {
+          "title": "Descida estocástica do gradiente por mini-lotes",
+          "paragraphs": [
+            "Calcular a perda sobre todos os exemplos antes de atualizar corresponde à descida do gradiente em lote completo. A descida estocástica do gradiente pode usar um exemplo ou um mini-lote, trocando o gradiente exato do conjunto de dados por uma estimativa ruidosa e menos custosa. Mini-lotes vetorizados permitem que o hardware execute muitas operações numéricas com eficiência.",
+            "Uma época é uma passagem pelo conjunto de dados de treinamento; um passo do otimizador é uma atualização dos parâmetros. Com acumulação de gradientes, vários mini-lotes podem contribuir para uma atualização. Por exemplo, 1024 exemplos divididos em lotes de 16 resultam em 64 mini-lotes; acumular quatro mini-lotes desse tipo resulta em 16 atualizações, supondo que nenhuma amostra seja descartada.",
+            "Embaralhar os exemplos de treinamento normalmente reduz dependências entre lotes vizinhos. Mas a avaliação que depende do tempo deve respeitar a ordem cronológica, e exemplos agrupados podem exigir amostragem especial. O tamanho do lote afeta tanto a memória quanto a distribuição do ruído do gradiente; portanto, aumentá-lo não é automaticamente melhor.",
+            "Exercício: calcule as atualizações do otimizador para 205 exemplos, tamanho de lote 10 e acumulação de quatro, mantendo o último lote parcial e a última acumulação parcial. Escreva um laço que acompanhe os exemplos efetivos e as atualizações do otimizador; verifique se o agendador da taxa de aprendizado avança no momento pretendido."
+          ]
+        },
+        {
+          "title": "Momentum, Adam e agendamentos da taxa de aprendizado",
+          "paragraphs": [
+            "Momentum acumula uma direção ao longo do tempo a partir dos gradientes, de modo que as atualizações tenham inércia e possam avançar de forma constante por inclinações repetidas. Adam também acompanha uma média móvel dos gradientes ao quadrado e adapta as escalas de atualização por parâmetro. Otimizadores adaptativos frequentemente facilitam o treinamento inicial, mas têm seus próprios compromissos de ajuste.",
+            "AdamW desacopla o decaimento dos pesos (weight decay) da transformação adaptativa do gradiente. O agendamento da taxa de aprendizado pode aumentá-la gradualmente durante um aquecimento, mantê-la constante ou reduzi-la conforme o treinamento avança. A melhor combinação depende da arquitetura, do tamanho de lote, dos dados e do orçamento; valores copiados não comprovam adequação.",
+            "Os agendadores podem ser definidos por épocas ou por atualizações do otimizador. Chamar um agendador baseado em passos uma vez por micro-lote quando a acumulação de gradientes está habilitada modifica o agendamento efetivo. Registre a taxa de aprendizado real e a contagem de atualizações nos logs de treinamento para eliminar ambiguidades.",
+            "Exercício: implemente uma atualização unidimensional com momentum para x² e compare com a descida do gradiente simples, usando o mesmo x inicial. Trace ambas as trajetórias ou imprima a sequência de valores. Observe as oscilações e decida se alterar o momentum ou a taxa de aprendizado ajuda antes de ajustar outros parâmetros."
+          ]
+        },
+        {
+          "title": "Treinamento, validação, teste e vazamento",
+          "paragraphs": [
+            "Os exemplos de treinamento atualizam os pesos. Os exemplos de validação orientam a seleção de modelos, hiperparâmetros e parada antecipada. A partição de teste deve ser reservada para a comparação final sem viés dos candidatos selecionados. Utilizar repetidamente as pontuações de teste para ajustar um modelo compromete seu propósito, mesmo que os pesos nunca tenham contato direto com os rótulos de teste.",
+            "Duplicatas e registros relacionados podem causar vazamento de informações entre as partições. Para observações médicas do mesmo paciente, separe por paciente e não por linha; para previsões temporais, separe pelo tempo e não permita que estatísticas futuras entrem no treinamento. Remova duplicatas ou agrupe os dados antes de decidir a partição à qual pertencem.",
+            "Ajuste as estatísticas de pré-processamento aprendidas apenas na partição de treinamento. Por exemplo, se a padronização numérica utiliza a média dos dados de validação, o modelo teve acesso indireto a informações dessa distribuição de validação. Reutilize a transformação de pré-processamento já ajustada ao avaliar ou disponibilizar o modelo.",
+            "Exercício: crie uma pequena tabela com ID do paciente, número da visita, idade e alvo. Projete uma divisão por paciente e uma divisão por tempo, explicando qual é adequada para cada questão de implantação. Registre o manifesto das divisões e garanta que não haja sobreposição de IDs de pacientes quando se pretende independência em nível de paciente."
+          ]
+        },
+        {
+          "title": "Um laço de treinamento e avaliação",
+          "paragraphs": [
+            "Um laço de treinamento obtém um mini-lote, limpa os gradientes anteriores, executa a propagação direta, calcula a perda, retropropaga e atualiza os parâmetros. Os frameworks geralmente acumulam gradientes, a menos que sejam limpos explicitamente, de modo que a acumulação acidental modifica as atualizações pretendidas. A acumulação de gradientes deve ser uma decisão deliberada de projeto.",
+            "Um laço de avaliação coloca camadas como dropout e normalização em lote em comportamento de avaliação e desativa o registro de gradientes quando apropriado. Desativar o registro de gradientes e mudar para o modo de avaliação têm funções diferentes. O modelo não deve atualizar o estado do otimizador nem ajustar o pré-processamento durante a avaliação.",
+            "Agregue métricas com denominadores significativos. Atribuir o mesmo peso à perda média de cada lote distorce o resultado se o último lote for menor. Para tarefas com tokens, normalize pela contagem pretendida de tokens de previsão não mascarados. Acurácia, precisão, recall, calibração e latência respondem a perguntas diferentes.",
+            "Exercício: examine o laboratório XOR. Adicione um laço de validação que não modifique pesos e registre o total de exemplos. Altere o tamanho do último lote em um conjunto de dados imaginário e calcule tanto a média correta, ponderada pelo número de amostras, quanto a média incorreta das médias de lotes. Explique a discrepância."
+          ]
+        },
+        {
+          "title": "Regularização e generalização",
+          "paragraphs": [
+            "Sobreajuste (overfitting) ocorre quando um modelo aprende padrões que ajudam nos exemplos de treinamento, mas falham em exemplos novos. Uma perda de treinamento em queda acompanhada de uma perda de validação em alta pode sinalizar esse comportamento. O subajuste (underfitting), em contraste, pode apresentar resultados ruins em ambas as partições por insuficiência de capacidade, atributos, otimização ou esforço de treinamento.",
+            "A regularização pode introduzir uma penalidade sobre a magnitude dos pesos, desativar aleatoriamente unidades por meio de dropout durante o treinamento ou limitar a duração do treinamento por meio de parada antecipada. O aumento de dados altera exemplos de maneiras que devem preservar seus rótulos. Para visão computacional, pequenas translações podem ser úteis; inverter um rótulo que depende de esquerda e direita não é.",
+            "A parada antecipada deve usar uma métrica de validação declarada e uma regra de paciência. Salve o melhor checkpoint elegível em vez de presumir que a última época seja a melhor. Avalie o desempenho por subgrupo e os exemplos de falha, pois métricas agregadas podem esconder fraquezas em classes raras.",
+            "Exercício: treine um modelo de exemplo simples em muitas medições ruidosas de uma curva simples usando duas capacidades diferentes. Compare os erros de treinamento e validação variando o tamanho do modelo ou a parada antecipada. Escolha o melhor candidato com base no desempenho de validação, não na capacidade de reproduzir cada observação ruidosa."
+          ]
+        },
+        {
+          "title": "Depuração, reprodutibilidade e planejamento de experimentos",
+          "paragraphs": [
+            "Comece com uma amostra pequena e fixa e tente sobreajustá-la de propósito. Se o modelo não consegue aprender uma dúzia de exemplos limpos, examine os rótulos, a escala dos atributos, as dimensões de saída, a ligação da função de perda e se os gradientes alcançam os parâmetros treináveis antes de ampliar os recursos computacionais. Isso frequentemente isola problemas de implementação rapidamente.",
+            "Registre a revisão do código, a versão dos dados e os hashes das partições, a configuração do modelo, as versões das dependências, a semente aleatória, o hardware e os comandos de execução. Sementes aleatórias melhoram a repetibilidade, mas não são garantias absolutas entre diferentes hardwares, bibliotecas ou kernels não determinísticos. Documente a variância observada em várias execuções com sementes independentes.",
+            "Monitore a perda, a taxa de aprendizado do otimizador, as normas dos gradientes, a contagem de atualizações e a memória. Pare e investigue NaN ou infinito em vez de escondê-los. Para comparar mudanças, varie um fator por vez ou use um plano de experimento registrado, e mantenha as execuções que falham como evidências úteis de diagnóstico.",
+            "Exercício: defina um pequeno experimento comparando duas taxas de aprendizado com as mesmas partições de treinamento e validação e a mesma semente do modelo. Registre um orçamento computacional idêntico e especifique qual métrica determina a melhor configuração antes do treinamento. Depois, repita com sementes adicionais e informe tanto o desempenho típico quanto a variabilidade."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Arquiteturas: adequar a rede aos dados",
+      "sections": [
+        {
+          "title": "Redes neurais convolucionais",
+          "paragraphs": [
+            "Uma camada convolucional move um pequeno filtro aprendido por posições espaciais e calcula combinações locais de atributos de entrada. Reutilizar os pesos do filtro em diferentes posições torna a convolução eficiente em parâmetros para padrões que podem aparecer por toda a imagem. Implementações de frameworks frequentemente utilizam correlação cruzada, embora chamem a operação de convolução.",
+            "O passo (stride) determina quanto o filtro se move, o preenchimento (padding) determina como as bordas são tratadas e a dilatação altera o espaçamento entre os elementos do filtro. Para uma entrada de 5 por 5, um kernel de 3 por 3, sem preenchimento e com passo e dilatação unitários, o resultado é de 3 por 3. O pooling também pode reduzir a resolução espacial.",
+            "Pilhas de convoluções constroem campos receptivos cada vez maiores; uma camada inicial pode responder a uma borda, enquanto combinações posteriores podem representar estruturas maiores. A subamostragem melhora a eficiência, mas descarta detalhes espaciais, uma consideração importante para a detecção de defeitos minúsculos ou para a segmentação em nível de pixel.",
+            "Exercício: execute o laboratório de convolução. Conte os pesos de uma camada RGB com oito filtros de formato 3 por 3 e oito vieses e compare com uma camada densa em uma imagem de 32 por 32. Modifique o passo e o preenchimento na sua própria implementação e verifique os formatos de saída."
+          ]
+        },
+        {
+          "title": "Redes residuais e aprendizado por transferência para visão",
+          "paragraphs": [
+            "Um bloco residual soma uma representação transformada F(x) à sua entrada x, supondo que seus formatos sejam compatíveis. O bloco pode preservar informações de entrada e aprender uma correção. Quando a resolução espacial ou o número de canais muda, uma projeção ou outra operação compatível pode alinhar o ramo residual.",
+            "Conexões de atalho (skip connections) fornecem caminhos computacionais curtos para os gradientes, ajudando a otimizar redes profundas. A normalização pode melhorar a estabilidade das ativações, mas alguns métodos de normalização dependem de estatísticas dos lotes e exigem cuidado com lotes muito pequenos e durante a avaliação.",
+            "Para um pequeno conjunto de dados de inspeção industrial, reutilize uma rede-base (backbone) de visão pré-treinada e treine uma nova cabeça de classificação como referência. Descongelar camadas adicionais pode ajudar se as imagens-alvo diferirem significativamente do domínio de pré-treinamento, mas também aumenta o custo computacional e pode causar sobreajuste com poucos rótulos.",
+            "Exercício: esboce os formatos de entrada e saída de um bloco residual que muda de 64 para 128 canais e reduz a altura e a largura pela metade. Explique por que a soma sem projeção falha. Projete uma comparação entre uma rede-base congelada, fine-tuning parcial e um modelo inicializado aleatoriamente."
+          ]
+        },
+        {
+          "title": "Redes neurais recorrentes e estado da sequência",
+          "paragraphs": [
+            "Uma rede neural recorrente processa uma sequência ordenada aplicando repetidamente uma transformação aprendida à entrada atual e ao estado oculto anterior. Em símbolos, h_t=f(W_x x_t + W_h h_(t-1) + b). Os pesos compartilhados permitem aplicar a mesma regra de processamento a cada passo temporal.",
+            "Uma RNN pode produzir uma previsão a cada passo, como na rotulação de sequências, ou gerar uma única saída depois de processar toda a sequência, como na classificação de um registro de sensor. O estado oculto resume observações anteriores, mas tem capacidade limitada e pode perder informações ao longo de sequências longas.",
+            "O treinamento através do tempo desdobra o grafo computacional recorrente e propaga os gradientes para trás pelas operações repetidas. Cada passo temporal adicional acrescenta uma dependência; assim, os gradientes podem desaparecer ou explodir e sequências longas podem consumir uma quantidade significativa de memória.",
+            "Exercício: calcule manualmente uma recorrência escalar h_t = 0.5 h_(t-1) + x_t para as entradas [1,0,0,0]. Em seguida, compare com o coeficiente de recorrência 1.2. Explique o decaimento e o crescimento e relacione o comportamento observado aos gradientes através de uma sequência."
+          ]
+        },
+        {
+          "title": "Portas de memória de LSTM e GRU",
+          "paragraphs": [
+            "As redes de memória de curto e longo prazo (LSTM) introduzem um estado de célula e portas que controlam a escrita, o esquecimento e a exposição de informações. Uma porta de esquecimento redimensiona o conteúdo anterior da célula, e uma porta de entrada regula novas informações. A atualização aditiva pode preservar sinais úteis por mais tempo do que transformações recorrentes simples e repetidas.",
+            "Uma unidade recorrente com portas (GRU) combina alguns desses mecanismos em portas de atualização e redefinição. Ambas as arquiteturas aprendem valores das portas a partir dos dados em vez de seguir regras escritas pelo usuário. Seus parâmetros adicionais aumentam a flexibilidade, mas não garantem o aprendizado de dependências de longo prazo.",
+            "Para aplicações de streaming com recursos restritos, a recorrência com portas pode ser atraente porque mantém um estado compacto entre passos temporais sem armazenar cada token anterior. Abordagens com Transformer podem proporcionar acesso mais rico ao contexto, mas podem consumir mais memória para históricos longos. Compare a qualidade na tarefa, o tamanho do estado e a latência.",
+            "Exercício: imagine acompanhar a temperatura de uma máquina e um estado de alarme. Atribua à porta de esquecimento um valor próximo de um quando o alarme estiver ativo e próximo de zero depois de um sinal de redefinição. Calcule atualizações hipotéticas da célula para compreender como portas aprendidas poderiam representar um evento com estado persistente."
+          ]
+        },
+        {
+          "title": "Atenção, consultas, chaves e valores",
+          "paragraphs": [
+            "A atenção permite que uma representação combine informações de outras posições em vez de depender de um único resumo recorrente fixo. Cada posição produz um vetor de consulta (query), chave (key) e valor (value) por meio de projeções aprendidas. Uma consulta é comparada com as chaves para decidir quanta informação coletar de cada valor correspondente.",
+            "A atenção por produto escalar escalonado calcula QKᵀ dividido pela raiz quadrada da dimensão da chave, aplica softmax sobre as chaves acessíveis e multiplica os pesos por V. A escala ajuda a controlar a magnitude das pontuações. Máscaras restringem quais posições contribuem, por exemplo, bloqueando o acesso a tokens futuros.",
+            "A atenção com múltiplas cabeças calcula projeções aprendidas separadas para que cabeças diferentes possam representar relações distintas. Suas saídas são combinadas e projetadas novamente. A atenção densa sobre uma sequência de comprimento T forma T por T pontuações; kernels otimizados podem reduzir a sobrecarga de memória, mas o comprimento da sequência permanece um fator importante de custo.",
+            "Exercício: execute o laboratório de atenção. Altere o último vetor de valor e verifique se as saídas causais anteriores permanecem inalteradas. Depois, remova a máscara de posições futuras e observe a mudança resultante. Explique por que o treinamento de um decodificador vazaria informações dos alvos sem a máscara correta."
+          ]
+        },
+        {
+          "title": "Blocos Transformer e arquitetura de modelos de linguagem",
+          "paragraphs": [
+            "Um bloco Transformer combina atenção com uma rede de propagação direta aplicada posição a posição, caminhos residuais e normalização. IDs de tokens são mapeados para vetores densos. Informações de posição são acrescentadas ou representadas no mecanismo de atenção porque a atenção sozinha não estabelece a ordem pretendida dos tokens.",
+            "Um codificador pode aplicar atenção sobre sua entrada para produzir representações sensíveis ao contexto. Um modelo de linguagem causal composto apenas de decodificador prevê cada próximo token utilizando tokens anteriores acessíveis; um modelo codificador-decodificador também utiliza atenção cruzada para a fonte codificada. Essas variantes são adequadas a diferentes tarefas e objetivos de treinamento.",
+            "Gerar texto consiste em escolher repetidamente um token e acrescentá-lo ao contexto. Reutilizar representações armazenadas de chaves e valores pode evitar recalcular todas as projeções anteriores, mas o cache cresce com o comprimento da sequência. A temperatura de amostragem e a filtragem modificam o comportamento de geração sem alterar os parâmetros treinados.",
+            "Exercício: considere a sequência de tokens [start, red, fox, end]. Escreva os pares de entrada/alvo para o próximo token e desenhe a matriz de visibilidade causal. Identifique quais tokens um decodificador pode inspecionar em cada posição. Explique como um codificador-decodificador para tradução difere de um classificador que utiliza as saídas do codificador."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Aprendizado de representações e sistemas generativos",
+      "sections": [
+        {
+          "title": "Aprendizado supervisionado, não supervisionado e autossupervisionado",
+          "paragraphs": [
+            "O aprendizado supervisionado usa rótulos-alvo explicitamente fornecidos, como uma categoria de produto. O aprendizado não supervisionado busca estrutura sem esses rótulos, como agrupamentos ou representações de dimensão menor. O aprendizado autossupervisionado cria alvos de previsão a partir dos próprios dados, por exemplo, ocultando parte de uma sequência e prevendo o que foi ocultado.",
+            "O pré-treinamento de modelos de linguagem é comumente autossupervisionado: o próximo token está disponível diretamente em cada sequência de treinamento. Isso não exige que uma pessoa anote cada token, mas selecionar, limpar, licenciar e filtrar o corpus subjacente continuam sendo tarefas importantes de engenharia.",
+            "Um embedding mapeia uma entidade para um vetor numérico. O aprendizado contrastivo pode treinar embeddings para aproximar exemplos relacionados e afastar exemplos não relacionados sob uma medida de similaridade escolhida. A amostragem de pares positivos e negativos define que tipo de similaridade será aprendido e pode introduzir vieses indesejados.",
+            "Exercício: projete três conjuntos de dados separados para textos de suporte ao cliente: rótulos de encaminhamento supervisionado, conversas sem rótulos para agrupamento e previsão autossupervisionada de tokens. Descreva como excluir detalhes privados, manter mensagens relacionadas na mesma partição e avaliar se cada abordagem resolve o problema real de negócio."
+          ]
+        },
+        {
+          "title": "Autoencoders e variáveis latentes variacionais",
+          "paragraphs": [
+            "Um autoencoder contém um codificador que mapeia entradas para uma representação e um decodificador que tenta reconstruir a entrada a partir dessa representação. Um gargalo ou uma regularização desestimula a abordagem trivial de memorizar cada valor de entrada. A perda de reconstrução mede a discrepância entre a entrada e a saída.",
+            "Um autoencoder variacional, por sua vez, aprende uma distribuição sobre variáveis latentes para cada entrada. Um objetivo típico combina a qualidade da reconstrução com um termo que incentiva essa distribuição aprendida a permanecer próxima de uma distribuição a priori. Amostrar um vetor latente e decodificá-lo pode gerar novos exemplos a partir do modelo aproximado aprendido.",
+            "Dimensões latentes podem permitir uma exploração controlada entre exemplos, mas não há garantia de que dimensões individuais correspondam a conceitos interpretáveis por humanos. Um sistema que usa erro de reconstrução para detectar anomalias pode reconstruir bem demais anomalias inéditas; portanto, seu limiar deve ser testado em falhas reais reservadas para avaliação.",
+            "Exercício: desenhe um autoencoder 784→32→784 para imagens em escala de cinza e compare sua contagem de parâmetros com a de um mapeamento linear de identidade direto. Descreva a diferença entre um vetor codificado determinístico e uma distribuição latente de média e variância, depois identifique o que você mediria em entradas normais e anormais."
+          ]
+        },
+        {
+          "title": "Redes adversariais generativas",
+          "paragraphs": [
+            "Uma rede adversarial generativa (GAN) treina dois modelos. O gerador transforma uma entrada aleatória em amostras candidatas, e o discriminador aprende a distinguir amostras geradas das reais. Seus objetivos concorrentes incentivam o gerador a criar exemplos que se assemelhem à distribuição de treinamento.",
+            "Como ambos os lados estão aprendendo, o objetivo muda da perspectiva de cada modelo à medida que o outro é atualizado. Se um se torna forte demais ou se as atualizações são mal equilibradas, o treinamento pode se tornar instável. O colapso de modos (mode collapse) descreve um gerador que produz diversidade insuficiente, mesmo quando amostras individuais parecem convincentes.",
+            "Uma GAN treinada pode produzir amostras em uma única passagem pelo gerador, o que pode ser útil quando baixa latência de geração é importante. No entanto, julgar o realismo a partir de algumas saídas selecionadas ignora diversidade, memorização e desempenho por subgrupo. Compare as amostras geradas com os dados de treinamento e avalie sua adequação ao uso posterior pretendido.",
+            "Exercício: esboce o fluxo de dados do gerador ao discriminador para um sistema de exemplo que gera pontos bidimensionais. Identifique as perdas em pontos reais e gerados e os parâmetros atualizados em cada passo. Projete uma verificação de colapso de modos se os dados originais tiverem três agrupamentos separados."
+          ]
+        },
+        {
+          "title": "Difusão e remoção iterativa de ruído",
+          "paragraphs": [
+            "Um modelo de difusão aprende a reverter um processo de corrupção. Em um cenário típico de imagens, o ruído é progressivamente adicionado aos dados durante um processo direto. O modelo aprendido de remoção de ruído recebe uma amostra ruidosa e um indicador de tempo ou nível de ruído e é treinado para prever o ruído ou um alvo de reconstrução equivalente.",
+            "A geração começa com ruído aleatório e aplica uma sequência de atualizações aprendidas de remoção de ruído. Alguns sistemas realizam esse processo em um espaço latente aprendido e decodificam a representação final em pixels. Texto ou outra entrada de condicionamento pode orientar saídas, mas o mecanismo exato de condicionamento e o algoritmo de amostragem variam.",
+            "O número de passos de remoção de ruído cria um compromisso importante entre latência e qualidade. Um algoritmo de amostragem mais rápido pode usar menos avaliações da rede, embora sua qualidade de saída deva ser medida na tarefa-alvo. Imagens geradas ainda podem conter artefatos, atributos enviesados ou elementos semelhantes aos exemplos de treinamento.",
+            "Exercício: adicione ruído gaussiano aleatório a uma pequena grade numérica em três intensidades e examine os valores corrompidos. Desenhe a sequência inversa de inferência, do ruído aleatório até uma amostra, e marque onde atua o modelo treinado. Distinga esse experimento ilustrativo de corrupção de um modelo de difusão treinado."
+          ]
+        },
+        {
+          "title": "Pré-treinamento, transferência e fine-tuning",
+          "paragraphs": [
+            "O pré-treinamento aprende representações amplamente úteis a partir de um conjunto de dados maior ou de tarefas relacionadas. O aprendizado por transferência reutiliza um modelo pré-treinado, enquanto o ajuste fino (fine-tuning) atualiza alguns ou todos os seus parâmetros para uma finalidade-alvo. Um modelo congelado com uma nova cabeça de classificação pode servir como referência mais barata que o retreinamento completo.",
+            "Métodos eficientes em parâmetros, como adaptação de baixo posto, introduzem matrizes treináveis relativamente pequenas em transformações selecionadas, mantendo os pesos-base. Treinar sobre uma base quantizada pode reduzir os requisitos de memória, mas o treinamento e a disponibilização ainda exigem software compatível, revisões exatas da base, arquivos do tokenizador e adaptadores corretamente associados.",
+            "Fine-tuning pode alterar o formato da saída, o comportamento no domínio e as associações aprendidas, mas não é um substituto confiável para recuperação de informações atualizadas ou ferramentas matemáticas verificadas. Treinar com respostas não revisadas pode reforçar erros. Avalie um modelo ajustado em relação ao seu modelo-base nas mesmas consultas independentes, incluindo entradas fora do domínio-alvo.",
+            "Exercício: projete um experimento de fine-tuning para um assistente técnico bilíngue. Compare a base, uma variante com apenas prompt de sistema, outra com recuperação de informações habilitada e outra baseada em adaptadores usando a mesma avaliação em dados reservados. Especifique como métricas separadas a exatidão das respostas, a expressão adequada de incerteza, a resistência a injeções de prompt e a qualidade do idioma."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Produção: eficiência de recursos, disponibilização e manutenção",
+      "sections": [
+        {
+          "title": "Aceleradores, memória e precisão mista",
+          "paragraphs": [
+            "GPUs executam em paralelo grandes conjuntos de instruções numéricas e frequentemente aceleram redes com muitas operações matriciais. A memória de treinamento inclui parâmetros do modelo, gradientes, estado do otimizador, ativações intermediárias e áreas de trabalho temporárias. Apenas o tamanho do arquivo de parâmetros de um modelo não é uma estimativa suficiente da memória de treinamento.",
+            "A precisão mista utiliza representações de menor precisão quando apropriado, mantendo estabilidade numérica suficiente para cálculos sensíveis. A precisão mista automática pode selecionar a precisão das operações elegíveis. O treinamento com Float16 pode exigir escalonamento de gradientes para evitar underflow; bfloat16 tem uma faixa de expoentes diferente e pode se comportar de outra forma.",
+            "O gradient checkpointing salva menos ativações e recalcula algumas durante a computação de retropropagação, trocando tempo por memória. A acumulação de gradientes reduz as exigências de memória para ativações dos mini-lotes, mas pode não reduzir o armazenamento dos parâmetros e do estado do otimizador. Meça os recursos antes de escolher uma estratégia; o esgotamento de memória pode decorrer de fragmentação ou alocações temporárias, além do tamanho do modelo.",
+            "Exercício: estime o armazenamento bruto para um milhão de parâmetros com 32 e 16 bits. Acrescente à estimativa gradientes de tamanhos correspondentes e dois tensores de momentos do otimizador de 32 bits. Compare esse limite inferior com a alocação real do acelerador, observando as ativações excluídas, a sobrecarga do alocador e a precisão específica da implementação."
+          ]
+        },
+        {
+          "title": "Treinamento distribuído e paralelismo",
+          "paragraphs": [
+            "O paralelismo de dados envia mini-lotes diferentes para réplicas do modelo e depois combina seus gradientes para que as réplicas sejam atualizadas de maneira consistente. A comunicação precisa ocorrer de forma coordenada, e o tamanho efetivo do lote cresce com a quantidade de processos participantes e as configurações de acumulação.",
+            "O paralelismo de modelo ou de tensores divide os cálculos do modelo entre dispositivos; o paralelismo por pipeline atribui estágios sequenciais a dispositivos. Essas abordagens ajudam a acomodar modelos que não cabem em um dispositivo, mas comunicação, sincronização, desequilíbrio e sobreposição de cálculos tornam-se fatores importantes para a eficiência.",
+            "Um computador com várias GPUs não é automaticamente duas vezes mais rápido que um único dispositivo. Carregamento de dados, largura de banda da rede, interconexão, tamanho do lote e operações coletivas determinam a escalabilidade. Meça amostras ou tokens por segundo, utilização do acelerador, memória e convergência com configurações consistentes.",
+            "Exercício: desenhe quatro processos com paralelismo de dados, tamanho de micro-lote de oito e duas rodadas de acumulação. Calcule o tamanho efetivo do lote global, supondo que cada processo veja exemplos distintos. Compare com um arranjo de paralelismo de modelo e explique por que o cálculo no paralelismo de modelo não pode simplesmente multiplicar o tamanho do lote pela quantidade de dispositivos."
+          ]
+        },
+        {
+          "title": "Checkpoints, procedência e recuperação segura",
+          "paragraphs": [
+            "Um checkpoint de implantação armazena os pesos e as informações necessárias para reconstruir o modelo. Um checkpoint que permite retomar o treinamento pode requerer também o estado do otimizador, o estado do agendador, os contadores de progresso, os estados dos geradores de números aleatórios e a posição no conjunto de dados. Salvar somente os pesos permite a inferência, mas pode não permitir a continuação exata do treinamento.",
+            "A publicação de checkpoints deve ser atômica para que uma interrupção do processo não exponha um artefato parcialmente escrito como completo. Mantenha um manifesto com hashes criptográficos e a configuração esperada do modelo. Registre o ambiente e a revisão-base exatos, especialmente quando os pesos são armazenados separadamente de um modelo-base.",
+            "Não carregue objetos serializados desconhecidos como se fossem dados seguros. Alguns formatos de serialização podem executar código arbitrário durante o carregamento. Use formatos de pesos restritos ou procedimentos de carregamento documentados mais seguros para fontes não confiáveis, verifique a integridade a partir de um manifesto confiável e imponha controles de acesso a checkpoints privados.",
+            "Exercício: escreva um manifesto de lançamento contendo caminhos, valores SHA-256, revisão do código, versão da configuração e referência ao relatório de avaliação de um modelo hipotético. Descreva o que deve acontecer se o hash de um arquivo for diferente ou se a configuração do modelo não puder ser reconstruída; adote como ação padrão a falha em modo fechado (fail closed)."
+          ]
+        },
+        {
+          "title": "Otimização de inferência e quantização",
+          "paragraphs": [
+            "O custo da inferência depende do tamanho do modelo, do comprimento da sequência ou da resolução da entrada, do hardware, da precisão, do processamento em lotes e dos kernels de software. Para modelos de linguagem interativos, diferencie o tempo até o primeiro token dos tokens de saída por segundo; para classificação de imagens, meça a latência total da requisição e a taxa de processamento sob tráfego representativo.",
+            "A quantização reduz a precisão da representação, frequentemente diminuindo significativamente o armazenamento de pesos e os requisitos de largura de banda da memória. Nem todas as operações necessitam da mesma precisão, e alguns métodos exigem dados de calibração ou treinamento ciente da quantização. O formato numérico escolhido e a implementação determinam a velocidade e a acurácia reais.",
+            "Avalie independentemente cada modelo exportado ou quantizado utilizando os mesmos exemplos significativos. Uma conversão que termina sem erros ou cujo arquivo corresponde ao hash esperado comprova integridade, não qualidade. Examine mudanças na confiança das previsões, nas respostas técnicas, no comportamento multilíngue e em casos relacionados à segurança antes de aprovar a implantação.",
+            "Exercício: faça um benchmark de um laço numérico comum em Python usando entradas pequenas e grandes, registrando a duração e as hipóteses sobre memória. Depois, projete uma comparação justa entre duas exportações de modelo em condições equivalentes de hardware, tamanho de lote, comprimento da entrada e aquecimento. Inclua a latência nos percentis altos e a equivalência das saídas, não apenas a latência média."
+          ]
+        },
+        {
+          "title": "Disponibilização e observabilidade de modelos em produção",
+          "paragraphs": [
+            "Um sistema de produção é mais do que os pesos do modelo. Normalmente, ele valida requisições recebidas, normaliza entradas, chama um modelo por meio de uma interface controlada, formata respostas e registra sinais operacionais. Para entradas incertas ou malformadas, um modelo pode se abster ou encaminhá-las para revisão humana em vez de retornar uma previsão não confiável.",
+            "Um serviço de inferência deve impor limites de tamanho de requisição, autenticação quando necessária, tempos-limite, limites de concorrência, contrapressão nas filas (backpressure) e contabilização de recursos. O processamento em lotes pode aumentar a taxa de processamento ao custo de uma latência de espera. Separe segredos, logs da aplicação e conteúdo visível ao modelo para evitar expor credenciais ou outros dados privados.",
+            "Monitore tanto a saúde do serviço quanto a qualidade do modelo. Disponibilidade, latência e erros descrevem a infraestrutura; deriva, qualidade dos rótulos, comportamento por subgrupo e correções dos usuários descrevem o desempenho preditivo. A telemetria que respeita a privacidade deve capturar apenas o necessário. Implantações graduais devem manter uma versão anterior verificada e permitir a reversão.",
+            "Exercício: desenhe uma arquitetura de disponibilização com cliente, gateway, processo de inferência, armazenamento de artefatos, métricas e escalonamento para intervenção humana. Simule uma requisição malformada, um processo sobrecarregado, uma previsão de baixa confiança e uma nova versão ruim do modelo. Para cada situação, especifique a resposta esperada e o sinal de monitoramento ou de reversão que revelaria a falha."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "gradient-check",
+      "title": "Verifique um gradiente através de um neurônio",
+      "intro": "Execute este arquivo com Python 3. Não são necessários pacotes ou acesso à rede. Ele compara uma derivada exata obtida pela regra da cadeia com uma aproximação independente por diferenças finitas.",
+      "explain": [
+        "A ativação é tanh e sua derivada local é 1-h². Multiplicar pela derivada da perda e pela entrada produz dL/dw; substituir a entrada por um produz dL/db.",
+        "A aproximação numérica amostra a perda à mesma distância em cada lado de um parâmetro. Ela é deliberadamente independente da derivada analítica, o que a torna uma técnica útil para depurar redes pequenas.",
+        "Altere o alvo e observe como o sinal da derivada muda. Repita com um épsilon muito menor, explicando por que a aritmética de precisão finita acaba limitando a verificação."
+      ]
+    },
+    {
+      "id": "xor-network",
+      "title": "Treine uma rede neural de duas camadas do zero",
+      "intro": "Construa um classificador não linear para XOR sem utilizar um framework de aprendizado de máquina. As quatro combinações distintas de entrada têm os rótulos 0, 1, 1 e 0; um único classificador afim não consegue separá-las.",
+      "explain": [
+        "A primeira camada contém quatro neurônios tanh cujas saídas alimentam uma previsão por sigmoide. A transformação não linear permite que a rede represente a fronteira de decisão do XOR.",
+        "A entropia cruzada binária é calculada a partir do logit utilizando uma expressão estável. Sua derivada em relação a esse logit se simplifica para p-y, e então a regra da cadeia fornece os gradientes dos pesos anteriores.",
+        "Todos os quatro exemplos contribuem para cada atualização; calcula-se a média dos gradientes, de forma que a taxa de aprendizado não seja multiplicada involuntariamente pela quantidade de exemplos. As verificações por assert validam o aprendizado apenas nesses quatro exemplos, não a generalização para um conjunto de dados separado.",
+        "Experimente uma semente diferente, remova a ativação oculta ou altere a largura da camada. Compare as perdas de treinamento e discuta por que ajustar XOR constitui uma pequena verificação de sanidade, e não uma prova de confiabilidade no mundo real."
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "Implemente um filtro bidimensional de bordas",
+      "intro": "Este laboratório utiliza uma pequena grade e um kernel sensível a bordas. Assim como operadores comuns de convolução em redes neurais, aplica correlação cruzada sem inverter o kernel.",
+      "explain": [
+        "Cada posição de saída é um produto escalar dos mesmos nove valores do kernel com a região correspondente da grade. Essa reutilização de pesos é uma propriedade definidora das camadas de convolução.",
+        "O filtro escolhido detecta uma transição de pixels escuros para claros. Em uma CNN, os filtros geralmente são aprendidos durante o treinamento em vez de selecionados manualmente.",
+        "Altere o passo para dois ou inverta o brilho da imagem. Calcule as dimensões de saída esperadas antes de executar o programa e depois explique como as respostas do filtro mudam nas bordas com preenchimento."
+      ]
+    },
+    {
+      "id": "causal-attention",
+      "title": "Implemente atenção mascarada por produto escalar",
+      "intro": "Escreva um pequeno mecanismo de atenção usando três representações bidimensionais de consultas, chaves e valores. O teste verifica a normalização e confirma que um valor futuro não pode influenciar as saídas causais anteriores.",
+      "explain": [
+        "O produto escalar mede a compatibilidade das consultas com as chaves. Dividir pela raiz quadrada da largura das chaves e subtrair o máximo antes da exponenciação melhoram o comportamento numérico do cálculo das pontuações.",
+        "Uma posição futura recebe uma pontuação de menos infinito; sua exponencial é zero, então o valor correspondente não contribui com nada. Isso implementa a atenção causal para posições de consulta e chave alinhadas.",
+        "Cada linha é uma distribuição de probabilidades utilizada para misturar os vetores de valor. O teste explícito de invariância comprova que alterar somente um valor futuro não afeta as saídas anteriores nesse pequeno cálculo de exemplo.",
+        "Trata-se de uma única cabeça com projeções fixas, e não de um Transformer treinado. Amplie-a com projeções aprendidas ou máscaras diferentes somente após verificar os formatos e o comportamento das máscaras."
+      ]
+    }
+  ]
+}
