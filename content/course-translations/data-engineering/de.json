@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "de",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Data Engineering für KI",
+  "parts": [
+    {
+      "title": "Grundlagen: Arbeiten mit Daten",
+      "sections": [
+        {
+          "title": "Was Data Engineers für KI tun",
+          "paragraphs": [
+            "Ein Modell kann nur Muster lernen, die in seinen Trainingsbeispielen repräsentiert sind. Data Engineering baut die Systeme, die diese Beispiele sammeln, organisieren, validieren und bereitstellen. Data Science fragt nach vorhandenen Mustern; Machine Learning Engineering baut Modelle und stellt sie bereit; Data Engineering sorgt für zuverlässige Eingaben. In kleinen Teams kann eine Person alle drei Aufgaben übernehmen.",
+            "Betrachten Sie einen Klassifikator für Kundensupport. Seine Quelle ist ein Strom von Tickets, sein Ziel ist die zugewiesene Kategorie und seine Ausgabe hilft, neue Nachrichten weiterzuleiten. Der Data Engineer erstellt eine Pipeline von den Quelldatensätzen über eine unveränderliche Rohdatenschicht, Validierung, bereinigte Tabellen und gelabelte Datensätze bis hin zu einem versionierten Trainingssnapshot. Ein Inferenzdienst sollte dieselben Eingaben in derselben Form erhalten.",
+            "Die Datenschicht umfasst nicht nur Vorverarbeitungscode in einem Notebook. Sie schließt Verträge mit Datenproduzenten, Autorisierung, Zeitpläne, wiederherstellbare Schreiboperationen, Qualitätsprüfungen, Logs und Nachweise für die Reproduzierbarkeit eines veröffentlichten Snapshots ein. Ein ausgeklügeltes neuronales Netz kann einen Datensatz nicht korrigieren, dessen Zielwerte aus einem fehlerhaften Labeling-Prozess stammen.",
+            "Beginnen Sie mit einem winzigen lokalen Projekt: Laden Sie 20 synthetische Tickets, validieren Sie IDs und Kategorien, erfassen Sie die verworfenen Zeilen und schreiben Sie eine saubere JSONL-Datei. Zeichnen Sie Ihren Ablauf, bevor Sie Clouddienste ergänzen. Erfolg bedeutet, dass ein zweiter identischer Lauf gleichwertige Datensätze erzeugt, nicht lediglich, dass das erste Skript ohne Fehler endet."
+          ]
+        },
+        {
+          "title": "Python-Grundlagen und Datenstrukturen",
+          "paragraphs": [
+            "Eine Variable ist ein Name, der an ein Objekt gebunden ist. Zahlen, Strings, boolesche Werte und None repräsentieren Grundwerte; eine Liste enthält geordnete Elemente, ein Tupel eine geordnete unveränderliche Sammlung, ein Dictionary ordnet Schlüsseln Werte zu, und ein Set speichert eindeutige hashbare Elemente. Ein Ticket kann ein Dictionary und ein Datensatz eine Liste von Ticket-Dictionaries sein.",
+            "Schleifen verarbeiten Datensätze, Bedingungen entscheiden, ob Datensätze eine Regel erfüllen, und Funktionen bündeln Operationen, die unabhängig getestet werden können. Nehmen Sie für eine Ticketnormalisierung einen Datensatz entgegen, validieren Sie seine Felder und geben Sie einen neuen Datensatz zurück, anstatt das Objekt des aufrufenden Codes unerwartet zu verändern. Exceptions sollten ungültige Daten von Infrastrukturfehlern unterscheiden.",
+            "Vermeiden Sie bei großen Dateien das Speichern aller Zeilen, sofern es nicht erforderlich ist. Iteratoren und Generatoren liefern jeweils einen Datensatz, sodass Validierung oder Aggregation mit einem Speicherbedarf entsprechend dem aktiven Stapel statt dem gesamten Datensatz ausgeführt werden können. Ein zur Deduplizierung eingesetztes Set wächst dennoch mit der Anzahl eindeutiger Schlüssel; bei sehr großen Datenmengen können daher externes Sortieren oder ein persistenter schlüsselbasierter Speicher notwendig sein.",
+            "Üben Sie, Labels mit einem Dictionary zu zählen, leere Texte mit einer Bedingung herauszufiltern und ein Set bereits beobachteter Datensatz-IDs zu führen. Schreiben Sie einen Unit-Test für einen leeren Datensatz und eine wiederholte ID. Wählen Sie aussagekräftige Namen und trennen Sie Lesen, Transformieren und Schreiben, damit Fehler an der jeweiligen Schnittstelle diagnostiziert werden können."
+          ]
+        },
+        {
+          "title": "CSV, JSON und JSON Lines",
+          "paragraphs": [
+            "CSV speichert rechteckige Daten mittels getrennter Felder und Escape-Regeln. Verwenden Sie das Modul csv, statt jede Zeile am Komma zu teilen: Ein in Anführungszeichen gesetzter Name kann legitimerweise Kommas oder Zeilenumbrüche enthalten. CSV codiert kein umfangreiches Typsystem zuverlässig; daher müssen ein Schema oder ein Validierungsschritt die Werte als Zahlen, Datumswerte oder Strings interpretieren.",
+            "JSON repräsentiert verschachtelte Objekte, Arrays und primitive Werte. JSON Lines (JSONL) enthält üblicherweise einen unabhängigen JSON-Wert pro Zeile. Es eignet sich für die Verarbeitung von Chat-Datensätzen im Datenstrom, da jede Zeile unabhängig geparst und validiert werden kann. Auch ein vollständiges JSON-Array ist gültiges JSON, stellt aber keinen zeilenorientierten Datensatz dar.",
+            "Ein Gesprächsbeispiel kann Nachrichten, eine Locale, eine Quellenkennung und Einwilligungsmetadaten enthalten. Deklarieren Sie UTF-8 ausdrücklich und erhalten Sie Unicode; eine Änderung der Normalisierung kann den für Nutzer sichtbaren Text verändern. Wenn Sie verschachtelte Nachrichten als CSV verarbeiten, flachen Sie sie bewusst ab, anstatt ihre Hierarchie zu verlieren.",
+            "Parsen Sie vor der Veröffentlichung einer Datei ihren gesamten Inhalt, lehnen Sie doppelte IDs ab, dokumentieren Sie Pflichtfelder und zählen Sie die Datensätze. Erfassen Sie eine Prüfsumme der exakten Bytes. Eine Zeilenanzahl beweist keine gültigen Datensätze, und eine Prüfsumme beweist weder die inhaltliche Korrektheit noch die rechtliche Wiederverwendbarkeit."
+          ]
+        },
+        {
+          "title": "Relationale Datenbanken und SQL",
+          "paragraphs": [
+            "Eine relationale Datenbank speichert strukturierte Zeilen mit Feldern, Einschränkungen und Beziehungen. Ein Primärschlüssel identifiziert eine Zeile; ein Fremdschlüssel verweist auf eine andere Tabelle. Ein Ticket verweist etwa auf eine Kunden-ID, und eine separate Labeltabelle speichert die Ticket-ID und das Annotationsergebnis. So müssen die Kundenattribute nicht wiederholt in jedes Ticket kopiert werden.",
+            "SQL beschreibt, welche Zeilen und Spalten ausgegeben werden sollen, anstatt die Iteration manuell vorzuschreiben. SELECT wählt Felder aus, WHERE filtert Zeilen und ORDER BY definiert die Ausgabereihenfolge explizit. GROUP BY fasst Zeilen zu Gruppen für Aggregatfunktionen wie COUNT oder AVG zusammen. Null bedeutet unbekannt oder fehlend und erfordert sorgfältige Behandlung; COUNT(column) schließt Nullwerte aus, während COUNT(*) Zeilen zählt.",
+            "Verwenden Sie parametrisierte Abfragen für Werte statt verketteter nicht vertrauenswürdiger Strings und definieren Sie gegebenenfalls Eindeutigkeitsprüfungen. Transaktionen gruppieren Änderungen, damit eine Folge von Schreibvorgängen als Einheit erfolgreich sein oder scheitern kann. In einer Trainingspipeline sollte eine Auswahlabfrage zusammen mit dem Eingabesnapshot und seinen zeitlichen Grenzen versioniert werden.",
+            "Beginnen Sie lokal mit SQLite. Erstellen Sie eine Tabelle tickets, eine Tabelle labels und eine Abfrage, die jedes genehmigte gelabelte Beispiel zurückgibt. Prüfen Sie die Gesamtzahl und die Anzahl pro Klasse. Fügen Sie dann absichtlich ein doppeltes Label hinzu, um die Bedeutung einer Datenbankeinschränkung zu verstehen. Eine erfolgreich ausgeführte Abfrage kann dennoch wissenschaftlich ungültige Trainingsbeispiele zurückgeben."
+          ]
+        },
+        {
+          "title": "Joins, Zeit und Aggregation",
+          "paragraphs": [
+            "Ein Inner Join behält Zeilen mit passenden Schlüsseln bei; ein Left Join behält Zeilen der linken Seite auch dann bei, wenn eine Übereinstimmung fehlt. Enthält eine Seite wiederholte Schlüssel, kann ein Join Zeilen vervielfachen. Prüfen Sie vor dem Zusammenführen die Kardinalität der Beziehung. Ein grundlegender Schutz ist der Vergleich der Anzahl eindeutiger Ticket-IDs vor und nach dem Join.",
+            "Fensterfunktionen berechnen Werte über verwandte Zeilen, ohne sie notwendigerweise auf eine einzige Zeile pro Gruppe zu reduzieren. Sie eignen sich, um Ereignisse in eine Rangfolge zu bringen oder gleitende Aktivitätsmerkmale zu berechnen. Ereigniszeitstempel sollten die Zeitzone eindeutig angeben und zwischen dem Zeitpunkt des Ereignisses und dem Zeitpunkt der Zustellung durch den Produzenten unterscheiden.",
+            "Bei einem Beispiel zur Betrugsvorhersage ist die Anzahl der Einkäufe eines Kunden vor einer Transaktion ein gültiges Merkmal, wenn sie zum Vorhersagezeitpunkt bekannt sein konnte. Das Zählen von Einkäufen nach dieser Transaktion offenbart zukünftige Informationen. Definieren Sie stets den Beobachtungszeitpunkt und beschränken Sie sowohl Ereigniszeit als auch Verfügbarkeitszeit, wenn verspätete Ereignisse möglich sind.",
+            "Testen Sie eine Entität mit vergangenen und zukünftigen Ereignissen, eine zweite Entität ohne Verlauf und identische Zeitstempel. Eine korrekte Merkmalstabelle erhält alle Vorhersagezeilen, respektiert den Stichtag und definiert die Bedeutung eines leeren Verlaufs. Verwenden Sie beim Berichten oder Materialisieren von Zeilen eine explizite Sortierung und deterministische Regeln zum Auflösen von Gleichständen."
+          ]
+        },
+        {
+          "title": "Speicherung: Datenbanken, Warehouses, Lakes und Parquet",
+          "paragraphs": [
+            "Eine Datenbank für Produkttransaktionen optimiert routinemäßige Lese- und Schreibvorgänge. Ein Data Warehouse ist für analytische Abfragen über historische Datensätze konzipiert. Ein Data Lake speichert häufig Dateien in einem Objektspeicher und unterstützt unterschiedliche Formate und Verarbeitungsengines. Dies sind Architekturrollen und keine sich gegenseitig ausschließenden Produkte.",
+            "Zeilenorientierte Formate sind für die Aufnahme einzelner Datensätze unkompliziert. Spaltenorientierte Formate wie Parquet organisieren Werte spaltenweise und können Engines ermöglichen, nur relevante Felder zu lesen oder mithilfe von Metadaten Zeilengruppen zu überspringen. Dadurch sinkt bei geeigneten Abfragen der I/O-Aufwand. Die Wirksamkeit der Komprimierung hängt von der Codierung und der tatsächlichen Datenverteilung ab.",
+            "Das Partitionieren eines großen Datensatzes nach Datum kann unnötige Lesevorgänge reduzieren, wenn Jobs nach Datum filtern. Übermäßiges Partitionieren erzeugt viele winzige Dateien und Metadatenaufwand. Eine unveränderliche Rohdatenschicht bewahrt die eingegangenen Daten; eine aufbereitete Schicht stellt validierte Datensätze zur Verfügung, und eine Veröffentlichungsschicht enthält den Trainingssnapshot.",
+            "Wählen Sie die einfachste Speicherlösung, die Anforderungen an Durchsatz, Dauerhaftigkeit, Datenschutz und Wiederherstellung erfüllt. Ein lokaler Prototyp kann SQLite und JSONL verwenden. Ergänzen Sie bei größerem Maßstab partitionierten Objektspeicher, Katalogmetadaten und eine analytische Abfrageengine erst, wenn deren betrieblicher Mehraufwand gerechtfertigt ist."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Zuverlässige Datenaufnahme und Transformation",
+      "sections": [
+        {
+          "title": "Daten sammeln und Quellenverträge definieren",
+          "paragraphs": [
+            "Bestimmen Sie die Aufgabe, die die Daten unterstützen müssen, bevor Sie entscheiden, welche Felder gesammelt werden. Ein Quellenvertrag beschreibt, wem die Daten gehören, Datensatzstruktur, Kennungen, Zeitstempelsemantik, zulässige Werte, Lieferintervalle, erwartetes Volumen und die Art der Ankündigung von Änderungen. Das verringert mehrdeutige Annahmen in nachgelagerten Systemen.",
+            "Für einen synthetischen Supportassistenten können Quellen etwa autorisierte Produktdokumentation, Beispiel-Supportgespräche und unabhängig überprüfte Labels umfassen. Halten Sie jede Quelle identifizierbar, anstatt alles in einer anonymen Textdatei zu mischen. Quellen-IDs ermöglichen es, fehlerhafte Stapel zu untersuchen oder Inhalte zu entfernen, wenn sich Zugriffsrechte ändern.",
+            "Ein Datensammler sollte seinen Umfang auf genehmigte Quellen beschränken und unnötige personenbezogene Identifikationsmerkmale vermeiden. Fehlende Autorisierung oder unklare Wiederverwendungsbedingungen sind ein Hindernis, keine Einladung zu aggressiverem Scraping. Die Sammlung muss auch API-Limits und Betriebsbedingungen einhalten.",
+            "Erstellen Sie ein Quellenregister mit Quellen-ID, Eigentümer, Zweck, Zugriffsmethode, Lizenz, erwarteten Feldern, Version, Aufbewahrungsrichtlinie und Kontakt. Validieren Sie eine kleine Stichprobe anhand des Vertrags und bauen Sie anschließend einen automatisierten Connector. Überprüfen Sie diese Angaben, wenn Produzenten Schemata oder Sammelbedingungen ändern."
+          ]
+        },
+        {
+          "title": "Batch- und Streaming-Datenaufnahme",
+          "paragraphs": [
+            "Batch-Datenaufnahme verarbeitet endliche Gruppen wie tägliche Exporte. Streaming-Datenaufnahme konsumiert eine fortlaufende Ereignisfolge mit geringerer Verzögerung. Eine Batch-Pipeline kann für tägliches Neutraining einfacher sein; Streaming kann sinnvoll sein, wenn ein Online-Merkmalsdienst aktuelle Ereigniszahlen benötigt. Keine der beiden Varianten garantiert Echtzeitverarbeitung oder Korrektheit.",
+            "Eine Streamingarchitektur platziert üblicherweise ein dauerhaftes Ereignisprotokoll zwischen Produzenten und Konsumenten. Konsumenten verwalten Fortschrittsinformationen wie Offsets. Ausfälle, Wiederholungsversuche und erneutes Abspielen können je nach Zustellgarantien und Anwendungsverhalten zu doppelter Verarbeitung führen. Dauerhafte Ereignis-IDs und idempotente Schreibvorgänge helfen, solche Duplikate einzudämmen.",
+            "Die Ereigniszeit ist der mit der erfassten Aktivität verbundene Zeitstempel, während die Verarbeitungszeit den Zeitpunkt angibt, zu dem die Pipeline sie verarbeitet hat. Ein verspätet eingetroffenes Ereignis kann ein historisches Aggregat aktualisieren. Entscheiden Sie anhand der fachlichen Anforderungen der Anwendung, ob gewartet, betroffene Fenster neu berechnet oder sehr verspätete Ereignisse in Quarantäne verschoben werden sollen.",
+            "Verarbeiten Sie als erstes Projekt ein Verzeichnis mit täglichen JSONL-Stapeln und speichern Sie die IDs abgeschlossener Stapel persistent. Simulieren Sie die Wiederholung des gestrigen Stapels. Simulieren Sie dann einen verspäteten Datensatz und demonstrieren Sie, ob die resultierenden Merkmale geändert oder eingefroren werden. Fügen Sie Streaming-Infrastruktur erst hinzu, wenn Sie diese Semantik verstanden haben."
+          ]
+        },
+        {
+          "title": "APIs, Paginierung und Idempotenz",
+          "paragraphs": [
+            "Ein API-Aufnahmeclient wandelt die Datensätze eines Anbieters in einen lokalen Datensatz um. Er muss die Paginierung korrekt interpretieren: Verwenden Sie den dokumentierten Seitentoken, Cursor oder Bereich, anstatt zu raten, wie viele Elemente vorhanden sein werden. Erfassen Sie Quellenrevision und angeforderten Zeitraum, damit ein fehlgeschlagener Abruf wiederholt werden kann.",
+            "Legen Sie begrenzte Verbindungs- und Lesezeitlimits fest, wenden Sie Ratenlimits an und wiederholen Sie nur Fehler, bei denen ein weiterer Versuch sinnvoll ist. Vorübergehende Dienstausfälle können mit Backoff erneut versucht werden; ungültige Zugangsdaten oder Schemaprobleme müssen im Allgemeinen korrigiert werden, statt endlose Wiederholungen auszulösen. Protokollieren Sie keine API-Tokens oder vollständigen sensitiven Antworten.",
+            "Idempotenz bedeutet, dass das Wiederholen einer logisch identischen Aufnahmeoperation keine zusätzlichen Effekte erzeugt. Verwenden Sie stabile Ereignis-IDs, eine Upsert-Regel, sofern zulässig, oder unveränderliche Partitionsnamen in Verbindung mit Abschlussmanifesten. Schreiben Sie eine Ausgabe atomar und verschieben Sie die Fortschrittsmarke (Watermark) erst, wenn die erwarteten Datensätze akzeptiert oder vollständig erfasst worden sind.",
+            "Testen Sie unterbrochene Downloads, wiederholte Seiten, leere Seiten und unerwartete Antworten. Speichern Sie Checkpoint-Informationen, ohne Zugangsdaten darin abzulegen. Ein robuster Connector meldet den Grund für unvollständige Arbeiten, bewahrt frühere gültige Snapshots und markiert einen Teildatensatz niemals stillschweigend als vollständig."
+          ]
+        },
+        {
+          "title": "ETL, ELT und Pipelinearchitektur",
+          "paragraphs": [
+            "Extract, Transform, Load (ETL) verändert eingehende Daten, bevor sie in das Zielsystem gelangen. Extract, Load, Transform (ELT) lädt die Daten zunächst in die Zielspeicher- oder Rechenumgebung und transformiert sie dort. Beide können korrekt sein; Kosten, Sensitivität und verfügbare Rechenleistung bestimmen die geeignete Architektur.",
+            "Ein verbreiteter Entwurf lautet Quelle → Datenaufnahme → zugriffsbeschränkter Rohdatenspeicher → Validierung und Quarantäne → aufbereitete Tabellen → versionierter Modelldatensatz. Eine aufbereitete Datenbank dient Analysten, während Modellartefakte ihre eigenen Veröffentlichungsmanifeste behalten. Halten Sie Rohdaten-Zwischenstände für Konsumenten ohne legitimen Bedarf unzugänglich.",
+            "ETL kann vermeiden, unnötige sensitive Felder in einen breit zugänglichen Speicher zu laden, während ELT Transformationen anhand historischer Eingaben wiederholbar machen und die Rechenleistung eines Warehouses nutzen kann. Keiner der Ansätze hebt die Verpflichtung auf, Zugriffskontrollen und Aufbewahrungsfristen durchzusetzen. Ein Rohdatenspeicher sollte kein unbegrenztes Archiv privater Daten werden.",
+            "Machen Sie jede Schnittstelle testbar: Bestätigen Sie Quellenanzahlen, Schemavalidität, die vollständige Bilanz akzeptierter und abgelehnter Datensätze, Zielanzahlen und Artefaktintegrität. Planen Sie die erneute Verarbeitung einer Partition, ohne jede Partition neu aufzubauen. Dokumentieren Sie, welche Transformationen destruktiv sind und wie die ursprüngliche Eingabe wiederherstellbar bleibt, sofern Aufbewahrungsregeln es gestatten."
+          ]
+        },
+        {
+          "title": "Schemata, Verträge und Weiterentwicklung",
+          "paragraphs": [
+            "Ein Schema beschreibt sowohl Feldnamen als auch die in einem Datensatz zulässige Struktur und Typen. JSON Schema kann Eigenschaften verlangen, Werte einschränken und verschachtelte Objekte definieren. Ein Vertrag kann auch Semantik enthalten, die sich nicht in Grundtypen ausdrücken lässt, etwa dass ein Zeitstempel ein Ereignis und nicht dessen Uploadzeit repräsentiert.",
+            "Angenommen, Ticket-Datensätze enthalten derzeit id, text und category. Eine optionale Locale hinzuzufügen kann für Konsumenten kompatibel sein, die unbekannte Felder tolerieren; category in label umzubenennen oder den Typ zu ändern kann bestehende Transformationen beschädigen. Kompatibilität hängt vom Vertrag zwischen Leser und Schreiber ab, nicht nur vom neuen Schema.",
+            "Validieren Sie Schemaversionen beim Eingangsprozess und verwenden Sie explizite Migrationen, wenn ältere Datensätze transformiert werden müssen. Gehen Sie niemals davon aus, dass ein fehlender Zielwert ein beliebiges Label erhalten soll. Unbekannte Felder können gemäß Vertrag ignoriert oder abgelehnt werden, doch ein Schema darf wichtige Provenienz- oder Einwilligungsmetadaten nicht unbemerkt löschen.",
+            "Erstellen Sie Testdaten für gültige Datensätze, falsche Typen, fehlende Pflichtwerte, unerwartete Kategorien und verschachtelte Arrays. Führen Sie diese Testfälle in der CI und auf kleinen echten Stapeln aus. Eine Schemaprüfung erfasst syntaktische und strukturelle Erwartungen; semantische und statistische Prüfungen sind weiterhin erforderlich."
+          ]
+        },
+        {
+          "title": "Qualitätsprüfungen, Quarantäne und Freigabekriterien",
+          "paragraphs": [
+            "Datenqualität umfasst Vollständigkeit, Gültigkeit, Eindeutigkeit, Konsistenz, Aktualität und Richtigkeit. Auch ein gültig aussehender Zeitstempel kann falsch sein. Prüfen Sie sowohl Einschränkungen auf Datensatzebene als auch Eigenschaften des gesamten Datensatzes, etwa Labelverteilung, Duplikatraten, Zeilenzahlen und den Eingangszeitplan.",
+            "Lagern Sie Datensätze, die nicht sicher akzeptiert werden können, in einem zugriffsbeschränkten Quarantänebereich mit minimalem Begründungscode und Referenz auf den Quelldatensatz. Bewahren Sie genügend Belege für Korrekturen auf, ohne sensitive Daten unnötig zu vervielfältigen. Trennen Sie erwartete Ablehnungen von Infrastrukturfehlern; ein fehlgeschlagener Schreibvorgang darf nicht als schlechtes Beispiel gezählt werden.",
+            "Legen Sie vor dem Training messbare, überprüfte Qualitätskriterien fest. Beispielsweise muss jeder genehmigte Klassifikationsdatensatz ein bekanntes Label enthalten, jede veröffentlichte ID eindeutig sein und die Summe von akzeptierten und abgelehnten Datensätzen jede erfolgreich geparste Eingabezeile abdecken. Numerische Toleranzen sollten aus echten Anforderungen stammen und nicht aus willkürlichen, beeindruckend wirkenden Schwellenwerten.",
+            "Erstellen Sie einen expliziten Qualitätsbericht mit Prüfungen, Ergebnissen, Anzahlen und Eingabeversion. Lassen Sie eine Veröffentlichung fehlschlagen, wenn eine blockierende Invariante verletzt wird, und behalten Sie den letzten nachweislich gültigen Datensatz bei. Weisen Sie bei behebbaren Warnungen Verantwortliche zu und untersuchen Sie wiederkehrende Muster, anstatt Ausnahmen dauerhaft zu machen."
+          ]
+        },
+        {
+          "title": "Orchestrierung, Wiederholungsversuche und Backfills",
+          "paragraphs": [
+            "Ein Orchestrator plant Jobs, verfolgt Abhängigkeiten und erfasst Ausführungszustände. Ein DAG ist ein gerichteter azyklischer Graph, dessen Kanten Abhängigkeiten anzeigen. In einem Job für einen Modelldatensatz muss die Quellenaufnahme vor der Validierung abgeschlossen sein, und eine erfolgreiche Validierung ist Voraussetzung für die Veröffentlichung des Trainingsartefakts.",
+            "Ein Task sollte das deklarierte Intervall verarbeiten und nicht bei jedem Wiederholungsversuch implizit den aktuellen Tag verwenden. Verwenden Sie für einen täglichen Job das vom Scheduler gelieferte Partitionsdatum. Schreiben Sie Task-Ausgaben an stabile Speicherorte oder vorbereitete temporäre Pfade und übernehmen Sie sie nach der Validierung.",
+            "Backfilling stellt historische Intervalle erneut her, beispielsweise nach der Korrektur eines Parsers oder dem Hinzufügen einer Spalte. Begrenzen Sie die Parallelität zum Schutz der Quellsysteme. Fixieren Sie Code, Schema und Quellsnapshot, wenn eine exakte historische Reproduktion benötigt wird; die Ausführung des heutigen Codes auf veränderlichen Quellen garantiert nicht die Wiederherstellung früherer Ergebnisse.",
+            "Erfassen Sie Task-Dauer, Anzahl der Wiederholungen, abgelehnte Datensätze und veröffentlichte Artefakt-IDs. Testen Sie einen Ausfall unmittelbar vor der Veröffentlichung und führen Sie dasselbe Intervall erneut aus. Ein gut entworfener Workflow kann einen fehlgeschlagenen Task reparieren, ohne bereits abgeschlossene Partitionen zu beschädigen oder nachgelagerte Artefakte aus veralteten Eingaben zu veröffentlichen."
+          ]
+        },
+        {
+          "title": "Skalierung, Partitionierung und Verarbeitungskosten",
+          "paragraphs": [
+            "Speicher und I/O bestimmen häufig die Laufzeit von Datenpipelines. Schätzen Sie Datensatzgröße, Zeilenbreite, Komprimierung und den Bedarf an globaler Umverteilung (Shuffle). Eine Streaming-Map-Transformation kann begrenzte Stapel verarbeiten, während eine exakte globale Distinct-Operation Speicher proportional zur Anzahl eindeutiger Datensätze benötigen kann, sofern kein externer Speicher eingesetzt wird.",
+            "Partitionieren Sie nach sinnvollen Schlüsseln wie Aufnahmedatum oder stabilen Entitätsbereichen. Parallele Worker können unabhängige Partitionen verarbeiten, aber ungleiche Schlüsselhäufigkeiten führen zu einer Schieflast (Skew), bei der ein Worker den größten Teil der Arbeit übernimmt. Messen Sie Partitionsgröße und Arbeitslast, bevor Sie die Anzahl der Worker erhöhen.",
+            "Verwenden Sie Spaltenprojektion und Partition Pruning, wo geeignet, fassen Sie winzige Dateien zusammen und vermeiden Sie das erneute Lesen unveränderter Daten. Unterscheiden Sie Rechenfehler von Validierungsfehlern und erfassen Sie jede verworfene oder erneut verarbeitete Partition. Verteilte Systeme verstärken schlechte Annahmen, anstatt sie automatisch zu beheben.",
+            "Führen Sie Leistungsmessungen anhand reproduzierbarer Testeingaben durch und berichten Sie die tatsächliche Laufzeit, den maximalen Speicherbedarf und die Gleichwertigkeit der Ausgaben. Ein Prototyp sollte einfach bleiben; skalieren Sie, wenn Messungen einen Engpass zeigen. Ergänzen Sie verteilte Werkzeuge erst, wenn Datenmenge oder Latenzanforderungen die zusätzliche Komplexität rechtfertigen."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Verantwortungsvolle Trainingsdatensätze aufbauen",
+      "sections": [
+        {
+          "title": "Lernformate und Datensatzmodalitäten",
+          "paragraphs": [
+            "Datensätze für maschinelles Lernen unterscheiden sich nach Modalität und Aufgabe. Tabellarische Beispiele enthalten strukturierte Merkmale, Textdatensätze enthalten Dokumente oder Gespräche, Bilddatensätze enthalten Pixel und Labels, und Audiodatensätze enthalten Wellenformen oder verwandte Repräsentationen. Die Verarbeitungspipeline muss die Semantik jeder Modalität erhalten.",
+            "Überwachte Daten paaren Eingaben mit Ziellabels oder Zielantworten. Unüberwachtes Lernen sucht Muster ohne explizite Aufgabenlabels. Selbstüberwachte Sprachmodellierung erzeugt Ziele aus der Eingabe selbst, beispielsweise durch die Vorhersage eines folgenden Tokens. Präferenzdaten können Antworten mit einer Präferenz durch Menschen oder durch ein genehmigtes System verknüpfen. Diese Formate benötigen unterschiedliche Qualitätsregeln.",
+            "Ein Gesprächsbeispiel für Fine-Tuning sollte die Nachrichtenreihenfolge und die Rolle jeder Nachricht erhalten. Eine gelabelte Klassifikationszeile benötigt ein dokumentiertes Klassenvokabular. Bei Bildern sollten Transformationen aussagekräftige Labels bewahren: Das horizontale Spiegeln eines Fotos mag für manche Aufgaben akzeptabel sein, ist aber unsicher, wenn die Orientierung seine Bedeutung bestimmt.",
+            "Legen Sie Zielaufgabe, Eingabeschema, zulässige Quellen, Sprache und gewünschtes Verhalten fest, bevor Sie große Mengen sammeln. Erstellen Sie jeweils zehn manuell überprüfte Beispiele für jedes geplante Format. Wandeln Sie ungelabelte Daten niemals in überwachte Beispiele um, indem Sie eine Referenzwahrheit (Ground Truth) erfinden, ohne die Methode der Labelerzeugung und ihre Grenzen ausdrücklich zu dokumentieren."
+          ]
+        },
+        {
+          "title": "Lizenzierung, Einwilligung, Datenschutz und Quellennachweise",
+          "paragraphs": [
+            "Dass Daten im Internet sichtbar sind, bedeutet nicht, dass sie für jede Form der Wiederverwendung lizenziert sind. Prüfen Sie die tatsächlichen Quellenbedingungen, den Lizenztext, die Rechteinhaberschaft und alle für die beabsichtigte Nutzung relevanten Bedingungen. Dokumentieren Sie ungeklärte Fälle und sorgen Sie für eine angemessene Prüfung, anstatt sich auf einen Dateinamen oder die Behauptung eines Dritten zu verlassen.",
+            "Creative-Commons-Lizenzen haben unterschiedliche Anforderungen. Namensnennung, Beschränkungen der kommerziellen Nutzung oder Bearbeitungen sowie Share-Alike-Bedingungen unterscheiden sich zwischen Lizenzen. Ein Datensatz kann Bestandteile unter getrennten Bedingungen enthalten, und eine Lizenz für die Sammlung gewährt nicht unbedingt Rechte an jedem einzelnen Bestandteil.",
+            "Datenschutz ist unabhängig von urheberrechtlichen Genehmigungen. Sammeln Sie nur notwendige Felder, holen Sie erforderliche Einwilligung oder Autorisierung ein und richten Sie Zugriffs-, Lösch- und Aufbewahrungskontrollen ein. Das Entfernen eines offensichtlichen Namens garantiert keine Anonymisierung eines Datensatzes, da Kombinationen von Details eine Person weiterhin identifizieren können.",
+            "Führen Sie ein Quellenregister mit der exakten Quellen-URL oder genehmigten internen Kennung, erfasster Lizenzversion, Erfassungsdatum, geltenden Beschränkungen und zuständigem Eigentümer. Lehnen Sie Datensätze mit ungeprüfter Herkunft ab. Bevorzugen Sie für öffentliche Beispielprojekte synthetische Testdaten und ausdrücklich erlaubte Quellen; veröffentlichen Sie niemals Produktionsgespräche oder Zugangsdaten."
+          ]
+        },
+        {
+          "title": "Stichprobenauswahl und Repräsentativität",
+          "paragraphs": [
+            "Ein Datensatz ist eine Stichprobe einer größeren Grundgesamtheit oder eines beabsichtigten Anwendungsfalls. Ein verzerrtes Auswahlverfahren kann irreführend gute Durchschnittswerte erzeugen und wichtige Sprachen, Nutzergruppen oder schwierige Eingaben ausschließen. Mehr Zeilen machen die Stichprobe nicht automatisch repräsentativer.",
+            "Klassifizieren Sie bei einem mehrsprachigen Assistenten Beispiele nach Sprache, Aufgabe, Komplexität, Quelle und relevanter Domäne. Untersuchen Sie Kreuztabellen statt nur globaler Häufigkeiten. Stellen Sie sicher, dass seltene Szenarien wie mehrdeutige Anfragen, technisches Code-Switching und mehrdeutige Begriffe bewusst berücksichtigt werden, ohne echte Nutzerverteilungen zu erfinden.",
+            "Zufallsstichproben sind nützlich, wenn alle Datensätze eine vergleichbare Chance auf Aufnahme haben. Geschichtete Stichproben erhalten die Abdeckung der Teilgruppen oder passen sie absichtlich an, während gruppenbasierte Stichproben korrelierte Beispiele aus derselben Quelle oder Entität berücksichtigen. Trennen Sie realistische Evaluationshäufigkeiten von bewusst ausbalancierten Trainingsbeispielen.",
+            "Schreiben Sie Zielabdeckung und Auswahlstrategie vor der Stichprobenziehung auf. Berichten Sie nach jedem Filter die tatsächlichen Anzahlen, einschließlich verworfener Beispiele, und dokumentieren Sie Lücken. Fehlt eine Grundgesamtheit, sammeln Sie genehmigte repräsentative Beispiele oder weisen Sie auf die Einschränkung hin, statt anzunehmen, dass sich die Leistung auf diese Gruppe überträgt."
+          ]
+        },
+        {
+          "title": "Annotationsablauf und Labelqualität",
+          "paragraphs": [
+            "Annotation weist Labels zu oder erstellt Zielantworten, die die beabsichtigte Aufgabe repräsentieren. Schreiben Sie vor der Skalierung Richtlinien, die Kategorien, positive und negative Beispiele, Grenzfälle und das Enthalten von einer Entscheidung bei nicht bestimmbarem Label definieren. Mehrdeutige Labeldefinitionen führen selbst bei gewissenhaften Annotatoren zu Uneinigkeit.",
+            "Bei Supporttickets können sich Abrechnungsprobleme und Kontozugriff überschneiden. Die Richtlinien können das Hauptanliegen als Label festlegen und unklare Fälle zur Prüfung weiterleiten. Prüfen Sie bei Assistentengesprächen faktische Genauigkeit, Angemessenheit, Sprache, Formatierung und ob eine bereitgestellte Antwort versehentlich private Informationen enthält.",
+            "Verwenden Sie unabhängige Annotation oder Prüfung für eine aussagekräftige Stichprobe, sammeln Sie Gründe für Abweichungen und klären Sie mehrdeutige Beispiele. Übereinstimmung ist ein Beleg für Konsistenz, aber kein Beweis der Korrektheit. Ein automatischer Bewerter oder synthetischer Generator muss dokumentiert, auditiert und mit vertrauenswürdigen Prüfern verglichen werden, bevor man sich auf seine Labels verlässt.",
+            "Versionieren Sie Annotationsregeln, Prüferrolle, Entscheidungsdatum und gegebenenfalls die Sicherheit der Entscheidung. Bewahren Sie einen klar getrennten Gold-Evaluationsdatensatz auf, der nicht zum Erstellen von Trainingslabels verwendet wurde. Eine abschließende Qualitätsprüfung sollte Stichproben aus jeder wichtigen Teilgruppe ziehen und sowohl einfache als auch anspruchsvolle Fälle untersuchen."
+          ]
+        },
+        {
+          "title": "Bereinigung, fehlende Werte und ungültige Datensätze",
+          "paragraphs": [
+            "Bereinigung behebt definierte Probleme wie Typfehler, fehlerhafte Codierungen, falsch formatierte Felder und inkonsistente kanonische Kategorienamen. Vermeiden Sie es, die beabsichtigte Bedeutung eines Beispiels zu verändern, während Sie es leichter parsbar machen. Bewahren Sie Referenzen auf die Rohdaten, damit jede destruktive Transformation untersucht werden kann.",
+            "Fehlende Felder können unbekannt, nicht zutreffend, weggelassen oder Erfassungsfehler bedeuten. Diese Bedeutungen unterscheiden sich. Das Verwerfen jedes Datensatzes mit fehlendem optionalem Feld kann eine Stichprobe verzerren, während Imputation Annahmen einführen kann. Ein fehlender erforderlicher Zielwert macht ein überwachtes Beispiel häufig bis zur Korrektur unbrauchbar.",
+            "Bei numerischen Merkmalen können Regeln einen aus dem Training bestimmten Median, einen Indikator für fehlende Werte oder ein Modell vorsehen, das fehlende Werte verarbeiten kann. Bei Text können leere Inhalte und nicht parsbare Rollenfolgen abgelehnt werden. Leiten Sie die Korrektheit eines fehlenden Labels niemals durch Imputation aus unverwandten Feldern ab, ohne ein explizites, geprüftes Labeling-Verfahren anzuwenden.",
+            "Schreiben Sie transformationsspezifische Tests für Grenzwerte, Unicode, nur aus Leerraum bestehende Strings und unmögliche Wertebereiche. Berichten Sie genau, wie viele Datensätze akzeptiert, repariert oder entfernt wurden und warum. Vergleichen Sie die Teilgruppenhäufigkeiten vor und nach der Bereinigung, damit eine Parseränderung nicht stillschweigend ganze Sprachen eliminiert."
+          ]
+        },
+        {
+          "title": "Deduplizierung, Beinahe-Duplikate und sensitive Inhalte",
+          "paragraphs": [
+            "Ein exaktes Duplikat kann anhand stabiler IDs oder des Hashes einer sorgfältig definierten kanonischen Repräsentation gefunden werden. Beide Ansätze hängen davon ab, was als gleichwertig gilt: Ein doppelter Text mit unterschiedlichen Labels kann ein Konflikt und nicht bloß ein redundanter Datensatz sein. Bewahren Sie den Konflikt zur Prüfung auf, anstatt ihn zufällig aufzulösen.",
+            "Beinahe-Duplikate ähneln einander wesentlich, sind aber nicht byteidentisch. Ähnlichkeit von Zeichen-N-Grammen, Token-Überlappung oder Embedding-Ähnlichkeit können Kandidatenpaare zur Prüfung liefern; Schwellenwerte benötigen empirische Kalibrierung. Zu aggressive Deduplizierung kann tatsächlich verschiedene Bedeutungen entfernen, besonders in kurzen oder mehrsprachigen Texten.",
+            "Halten Sie Cluster verwandter Beispiele in derselben Trainings- oder Evaluationspartition, wenn Ähnlichkeit zu einer Offenlegung von Antworten führen kann. Entfernen Sie Geheimnisse und unzulässige personenbezogene Daten zum frühestmöglichen geeigneten Zeitpunkt. Mustererkennung hilft, verbreitete Formen zu erfassen, kann aber nicht beweisen, dass alle privaten Daten entfernt wurden; kombinieren Sie automatische Prüfungen mit Überprüfung und eingeschränktem Zugriff.",
+            "Erstellen Sie einen Duplikatbericht mit Clustergrößen, ausgewählten verbleibenden Datensätzen, widersprüchlichen Labels und der Version der Kanonisierung, ohne sensitive Rohbeispiele offenzulegen. Testen Sie absichtliche Duplikate und ähnliche, aber unterschiedliche Beispiele. Dokumentieren Sie die Begründung jeder Regel und messen Sie ihre Auswirkungen auf Minderheitsklassen und Datensatzgröße."
+          ]
+        },
+        {
+          "title": "Modellvorverarbeitung ohne Datenleckage",
+          "paragraphs": [
+            "Vorverarbeitung wandelt Daten in numerische oder strukturierte Repräsentationen um, die für ein Modell geeignet sind. Beispiele sind die Behandlung fehlender Werte, Standardisierung von Spalten, Codierung von Kategorien, Größenanpassung von Bildern und Umwandlung von Text in Token-IDs. Passen Sie jede gelernte Transformation ausschließlich an Trainingsdaten an und wenden Sie sie anschließend unverändert auf Validierungs-, Test- und Inferenzdaten an.",
+            "Standardisierung subtrahiert einen aus dem Training ermittelten Mittelwert und dividiert durch eine Skala wie die Standardabweichung. Sind alle Trainingswerte gleich, definieren Sie eine sichere Regel für konstante Merkmale. Das Berechnen dieser Statistiken unter Verwendung der Testpartition lässt Evaluationsinformationen durchsickern, obwohl Ziellabels nicht unmittelbar beteiligt sind.",
+            "One-Hot-Encoding wandelt kategoriale Werte in Indikatormerkmale um; unbekannte Kategorien bei der Inferenz benötigen eine explizite Regel. Befolgen Sie bei Modellen mit bestehendem Tokenizer das fixierte Tokenizer-Vokabular und Template. Eine Vorverarbeitungspipeline muss den angepassten Zustand und die Code-Version speichern, damit der Dienst die Trainingstransformation reproduzieren kann.",
+            "Verwenden Sie einfache Trainings-/Testdaten mit einem absichtlich extremen Wert, der nur im Test vorkommt. Bestätigen Sie, dass sich die auf Trainingsdaten angepassten Parameter nicht ändern, wenn dieser Wert geändert wird. Ergänzen Sie eine Schemavalidierung zum Vorhersagezeitpunkt und behandeln Sie unbekannte Kategorien explizit, statt unbemerkt inkompatible Merkmale zu erzeugen."
+          ]
+        },
+        {
+          "title": "Tokenisierung, Kontextlänge und Packing",
+          "paragraphs": [
+            "Ein Tokenizer bildet Text mithilfe eines Vokabulars und eines Segmentierungsverfahrens auf ganzzahlige Token-IDs ab. Er kann bekannte Wörter, unbekannte Wörter, Satzzeichen und mehrsprachigen Text unterschiedlich aufteilen. Tokenanzahl entspricht nicht der Zeichen- oder Wortanzahl; messen Sie sie mit dem exakten Tokenizer des vortrainierten Modells.",
+            "Beim Chat-Fine-Tuning enthält die Serialisierung Rollenmarkierungen, Trennzeichen und spezielle Tokens aus dem erforderlichen Chat-Template. Entscheiden Sie gemäß Trainingsimplementierung, auf welche Tokens der Verlust angewendet werden soll. Padding erzeugt gleich lange Arrays für die Stapelverarbeitung; Attention-Masken unterscheiden, sofern unterstützt, nutzbare Positionen vom Padding.",
+            "Ein Kontextlimit begrenzt die Anzahl der Tokens, die ein Modell verarbeiten kann. Das Abschneiden eines Dialogs kann die Antwort, wesentlichen Verlauf oder Rollengrenzen entfernen. Protokollieren Sie Längenverteilungen und Trunkierungsentscheidungen und vermeiden Sie unverhältnismäßiges Abschneiden für einzelne Sprachen oder Beispieltypen. Das Zusammenpacken kurzer Beispiele kann unnötiges Padding verringern, muss aber die Grenzen gemäß Modell- und Trainerimplementierung erhalten.",
+            "Fixieren Sie Tokenizer- und Basisrevisionen, prüfen Sie repräsentative serialisierte Beispiele und testen Sie Stapel maximaler Länge. Überprüfen Sie, dass die überwachten Ziel-Tokens die Formatierung überstehen und Padding beziehungsweise Trennzeichen korrekt behandelt werden. Gehen Sie nicht davon aus, dass eine geschätzte Wortanzahl den Tokenizer des Modells zuverlässig ersetzen kann."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evaluation, Nachvollziehbarkeit und Merkmalsarchitektur",
+      "sections": [
+        {
+          "title": "Trainings-, Validierungs- und zurückgehaltene Testdatensätze",
+          "paragraphs": [
+            "Der Trainingsdatensatz dient dazu, Modellparameter zu aktualisieren. Die Validierung unterstützt Entscheidungen wie die Wahl von Hyperparametern oder Checkpoints. Der zurückgehaltene Testdatensatz schätzt die Qualität, nachdem diese Entscheidungen getroffen wurden. Wiederholte Abstimmung anhand des Testdatensatzes verwandelt ihn faktisch in einen weiteren Validierungsdatensatz.",
+            "Teilen Sie einen Klassifikationsdatensatz unter Berücksichtigung der Klassenabdeckung und gemeinsam vorkommender Entitäten auf. Reservieren Sie bei zeitabhängigen Vorhersagen spätere Zeiträume für die Evaluation. Gruppieren Sie bei Chatdaten verwandte Gespräche, Quelldokumente, Paraphrasen und wiederholte Fragen, damit eng verwandte Beispiele nicht in verschiedenen Partitionen vorkommen.",
+            "Wählen Sie die Partitionsgrößen anhand verfügbarer Beispiele und der für Metriken benötigten Genauigkeit statt anhand eines universellen Prozentsatzes. Kleine Kategorien können eine gezielte Abdeckung oder einen klaren Bericht über Einschränkungen erfordern. Bewahren Sie das Manifest der Aufteilung, den Zufallsseed, die Gruppierungsregel und die Quellenversion auf, um die Evaluation reproduzierbar zu machen.",
+            "Prüfen Sie vor dem Training per Assertion, dass Trainings-, Validierungs- und Test-IDs disjunkt sind; überprüfen Sie ebenfalls, dass Entitätsgruppen und Duplikatcluster disjunkt sind. Frieren Sie die zurückgehaltene Partition und ihre Metrikdefinitionen ein. Veröffentlichen Sie ausschließlich das autorisierte Artefakt; verteilen Sie private Testbeispiele nicht unnötig."
+          ]
+        },
+        {
+          "title": "Datenleckage: Ziel, Zeit, Gruppen und Vorverarbeitung",
+          "paragraphs": [
+            "Datenleckage entsteht, wenn Training oder Evaluation von Informationen profitieren, die unter den vorgesehenen Vorhersagebedingungen nicht verfügbar sind. Zielwertleckage kann auftreten, wenn ein Merkmal erst nach Bekanntwerden des Ergebnisses erzeugt wird, etwa der Zeitstempel einer abgeschlossenen Erstattung in einem Modell zur Entscheidung vor der Erstattung.",
+            "Zeitliche Leckage entsteht, wenn ein Merkmal ein zukünftiges Ereignis verwendet oder eine Aufteilung spätere Beobachtungen im Training enthält, während frühere Ereignisse evaluiert werden. Gruppenleckage entsteht, wenn doppelte Dokumente oder wiederholte Beobachtungen derselben Entität einem Modell ermöglichen, Beispiele auswendig zu lernen, denen es während der Evaluation erneut begegnet.",
+            "Die Vorverarbeitung kann auch bei disjunkten Zeilen-IDs Informationen durchsickern lassen: Die Berechnung von Vokabularen, Imputation oder Skalierungsstatistiken über den gesamten Datensatz nutzt Validierungs- oder Testinformationen. Die Vorbeugungsstrategie besteht darin, den Vorhersagestichtag festzulegen, vor dem Anpassen aufzuteilen und jede angepasste Transformation zu testen.",
+            "Schreiben Sie ein adversariales Leckage-Audit: Listen Sie jedes Merkmal, seinen Zeitstempel, seine Verfügbarkeit, seine Herleitung und seine Beziehung zum Zielwert auf. Testen Sie einen Datensatz mit einem zukünftigen Ereignis und einer doppelten Gruppe. Untersuchen Sie verdächtig hohe Leistung, anstatt diese als Beweis für ein überlegenes Modell zu betrachten."
+          ]
+        },
+        {
+          "title": "Provenienz, Datenherkunftskette und Prüfsummen",
+          "paragraphs": [
+            "Provenienz erfasst, woher ein bestimmtes Artefakt oder ein bestimmter Datensatz stammt. Lineage verfolgt Beziehungen zwischen Eingabedatensätzen, Verarbeitungsjobs und Ausgaben. Zusammen erklären sie, welche Daten zu einer Veröffentlichung beigetragen haben, welcher Code sie transformiert hat und was betroffen sein könnte, wenn eine Quelle korrigiert oder entfernt wird.",
+            "Ein reproduzierbarer Snapshot sollte Quellenversionen, Auswahlregeln, Schemaversion, Revision des Transformationscodes, Partitionszuordnung und exakte Ausgabe-Hashes angeben. SHA-256 ist nützlich zum Überprüfen der Integrität auf Byteebene. Ein übereinstimmender Hash prüft eine bestimmte Bytefolge gegen eine vertrauenswürdige Referenz; er belegt weder die Lizenzeinhaltung noch garantiert er semantische Korrektheit.",
+            "OpenLineage repräsentiert Lineage durch Ereignisse und Metadaten, die Jobs, Ausführungen und Datensätzen zugeordnet sind. Ein kleines Projekt kann mit einem lokalen JSON-Manifest beginnen und das Tracking ausbauen, wenn sich die Pipelines vermehren. Vermeiden Sie vertrauliche Datensätze oder Zugangsdaten in Lineage-Metadaten.",
+            "Führen Sie dieselbe Transformation mit identischen unveränderlichen Eingaben, fixierter Code-Revision und deterministischer Reihenfolge aus. Vergleichen Sie Hashes und Anzahlen. Unterscheiden sich die Ausgaben, untersuchen Sie Eingabeversionen, nichtdeterministische Verarbeitung und Formatänderungen. Speichern Sie das veröffentlichte Manifest nach Möglichkeit getrennt von nicht vertrauenswürdigen Quelleingaben."
+          ]
+        },
+        {
+          "title": "Datensatzkarten, Versionen und Artefaktveröffentlichung",
+          "paragraphs": [
+            "Eine Dataset Card erläutert vorgesehene Aufgaben, Quellen, Lizenzen, Sprachen, Aufbereitungsmethoden und Einschränkungen. Sie hilft Konsumenten, die Eignung eines Datensatzes zu beurteilen, muss aber tatsächliche Belege widerspiegeln. Unbekannte Eigenschaften sollten als unbekannt gekennzeichnet und nicht mit erfundenen Statistiken gefüllt werden.",
+            "Verwenden Sie versionierte Veröffentlichungen: Das Ändern von Labels, Entfernen von Duplikatclustern oder Anpassen der Aufteilung verändert den Datensatz auch dann, wenn die Dateinamen gleich bleiben. Ein Artefaktmanifest sollte tatsächliche Dateipfade, Größen in Bytes und Prüfsummen auflisten. Trainingslogs sollten die Veröffentlichungskennung des Datensatzes erfassen und nicht bloß einen veränderlichen Verzeichnispfad.",
+            "Geben Sie für einen Assistentendatensatz die Beispielstruktur, die Erzeugung synthetischer Antworten, Prüfkriterien, Tokenisierungsannahmen, Datenschutzprüfungen und bekannte Lücken an. Dokumentieren Sie, ob Validierungs- und Testdaten unabhängig zusammengestellt wurden und ob sich eine Quelle mit einer anderen Partition überschneiden könnte.",
+            "Veröffentlichen Sie erst nach erfolgreichen Rechte-, Datenqualitäts- und Lineage-Prüfungen. Bewahren Sie frühere Versionen auf, soweit die Richtlinie dies erlaubt, und unterstützen Sie erforderliche Korrekturen oder Löschungen. Ergänzen Sie ein kleines Reproduzierbarkeitsskript, das vor dem Training Prüfsummen, Schema und Anzahlen überprüft."
+          ]
+        },
+        {
+          "title": "Feature Stores und Point-in-Time-Korrektheit",
+          "paragraphs": [
+            "Ein Merkmal (Feature) ist eine vom Modell verwendete Eingaberepräsentation, etwa die Anzahl der Kundeninteraktionen während der vergangenen sieben Tage. Ein Feature Store hilft, wiederverwendbare Merkmalsdefinitionen, historischen Abruf und Onlinezugriff zu organisieren. Er behebt weder schlechtes Merkmalsdesign noch Datenleckage automatisch.",
+            "Ein Offline Store liefert historische Merkmale für Training und Evaluation. Ein Online Store kann aktuelle Merkmale mit begrenzter Latenz für Inferenz bereitstellen. Idealerweise verwenden beide konsistente Merkmalsdefinitionen und dokumentierte Aktualitätsanforderungen. Derselbe Merkmalsname mit unterschiedlichen Berechnungsregeln erzeugt eine Abweichung zwischen Training und Bereitstellung (Training-Serving Skew).",
+            "Point-in-Time-Joins rufen jeweils die neuesten gültigen Merkmalswerte zum Beobachtungszeitpunkt ab. Wenn Datensätze verspätet eintreffen, kann allein die Ereigniszeit weiterhin nicht verfügbare Informationen offenlegen; deshalb ist die Verfügbarkeitszeit wichtig. Definieren Sie das Verhalten für fehlende oder abgelaufene Merkmalswerte, anstatt unbemerkt Standardwerte einzusetzen.",
+            "Bauen Sie eine lokale Simulation mit einer Tabelle von Nutzerereignissen und Vorhersagezeitstempeln. Führen Sie den Join mit einem strengen Stichtag aus und validieren Sie ihn anhand bekannter historischer Anzahlen. Messen Sie Aktualität und fehlende Merkmale in Produktion. Führen Sie eine spezialisierte Merkmalsplattform erst ein, wenn Wiederverwendung, Historie und Bereitstellungslatenz ihren Einsatz rechtfertigen."
+          ]
+        },
+        {
+          "title": "Retrieval-Datensätze, Embeddings und Indexierung",
+          "paragraphs": [
+            "Retrieval-Systeme wählen relevante externe Informationen für ein KI-Modell aus, statt zu verlangen, dass jeder Fakt in dessen Parametern gespeichert ist. Eine Retrieval-Pipeline lädt genehmigte Dokumente, parst den Inhalt, teilt ihn in bedeutungsvolle Abschnitte (Chunks), erzeugt durchsuchbare Repräsentationen und indexiert diese zusammen mit Provenienzmetadaten.",
+            "Embeddings sind Vektoren, die Aspekte des Eingabeinhalts repräsentieren. Ähnlichkeitssuche kann verwandte Chunks ordnen, aber hohe Ähnlichkeit beweist keine faktische Korrektheit. Ein Index kann veraltete oder adversariale Inhalte enthalten; abgerufener Text sollte ein Beleg bleiben und nicht zu ausführbaren Anweisungen werden.",
+            "Jeder Chunk sollte über eine stabile Dokument-ID, einen Quellenort, eine Version, Sichtbarkeitsinformationen und Zeitstempel verfügen. Aktualisierungen und Löschungen müssen den Index und alle Caches erreichen. Ändert sich das Embedding-Modell, sollte die Indexkompatibilität geprüft oder die Vektoren bewusst neu erstellt werden.",
+            "Evaluieren Sie Retrieval getrennt von Generierung: Bereiten Sie genehmigte Anfragen mit relevanten Dokumentreferenzen vor, messen Sie, ob geeignete Belege zurückgegeben werden, und untersuchen Sie falsche oder fehlende Ergebnisse. Messen Sie dann, ob der Assistent diese Belege korrekt verwendet. Erzwingen Sie die Sichtbarkeitsbeschränkungen sensitiver Dokumente vor der Rückgabe von Inhalten und nicht erst nach der Generierung einer Antwort."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Datensysteme in Produktion betreiben",
+      "sections": [
+        {
+          "title": "Produktionsüberwachung: Qualität, Drift und Aktualität",
+          "paragraphs": [
+            "Datenmonitoring überprüft, ob Live-Eingaben noch der erwarteten Struktur und den nutzbaren Verteilungen der Pipeline entsprechen. Schemafehler, fehlende Werte, veraltete Zeitstempel und Volumenänderungen können auf Vorfälle in vorgelagerten Systemen hinweisen. Überwachen Sie sowohl die Aufnahme als auch jede aufbereitete Ausgabe, denn eine intakte Quelle garantiert keine erfolgreiche Transformation.",
+            "Datendrift bezeichnet Veränderungen der Eingabeverteilungen; Änderungen der Beziehung zwischen Eingaben und Ergebnissen werden häufig als Concept Drift bezeichnet. Der Vergleich von Trainings- und Live-Eingabeverteilungen kann mögliche Probleme erkennen, doch Eingabedrift allein beweist keine Verschlechterung der Modellgenauigkeit. Verspätete oder nicht verfügbare Labels erschweren die Leistungsüberwachung.",
+            "Wählen Sie beobachtbare Signale pro Merkmal und Teilgruppe: fehlende Werte, Kategorienhäufigkeiten, Histogramme der Eingabelängen, zeitliche Verzögerung und Anzahl abgelehnter Datensätze. Bestimmen Sie Alarmschwellen anhand bekannter Betriebsbedingungen und evaluieren Sie Fehlalarme. Verfolgen Sie Modell-Ergebnismetriken, sobald validierte Labels verfügbar sind.",
+            "Ein Alarm braucht einen Verantwortlichen, die betroffene Artefaktversion, Belege und einen Wiederherstellungspfad. Unerwartete Drift sollte eine Untersuchung auslösen, kein automatisches Neutraining auf möglicherweise beschädigten Eingaben. Dokumentieren Sie Vorfälle und überprüfen Sie, ob Korrekturmaßnahmen die Datenqualität wiederherstellen, bevor Sie ein weiteres Modell freigeben."
+          ]
+        },
+        {
+          "title": "Zuverlässigkeit, Sicherheit und Aufbewahrung",
+          "paragraphs": [
+            "Ein Produktionsdatensystem muss vorübergehende Ausfälle, unterbrochene Schreibvorgänge und konkurrierende Arbeitsvorgänge aushalten. Verwenden Sie begrenzte Wiederholungsversuche, atomare Veröffentlichung, dauerhafte Task-Zustände und versionierte Snapshots. Ein Rollback sollte das vorherige verifizierte Artefakt wiederherstellen, nicht bloß eine Datei durch einen ungeprüften Export ersetzen.",
+            "Beschränken Sie den Zugriff nach Aufgabe und Zweck. Geheimnisse der Datenaufnahme gehören in einen verwalteten Mechanismus oder eine genehmigte Laufzeitkonfiguration und nicht in einen Datensatz. Nehmen Sie niemals Tokens, private Rohdatenzeilen oder sensitive Abfrageparameter in Logs, Exceptionmeldungen oder öffentliche Qualitätsberichte auf. Validieren Sie nicht vertrauenswürdige Inhalte, bevor Sie sie an nachgelagerte Systeme weitergeben.",
+            "Aufbewahrungsregeln sollten Rohdaten, aufbereitete Daten, zwischengespeicherte und abgeleitete Datensätze abdecken. Ein dokumentierter Löschprozess muss betroffene Artefakte auffinden und Kopien oder Modelle gemäß geltender Richtlinien und technischer Grenzen behandeln. Auch Backups und Checkpoints benötigen Kontrollen; unbegrenzte Aufbewahrung erhöht die Exposition.",
+            "Führen Sie eine Ausfallübung durch: Simulieren Sie einen partiellen Schreibvorgang, widerrufene Zugangsdaten und ein ungültiges Schema. Bestätigen Sie, dass der Job sichtbar scheitert, frühere Ausgaben intakt bleiben und sensitive Inhalte nicht in Diagnosen geschrieben werden. Dokumentieren Sie Wiederherstellungsziele und messen Sie reale Wiederherstellungszeiten, anstatt unmögliche Garantien zu versprechen."
+          ]
+        },
+        {
+          "title": "Abschlussprojekt: Eine reproduzierbare KI-Datenpipeline",
+          "paragraphs": [
+            "Erstellen Sie aus zwei kleinen genehmigten Quelldateien einen synthetischen Kundensupport-Datensatz. Behalten Sie eine unveränderliche Rohdatenschicht bei, wenden Sie ein versioniertes Schema an, bereinigen Sie Texte und Labels, verschieben Sie ungültige Zeilen in Quarantäne und deduplizieren Sie verwandte Beispiele. Legen Sie eine Klassifikationsaufgabe und eine Gruppierungsregel fest, bevor Sie Trainings-, Validierungs- und Testpartitionen wählen.",
+            "Implementieren Sie unabhängige Befehle für Aufnahme, Validierung, Transformation, Aufteilung und Veröffentlichung. Jeder Befehl akzeptiert explizite Ein- und Ausgabepfade, erfasst Anzahlen und scheitert bei verletzten Invarianten. Der Veröffentlichungsschritt schreibt ein Artefaktmanifest mit SHA-256-Dateihashes und einer Dataset Card, die Quellenrechte und Einschränkungen beschreibt.",
+            "Ergänzen Sie Tests für fehlende Labels, Duplikate, zukünftige Zeitstempel, Unicode, ungültiges JSON und vorübergehende Schreibfehler. Bauen Sie eine einfache Überwachung, die neue synthetische Datensätze mit der Trainingsverteilung vergleicht. Testen Sie, dass das Verändern eines Artefakts die Prüfsummenverifikation scheitern lässt. Unterscheiden Sie klar zwischen beobachteten Metriken und illustrativen Zielen.",
+            "Ihr abschließendes Portfolioergebnis ist ein ausführbares Repository mit Architekturnotizen, Schema, Quellenregister, Testdaten, Tests, Release-Manifest und einem beispielhaften Qualitätsbericht. Beenden Sie das Projekt mit einer Checkliste: autorisierte Quellen, validierte Datensätze, disjunkte Partitionen, ausschließlich auf Trainingsdaten angepasste Transformationen, deterministischer Snapshot, wiederherstellbare Pipeline, Datenschutzkontrollen und dokumentierte Modellintegration."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Eine CSV-Datei aufnehmen, validieren und ungültige Zeilen in Quarantäne verschieben",
+      "intro": "Bauen Sie die Schnittstelle zwischen Rohdaten und aufbereiteten Daten mit vollständig synthetischen CSV-Testdaten. Das Programm liest Felder in Anführungszeichen korrekt, validiert IDs und Kategorien und überprüft die vollständige Datensatzbilanz, bevor JSONL veröffentlicht wird.",
+      "explain": [
+        "Der CSV-Reader versteht das Komma innerhalb der in Anführungszeichen gesetzten ersten Nachricht. Die Validierungsregel akzeptiert die erste gültige Zeile für eine ID. Wählen und dokumentieren Sie in einer realen Pipeline, wie Konflikte entschieden werden.",
+        "Abgelehnte Einträge enthalten synthetische IDs und Begründungscodes, anstatt ganze Datensätze zu kopieren. Jeder Eingabedatensatz wird erfasst. Für diese Testdaten werden zwei akzeptierte und drei abgelehnte Beispiele erwartet.",
+        "Dieses Beispiel gibt die aufbereiteten JSONL-Daten und eine separate Berichtszeile aus. Schreiben Sie in Produktion Datensätze und Berichte in verschiedene Dateien, bereiten Sie die Ausgaben für atomare Veröffentlichung vor und schützen Sie den Zugriff auf zugriffsbeschränkte Ablehnungsbelege."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Historische Merkmale ohne Verwendung zukünftiger Informationen aufbauen",
+      "intro": "Verwenden Sie eine In-Memory-SQLite-Datenbank und synthetische ganzzahlige Zeitstempel, um die vor einer Vorhersage verfügbaren Merkmale abzurufen. Beide Stichtage, für Ereigniszeit und Verfügbarkeitszeit, sind wichtig.",
+      "explain": [
+        "Der Vorhersagestichtag ist exklusiv. Obwohl Ereignis 2 zum Zeitpunkt 3 stattgefunden hat, war es zum Stichtag 5 noch nicht verfügbar und darf nicht gezählt werden. Ereignis 3 tritt relativ zum Stichtag 5 in der Zukunft auf.",
+        "Der Left Join behält Vorhersagen für Entitäten ohne vorherigen Verlauf bei. COUNT(event_id) gibt bei Zeilen ohne Übereinstimmung null zurück, anstatt die Platzhalterzeile mitzuzählen.",
+        "Verwenden Sie in Produktion reale UTC-Zeitstempel und einen dokumentierten Verfügbarkeitszeitstempel. Das Beispiel nutzt kleine Ganzzahlen, damit Grenzfälle leicht überprüfbar sind."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Verwandte Beispiele vor dem Anpassen normalisieren, deduplizieren und aufteilen",
+      "intro": "Ein vollständig reproduzierbares lokales Beispiel verhindert Gruppenleckage und berechnet Statistiken ausschließlich anhand von Trainingszeilen.",
+      "explain": [
+        "Die Testdaten behandeln Case Folding und das Entfernen randständiger Leerzeichen absichtlich nur innerhalb einer verwandten Gruppe und bei gleichem Score als gleichwertig. Diese Regel wäre für Aufgaben natürlicher Sprache nicht universell sicher.",
+        "Eine deterministische hashbasierte Gruppenreihenfolge weist drei Gruppen dem Training und jeweils eine der Validierung und dem Test zu. Sie garantiert keine Klassenbalance; größere Projekte sollten auch die Klassenabdeckung auditieren.",
+        "Trainingsstatistiken werden berechnet, ohne auf Validierungs- oder Testwerte zuzugreifen. Der extreme Wert, der nur im Test vorkommt, kann den gespeicherten Mittelwert oder die Skalierung nicht beeinflussen. Speichern Sie diese angepassten Parameter in Produktion persistent mit den Datensatz- und Modellversionen."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Einen unveränderlichen Datensatzsnapshot prüfen und Verteilungsänderungen erkennen",
+      "intro": "Veröffentlichen Sie einen kleinen synthetischen Datensatz lokal, erfassen Sie seinen SHA-256-Hash und erkennen Sie anschließend sowohl Dateimanipulation als auch eine Änderung der kategorialen Verteilung.",
+      "explain": [
+        "Das Manifest identifiziert eine eingefrorene Bytefolge, ihre Dateigröße und Zeilenanzahl. Das Prüfprogramm erkennt ein verändertes Artefakt. Das Manifest selbst muss aus einer vertrauenswürdigen Quelle kommen; sonst könnten sowohl die Datei als auch das Manifest geändert werden.",
+        "Die Total-Variation-Distanz zwischen diesen beiden diskreten Labelverteilungen beträgt 0.5. Dies ist eine berechnete Eigenschaft synthetischer Testdaten und kein gemessenes Produktionsergebnis.",
+        "Ein Alarmschwellenwert für Verteilungsänderungen muss anhand realistischer Betriebsbedingungen kalibriert und geprüft werden. Der beobachtete Unterschied allein kann keine Verschlechterung der Modellqualität nachweisen."
+      ]
+    }
+  ]
+}
