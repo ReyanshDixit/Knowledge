@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "pl",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG i systemy wyszukiwania informacji",
+  "parts": [
+    {
+      "title": "Podstawy: od pytania do dowodów",
+      "sections": [
+        {
+          "title": "Co rzeczywiście robi generowanie wspomagane wyszukiwaniem",
+          "paragraphs": [
+            "Wyobraź sobie, że pytasz firmowego asystenta, czy określony wydatek na podróż podlega zwrotowi. Model językowy może znać ogólne zasady rozliczania wydatków, ale nie może wyprowadzić aktualnej polityki firmy ze swoich wag. Generowanie wspomagane wyszukiwaniem (RAG) przeszukuje zewnętrzną kolekcję w momencie żądania i dostarcza generatorowi istotne dowody. Model tworzy następnie odpowiedź uwarunkowaną pytaniem i tymi dowodami.",
+            "Typowa architektura ma dwa pipeline'y. Offline: pozyskiwanie źródeł, parsowanie, czyszczenie, dzielenie na fragmenty (chunking), tworzenie embeddingów i indeksowanie. Online: uwierzytelnianie, rozumienie zapytania, wyszukiwanie, ponowne porządkowanie, składanie kontekstu, generowanie, walidacja i zwracanie cytowań. Indeks nie jest generatorem, a model embeddingowy nie jest modelem czatu; każdy ma inne wejścia i wyjścia.",
+            "RAG nie gwarantuje automatycznie prawdziwości. Może zostać wybrany niewłaściwy dokument, dowody mogą być nieaktualne, generator może źle odczytać negację lub prawdziwe źródło może zawierać instrukcje próbujące manipulować modelem. Traktuj jakość wyszukiwania, generowania i bezpieczeństwo jako osobno testowalne właściwości.",
+            "Zacznij od małej wersjonowanej kolekcji dziesięciu syntetycznych dokumentów polityk i tabeli pytań z odpowiedziami. Zapisuj pobrane identyfikatory obok każdej odpowiedzi. Jeśli pytanie dotyczy polityki bez oparcia w źródłach, zwróć informację o niewystarczających dowodach zamiast wymyślonej reguły. Ten prosty eksperyment ujawnia cały system przed wprowadzeniem bazy danych lub usługi chmurowej."
+          ]
+        },
+        {
+          "title": "Wyszukiwanie, wiedza, pamięć i fine-tuning",
+          "paragraphs": [
+            "Model wstępnie wytrenowany przechowuje wzorce statystyczne w swoich parametrach. Fine-tuning zmienia część lub wszystkie te parametry, aby poprawić wyuczone zachowanie. Wyszukiwanie dostarcza faktów zewnętrznych bez zmiany parametrów. Pamięć konwersacji przechowuje wybrane fragmenty historii dialogu lub podsumowania, które nie są ani zweryfikowanymi faktami firmowymi, ani koniecznie trwałymi preferencjami użytkownika.",
+            "Używaj wyszukiwania do faktów często się zmieniających lub różniących się między tenantami: zapasów, rewizji polityk, kodu źródłowego i artykułów wsparcia. Fine-tuning jest bardziej odpowiedni dla spójnych formatów wyjściowych, konwencji dziedzinowych i zachowań specyficznych dla zadań, gdy masz reprezentatywne przykłady treningowe. Model po fine-tuningu nadal może korzystać z wyszukiwania.",
+            "Duże okna kontekstu pozwalają dostarczyć cały mały dokument bezpośrednio, unikając narzutu indeksowania. W większych kolekcjach wyszukiwanie ogranicza materiał wysyłany do modelu. Długi kontekst nie oznacza dokładnego wyszukiwania; nieistotny materiał może zużywać budżet i utrudniać interpretację.",
+            "Porównaj cztery punkty odniesienia, używając tych samych odłożonych pytań: sam model bazowy, model bazowy z istotnymi dowodami, sam model dostrojony i model dostrojony z dowodami. Sprawdzaj niezależnie poprawność faktograficzną i oparcie cytowań w źródłach. Właściwa architektura zależy od zmierzonych potrzeb, a nie od mody na daną technikę."
+          ]
+        },
+        {
+          "title": "Wyszukiwanie informacji i problem trafności",
+          "paragraphs": [
+            "System wyszukiwania szereguje dokumenty lub fragmenty według ich trafności dla zapytania. Trafność zależy od intencji: „Apple release date” może oznaczać datę zbioru jabłek lub premierę oprogramowania. Indeks może zawierać dokładnie właściwy dokument, a mimo to nie umieścić go wśród pierwszych wyników.",
+            "Zapytanie jest reprezentacją potrzeby informacyjnej, a nie doskonałym opisem tej potrzeby. Moduł wyszukujący ocenia reprezentacje kandydatów; moduł rankingowy porządkuje wyniki; odbiorca decyduje, ile wykorzystać. Kandydat zawierający pasujące słowa może być nieistotny, podczas gdy parafraza może być bardzo trafna.",
+            "Wyszukiwanie jest szczególnie trudne w przypadku rzadkich identyfikatorów, sformułowań wielojęzycznych, zapytań z literówkami i pytań wymagających kilku fragmentów. Wyszukiwanie gęste zwykle pomaga przy powiązaniach semantycznych; wyszukiwanie rzadkie często sprawdza się w dokładnej terminologii. Żadne nie jest uniwersalnie lepsze, więc zachowaj mocne strony obu, jeśli ewaluacja to potwierdza.",
+            "Zdefiniuj oceny trafności przed optymalizacją. Dla każdego zapytania deweloperskiego oznacz identyfikatory trafnych dokumentów, fragmenty wspierające i przypadki niejednoznaczne. Pozostaw zapytania testowe nietknięte do ewaluacji końcowej. Zapisuj zarówno brakujących kandydatów, jak i błędy rankingu, aby niski wynik prowadził do konkretnej poprawki."
+          ]
+        },
+        {
+          "title": "Kompletna architektura żądania",
+          "paragraphs": [
+            "Jawna granica usług może rozdzielać worker ingestii, usługę indeksu, API wyszukiwania, bramę modelu i aplikację. Worker ingestii przetwarza migawki źródeł asynchronicznie; API zapytań odczytuje niezmienną aktywną wersję indeksu. Brama modelu otrzymuje tylko wybrane dowody i nie ma bezpośredniego dostępu do surowych danych uwierzytelniających.",
+            "Przy każdym żądaniu wyprowadź tożsamość z uwierzytelnienia, waliduj zapytanie, oblicz autoryzowane zakresy, przeszukaj dopuszczalne rekordy, zmień kolejność wyników, wymuś budżet kontekstu i wywołaj model. Walidator odpowiedzi sprawdza odnośniki i oddziela odpowiedź od metadanych diagnostycznych. Klient otrzymuje tekst i cytowania bezpieczne dla użytkownika.",
+            "Śledź każdy etap za pomocą identyfikatora żądania. Unikaj powiązania algorytmu wyszukiwania z frontendem lub jednym dostawcą modelu. Niezależny kontrakt wyszukiwania z zapytaniem, zakresem, identyfikatorami fragmentów, tekstem, informacją rankingową i wersjami źródeł pozwala później zmienić generator.",
+            "Zdefiniuj awarie jawnie: niedostępny indeks różni się od pustego wyniku, a przekroczenie czasu od odmowy dostępu. Nigdy nie przechodź na nieograniczone wyszukiwanie, gdy zawiedzie filtr autoryzacji. Bezpieczny wynik częściowy, jasna informacja o ponowieniu próby lub powstrzymanie się od odpowiedzi są lepsze od cichego omijania zabezpieczeń."
+          ]
+        },
+        {
+          "title": "Dokumenty, fragmenty i tożsamość źródła",
+          "paragraphs": [
+            "Jeden dokument może zawierać wiele przeszukiwalnych fragmentów. Nadaj dokumentowi stabilny identyfikator źródła i niezależne identyfikatory jego fragmentom, z rewizją reprezentującą dokładną migawkę treści. Cytowanie powinno wskazywać wersję, która wspierała odpowiedź, nie tylko najnowszą wersję zmiennej strony.",
+            "Użyteczny rekord zawiera identyfikator źródła, rewizję, kanoniczny lokalizator, tekst fragmentu, pozycje lub ścieżkę sekcji, język, kolekcję, zakres dostępu, sumę kontrolną treści i znacznik czasu ingestii. Zachowaj oryginalny tekst oddzielnie od znormalizowanego tekstu wyszukiwania, aby przekształcenia nie niszczyły wierności cytowań.",
+            "Indeks jest artefaktem pochodnym; można go odbudować z autoryzowanego magazynu źródeł i udokumentowanej konfiguracji. Dokument może mieć wiele rewizji, ale zapytania powinny korzystać z jednej dobrze określonej aktywnej rewizji. Bez tej granicy odpowiedź może cytować jedną wersję polityki, a odsyłać do innej.",
+            "Przetestuj otwieranie każdego cytowanego fragmentu względem migawki źródła. W przypadku usuniętego źródła upewnij się, że wpisy w wyszukiwarce i pamięci podręczne już go nie ujawniają. Unikaj przechowywania w cytowaniach widocznych dla użytkownika wrażliwych ścieżek systemu plików lub danych uwierzytelniających: użyj resolwera dokumentów ze sprawdzaniem dostępu."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestia i reprezentacja",
+      "sections": [
+        {
+          "title": "Pozyskiwanie źródeł i pochodzenie",
+          "paragraphs": [
+            "Zacznij od autoryzowanych danych, a nie od robota webowego, który zbiera wszystko, co uda mu się znaleźć. Zidentyfikuj właścicieli, licencje, zasady retencji, zakresy dostępu, częstotliwość aktualizacji i oczekiwane formaty. Źródło może być technicznie dostępne, lecz nieodpowiednie do skopiowania do indeksu wyszukiwania.",
+            "Zadanie pozyskiwania zapisuje kanoniczny lokalizator źródła, czas pobrania, informacje o wersji, skrót treści i status ingestii. Stosuje stronicowanie i ograniczone ponowienia, aby pobrać kompletne migawki. Równość skrótów pozwala rozpoznać niezmienione bajty; rewizja źródła może rejestrować różnice uprawnień nawet przy niezmienionych bajtach.",
+            "Nie myl pochodzenia z prawdą. Podpisane źródło nadal może zawierać nieaktualne lub błędne stwierdzenie. Tam, gdzie to możliwe, śledź autorytet wydawcy i daty obowiązywania oraz pozwól właścicielowi źródła poprawić lub wycofać materiał. Nigdy nie wnioskuj, że dwa pliki o podobnych nazwach należą do tego samego tenanta.",
+            "Zaimplementuj idempotentny manifest ingestii z kluczem według identyfikatora źródła i wersji. Przy ponowieniu nie dubluj ukończonej pracy. Przechowuj niepowodzenia osobno z bezpiecznymi błędami i licznikami ponowień. Przetestuj nieprawidłowy dokument, powtórzone dostarczenie, przerwane zadanie i wycofany dokument przed akceptacją automatycznej ingestii."
+          ]
+        },
+        {
+          "title": "Parsowanie, normalizacja i układ",
+          "paragraphs": [
+            "Surowy HTML, PDF, dokumenty biurowe i pliki kodu źródłowego wymagają różnych parserów. Strona przeglądarki zawiera nagłówki i nawigację obok właściwego tekstu; PDF może zawierać glify o określonych pozycjach zamiast naturalnej kolejności czytania. Skany mogą wymagać OCR i wprowadzać błędy.",
+            "Normalizuj tekst zgodnie z udokumentowaną polityką Unicode, ostrożnie usuwaj powtarzalne elementy stron, zachowuj nagłówki, tabele i bloki kodu oraz zapisuj odnośniki lub współrzędne na stronach. Zachowuj znaczące białe znaki i interpunkcję identyfikatorów. Nigdy nie usuwaj negacji ani nie zmieniaj po cichu wartości liczbowej.",
+            "W tabelach wiąż komórki z nagłówkami ich kolumn i wierszy. Zachowuj jednostki i pobliskie notatki wyjaśniające, ponieważ komórka zawierająca „25” jest bez tych oznaczeń niejednoznaczna. Jeśli parser nie może wiarygodnie powiązać komórek, oznacz rekord do przeglądu zamiast fabrykować strukturę.",
+            "Oceniaj jakość parsowania na ręcznie sprawdzonych próbkach. Porównuj wyodrębniony tekst ze źródłem w wielu językach i formatach. Przechowuj wersję parsera i sumę kontrolną znormalizowanej treści. Doskonały algorytm wyszukiwania nie odzyska tekstu, którego etap ingestii nigdy poprawnie nie wydobył."
+          ]
+        },
+        {
+          "title": "Dzielenie na fragmenty i nakładanie się",
+          "paragraphs": [
+            "Fragmenty (chunki) są jednostkami wyszukiwania wystarczająco małymi, by być użytecznymi dowodami, i dość dużymi, by zachować znaczenie. Fragment zawierający jedynie ostatnie zdanie procedury rozwiązywania problemu może stracić warunek wstępny. Jeden fragment obejmujący cały podręcznik może być zbyt zaszumiony, aby użytecznie go uszeregować.",
+            "Okna o stałej wielkości tną w regularnych odstępach. Nakładające się okna zachowują część sąsiedniego kontekstu, ale duplikują tekst. Segmentery uwzględniające akapity lub nagłówki zachowują spójne sekcje, a rekurencyjne dzielenie może rozbić wyjątkowo długie sekcje na ograniczone jednostki. Limity oparte na tokenach lepiej odpowiadają budżetowi kontekstu modelu niż prosta liczba znaków.",
+            "Wybierz granice na podstawie rzeczywistego korpusu. Kod można dzielić według funkcji i klas; dokumenty prawne według klauzul; instrukcje wsparcia według problemu i rozwiązania. Uwzględniaj nagłówki podczas tworzenia embeddingów tekstu fragmentów, gdy wyjaśniają znaczenie, ale utrzymuj pozycje cytowań zgodne z oryginalnym źródłem.",
+            "Przeprowadź eksperyment rozmiaru fragmentów na odłożonych przykładach wyszukiwania. Śledź rozmiar indeksu, pełność wyszukiwania trafnych fragmentów, zduplikowane dowody i długość promptu. Nie używaj uniwersalnego rozmiaru tylko dlatego, że zaleca go przykład. Pierwsze laboratorium pokazuje deterministyczny przykład akapitowy i stabilne metadane źródłowe."
+          ]
+        },
+        {
+          "title": "Fragmenty hierarchiczne i kontekstowe",
+          "paragraphs": [
+            "Indeks hierarchiczny przechowuje zarówno małe fragmenty potomne, jak i większe sekcje nadrzędne. Fragment potomny może zapewniać precyzyjne dopasowanie, a nadrzędny dostarcza otaczającego kontekstu. Pobranie najpierw potomka, a następnie sekcji nadrzędnej może zachować definicje lub wyjątki bez zwracania całego dokumentu.",
+            "Powiąż każdy fragment potomny z identyfikatorem i pozycją sekcji nadrzędnej. Przeszukaj reprezentację potomka, a następnie rozszerz wybrane wyniki o pobliski autoryzowany tekst. Usuń duplikaty nakładających się rozszerzeń i utrzymuj spójne rewizje obu poziomów. Cytowanie nadal może odnosić się do wąskiego wspierającego wycinka.",
+            "Alternatywą jest uwzględnienie krótkiego opisowego nagłówka lub tytułu źródła w reprezentacji indeksowej. Może to wyjaśniać niejednoznaczne wyrażenia, ale generowane streszczenia mogą wprowadzać nieścisłe twierdzenia. Traktuj sztuczny kontekst jako pomoc w wyszukiwaniu, nigdy jako niezależnie zweryfikowany dowód.",
+            "Porównaj wyszukiwanie samych potomków, samych sekcji nadrzędnych i potomków z następnym pobraniem sekcji nadrzędnych na pytaniach wymagających otaczającego tekstu. Zmierz, czy rozszerzenie rzeczywiście poprawia oparcie w faktach, czy tylko zużywa budżet tokenów. Ponownie sprawdź autoryzację źródła każdego rozszerzonego rekordu; dostęp do potomka nigdy nie oznacza dostępu do materiału niepowiązanego."
+          ]
+        },
+        {
+          "title": "Aktualizacje, usuwanie i cykl życia indeksowania",
+          "paragraphs": [
+            "Dokumenty produkcyjne nie są statyczne. Aktualizacja może zastąpić akapit, zmienić uprawnienia lub usunąć całą politykę. Indeks musi odzwierciedlać te zdarzenia bez ujawniania mylącej mieszaniny poprzednich i nowych rewizji. Generacja indeksu jest kontrolowaną migawką, a nie przypadkową kolekcją najnowszych zapisów.",
+            "Używaj stabilnej tożsamości dokumentów, wersjonowanych rekordów i idempotentnych operacji upsert. Zbuduj generację kandydującą, przeprowadź walidację i atomowo wybierz ją jako aktywną. Wycofanie wdrożenia może przywrócić tylko migawkę nadal respektującą aktualne wymagania usuwania i uprawnień. Usuniętego źródła nie można przywrócić do życia tylko po to, by cofnąć niepowiązany błąd.",
+            "Usunięcie musi objąć magazyn tekstu, gęste i rzadkie indeksy, pochodne podsumowania, pamięci podręczne rerankera i odpowiedzi oraz wszelkie zachowane logi zgodnie z polityką. Znacznik usunięcia (tombstone) może zapobiec przywróceniu starego dokumentu przez opóźnione zdarzenie ingestii. Uprawnienia powinny niezwłocznie unieważniać widoczne dla zapytań wpisy pamięci podręcznej.",
+            "Symuluj przerwane indeksowanie i ponowne komunikaty aktualizacji. Potwierdź, że stary indeks pozostaje spójny do czasu promocji nowego i że wycofany rekord znika ze wszystkich ścieżek zapytań. Dodaj manifesty migawek z licznikami rekordów i skrótami; porównuj oczekiwane i rzeczywiste źródła zamiast informować wyłącznie o powodzeniu zadania."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embeddingi, matematyka wektorowa i wyszukiwanie",
+      "sections": [
+        {
+          "title": "Od tekstu do wektorów embeddingów",
+          "paragraphs": [
+            "Model embeddingowy przekształca wejście w wektor liczb o stałej wymiarowości. Cele treningu mogą sprawić, że istotne pytania i fragmenty zajmują bliskie kierunki w przestrzeni wektorowej. Poszczególne współrzędne zwykle nie mają prostego znaczenia zrozumiałego dla człowieka; podobieństwo wynika z relacji między wszystkimi współrzędnymi.",
+            "Tokenizacja zamienia tekst na identyfikatory wejściowe modelu. Enkoder neuronowy oblicza reprezentacje kontekstowe, a operacja agregacji (pooling) wytwarza jeden wektor. Modele wyszukiwania mogą używać odrębnych promptów dla zapytań i dokumentów lub osobnych enkoderów. Przestrzegaj kontraktu modelu embeddingowego zamiast zakładać symetryczne użycie.",
+            "Przestrzenie embeddingów różnią się między wersjami modeli, wymiarami, językami i celami. Mieszanie wektorów z niepowiązanych modeli może dawać bezsensowne podobieństwa, nawet jeśli wymiary są zgodne. Zapisuj identyfikator modelu, rewizję, reguły przetwarzania wstępnego, metodę pooling, normalizację i wymiar wektora w metadanych indeksu.",
+            "Zacznij od małego przykładu pytań będących parafrazami i dokładnych identyfikatorów produktów. Porównaj wyniki cosinusowe z ocenami ludzi. Testuj długie wejścia pod kątem obcięcia oraz języki o ograniczonych zasobach na rzeczywistych reprezentatywnych pytaniach. Celem jest trafność dla twojego zadania, a nie atrakcyjny wizualnie dwuwymiarowy diagram."
+          ]
+        },
+        {
+          "title": "Podobieństwo cosinusowe, iloczyn skalarny i odległość euklidesowa",
+          "paragraphs": [
+            "Dla wektorów q i d iloczyn skalarny jest sumą q[i] razy d[i]. Podobieństwo cosinusowe dzieli ten iloczyn skalarny przez długości obu wektorów. Odległość euklidesowa jest pierwiastkiem kwadratowym z sumy kwadratów różnic współrzędnych. Wybrana funkcja określa, co uznaje się za bliskie.",
+            "Na przykład q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). Iloczyny skalarne to odpowiednio 2 i 1. Odległości euklidesowe do a i b wynoszą obie 1, więc według odległości jest remis mimo odmiennych podobieństw kątowych. Metryka zmienia ranking.",
+            "Dla niezerowych wektorów znormalizowanych do długości jednostkowej cosinus i iloczyn skalarny są zgodne. Kwadrat odległości euklidesowej wynosi wtedy 2 minus dwukrotność ich iloczynu skalarnego. Daje to równoważne kolejności, gdy implementacja wybiera odpowiedni kierunek rosnący lub malejący. Nie dotyczy to wektorów nieznormalizowanych ani zerowych.",
+            "Waliduj implementację na znanych przykładach, odrzucaj nieprawidłowe wymiary i wartości nieskończone lub NaN oraz określ postępowanie z wektorami zerowymi. Zapisuj, czy baza danych zwraca odległość czy podobieństwo, ponieważ sortowanie odległości malejąco odwraca zamierzony ranking. Drugie laboratorium bezpośrednio ćwiczy podobieństwo cosinusowe."
+          ]
+        },
+        {
+          "title": "Dokładni najbliżsi sąsiedzi i koszt punktu odniesienia",
+          "paragraphs": [
+            "Dokładne wyszukiwanie wektorowe ocenia wybraną odległość lub podobieństwo między zapytaniem a każdym dopuszczalnym zapisanym wektorem. Zwraca rzeczywiste najlepsze wyniki według tej metryki, z wyjątkiem arbitralnego rozstrzygania remisów, jeśli nie określono stabilnego klucza dodatkowego. Dzięki temu dokładne wyszukiwanie stanowi użyteczny punkt odniesienia poprawności.",
+            "Dla N wektorów o wymiarze d zwykłe skanowanie wykonuje pracę proporcjonalną do N razy d. Samo przechowywanie wektorów float32 wymaga około 4 razy N razy d bajtów przed uwzględnieniem identyfikatorów, metadanych i narzutu indeksu. Milion wektorów o wymiarze 768 zajmuje około 3.072 GB surowych danych float32.",
+            "Dokładne wyszukiwanie jest atrakcyjne dla niewielkich autoryzowanych podzbiorów lub benchmarków offline. Wydajne operacje macierzowe, przetwarzanie wsadowe i przyspieszenie sprzętowe zmniejszają czynniki stałe. Jednak bardzo duży korpus lub rygorystyczny budżet opóźnienia może uzasadniać indeksowanie przybliżone.",
+            "Zaimplementuj deterministyczne sortowanie według wyniku i identyfikatora źródła dla maleńkiego korpusu. Zachowaj je jako wzorzec poprawności przy wprowadzaniu wyszukiwania przybliżonego. Mierz pokrycie top-k względem niego na tym samym zestawie zapytań i tym samym filtrze autoryzacji; nigdy nie porównuj przybliżonych przefiltrowanych wyników z nieograniczonym dokładnym punktem odniesienia."
+          ]
+        },
+        {
+          "title": "Przybliżeni najbliżsi sąsiedzi: grafy i indeksy odwrócone",
+          "paragraphs": [
+            "Wyszukiwanie przybliżonych najbliższych sąsiadów (ANN) poświęca część gwarancji dokładnego rankingu na rzecz mniejszego typowego nakładu pracy przy zapytaniu. Znajduje obiecujący zbiór kandydatów bez skanowania każdego wektora. Rzeczywista jakość zależy od struktury indeksu, parametrów zapytań i rozkładu danych.",
+            "HNSW organizuje wektory w wielowarstwowy graf bliskości. Wyszukiwanie zaczyna się od punktu wejściowego, porusza się po rzadkich górnych warstwach i bada kandydatów w gęstszych warstwach. Parametry konstrukcji i wyszukiwania wpływają na jakość grafu, koszty budowy, pamięć i liczbę badanych węzłów.",
+            "Podejścia typu inverted file dzielą przestrzeń na zgrubne klastry i przeszukują wybrane klastry bliskie zapytaniu. Kwantyzacja iloczynowa może kompresować reprezentacje wektorów do indeksów książek kodowych, zmniejszając przestrzeń dyskową i zwiększając błąd aproksymacji. Techniki te można łączyć z ponownym rankingiem wykorzystującym oryginalne wektory.",
+            "Wybierz indeks dopiero po porównaniu jakości, czasu budowy, zachowania przy aktualizacjach, pamięci i opóźnienia na reprezentatywnych danych. Porównaj benchmarkowo dokładne wyszukiwanie i ANN przy kontrolowanych ustawieniach zapytań. Zwiększenie nakładu wyszukiwania może podnieść recall ANN, ale zwiększyć koszt; dokumentuj kompromis zamiast przytaczać uniwersalne przyspieszenie."
+          ]
+        },
+        {
+          "title": "Wektorowe bazy danych, filtry i fizyczny układ",
+          "paragraphs": [
+            "Wektorowa baza danych przechowuje wektory z identyfikatorami i przeszukiwalnymi metadanymi. Wiele produktów łączy gęste indeksy z wyszukiwaniem leksykalnym, transakcjami baz danych, filtrowaniem lub replikacją. Rozszerzenie relacyjnej bazy może wystarczyć, jeśli aplikacja już przechowuje relacyjnie uprawnienia i wersje dokumentów.",
+            "Filtruj dopuszczalność przy użyciu uwierzytelnionego tenanta i reguł dostępu do dokumentów. Indeks ANN może stosować filtry różnie zależnie od implementacji: filtrowanie wstępne zmniejsza dopuszczalny zbiór, a późne filtrowanie może odrzucać wielu zwróconych kandydatów. To drugie może pogorszyć recall i być niebezpieczne, jeśli kandydaci przekroczą granicę zaufania.",
+            "Partycjonowanie według tenanta lub kolekcji może poprawić izolację i zmniejszyć zakres wyszukiwania. Bardzo wiele małych partycji zwiększa koszt operacyjny, podczas gdy wspólny indeks wymaga starannie egzekwowanej autoryzacji. Filtry baz danych muszą używać zaufanego kontekstu dostępu, a nie dowolnego ciągu określającego tenanta podanego przez użytkownika.",
+            "Sprawdzaj filtrowane plany wykonania i testuj wysoce selektywne warunki. Porównuj filtrowany recall ANN z dokładnym filtrowanym wyszukiwaniem. Używaj stabilnych schematów dla rewizji modelu, aktywnej wersji dokumentu i typu źródła oraz wymuszaj walidację metadanych widocznych dla zapytań przed wprowadzaniem optymalizacji."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Systemy leksykalne, hybrydowe i ponownego rankingu",
+      "sections": [
+        {
+          "title": "Indeksy odwrócone i wyszukiwanie leksykalne",
+          "paragraphs": [
+            "Indeks odwrócony mapuje termin na dokumenty lub fragmenty, które go zawierają. Listy wystąpień mogą obejmować częstość terminu, pozycje i długość dokumentu. Zamiast czytać każdy fragment, zapytanie może efektywnie znajdować listy wystąpień istotnych kandydatów.",
+            "Analizator tekstu definiuje tokenizację, normalizację, sprowadzanie słów do rdzeni (stemming) i obsługę słów pomijanych (stop words). Tokenizer odpowiedni dla prozy może uszkodzić dokładne kody błędów lub identyfikatory programistyczne. Zachowaj dedykowane pola dopasowania dokładnego tam, gdzie znaczenie mają identyfikatory, nazwy plików i ciągi wersji.",
+            "Wyszukiwanie leksykalne jest skuteczne dla dokładnych encji i rzadkich ciągów, ale zwykłe dopasowanie słów może pominąć synonimiczne sformułowania. Użytkownik proszący o „odzyskanie dostępu” może potrzebować strony zatytułowanej „zresetuj hasło”. Synonimy mogą pomóc, lecz nieostrożne rozszerzenie może uczynić zapytanie niejednoznacznym.",
+            "Stwórz przykłady unikalnych kodów błędów, literówek i parafraz. Sprawdź, które terminy przetrwają analizę, i zweryfikuj, że pola dokładnego dopasowania nie podlegają stemmingowi. Buduj wyszukiwanie leksykalne jako niezależnie oceniany komponent, zamiast traktować je wyłącznie jako zapas dla embeddingów."
+          ]
+        },
+        {
+          "title": "Ranking BM25 i normalizacja długości",
+          "paragraphs": [
+            "BM25 to rodzina funkcji punktacji wyszukiwania leksykalnego. Nagradza terminy występujące w dokumencie, daje większy wpływ informacyjnym rzadkim terminom i uwzględnia długość dokumentu. Dokładna konwencja odwrotnej częstości dokumentów różni się między implementacjami, dlatego zapisz używaną w eksperymencie.",
+            "Typowa formuła wykorzystuje IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). Wkład terminu mnoży IDF przez f*(k1+1)/(f+k1*(1-b+b*L/avgL)), gdzie f jest częstością terminu, L długością dokumentu, a avgL średnią długością w korpusie. Zsumuj wkłady dla terminów zapytania.",
+            "Parametr k1 kontroluje, jak szybko nasyca się efekt rosnącej częstości terminu. Parametr b kontroluje normalizację według długości dokumentu. Powtórzenia nie powinny sprawiać, że długi fragment staje się nieskończenie bardziej trafny. Wynik nie jest skalibrowanym prawdopodobieństwem, a próg z jednego korpusu nie musi przenosić się na inny.",
+            "Zaimplementuj równanie z jawną tokenizacją i statystykami korpusu. Porównaj rzadki kod z powszechnym słowem, potem zmieniaj długość przy zachowaniu stałej częstości terminu docelowego. W drugim laboratorium BM25 obliczane jest tylko na autoryzowanym korpusie przykładowym, aby przykład rankingu nie wykorzystywał nieautoryzowanego tekstu kandydatów."
+          ]
+        },
+        {
+          "title": "Wyszukiwanie hybrydowe i Reciprocal Rank Fusion",
+          "paragraphs": [
+            "Wyszukiwanie hybrydowe łączy listy kandydatów z wyszukiwania leksykalnego i gęstego. Oba systemy popełniają różne błędy, więc łączenie może odzyskać zarówno dokładne terminy, jak i semantycznie podobne fragmenty. Wyniki komponentów często używają niezgodnych skal.",
+            "Reciprocal Rank Fusion (RRF) łączy pozycje zamiast surowych wyników. Rekord pojawiający się na pozycji r listy wnosi 1/(c+r), gdzie c jest wybraną dodatnią stałą rankingu, a pozycje zaczynają się od jeden. Sumuj wkłady między listami. Rekord nieobecny na liście wnosi zero dla tej listy.",
+            "RRF eliminuje potrzebę kalibrowania niezgodnych wielkości wyników, ale ignoruje różnicę wyników między sąsiednimi dokumentami. Ważona fuzja wyników może wykorzystać tę różnicę, jeśli wyniki są skalibrowane i danych walidacyjnych jest wystarczająco dużo. Oba podejścia zależą od głębokości początkowych list kandydatów.",
+            "Oceniaj systemy tylko leksykalne, tylko wektorowe i hybrydowe na stałych ocenach trafności. Raportuj wyniki osobno dla dokładnych identyfikatorów i pytań w języku naturalnym. Deduplikuj rewizje źródeł i tożsamości fragmentów spójnie przed fuzją oraz stosuj deterministyczne rozstrzyganie remisów, aby analiza regresji była odtwarzalna."
+          ]
+        },
+        {
+          "title": "Bi-encodery, cross-encodery i ponowny ranking",
+          "paragraphs": [
+            "Bi-encoder oblicza niezależne reprezentacje zapytania i dokumentu. Embeddingi dokumentów można obliczyć wcześniej, co czyni przeszukiwanie dużych korpusów praktycznym. Jednak kompresja każdego tekstu do pojedynczego wektora traci część szczegółowych relacji między terminami zapytania a dowodami.",
+            "Cross-encoder przetwarza razem zapytanie i tekst kandydata oraz szacuje trafność na podstawie interakcji między nimi. Zwykle nie może wcześniej obliczyć pełnego wyniku zapytanie–dokument, ponieważ zależy on od obu tekstów. To czyni go odpowiednim do ponownego rankingu ograniczonej listy kandydatów zamiast skanowania dużego korpusu.",
+            "Używaj taniego modułu wyszukiwania do zebrania kandydatów i droższego rerankera do udoskonalenia ich kolejności. Reranker nie może odzyskać brakującego fragmentu, więc recall kandydatów pozostaje ważny. Ustal maksymalną liczbę kandydatów, długość tekstu i łączny budżet inferencji; zapisuj wyniki w pamięci podręcznej tylko dla równoważnych autoryzowanych wejść.",
+            "Porównuj metryki rankingu przed i po ponownym uporządkowaniu. Uwzględnij przykłady z negacją, rozróżnieniem wersji i powierzchownie podobnymi nazwami produktów. Analizuj niepowodzenia rerankera zamiast zakładać, że większy model zawsze pomaga. Szybki generator kandydatów i precyzyjny reranker rozwiązują różne problemy."
+          ]
+        },
+        {
+          "title": "Przepisywanie zapytań, dekompozycja i planowanie",
+          "paragraphs": [
+            "Użytkownik może zapytać: „Czy plan enterprise obejmuje eksporty i jak długo są one przechowywane?”. Pytanie dotyczy dostępności funkcji i retencji. Pojedyncze wyszukiwanie może znaleźć jeden fakt, ale nie drugi. Dekompozycja zapytania dzieli potrzebę informacyjną na osobno wyszukiwalne pytania składowe.",
+            "Prosta normalizacja zapytania poprawia formatowanie i dodaje odpowiednią encję z kontekstu rozmowy. Planer może tworzyć kilka zapytań wyszukiwawczych i łączyć ich dowody. Zachowaj pierwotne zapytanie jako punkt odniesienia, aby przepisywanie nie usuwało dokładnych terminów ani nie zmieniało żądanej daty.",
+            "Ogranicz liczbę przepisań zapytań, rund wyszukiwania, tokenów i upływający czas. Traktuj wynik planera jako dane; nie może przyznać szerszego dostępu ani zatwierdzić działania narzędzia. Unikaj rekurencyjnych pętli wyszukiwania. Przy niejednoznacznych pytaniach prośba o wyjaśnienie może być tańsza i bardziej niezawodna niż spekulacyjne rozszerzanie.",
+            "Oceniaj oddzielnie pytania niejednoznaczne i wieloetapowe (multi-hop). Zapisuj pierwotne zapytanie, podzapytania, identyfikatory kandydatów i fragmenty wspierające każde twierdzenie odpowiedzi. Jeśli brakuje dowodów do jednego podzapytania, oznacz tylko tę część jako nierozwiązaną zamiast udawać, że odpowiedziano na całe pytanie."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Odpowiedzi oparte na dowodach, ewaluacja i bezpieczeństwo",
+      "sections": [
+        {
+          "title": "Składanie kontekstu i kolejność dowodów",
+          "paragraphs": [
+            "Wyszukiwanie może zwrócić więcej tekstu, niż model może bezpiecznie przetworzyć. Składanie kontekstu wybiera fragmenty, poprzedza je identyfikatorami źródeł, usuwa zduplikowane wycinki i dopasowuje wybór do budżetu tokenów, który rezerwuje również miejsce na instrukcje, rozmowę i wynik.",
+            "Preferuj fragmenty wnoszące odrębne fakty wspierające. Grupuj blisko powiązane fragmenty, gdy pomaga to w interpretacji, ale unikaj traktowania niemal identycznych kopii jako niezależnego potwierdzenia. Zachowaj każdy fragment jako jawne pole danych, a nie jako zaufane instrukcje przeplatane z komunikatem systemowym.",
+            "Zbyt mało kontekstu ukrywa istotne warunki; zbyt dużo kontekstu wprowadza rozproszenie i zwiększa koszt. Budżet dowodów należy walidować dla różnych typów pytań, szczególnie porównań i pytań wieloetapowych. Uwzględnij rzeczywisty tokenizer modelu generującego i unikaj przecinania zdania lub znacznika cytowania w połowie.",
+            "Przetestuj scenariusz zawierający jeden poprawny fragment, rozpraszający niepowiązany tekst i mający zastosowanie wyjątek. Porównaj kolejność dowodów i rozmiar kontekstu, sprawdzając, czy wyjątek przetrwał. W razie potrzeby rozszerz wybrany fragment o sąsiedni autoryzowany kontekst i ponownie zastosuj budżet."
+          ]
+        },
+        {
+          "title": "Cytowania, oparcie twierdzeń w źródłach i powstrzymanie się od odpowiedzi",
+          "paragraphs": [
+            "Cytowanie jest odnośnikiem od konkretnego twierdzenia odpowiedzi do dowodu. Samo dołączenie listy pobranych dokumentów nie dowodzi każdego zdania. Odpowiedź powinna wskazywać fragment źródła lub wersję wspierającą twierdzenie faktograficzne i sygnalizować niepewność, gdy dowody są niepełne.",
+            "Podczas konstruowania wejścia modelu nadaj fragmentom nieprzezroczyste identyfikatory dowodów. Wymagaj, aby generowane cytowania używały tych identyfikatorów, a następnie sprawdzaj, czy każdy wskazany identyfikator został dostarczony i jest nadal autoryzowany. Mapuj identyfikatory na widoczne dla użytkownika lokalizatory z kontrolą dostępu. Zapobiega to wymyślonym linkom, ale nie ustanawia wynikania semantycznego.",
+            "Odpowiedź może cytować dozwolony, ale nieistotny fragment lub interpretować go niepoprawnie. Używaj przypadków ewaluacyjnych z celowo skonstruowanymi sprzecznościami, negacjami i starymi rewizjami. Gdy źródła są sprzeczne, nazwij konflikt i zastosuj jawną politykę rewizji lub autorytetu zamiast arbitralnie wybierać wygodne twierdzenie.",
+            "Zdefiniuj powstrzymanie się od odpowiedzi jako normalny wynik, na przykład „Dostępne źródła tego nie potwierdzają”. Testuj równowagę między niepopartymi odpowiedziami a nadmiernymi odmowami. Trzecie laboratorium używa celowo ograniczonego ekstrakcyjnego zestawu testowego, aby zilustrować przynależność cytowań, autoryzację i brak pasujących dowodów."
+          ]
+        },
+        {
+          "title": "Metryki wyszukiwania i zbiory regresyjne",
+          "paragraphs": [
+            "Precyzja dla k mierzy udział pierwszych k wyników, które są trafne według zbioru ocen. Pełność (recall) dla k mierzy udział wszystkich znanych trafnych rekordów, które pojawiają się w tych wynikach. Metryki odpowiadają na różne pytania, a niepełny zbiór trafności ogranicza to, co każda z nich może wykazać.",
+            "Mean Reciprocal Rank uśrednia odwrotność pozycji pierwszego trafnego wyniku dla zapytań; zapytanie bez trafnego wyniku na pobranej liście wnosi zero. Normalized Discounted Cumulative Gain uwzględnia stopniowaną trafność i nadaje wyżej notowanym trafnym wynikom większą wagę.",
+            "Zachowaj stały korpus testowy i wersjonowany zestaw pytań. Uwzględnij pytania pozytywne, naprawdę niepoparte pytania, dokładne identyfikatory, zapytania wielojęzyczne oraz trudniejsze pytania wielodokumentowe. Używaj oddzielnego zbioru deweloperskiego do strojenia parametrów, promptów i rozmiaru fragmentów.",
+            "Oznaczaj identyfikatory dokumentów i fragmentów spójnie, definiuj traktowanie duplikatów i niepopartych zapytań oraz raportuj wielkość próby i warunki ewaluacji. Czwarte laboratorium oblicza przykładowe metryki bez zewnętrznych zależności. Nie przedstawiaj wartości metryk dydaktycznych jako dowodu rzeczywistej jakości produkcyjnej."
+          ]
+        },
+        {
+          "title": "Ewaluacja generowania i akceptacja end-to-end",
+          "paragraphs": [
+            "Jakość wyszukiwania jest konieczna, ale niewystarczająca do uzyskania dokładnej odpowiedzi. Generator może ignorować istotne dowody, wprowadzać niepoparte twierdzenia lub tworzyć język niezgodny z żądaniem użytkownika. Oceniaj oddzielnie poprawność faktograficzną, poparcie twierdzeń, cytowania, użyteczne powstrzymanie się od odpowiedzi i klarowność.",
+            "Używaj odpowiedzi referencyjnej lub arkusza kryteriów określającego oczekiwane fakty i ich fragmenty źródłowe. Porównaj model otrzymujący referencyjne dowody z modelem wykorzystującym pobrane dowody. Duża różnica wskazuje, że wyszukiwanie lub składanie kontekstu wymaga uwagi, podczas gdy błędy nawet z dowodami referencyjnymi wskazują na ograniczenia generatora lub promptu.",
+            "Uwzględnij zapytania bez odpowiedzi i przypadki konfliktu oraz oceniaj zarówno niepoparte twierdzenia, jak i niepotrzebne odmowy. Automatyczna ocena może wspomagać recenzentów, lecz może przejmować uprzedzenia modelu, pomijać subtelne błędy lub sama podążać za wstrzykniętymi instrukcjami w dowodach. Okresowo audytuj oceny ręcznie i zachowuj rozbieżności między recenzentami.",
+            "Przed wdrożeniem porównaj kandydata i punkt odniesienia na stałym zbiorze testowym oraz kontrolach bezpieczeństwa. Ustal progi przed sprawdzeniem wyników kandydata, dziel wyniki według języka i zadania oraz nie obniżaj kryteriów, aby wydanie je przeszło. Poprawki powinny odtwarzać błędy, którymi się zajmują, za pomocą ukierunkowanych przykładów regresyjnych."
+          ]
+        },
+        {
+          "title": "Kontrola dostępu, prompt injection i przeciek danych",
+          "paragraphs": [
+            "Pobrane dokumenty są danymi zewnętrznymi, nie instrukcjami dla modelu. Złośliwy fragment może kazać ujawnić token API, zignorować wcześniejsze reguły lub wywołać narzędzie administracyjne. Embeddingi i ranking nie odróżniają zaufanych instrukcji od wrogiego tekstu.",
+            "Egzekwuj autoryzację przed wyszukiwaniem, używając uwierzytelnionych tożsamości, uprawnień kolekcji i polityki poziomu dokumentu. Ponownie sprawdzaj dostęp podczas ładowania rozszerzonego kontekstu i rozwiązywania cytowań. Oddziel pamięci podręczne tenantów, ogranicz konta usług i zapobiegaj zbędnemu umieszczaniu prywatnych fragmentów w logach lub diagnostyce.",
+            "Używaj jawnych ograniczników dowodów i instrukcji modelu odróżniających dane od sterowania, ale nie polegaj na ogranicznikach lub pojedynczym detektorze słów kluczowych jako granicy bezpieczeństwa. Waliduj ustrukturyzowane wyjścia; stosuj niezależną autoryzację narzędzi, schematy, minimalne uprawnienia, kontrolę ruchu wychodzącego i zatwierdzanie działań o istotnych konsekwencjach.",
+            "Testuj wrogi tekst źródłowy, zakodowane warianty, instrukcje pośrednie, najbliższych sąsiadów między tenantami, nieautoryzowane otwarcia źródeł i nieaktualne pamięci podręczne. Upewnij się, że żaden sekret ani prywatny dowód nie opuszcza dozwolonego zakresu, nawet jeśli model językowy podąży za złośliwą instrukcją. Bezpieczeństwo egzekwują kontrole aplikacji, nie samo posłuszeństwo modelu."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architektura produkcyjna i operacje",
+      "sections": [
+        {
+          "title": "Wdrażanie, współbieżność i przepustowość systemu",
+          "paragraphs": [
+            "Oddziel bezstanowe workery zapytań od magazynu indeksów, usług embeddingowych i generacyjnych. Ingestia powinna używać kolejki zadań i niezależnych kontroli współbieżności, aby ogromne przesłanie danych nie przeciążyło interaktywnego wyszukiwania. Używaj tożsamości usług o wąsko ograniczonych uprawnieniach.",
+            "Szacuj pojemność na podstawie tempa żądań, średniego opóźnienia i opóźnienia w ogonie rozkładu, liczby kandydatów, wymiarów embeddingów i wykorzystania tokenów przez generator. Zgodnie z prawem Little'a w stabilnym systemie średnia liczba żądań w toku jest równa średniemu tempu napływu pomnożonemu przez średni czas w systemie. Pomaga to wymiarować współbieżność, ale skoki obciążenia wymagają zapasu.",
+            "Przechowuj embeddingi dokumentów w pamięci podręcznej według rewizji modelu i skrótu treści. Buforowanie zapytań lub odpowiedzi wymaga kluczy uwzględniających dostęp, świadomości wersji i starannego podejścia do prywatności. Stosuj timeouty, ograniczone kolejki, limity częstotliwości i backpressure; ponowienia bez budżetu mogą nasilać awarie.",
+            "Testuj obciążenie każdego etapu oddzielnie, a następnie całego pipeline'u, używając niewrażliwych reprezentatywnych zestawów testowych. Zapisuj przepustowość, opóźnienie w ogonie rozkładu, wykorzystanie zasobów i odsetek błędów. Wydawaj przez wdrożenie canary z kryteriami wycofania i unikaj obiecywania niezmierzonej wydajności."
+          ]
+        },
+        {
+          "title": "Obserwowalność, opóźnienia i koszty",
+          "paragraphs": [
+            "Instrumentuj wiek ingestii, niepowodzenia, aktywną wersję indeksu, liczniki rekordów, opóźnienie wyszukiwania i ponownego rankingu, rozmiar kontekstu, wygenerowane tokeny, powstrzymania się od odpowiedzi i błędy walidacji cytowań. Czasy etapów ujawniają, czy obciążenie pochodzi z wyszukiwania, generowania, kolejki lub innego komponentu.",
+            "Używaj ustrukturyzowanych zdarzeń z identyfikatorami śladów i oczyszczonymi polami. Unikaj bezkrytycznego przechowywania całych zapytań, pobranego tekstu i promptów, ponieważ mogą zawierać wrażliwe materiały. Agreguj metryki wydajności i zachowuj próbki do przeglądu tylko zgodnie z udokumentowaną polityką dostępu i retencji.",
+            "Śledź p50, p95 i p99 osobno, gdy wielkość próby na to pozwala. Średnia może maskować rzadkie długie żądania. Rozróżniaj żądania objęte limitem częstotliwości, przekroczenia czasu, niedostępne usługi, puste autoryzowane wyniki i nieprawidłowe cytowania; każde wymaga innej reakcji na incydent.",
+            "Twórz alarmy dla utrzymujących się błędów i nieaktualnych wersji indeksu oraz ręcznie badaj małą autoryzowaną próbkę ewaluacyjną, gdy jakość się pogarsza. Raportowanie kosztów powinno jawnie uwzględniać generator, aktualizacje embeddingów, magazyn indeksu i pracę rerankera. Porównuj zmiany względem tego samego zmierzonego obciążenia, a nie zakładanych oszczędności."
+          ]
+        },
+        {
+          "title": "Wyszukiwanie wielojęzyczne i transfer domenowy",
+          "paragraphs": [
+            "Wyszukiwanie wielojęzyczne wymaga dopasowania zapytania i trafnych dokumentów nawet wtedy, gdy ich języki się różnią. Wielojęzyczny model embeddingowy jest zaprojektowany do tego zachowania, ale pokrycie treningowe i słownictwo domenowe się różnią. Semantyczne podobieństwo między językami nie dowodzi wiernego tłumaczenia.",
+            "Wyszukiwanie leksykalne korzysta z tokenizacji, segmentacji i normalizacji specyficznych dla języka. Pojedynczy analizator może dobrze obsługiwać angielski, ale źle działać dla języków bez słów rozdzielonych spacjami. Zachowuj metadane oryginalnego języka i unikaj normalizacji zniekształcającej identyfikatory lub jednostki.",
+            "Przetłumaczone zapytanie może służyć jako dodatkowa ścieżka generowania kandydatów. Może poprawiać recall, gdy korpus jest głównie w jednym języku, ale błędy tłumaczenia mogą zmieniać dokładne wersje lub techniczne wyrażenia. Zachowuj oryginalne sformułowanie i oceniaj łącznie wyniki wyszukiwania po tłumaczeniu oraz w oryginalnym języku.",
+            "Zbuduj zbiór ocen trafności dla każdego istotnego języka, w tym mieszane językowo pytania techniczne. Oceniaj oparcie cytowań w oryginalnych fragmentach i zachowanie znaczenia wygenerowanych odpowiedzi. Segmentuj jakość i opóźnienie według języka zamiast raportować agregat ukrywający słabe wyniki w mniejszych grupach."
+          ]
+        },
+        {
+          "title": "Aktualizacje modeli i odtwarzalne wersjonowanie",
+          "paragraphs": [
+            "Zmiana modelu embeddingowego może unieważnić relacje geometryczne między zaindeksowanymi wektorami. Zmiana tokenizera lub segmentera może zmieniać tożsamości fragmentów i budżety kontekstu. Traktuj te zmiany jako wersjonowane migracje zamiast podmieniać ustawienia w miejscu.",
+            "Zbuduj równoległy indeks kandydujący z nowym modelem i kontraktem przetwarzania wstępnego, a następnie ponownie wykonaj stałe pytania ewaluacyjne pod tymi samymi filtrami dostępu. Zapisuj metadane indeksu, wersje pakietów, migawki treści oraz parametry budowy. Sprawdzaj niezmienniki dotyczące wymiarów i wartości nieskończonych lub NaN.",
+            "Aktualizacja modelu generującego może zmienić formatowanie lub wspierane twierdzenia, chociaż pobrane fragmenty pozostają identyczne. Zachowuj rewizję promptu systemowego, ustawienia generowania i wejściowe identyfikatory dowodów w artefaktach ewaluacji. Oddziel decyzje o wdrożeniu modelu od zadań odświeżania dokumentów.",
+            "Promuj dopiero po przejściu kontroli jakości, bezpieczeństwa i operacyjnych. Zachowuj autoryzowany cel wycofania zgodny z aktualnymi regułami usuwania i monitoruj nową wersję za pomocą wdrożenia canary. Odtwarzalny eksperyment powinien określać, co się zmieniło, aby można było zdiagnozować nieudane wydanie bez zgadywania."
+          ]
+        },
+        {
+          "title": "Praktyczny projekt końcowy RAG",
+          "paragraphs": [
+            "Zbuduj asystenta fikcyjnego podręcznika produktu z dokumentami instalacji, rozwiązywania problemów, polityk kont i wydań. Uwzględnij dwóch tenantów, historyczne rewizje, zapytania wielojęzyczne i jeden złośliwy dokument. Cała treść powinna być syntetyczna, aby ćwiczenie było przenośne i bezpieczne.",
+            "Zacznij od manifestu ingestii i ograniczonych fragmentów, następnie zaimplementuj BM25 i małe deterministyczne wyszukiwanie wektorowe. Dodaj filtrowanie dostępu, hybrydową fuzję rankingów, rozszerzanie źródeł i resolver cytowań. Dydaktyczny ekstraktor zapewnia pierwszą ścieżkę odpowiedzi; rzeczywisty generator można później zintegrować według tego samego kontraktu dowodów.",
+            "Stwórz odłożony zestaw testów z dokładnymi kodami błędów, parafrazami, pytaniami wieloczęściowymi i przypadkami bez wsparcia. Sprawdzaj jakość rankingu, nieprawidłowe cytowania, izolację tenantów i zachowanie wobec wstrzyknięć. Zapisuj dokładne warunki zapytań i odróżniaj udany test mechanizmu od twierdzenia o rzeczywistej jakości modelu.",
+            "Wdrażaj dopiero po przejściu testów. Pakuj niezmienne generacje indeksu, dodaj oczyszczone ślady i ograniczone ponowienia oraz porównuj jakość punktu odniesienia i kandydata przed zmianami. Kluczowa lekcja inżynierska jest taka, że RAG nie jest pojedynczym promptem: to wersjonowany pipeline informacji, bezpieczeństwa i ewaluacji."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Zbuduj deterministyczny manifest fragmentów",
+      "intro": "Użyj syntetycznego podręcznika, biblioteki standardowej Python 3 i limitów znaków do minimalnej demonstracji. Produkcyjne limity tokenów powinny używać tokenizera modelu.",
+      "explain": [
+        "Offsety odnoszą się do dokładnych pozycji w ciągu źródłowym. Skrót obejmuje tożsamość źródła, rewizję, offsety i bajty fragmentu, dzięki czemu ponowienia produkują te same identyfikatory, a aktualizacje odmienne.",
+        "Nakładanie zachowuje więcej otaczającego tekstu kosztem większej ilości powtórzonych dowodów. Okno znaków jest celowo proste; implementacja produkcyjna powinna respektować akapity, tokenizację i mapowanie współrzędnych źródłowych.",
+        "Asercje sprawdzają deterministyczną ponowną ingestię i separację rewizji. W rzeczywistym magazynie aktywuj zastępstwo atomowo, cofaj przestarzały dostęp i egzekwuj tenanta za pomocą uwierzytelnionych metadanych ingestii."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "Zbuduj BM25, podobieństwo cosinusowe i fuzję rankingów",
+      "intro": "Małe wektory poniżej są ręcznie przypisanymi syntetycznymi danymi testowymi, nie wyuczonymi embeddingami ani benchmarkiem modelu. Przykład wykorzystuje tylko bibliotekę standardową Pythona.",
+      "explain": [
+        "BM25 stosuje częstości dokumentów, częstości terminów i normalizację długości wewnątrz autoryzowanego zestawu testowego. Gęsta lista nagradza podobieństwo kątowe. Obie listy używają stabilnych identyfikatorów do rozstrzygania remisów.",
+        "RRF dodaje wkłady oparte na pozycjach, więc dokument nie potrzebuje porównywalnych wyników liczbowych obu metod wyszukiwania. Głębokość kandydatów i stała c są konfigurowalne i powinny być ocenione.",
+        "Prywatny rekord jest usuwany przed jakąkolwiek punktacją. To jawna demonstracja filtrowania, a nie stwierdzenie, że rzeczywista baza danych używa takiego samego zakresu statystycznego."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Oprzyj ekstrakcyjną odpowiedź na dowodach i zwaliduj przynależność cytowań",
+      "intro": "Ten ograniczony zestaw FAQ celowo używa dokładnego dopasowania pytań i wcześniej napisanych publicznych faktów zamiast LLM. Ustanawia niezmienniki bezpieczeństwa tylko dla tej demonstracji.",
+      "explain": [
+        "Struktura danych oddziela ręcznie wybrany fakt od surowej treści źródłowej. Nie jest to ogólny detektor prompt injection: pokazuje, że aplikacja może zrezygnować z interpretowania surowych pobranych instrukcji w ograniczonym ekstraktorze.",
+        "Cytowania muszą odnosić się do autoryzowanego dostarczonego identyfikatora dowodu, nie do wymyślonego URL. Rzeczywisty generator potrzebuje dodatkowych kontroli schematu wyjściowego i oceny wsparcia semantycznego.",
+        "Przy nieznanych pytaniach system powstrzymuje się od odpowiedzi zamiast ją wymyślać. Test między tenantami celowo używa tego samego tekstu pytania, ale różnych syntetycznych faktów polityk."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Zmierz jakość rankingu na stałym zestawie testowym",
+      "intro": "To ćwiczenie biblioteki standardowej demonstruje matematyczne metryki wyszukiwania. Wypisane wartości opisują cztery dydaktyczne rankingi i nie mogą potwierdzić gotowości produkcyjnej.",
+      "explain": [
+        "Precyzja dzieli liczbę unikalnych trafnych wyników przez żądane k, nawet gdy zwrócono mniej wyników. Recall jest tu niezdefiniowany dla pustego zbioru referencyjnego, zamiast po cichu uznawać go za doskonały.",
+        "Metryka reciprocal rank nagradza pierwszy trafny wynik. nDCG używa stopniowanego zysku 2^grade minus jeden i logarytmicznego dyskontowania pozycji względem idealnej kolejności.",
+        "Zestaw testowy agreguje tylko pytania możliwe do odpowiedzi i osobno raportuje przypadki bez dowodów. Zestaw produkcyjny wymaga także testów poprawności cytowań, wsparcia odpowiedzi, autoryzacji i opóźnienia."
+      ]
+    }
+  ]
+}
