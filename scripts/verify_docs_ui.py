@@ -23,7 +23,8 @@ try:
             page.on('response',lambda r:bad.append((r.status,r.url)) if r.status>=400 else None)
             page.goto(base+'/')
             assert page.locator('.docs-shell').is_hidden()
-            page.locator('#ai-agents-button').click()
+            page.locator('#start-button').click()
+            page.locator('#topic-menu-list a[href="#ai-agents"]').click()
             assert page.locator('#ai-agents-lesson').is_visible()
             page.locator('#ai-agents-lesson h2[id^="ai-agents-chapter-"]').first.wait_for()
             assert page.locator('#ai-agents-lesson h2[id^="ai-agents-chapter-"]').count()==54
@@ -37,13 +38,14 @@ try:
             else:
                 assert page.locator('#topic-guide').is_hidden()
                 page.locator('#menu-button').click()
+                page.locator('#menu-topics').click()
             assert page.locator('#mobile-menu').is_visible()
             assert page.locator('#menu-topics').get_attribute('aria-selected')=='true'
             assert page.locator('#topic-menu-list a').filter(has_text='Agent loop').count()>=1
             if width==393:page.screenshot(path=str(root/'topics-iphone.png'))
             page.locator('#topic-menu-list a').get_by_text('Agent loop',exact=True).click()
             assert page.locator('#mobile-menu').is_hidden()
-            assert page.url.endswith('#ai-agents-chapter-0-7')
+            page.wait_for_function("progressEnabled&&location.hash==='#ai-agents-chapter-0-7'")
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.locator('#menu-button').click()
             page.locator('#menu-courses').click()
@@ -56,12 +58,14 @@ try:
             assert page.locator('#topic-guide').is_hidden()
             page.locator('#harness-lesson h2[id^="harness-chapter-"]').first.wait_for()
             assert page.locator('#harness-lesson h2[id^="harness-chapter-"]').count()==45
-            assert page.locator('#harness-lesson .lesson-figure').count()==4
+            assert page.locator('#harness-lesson .knowledge-flow').count()==5
             page.locator('#menu-button').click()
+            page.locator('#menu-topics').click()
             assert page.locator('#menu-topics').get_attribute('aria-selected')=='true'
             assert page.get_by_role('link',name='Request flow',exact=True).count()>=1
             page.locator('#close-menu').click()
-            page.locator('#fine-tuning-button').click()
+            page.locator('#menu-button').click()
+            page.locator('#topic-menu-list a[href="#fine-tuning"]').click()
             page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='en'&&document.querySelectorAll('#fine-tuning-lesson [data-lesson-block]').length===1307")
             panel=page.locator('#fine-tuning-lesson')
             assert panel.locator('[data-lesson-block="1"]').inner_text().startswith('Reyansh, imagine')
@@ -72,7 +76,10 @@ try:
             if width==393:page.screenshot(path=str(root/'english-iphone.png'))
             page.locator('#language-button').click()
             page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
-            assert page.locator('#language-list button').count()==195
+            import json
+            ready=json.loads((root/'content/translations/manifest.json').read_text())['ready']
+            assert page.locator('#language-list button').count()==len(ready)+1
+            assert page.locator('#language-list button[aria-pressed="true"]').evaluate('e=>getComputedStyle(e).borderRadius')=='28px'
             assert page.locator('#language-dialog').evaluate('e=>getComputedStyle(e).borderRadius')=='8px'
             assert page.locator('#language-search').evaluate('e=>getComputedStyle(e).borderRadius')=='8px'
             if width==393:page.screenshot(path=str(root/'language-iphone.png'))
@@ -85,10 +92,8 @@ try:
             page.locator('#language-button').click()
             page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
             page.locator('#language-search').fill('Swedish')
-            assert page.locator('#language-list button').first.get_attribute('aria-disabled')=='true'
+            assert page.locator('#language-list button').count()==0
             assert 'Pending' not in page.locator('#language-list').inner_text()
-            page.locator('#language-list button').first.dispatch_event('click')
-            assert 'not available yet' in page.locator('#language-status').inner_text()
             assert panel.get_attribute('lang')=='de'
             page.locator('#language-search').fill('Arabic')
             page.locator('#language-list button').first.click()
@@ -102,7 +107,7 @@ try:
             page.locator('#language-list button').first.click()
             page.wait_for_function("document.querySelector('#fine-tuning-lesson').lang==='en'")
             assert page.locator('#language-dialog').is_hidden()
-            figure=panel.locator('.lesson-figure').first
+            figure=panel.locator('.lesson-figure:not(.knowledge-flow)').first
             figure.scroll_into_view_if_needed()
             image=figure.locator('img')
             page.wait_for_function('(el)=>el.complete&&el.naturalWidth===820',arg=image.element_handle())
@@ -121,12 +126,14 @@ try:
             assert page.evaluate('getComputedStyle(document.body).backgroundColor')=='rgb(255, 255, 255)'
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
             page.reload()
-            page.locator('#ai-agents-button').click()
+            page.locator('#fine-tuning-lesson h1').first.wait_for()
+            page.locator('#menu-button').click()
+            page.locator('#topic-menu-list a[href="#ai-agents"]').click()
             assert page.locator('#topic-guide').is_hidden()
             assert page.get_by_text('On this page',exact=True).count()==0
             assert not errs,errs
             assert not bad,bad
-            print(width,'px: guide once, topics and course tabs, English labels/default, 195 languages, 8px picker, muted unavailable options, in-page swaps, RTL, figures, forced light, no overflow or errors',flush=True)
+            print(width,'px: guide once, topics and course tabs, English labels/default, verified languages only, 8px picker, 28px selected row, in-page swaps, RTL, figures, forced light, no overflow or errors',flush=True)
             context.close()
         browser.close()
 finally:

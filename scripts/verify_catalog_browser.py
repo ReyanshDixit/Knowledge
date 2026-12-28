@@ -20,7 +20,8 @@ try:
                 page=browser.new_page(viewport={"width":width,"height":852},reduced_motion="reduce",color_scheme="dark")
                 errors=[]; page.on("pageerror",lambda e:errors.append(str(e)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
-                page.locator(f"#{id}-button").click()
+                page.locator("#start-button").click()
+                page.locator(f'#topic-menu-list a[href="#{id}"]').click()
                 panel=page.locator(f"#{id}-lesson")
                 panel.locator("h2").first.wait_for()
                 assert panel.get_attribute("lang")=="en"
@@ -38,7 +39,7 @@ try:
                 page.locator("#language-search").fill("English")
                 assert page.locator("#language-list button").first.get_attribute("aria-pressed")=="true"
                 page.locator("#language-search").fill("Hinglish")
-                assert page.locator("#language-list button").first.get_attribute("aria-disabled")=="true"
+                assert page.locator("#language-list button").count()==0
                 page.locator("#close-language").click()
                 page.locator("#search-button").click()
                 chapter=entry["chapters"][-1]

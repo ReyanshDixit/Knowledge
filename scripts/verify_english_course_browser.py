@@ -25,7 +25,8 @@ try:
                 page=browser.new_page(viewport={'width':width,'height':height},reduced_motion='reduce',color_scheme='dark')
                 errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/')
-                page.locator(f'#{id}-button').click()
+                page.locator("#start-button").click()
+                page.locator(f'#topic-menu-list a[href="#{id}"]').click()
                 page.wait_for_function('(id)=>document.getElementById(id+"-lesson").lang==="en"&&document.querySelector("#"+id+"-lesson h2")!==null',arg=id)
                 panel=page.locator(f'#{id}-lesson')
                 assert panel.locator('h1').first.text_content()==pack['title']

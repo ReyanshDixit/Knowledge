@@ -1,6 +1,6 @@
 # Knowledge
 
-A responsive technical documentation reader with a minimal topic dock, licensed DM Sans typography, chapter navigation, and structured lessons on LLM harnesses, fine-tuning, and AI agents. The original Fine-tuning lesson remains unchanged in `content/fine-tuning.md`.
+A responsive AI engineering learning guide with licensed DM Sans typography, a minimal home page, searchable topic navigation, and structured lessons from AI foundations through production systems. The original Fine-tuning lesson remains unchanged in `content/fine-tuning.md`.
 
 ## Live preview
 
@@ -16,7 +16,7 @@ Open `http://127.0.0.1:8080/`. The dependency-free launcher checks GitHub main e
 - **AI Agents:** 54 chapters covering agent loops, planning, routing, multi-agent workflows, real-world integrations, security, testing, deployment, and an eight-week learning roadmap; three practical labs.
 - **Fine-tuning:** the original verbatim Hinglish lesson and its saved language packs.
 
-The two new courses contain original Hinglish explanations, linked primary-source reading references, and eight YouTube learning links each. Both open directly from the topic dock and support searching chapter titles. The navigation uses concise English labels, with mobile Topics and Selected topic tabs in the two-line menu. A first-visit guide appears once per browser profile using local storage; no IP collection or tracking is used. Code examples use synthetic data; the Python labs run offline without a model or API key. English is the initial language preference, and the complete saved English Fine-tuning lesson opens by default; later selections persist locally and replace only the active lesson. Harness now has a complete source-reviewed English course pack (45 chapters, 180 paragraphs and four labs), and the original Hinglish remains selectable. AI Agents also has a complete source-reviewed English course pack (54 chapters, 216 paragraphs and three labs). All three courses now open in English by default, with original Hinglish available as an explicit choice. The course translation manifest and loader support future complete packs without changing original source, lab code, or source links. Unavailable languages remain listed in a muted style without status badges; choosing one explains that its translation is not yet available.
+The two new courses contain original Hinglish explanations, linked primary-source reading references, and eight YouTube learning links each. All courses open from the animated left sidebar, which supports course and chapter search, concise English topic labels, and independent saved reading progress. Returning to the same browser restores the last active course and reading position automatically; progress is stored locally, not in a tracking service. A first-visit guide appears once per browser profile using local storage; no IP collection or tracking is used. Code examples use synthetic data; the Python labs run offline without a model or API key. English is the initial language preference, and the complete saved English Fine-tuning lesson opens by default; later selections persist locally and replace only the active lesson. Harness now has a complete source-reviewed English course pack (45 chapters, 180 paragraphs and four labs), and the original Hinglish remains selectable. AI Agents also has a complete source-reviewed English course pack (54 chapters, 216 paragraphs and three labs). All three courses now open in English by default, with original Hinglish available as an explicit choice. The course translation manifest and loader support future complete packs without changing original source, lab code, or source links. Only complete language packs available for the active course are listed; the home page shows languages shared by all courses. New eligible packs appear automatically from their verified manifests. Unavailable locales are not presented to readers.
 
 Verify the new content and runnable labs with:
 
@@ -26,7 +26,7 @@ python3 scripts/verify_courses.py
 
 ## Saved translations
 
-The language picker lists 194 language codes. It loads a complete, versioned translation from `content/translations/<language>.json` only when that language has been prepared. It makes no translation API calls at reading time and requires no API key. The original Hinglish lesson is always available.
+The translation catalog supports 194 language codes, while the picker exposes only completed packs for the active course. It loads a complete, versioned translation from `content/translations/<language>.json` only when that language has been prepared. It makes no translation API calls at reading time and requires no API key. The original Hinglish lesson is always available.
 
 Ten complete machine-translated packs are currently available: Arabic, English, French, German, Hindi, Japanese, Portuguese, Russian, Simplified Chinese, and Spanish. Each preserves all 1,307 indexed blocks, 181 headings, original code examples, and citation markers. Missing or duplicated index markers were individually checked against their source paragraphs, and identified untranslated prose was corrected. The literal language and tokenization examples are retained where necessary. Hindi, Spanish, German, Japanese, Portuguese, and Russian use the English pack as a translation pivot. Source-reviewed corrections address mistranslated technical terms, negations, and safety guidance across the available packs. Structural checks passed; full human semantic review remains outstanding. The remaining 184 language codes are pending.
 
@@ -90,3 +90,9 @@ The following English-original courses complement the existing Harness, Fine-tun
 - RAG & Retrieval Systems: 30 chapters and four labs.
 
 - AI Systems, Deployment and MLOps: 34 chapters and four labs.
+
+## Interactive flow diagrams
+
+The reader includes 53 responsive, chapter-specific flowcharts across all ten courses. The diagrams explain individual steps, decisions, feedback loops and real system boundaries. They use local SVG rendering, play/pause and manual step controls, an accessible text equivalent, and reduced-motion support. Small screens use readable stacked layouts. Diagram captions are English and supplemental; the original translated lesson blocks, references and lab code remain unchanged.
+
+Run `python scripts/verify_integrated_flowcharts.py` with Playwright and Chromium installed to check the diagrams inside the reader.
