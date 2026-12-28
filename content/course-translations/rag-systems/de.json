@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "de",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG und Informationsabrufsysteme",
+  "parts": [
+    {
+      "title": "Grundlagen: von der Frage zu Belegen",
+      "sections": [
+        {
+          "title": "Was Retrieval-Augmented Generation tatsächlich macht",
+          "paragraphs": [
+            "Stell dir vor, du fragst einen Unternehmensassistenten, ob eine bestimmte Reiseausgabe erstattungsfähig ist. Ein Sprachmodell kennt möglicherweise allgemeine Reisekostenrichtlinien, kann aber die aktuelle Unternehmensrichtlinie nicht aus seinen Gewichten ableiten. Retrieval-Augmented Generation (RAG) durchsucht zur Anfragezeit eine externe Sammlung und stellt dem Generator relevante Belege bereit. Dann formuliert das Modell eine Antwort auf Grundlage der Frage und dieser Belege.",
+            "Eine gängige Architektur hat zwei Pipelines. Offline: Quellenbeschaffung, Parsing, Bereinigung, Aufteilung in Abschnitte (Chunking), Embedding und Indexierung. Online: authentifizieren, Anfrage verstehen, abrufen, neu sortieren, Kontext zusammenstellen, generieren, validieren und Quellenangaben zurückgeben. Der Index ist nicht der Generator, und das Embedding-Modell ist nicht das Chatmodell; jedes hat unterschiedliche Ein- und Ausgaben.",
+            "RAG garantiert nicht automatisch die Wahrheit. Möglicherweise wird das falsche Dokument gewählt, Belege sind veraltet, der Generator interpretiert eine Verneinung falsch oder eine echte Quelle enthält Anweisungen, die das Modell manipulieren sollen. Behandle Abrufqualität, Generierungsqualität und Sicherheit als getrennt testbare Eigenschaften.",
+            "Beginne mit einer kleinen versionierten Sammlung aus zehn synthetischen Richtliniendokumenten und einer Tabelle mit Fragen und Antworten. Erfasse die abgerufenen Kennungen neben jeder Antwort. Fragt jemand nach einer nicht belegten Richtlinie, gib unzureichende Belege statt einer erfundenen Regel zurück. Dieses einfache Experiment macht das ganze System sichtbar, bevor eine Datenbank oder ein Cloud-Dienst eingeführt wird."
+          ]
+        },
+        {
+          "title": "Suche, Wissen, Gedächtnis und Fine-Tuning",
+          "paragraphs": [
+            "Ein vortrainiertes Modell speichert statistische Muster in seinen Parametern. Fine-Tuning verändert einige oder alle dieser Parameter, um ein gelerntes Verhalten zu verbessern. Abruf stellt externe Fakten bereit, ohne Parameter zu verändern. Ein Gesprächsgedächtnis speichert ausgewählte Dialogverläufe oder Zusammenfassungen, die weder verifizierte Unternehmensfakten noch unbedingt dauerhafte Benutzerpräferenzen sind.",
+            "Verwende Abruf für Fakten, die sich häufig ändern oder je nach Mandant unterscheiden: Lagerbestand, Richtlinienrevisionen, Quellcode und Supportartikel. Fine-Tuning eignet sich besser für konsistente Ausgabeformate, Fachkonventionen und aufgabenspezifisches Verhalten, wenn repräsentative Trainingsbeispiele vorliegen. Auch ein feinabgestimmtes Modell kann Abruf verwenden.",
+            "Große Kontextfenster ermöglichen, ein kleines Dokument unmittelbar und vollständig bereitzustellen, ohne Indexierungsaufwand. Bei größeren Sammlungen reduziert die Suche das an das Modell übermittelte Material. Ein langer Kontext ist nicht gleichbedeutend mit genauem Abruf; irrelevantes Material kann Budget verbrauchen und die Interpretation erschweren.",
+            "Vergleiche vier Baselines anhand derselben zurückgehaltenen Fragen: Basismodell allein, Basismodell mit relevanten Belegen, feinabgestimmtes Modell allein und feinabgestimmtes Modell mit Belegen. Prüfe faktische Korrektheit und Unterstützung durch Quellenangaben unabhängig voneinander. Die richtige Architektur hängt von gemessenen Bedürfnissen ab, nicht davon, ob eine Technik gerade modern ist."
+          ]
+        },
+        {
+          "title": "Informationssuche und das Relevanzproblem",
+          "paragraphs": [
+            "Ein Abrufsystem reiht Dokumente oder Passagen nach ihrer Relevanz für eine Anfrage. Relevanz hängt von der Absicht ab: „Apple release date“ könnte sich auf die Apfelernte oder auf Softwareveröffentlichungen beziehen. Der Index kann genau das richtige Dokument enthalten und es trotzdem nicht weit oben platzieren.",
+            "Die Anfrage repräsentiert einen Informationsbedarf, statt diesen perfekt zu beschreiben. Ein Abrufmodul bewertet die Repräsentationen von Kandidaten; ein Rankingmodul ordnet die Bewertungen; ein Verbraucher entscheidet, wie viele er verwendet. Ein Kandidat mit übereinstimmenden Wörtern kann irrelevant sein, während eine Umschreibung sehr relevant sein kann.",
+            "Abruf ist besonders schwierig bei seltenen Kennungen, mehrsprachigen Formulierungen, falsch geschriebenen Anfragen und Fragen, die mehrere Passagen erfordern. Dichte Suche hilft meist bei semantischer Verwandtschaft; dünnbesetzte (Sparse-)Suche ist oft besonders gut bei exakter Terminologie. Keine ist universell überlegen; bewahre daher die Stärken beider Ansätze, wenn die Evaluation das stützt.",
+            "Definiere Relevanzurteile vor der Optimierung. Annotiere für jede Entwicklungsanfrage relevante Dokument-IDs, stützende Passagen und mehrdeutige Fälle. Lasse die Testanfragen bis zur abschließenden Evaluation unverändert. Erfasse sowohl fehlende Kandidaten als auch Rankingfehler, damit eine niedrige Bewertung zu einer konkreten Korrektur führt."
+          ]
+        },
+        {
+          "title": "Die vollständige Anfragenarchitektur",
+          "paragraphs": [
+            "Eine explizite Dienstgrenze könnte Ingestion-Worker, Indexdienst, Abruf-API, Modell-Gateway und Anwendung trennen. Der Ingestion-Worker verarbeitet Quell-Snapshots asynchron; die Anfrage-API liest eine unveränderliche aktive Indexversion. Das Modell-Gateway erhält nur ausgewählte Belege und hat keinen direkten Zugriff auf rohe Zugangsdaten.",
+            "Bestimme für jede Anfrage die Identität aus der Authentifizierung, validiere die Anfrage, ermittle die autorisierten Zugriffsbereiche, durchsuche zulässige Datensätze, sortiere Ergebnisse neu, setze ein Kontextbudget durch und rufe das Modell auf. Der Antwortvalidator überprüft Verweise und trennt die Antwort von Diagnosemetadaten. Der Client erhält für den Benutzer unbedenklichen Text und Quellenangaben.",
+            "Verfolge jede Phase über eine Anfrage-ID. Vermeide es, den Suchalgorithmus an das Frontend oder einen einzigen Modellanbieter zu koppeln. Ein unabhängiger Abrufvertrag mit Anfrage, Zugriffsbereich, Passagen-IDs, Text, Rankinginformationen und Quellversionen ermöglicht einen späteren Austausch des Generators.",
+            "Definiere Fehler explizit: Ein nicht verfügbarer Index unterscheidet sich von einem leeren Ergebnis, und eine Zeitüberschreitung unterscheidet sich von verweigertem Zugriff. Weiche nie auf unbeschränkten Abruf aus, wenn ein Autorisierungsfilter fehlschlägt. Ein sicheres Teilergebnis, ein klarer Hinweis zum erneuten Versuch oder eine Nichtbeantwortung ist einem stillen Umgehen von Schutzmaßnahmen vorzuziehen."
+          ]
+        },
+        {
+          "title": "Dokumente, Passagen und Quellidentität",
+          "paragraphs": [
+            "Ein Dokument kann viele durchsuchbare Passagen enthalten. Weise dem Dokument eine stabile Quell-ID und seinen Chunks unabhängige Passagen-IDs zu, wobei eine Revision den exakten Inhalts-Snapshot repräsentiert. Die Quellenangabe sollte die Version identifizieren, die die Antwort stützte, und nicht bloß die neueste Version einer veränderlichen Seite.",
+            "Ein nützlicher Datensatz enthält Quell-ID, Revision, kanonische Fundstelle, Passagentext, Positionen oder Abschnittspfad, Sprache, Sammlung, Zugriffsbereich, Inhaltsprüfsumme und Ingestion-Zeitstempel. Bewahre den Originaltext getrennt vom normalisierten Suchtext auf, damit Transformationen die Zitiergenauigkeit nicht zerstören.",
+            "Ein Index ist ein abgeleitetes Artefakt; er lässt sich aus einem autorisierten Quellspeicher und einer dokumentierten Konfiguration wieder aufbauen. Ein Dokument kann mehrere Revisionen besitzen, aber Abfragen sollten eine eindeutig definierte aktive Revision verwenden. Ohne diese Grenze kann die Antwort eine Richtlinienversion zitieren und auf eine andere verlinken.",
+            "Teste das Öffnen jeder zitierten Passage anhand des Quell-Snapshots. Stelle bei einer gelöschten Quelle sicher, dass Sucheinträge und Caches sie nicht mehr offenlegen. Vermeide sensible Dateisystempfade oder Zugangsdaten in benutzersichtbaren Quellenangaben: Verwende stattdessen eine Dokumentauflösung mit Zugriffsprüfung."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingestion und Repräsentation",
+      "sections": [
+        {
+          "title": "Quellenbeschaffung und Herkunft",
+          "paragraphs": [
+            "Beginne mit autorisierten Daten statt mit einem Webcrawler, der alles sammelt, was er finden kann. Identifiziere Eigentümer, Lizenzen, Aufbewahrungsregeln, Zugriffsbereiche, Aktualisierungshäufigkeit und erwartete Formate. Eine Quelle kann technisch zugänglich, aber zum Kopieren in einen Abrufindex ungeeignet sein.",
+            "Eine Beschaffungsaufgabe speichert die kanonische Fundstelle der Quelle, den Abrufzeitpunkt, Versionsinformationen, den Inhaltshash und den Ingestion-Status. Sie nutzt Paginierung und begrenzte Wiederholungsversuche, um vollständige Snapshots abzurufen. Gleiche Hashes können unveränderte Bytes identifizieren; eine Quellrevision kann Änderungen von Berechtigungen erfassen, selbst wenn die Bytes gleich geblieben sind.",
+            "Verwechsle Herkunft nicht mit Wahrheit. Eine signierte Quelle kann trotzdem eine veraltete oder falsche Aussage enthalten. Verfolge wenn möglich die Autorität des Herausgebers und Gültigkeitsdaten und gestatte dem Quellinhaber, Material zu korrigieren oder zu widerrufen. Schließe niemals daraus, dass zwei ähnlich benannte Dateien zum selben Mandanten gehören.",
+            "Implementiere ein idempotentes Ingestion-Manifest, dessen Schlüssel aus Quell-ID und Version besteht. Dupliziere bei einem erneuten Versuch keine erledigte Arbeit. Speichere Fehler getrennt mit sicheren Fehlermeldungen und Wiederholungszählern. Teste ein fehlerhaft formatiertes Dokument, eine doppelte Zustellung, eine unterbrochene Aufgabe und ein widerrufenes Dokument, bevor du automatisierte Ingestion akzeptierst."
+          ]
+        },
+        {
+          "title": "Parsing, Normalisierung und Layouts",
+          "paragraphs": [
+            "Rohes HTML, PDF, Office-Dokumente und Quellcodedateien benötigen unterschiedliche Parser. Eine Browserseite enthält Überschriften und Navigation neben dem eigentlichen Text; ein PDF kann positionierte Glyphen statt einer natürlichen Lesereihenfolge enthalten. Scans benötigen möglicherweise OCR und können Fehler einführen.",
+            "Normalisiere Text nach einer dokumentierten Unicode-Richtlinie, entferne wiederkehrende Seitenelemente vorsichtig, bewahre Überschriften, Tabellen und Codeblöcke auf und erfasse Links oder Seitenkoordinaten. Erhalte bedeutungstragende Leerzeichen und Satzzeichen in Kennungen. Entferne nie eine Verneinung und verändere keinen numerischen Wert stillschweigend.",
+            "Ordne bei Tabellen die Zellen ihren Spalten- und Zeilenüberschriften zu. Bewahre Einheiten und benachbarte Erläuterungen auf, denn eine Zelle mit „25“ ist ohne diese Bezeichnungen mehrdeutig. Kann der Parser Zellen nicht sicher zuordnen, markiere den Datensatz zur Prüfung, statt eine Struktur zu erfinden.",
+            "Bewerte die Parsingqualität anhand manuell geprüfter Beispiele. Vergleiche den extrahierten Text in mehreren Sprachen und Formaten mit der Quelle. Speichere die Parserversion und die Prüfsumme des normalisierten Inhalts. Ein hervorragender Abrufalgorithmus kann keinen Text zurückholen, den die Ingestion nie korrekt extrahiert hat."
+          ]
+        },
+        {
+          "title": "Chunking und Überlappung",
+          "paragraphs": [
+            "Chunks sind Abrufeinheiten, die klein genug für nützliche Belege und groß genug zum Erhalt der Bedeutung sind. Ein Chunk, der nur den letzten Satz einer Anleitung zur Fehlerbehebung enthält, kann deren Voraussetzung verlieren. Ein einzelner Chunk mit einem ganzen Handbuch kann zu viel irrelevantes Material enthalten, um eine nützliche Rangfolge zu bilden.",
+            "Fenster fester Größe schneiden an regelmäßigen Grenzen. Überlappende Fenster erhalten etwas benachbarten Kontext, duplizieren aber Text. Absatz- oder überschriftenbewusste Chunker behalten zusammenhängende Abschnitte bei, während rekursives Teilen ungewöhnlich lange Abschnitte in begrenzte Einheiten aufteilen kann. Tokenbasierte Grenzen entsprechen dem Modellkontextbudget besser als rohe Zeichenanzahlen.",
+            "Wähle Grenzen anhand des tatsächlichen Korpus. Code lässt sich nach Funktionen und Klassen aufteilen, Rechtsdokumente nach Klauseln, Supporthandbücher nach Problem und Lösung. Nimm Überschriften in das Embedding des Passagentexts auf, wenn die Überschrift die Bedeutung verdeutlicht, aber halte die Positionen von Quellenangaben am Originaltext ausgerichtet.",
+            "Führe ein Experiment zur Chunkgröße anhand zurückgehaltener Abrufbeispiele durch. Verfolge Indexgröße, Recall relevanter Passagen, duplizierte Belege und Promptlänge. Verwende keine universelle Größe nur deshalb, weil ein Beispiel sie empfiehlt. Die erste Übung demonstriert ein deterministisches Absatzbeispiel und stabile Quellmetadaten."
+          ]
+        },
+        {
+          "title": "Hierarchische und kontextuelle Chunks",
+          "paragraphs": [
+            "Ein hierarchischer Index speichert sowohl kleine untergeordnete Passagen als auch größere übergeordnete Abschnitte. Der untergeordnete Chunk kann eine präzise Übereinstimmung ermöglichen, während der übergeordnete den umgebenden Kontext liefert. Den untergeordneten Chunk zuerst abzurufen und anschließend seinen übergeordneten Abschnitt zu laden, kann Definitionen oder Ausnahmen erhalten, ohne das ganze Dokument zurückzugeben.",
+            "Verknüpfe jeden untergeordneten Chunk mit Kennung und Position des übergeordneten Abschnitts. Durchsuche die Repräsentation des untergeordneten Chunks und erweitere dann ausgewählte Ergebnisse um benachbarten autorisierten Text. Entferne Duplikate aus überlappenden Erweiterungen und halte die Revisionen beider Ebenen konsistent. Die Quellenangabe kann sich weiterhin auf eine enge stützende Textspanne beziehen.",
+            "Alternativ lässt sich eine kurze beschreibende Überschrift oder der Quelltitel in die Indexrepräsentation aufnehmen. Das kann mehrdeutige Formulierungen klären, aber generierte Zusammenfassungen können ungenaue Aussagen einführen. Behandle künstlichen Kontext als Suchhilfe, niemals als unabhängig verifizierten Beleg.",
+            "Vergleiche Abruf nur untergeordneter Chunks, nur übergeordneter Abschnitte und zuerst untergeordneter Chunks mit anschließender Erweiterung um übergeordnete Abschnitte anhand von Fragen, die den umgebenden Text benötigen. Miss, ob die Erweiterung tatsächlich die faktische Unterstützung verbessert oder nur Tokenbudget verbraucht. Überprüfe die Quellautorisierung für jeden erweiterten Datensatz erneut; Zugriff auf einen untergeordneten Chunk bedeutet nie Zugriff auf nicht verwandtes Material."
+          ]
+        },
+        {
+          "title": "Aktualisierungen, Löschung und Indexlebenszyklus",
+          "paragraphs": [
+            "Produktionsdokumente sind nicht statisch. Eine Aktualisierung kann einen Absatz ersetzen, Berechtigungen ändern oder eine ganze Richtlinie entfernen. Der Index muss diese Ereignisse abbilden, ohne eine verwirrende Mischung alter und neuer Revisionen offenzulegen. Eine Indexgeneration ist ein kontrollierter Snapshot, keine beliebige Sammlung neuester Schreibvorgänge.",
+            "Verwende stabile Dokumentidentitäten, versionierte Datensätze und idempotente Upserts. Erstelle eine Kandidatengeneration, führe Validierung durch und wähle sie atomar als aktiv aus. Ein Rollback darf nur einen Snapshot wiederherstellen, der weiterhin aktuelle Lösch- und Berechtigungsanforderungen erfüllt. Eine entfernte Quelle kann nicht wiederbelebt werden, nur um einen unabhängigen Fehler rückgängig zu machen.",
+            "Eine Löschung muss entsprechend der Richtlinie den Textspeicher, dichte und dünnbesetzte Indizes, abgeleitete Zusammenfassungen, Reranker-Caches, Antwort-Caches und aufbewahrte Protokolle erfassen. Eine Löschmarkierung (Tombstone) kann verhindern, dass ein verspätetes Ingestion-Ereignis ein altes Dokument wiederherstellt. Berechtigungsänderungen sollten für Anfragen sichtbare Cacheeinträge unverzüglich ungültig machen.",
+            "Simuliere unterbrochene Indexierung und wiederholte Aktualisierungsnachrichten. Bestätige, dass der alte Index bis zur Aktivierung des neuen konsistent bleibt und dass ein widerrufener Datensatz aus jedem Anfragepfad verschwindet. Ergänze Snapshot-Manifeste mit Datensatzanzahlen und Hashes; vergleiche erwartete und tatsächliche Quellen, statt nur zu melden, dass eine Aufgabe erfolgreich war."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embeddings, Vektormathematik und Suche",
+      "sections": [
+        {
+          "title": "Vom Text zu Embedding-Vektoren",
+          "paragraphs": [
+            "Ein Embedding-Modell wandelt eine Eingabe in einen Zahlenvektor fester Dimension um. Trainingsziele können dafür sorgen, dass relevante Fragen und Passagen ähnliche Richtungen im Vektorraum einnehmen. Einzelne Koordinaten haben normalerweise keine einfache menschenlesbare Bedeutung; Ähnlichkeit ergibt sich aus Beziehungen über alle Koordinaten hinweg.",
+            "Tokenisierung wandelt Text in Eingabe-IDs für das Modell um. Ein neuronaler Encoder berechnet kontextuelle Repräsentationen, und eine Pooling-Operation erzeugt einen einzelnen Vektor. Abrufmodelle können unterschiedliche Prompts für Anfragen und Dokumente oder getrennte Encoder nutzen. Befolge den Vertrag des Embedding-Modells, statt symmetrische Verwendung vorauszusetzen.",
+            "Embedding-Räume unterscheiden sich zwischen Modellversionen, Dimensionen, Sprachen und Zielsetzungen. Das Mischen von Vektoren nicht verwandter Modelle kann selbst bei gleichen Dimensionen bedeutungslose Ähnlichkeit ergeben. Erfasse Modellkennung, Revision, Vorverarbeitungsregeln, Pooling-Methode, Normalisierung und Vektordimension in den Indexmetadaten.",
+            "Beginne mit einem winzigen Beispiel paraphrasierter Fragen und exakter Produktkennungen. Vergleiche Kosinus-Ergebnisse mit menschlichen Urteilen. Teste lange Eingaben auf Abschneiden und ressourcenarme Sprachen mit echten repräsentativen Fragen. Ziel ist die Relevanz für deine Aufgabe, kein optisch attraktives zweidimensionales Diagramm."
+          ]
+        },
+        {
+          "title": "Kosinus, Skalarprodukt und euklidischer Abstand",
+          "paragraphs": [
+            "Für die Vektoren q und d ist das Skalarprodukt die Summe von q[i] mal d[i]. Die Kosinusähnlichkeit teilt dieses Skalarprodukt durch die Längen beider Vektoren. Der euklidische Abstand ist die Quadratwurzel aus der Summe der quadrierten Koordinatendifferenzen. Die gewählte Funktion bestimmt, was als nahe gilt.",
+            "Zum Beispiel q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). Die Skalarprodukte betragen jeweils 2 und 1. Die euklidischen Abstände zu a und b betragen beide 1; der Abstand bewertet sie also trotz unterschiedlicher Winkelähnlichkeit gleich. Die Metrik verändert das Ranking.",
+            "Für auf Einheitslänge normierte Nichtnullvektoren stimmen Kosinusähnlichkeit und Skalarprodukt überein. Der quadrierte euklidische Abstand ist dann gleich 2 minus dem Doppelten ihres Skalarprodukts. Dadurch entstehen gleichwertige Reihenfolgen, wenn die Implementierung die entsprechende aufsteigende oder absteigende Richtung wählt. Dies gilt nicht für unnormierte oder Nullvektoren.",
+            "Validiere die Implementierung mit bekannten Beispielen, lehne ungültige Dimensionen und nicht endliche Werte ab und lege fest, was bei Nullvektoren geschieht. Erfasse, ob die Datenbank einen Abstand oder eine Ähnlichkeit zurückgibt, denn absteigendes Sortieren von Abständen kehrt die beabsichtigte Rangfolge um. Die zweite Übung verwendet die Kosinusähnlichkeit direkt."
+          ]
+        },
+        {
+          "title": "Exakte nächste Nachbarn und Kosten der Baseline",
+          "paragraphs": [
+            "Die exakte Vektorsuche bewertet den gewählten Abstand oder die Ähnlichkeit zwischen der Anfrage und jedem zulässigen gespeicherten Vektor. Sie liefert die tatsächlichen besten Ergebnisse gemäß dieser Metrik, abgesehen von willkürlichem Auflösen von Gleichständen, sofern kein stabiler zweiter Schlüssel angegeben ist. Damit eignet sich exakte Suche als Korrektheits-Baseline.",
+            "Für N Vektoren der Dimension d ist die Arbeit eines einfachen vollständigen Durchlaufs proportional zu N mal d. Allein die Speicherung von float32-Vektoren benötigt ungefähr 4 mal N mal d Bytes, noch ohne Kennungen, Metadaten und Indexzusatzaufwand. Eine Million Vektoren mit 768 Dimensionen belegen etwa 3.072 GB rohe float32-Daten.",
+            "Exakte Suche ist für überschaubare autorisierte Teilmengen oder Offline-Benchmarks attraktiv. Effiziente Matrixoperationen, Batchverarbeitung und Hardwarebeschleunigung reduzieren konstante Faktoren. Ein sehr großer Korpus oder ein strenges Latenzbudget kann jedoch approximative Indexierung rechtfertigen.",
+            "Implementiere deterministische Sortierung nach Score und Quell-ID für einen winzigen Korpus. Bewahre sie bei Einführung approximativer Suche als Referenz für die Korrektheit auf. Miss die Top-k-Überschneidung mit ihr für dieselbe Anfragemenge und denselben Autorisierungsfilter; vergleiche approximative gefilterte Ergebnisse nie mit einer unbeschränkten exakten Baseline."
+          ]
+        },
+        {
+          "title": "Approximative nächste Nachbarn: Graphen und invertierte Indizes",
+          "paragraphs": [
+            "Die approximative Nächste-Nachbarn-Suche (ANN) gibt einen Teil der Garantie exakter Rangfolgen zugunsten geringeren typischen Anfrageaufwands auf. Sie findet eine vielversprechende Kandidatenmenge, ohne jeden Vektor durchzusehen. Die tatsächliche Qualität hängt von Indexstruktur, Anfrageparametern und Datenverteilung ab.",
+            "HNSW organisiert Vektoren in einem mehrschichtigen Nachbarschaftsgraphen. Die Suche beginnt an einem Einstiegspunkt, navigiert durch dünn besetzte obere Schichten und erkundet Kandidaten in dichteren Schichten. Konstruktions- und Suchparameter beeinflussen Graphqualität, Aufbaukosten, Speicher und die Anzahl untersuchter Knoten.",
+            "Inverted-File-Ansätze unterteilen den Raum in grobe Cluster und durchsuchen ausgewählte Cluster in der Nähe der Anfrage. Produktquantisierung kann Vektorrepräsentationen zu Codebuchindizes komprimieren, was Speicher reduziert und den Approximationsfehler erhöht. Diese Techniken lassen sich mit Reranking anhand der Originalvektoren kombinieren.",
+            "Wähle einen Index erst nach dem Vergleich von Qualität, Aufbauzeit, Aktualisierungsverhalten, Speicher und Latenz auf repräsentativen Daten. Vergleiche exakten und ANN-Abruf mit kontrollierten Anfrageeinstellungen. Größerer Suchaufwand kann ANN-Recall erhöhen, aber die Kosten steigern; dokumentiere den Kompromiss, statt eine universelle Beschleunigung zu behaupten."
+          ]
+        },
+        {
+          "title": "Vektordatenbanken, Filter und physische Organisation",
+          "paragraphs": [
+            "Eine Vektordatenbank speichert Vektoren mit Kennungen und durchsuchbaren Metadaten. Viele Produkte kombinieren dichte Indizes mit lexikalischer Suche, Datenbanktransaktionen, Filterung oder Replikation. Eine Erweiterung für relationale Datenbanken kann ausreichen, wenn die Anwendung Dokumentberechtigungen und Versionen bereits relational speichert.",
+            "Filtere die Zulässigkeit anhand des authentifizierten Mandanten und der Dokumentzugriffsregeln. Ein ANN-Index kann Filter je nach Implementierung unterschiedlich anwenden: Vorabfilterung reduziert die zulässige Menge, während spätes Filtern viele zurückgegebene Kandidaten verwerfen kann. Letzteres kann den Recall verschlechtern und unsicher sein, wenn Kandidaten eine Vertrauensgrenze überschreiten.",
+            "Partitionierung nach Mandant oder Sammlung kann Isolation verbessern und den Suchbereich verkleinern. Sehr viele kleine Partitionen erhöhen den Betriebsaufwand, während ein gemeinsamer Index sorgfältig durchgesetzte Autorisierung benötigt. Datenbankfilter müssen vertrauenswürdigen Zugriffskontext verwenden, keine beliebige vom Benutzer angegebene Mandanten-Zeichenkette.",
+            "Untersuche gefilterte Ausführungspläne und teste sehr selektive Bedingungen. Vergleiche den gefilterten ANN-Recall mit gefilterter exakter Suche. Verwende stabile Schemata für Modellrevision, aktive Dokumentversion und Quelltyp und setze die Validierung von für Anfragen sichtbaren Metadaten durch, bevor du Optimierungen einführst."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Lexikalische, hybride und Reranking-Systeme",
+      "sections": [
+        {
+          "title": "Invertierte Indizes und lexikalischer Abruf",
+          "paragraphs": [
+            "Ein invertierter Index ordnet einem Begriff die Dokumente oder Passagen zu, die ihn enthalten. Trefferlisten (Postings) können Begriffshäufigkeit, Positionen und Dokumentlänge umfassen. Statt jede Passage zu lesen, kann eine Anfrage relevante Kandidatenlisten effizient finden.",
+            "Der Textanalysator definiert Tokenisierung, Normalisierung, Wortstammreduktion und die Behandlung von Stoppwörtern. Ein für Fließtext geeigneter Tokenizer kann exakte Fehlercodes oder Programmierkennungen beschädigen. Behalte eigene Felder für exakte Übereinstimmungen bei, wenn Kennungen, Dateinamen und Versionszeichenketten wichtig sind.",
+            "Lexikalischer Abruf ist stark bei exakten Entitäten und seltenen Zeichenketten, kann aber bei bloßer Begriffsüberschneidung synonyme Formulierungen übersehen. Ein Benutzer, der „Zugang wiederherstellen“ fragt, benötigt möglicherweise eine Seite mit dem Titel „Passwort zurücksetzen“. Synonyme können helfen, doch unvorsichtige Erweiterung kann eine Anfrage mehrdeutig machen.",
+            "Erstelle Beispiele für eindeutige Fehlercodes, Rechtschreibfehler und Paraphrasen. Untersuche, welche Analysebegriffe übrig bleiben, und überprüfe, dass exakte Felder nicht auf Wortstämme reduziert werden. Baue lexikalischen Abruf als unabhängig evaluierte Komponente auf, statt ihn ausschließlich als Ersatzlösung für Embeddings zu betrachten."
+          ]
+        },
+        {
+          "title": "BM25-Ranking und Längennormalisierung",
+          "paragraphs": [
+            "BM25 ist eine Familie von Bewertungsverfahren für lexikalischen Abruf. Sie belohnt in einem Dokument vorkommende Begriffe, gibt informativen seltenen Begriffen stärkeren Einfluss und passt an die Dokumentlänge an. Die genaue Konvention der inversen Dokumenthäufigkeit unterscheidet sich zwischen Implementierungen, dokumentiere daher die in deinem Experiment genutzte Variante.",
+            "Eine gängige Formel verwendet IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). Der Beitrag des Begriffs multipliziert IDF mit f*(k1+1)/(f+k1*(1-b+b*L/avgL)), wobei f die Begriffshäufigkeit, L die Dokumentlänge und avgL die mittlere Länge im Korpus ist. Summiere die Beiträge über die Suchbegriffe.",
+            "Der Parameter k1 steuert, wie schnell der Einfluss steigender Begriffshäufigkeit sättigt. Parameter b steuert die Normalisierung nach Dokumentlänge. Wiederholung sollte eine lange Passage nicht unendlich relevanter machen. Der Score ist keine kalibrierte Wahrscheinlichkeit, und ein Schwellenwert aus einem Korpus lässt sich nicht unbedingt auf einen anderen übertragen.",
+            "Implementiere die Gleichung mit expliziter Tokenisierung und Korpusstatistiken. Vergleiche einen seltenen Code mit einem häufigen Wort und variiere anschließend die Länge, während du die Häufigkeit des Zielbegriffs konstant hältst. In der zweiten Übung wird BM25 nur für den autorisierten Spielzeugkorpus berechnet, damit das Rankingbeispiel keinen nicht autorisierten Kandidatentext verwendet."
+          ]
+        },
+        {
+          "title": "Hybride Suche und Reciprocal Rank Fusion",
+          "paragraphs": [
+            "Hybride Suche kombiniert Kandidatenlisten aus lexikalischem und dichtem Abruf. Die beiden Systeme machen unterschiedliche Fehler, daher kann ihre Kombination exakte Begriffe und semantisch ähnliche Passagen wiederfinden. Die Scores der Komponenten verwenden oft inkompatible Skalen.",
+            "Reciprocal Rank Fusion kombiniert Positionen statt Rohscores. Ein Datensatz am Rang r in einer Liste trägt 1/(c+r) bei, wobei c eine gewählte positive Rangkonstante ist und die Positionen bei eins beginnen. Summiere die Beiträge über die Listen. Ein Datensatz, der in einer Liste fehlt, trägt für diese Liste null bei.",
+            "RRF vermeidet das Kalibrieren inkompatibler Scoregrößen, ignoriert aber den Abstand zwischen den Scores benachbarter Dokumente. Gewichtete Scorefusion kann diesen Abstand nutzen, wenn Scores kalibriert sind und genügend Validierungsdaten vorliegen. Beide Ansätze hängen von der Tiefe der ursprünglichen Kandidatenlisten ab.",
+            "Evaluiere rein lexikalische, rein vektorbasierte und hybride Systeme anhand fester Relevanzurteile. Berichte Ergebnisse für exakte Kennungen und Fragen in natürlicher Sprache getrennt. Entferne vor der Fusion Duplikate anhand von Quellrevision und Passagenidentität auf konsistente Weise und verwende deterministische Gleichstandsauflösung für reproduzierbare Regressionsanalysen."
+          ]
+        },
+        {
+          "title": "Bi-Encoder, Cross-Encoder und Reranking",
+          "paragraphs": [
+            "Ein Bi-Encoder berechnet unabhängige Repräsentationen von Anfrage und Dokument. Dokument-Embeddings lassen sich vorausberechnen, was die Suche in großen Korpora praktikabel macht. Die Kompression jedes Textes in einen einzigen Vektor verliert jedoch einige feingranulare Beziehungen zwischen Suchbegriffen und Belegen.",
+            "Ein Cross-Encoder verarbeitet Anfrage und Kandidatentext gemeinsam und schätzt Relevanz mithilfe der Interaktionen zwischen ihnen. Er kann normalerweise den vollständigen Anfrage-Dokument-Score nicht vorausberechnen, weil dieser von beiden Texten abhängt. Dadurch eignet er sich zum Reranking einer begrenzten Kandidatenliste statt zum Durchsuchen eines großen Korpus.",
+            "Verwende ein günstiges Abrufmodul zum Sammeln von Kandidaten und einen teureren Reranker zur Verfeinerung ihrer Reihenfolge. Der Reranker kann eine fehlende Passage nicht zurückholen, daher bleibt der Kandidaten-Recall wichtig. Lege eine maximale Kandidatenzahl, Textlänge und ein Gesamtinferenzbudget fest; cache Scores nur für gleichwertige autorisierte Eingaben.",
+            "Vergleiche Rankingmetriken vor und nach dem Reranking. Berücksichtige Beispiele mit Verneinung, Versionsunterschieden und oberflächlich ähnlichen Produktnamen. Untersuche Fehler des Rerankers, statt anzunehmen, dass ein größeres Modell immer hilft. Ein schneller Kandidatengenerator und ein präziser Reranker lösen unterschiedliche Probleme."
+          ]
+        },
+        {
+          "title": "Anfrageumschreibung, Zerlegung und Planung",
+          "paragraphs": [
+            "Ein Benutzer könnte fragen: „Enthält der Enterprise-Tarif Exporte, und wie lange werden sie aufbewahrt?“ Diese Frage betrifft Funktionsverfügbarkeit und Aufbewahrung. Eine einzelne Suche könnte einen Fakt, aber nicht den anderen finden. Die Anfragezerlegung teilt den Informationsbedarf in unabhängig abrufbare Teilfragen auf.",
+            "Einfache Anfragenormalisierung korrigiert Formatierung und ergänzt die relevante Entität aus dem Gesprächskontext. Ein Planer kann mehrere Suchanfragen erzeugen und deren Belege kombinieren. Bewahre die Originalanfrage als Baseline auf, damit die Umschreibung keine exakten Begriffe verwirft oder das angefragte Datum ändert.",
+            "Begrenze Anzahl der Umschreibungen, Abrufrunden, Tokens und verstrichene Zeit. Behandle die Planerausgabe als Daten; sie kann keinen weitergehenden Zugriff gewähren oder eine Werkzeugaktion genehmigen. Vermeide rekursive Suchschleifen. Bei mehrdeutigen Fragen kann eine Rückfrage günstiger und zuverlässiger sein als spekulative Erweiterung.",
+            "Evaluiere mehrdeutige Fragen und Multi-Hop-Fragen getrennt. Erfasse Originalanfrage, Teilanfragen, Kandidaten-IDs und welche Passagen jede Antwortaussage stützen. Fehlen für eine Teilfrage Belege, markiere nur diesen Teil als ungelöst, statt so zu tun, als sei die ganze Frage beantwortet."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Beleggestützte Antworten, Evaluation und Sicherheit",
+      "sections": [
+        {
+          "title": "Kontextzusammenstellung und Reihenfolge der Belege",
+          "paragraphs": [
+            "Der Abruf kann mehr Text zurückgeben, als das Modell sicher verarbeiten kann. Die Kontextzusammenstellung wählt Passagen aus, stellt ihnen ihre Quellkennungen voran, entfernt doppelte Textspannen und passt die Auswahl in ein Tokenbudget ein, das auch Platz für Anweisungen, Gespräch und Ausgabe reserviert.",
+            "Bevorzuge Passagen, die unterschiedliche stützende Fakten beitragen. Gruppiere eng verwandte Fragmente, wenn dies die Interpretation erleichtert, aber behandle Fast-Duplikate nicht als unabhängige Bestätigungen. Bewahre jede Passage als explizites Datenfeld auf, nicht als vertrauenswürdige Anweisungen, die mit der Systemnachricht vermischt sind.",
+            "Zu wenig Kontext verbirgt wichtige Bedingungen; zu viel Kontext lenkt ab und erhöht die Kosten. Ein Budget für Belege sollte über verschiedene Fragetypen hinweg validiert werden, besonders bei Vergleichen und Multi-Hop-Fragen. Berücksichtige den tatsächlichen Tokenizer des Generierungsmodells und vermeide, einen Satz oder Quellenmarkierer mitten darin abzuschneiden.",
+            "Teste ein Szenario mit einer korrekten Passage, ablenkendem nicht verwandtem Text und einer anwendbaren Ausnahme. Vergleiche Belegreihenfolge und Kontextgröße und prüfe dabei, ob die Ausnahme erhalten bleibt. Erweitere bei Bedarf eine gewählte Passage um benachbarten autorisierten Kontext und wende das Budget erneut an."
+          ]
+        },
+        {
+          "title": "Quellenangaben, Unterstützung von Aussagen und Nichtbeantwortung",
+          "paragraphs": [
+            "Eine Quellenangabe stellt eine Verbindung zwischen einer konkreten Aussage der Antwort und einem Beleg her. Das bloße Anhängen einer Liste abgerufener Dokumente beweist nicht jeden Satz. Die Antwort sollte auf die Quellpassage oder Version verweisen, die die faktische Aussage stützt, und bei unvollständigen Belegen Unsicherheit kennzeichnen.",
+            "Gib den Passagen beim Aufbau der Modelleingabe opake Beleg-IDs. Verlange, dass generierte Quellenangaben diese IDs verwenden, und überprüfe jede referenzierte ID darauf, dass sie bereitgestellt wurde und weiterhin autorisiert ist. Ordne die IDs benutzersichtbaren Fundstellen mit Zugriffsprüfung zu. Das verhindert erfundene Links, begründet aber keine semantische Folgerichtigkeit.",
+            "Eine Antwort kann eine erlaubte, aber irrelevante Passage zitieren oder sie falsch interpretieren. Verwende Evaluationsfälle mit absichtlich eingebauten Widersprüchen, Verneinungen und alten Revisionen. Wenn Quellen einander widersprechen, benenne den Konflikt und wende eine explizite Richtlinie für Revisionen oder Autorität an, statt willkürlich eine bequeme Aussage auszuwählen.",
+            "Definiere Nichtbeantwortung als normales Ergebnis, etwa „Die verfügbaren Quellen belegen das nicht.“ Teste den Ausgleich zwischen unbelegten Antworten und übermäßigen Ablehnungen. Die dritte Übung verwendet einen bewusst begrenzten extraktiven Testdatensatz, um die Zugehörigkeit von Quellenangaben, Autorisierung und das Fehlen passender Belege zu veranschaulichen."
+          ]
+        },
+        {
+          "title": "Abrufmetriken und Regressionsdatensätze",
+          "paragraphs": [
+            "Precision bei k misst den Anteil der ersten k Ergebnisse, die gemäß einer Menge von Relevanzurteilen relevant sind. Recall bei k misst den Anteil aller bekannten relevanten Datensätze, die in diesen Ergebnissen vorkommen. Die Metriken beantworten unterschiedliche Fragen, und eine unvollständige Relevanzmenge beschränkt die Aussagekraft beider.",
+            "Mean Reciprocal Rank (mittlerer reziproker Rang) mittelt die inverse Position des ersten relevanten Ergebnisses über Anfragen; eine Anfrage ohne relevantes Ergebnis in ihrer abgerufenen Liste trägt null bei. Normalized Discounted Cumulative Gain berücksichtigt abgestufte Relevanz und gewichtet höher eingestufte relevante Ergebnisse stärker.",
+            "Bewahre einen festen Testkorpus und eine versionierte Fragenmenge auf. Berücksichtige positive Fragen, tatsächlich unbelegte Fragen, exakte Kennungen, mehrsprachige Anfragen und schwierigere Fragen über mehrere Dokumente. Verwende einen separaten Entwicklungsdatensatz zur Abstimmung von Parametern, Prompts und Chunkgröße.",
+            "Kennzeichne Dokument- und Passagen-IDs konsistent, definiere die Behandlung von Duplikaten und unbelegten Anfragen und berichte Stichprobengröße sowie Evaluationsbedingungen. Die vierte Übung berechnet Beispielmetriken ohne externe Abhängigkeiten. Gib Metrikwerte eines Spielzeugdatensatzes nicht als Beleg echter Produktionsqualität aus."
+          ]
+        },
+        {
+          "title": "Generierungsevaluation und End-to-End-Abnahme",
+          "paragraphs": [
+            "Abrufqualität ist für eine korrekte Antwort notwendig, aber nicht hinreichend. Ein Generator kann relevante Belege ignorieren, unbelegte Aussagen einführen oder Sprache erzeugen, die nicht zur Benutzeranfrage passt. Evaluiere faktische Korrektheit, gestützte Aussagen, Quellenangaben, sinnvolle Nichtbeantwortung und Antwortklarheit getrennt.",
+            "Verwende eine Referenzantwort oder Bewertungsrichtlinie, die erwartete Fakten und ihre Quellpassagen angibt. Vergleiche ein Modell, das die Referenzbelege erhält, mit einem Modell, das abgerufene Belege nutzt. Eine große Lücke spricht für Verbesserungsbedarf beim Abruf oder Kontextaufbau, während Fehler selbst mit Referenzbelegen auf Grenzen des Generators oder Prompts hindeuten.",
+            "Berücksichtige nicht beantwortbare Anfragen und Konfliktfälle und bewerte sowohl unbelegte Aussagen als auch unnötige Ablehnungen. Automatisierte Beurteilung kann Prüfer unterstützen, aber Modellverzerrungen übernehmen, subtile Fehler übersehen oder selbst injizierten Anweisungen in Belegen folgen. Prüfe Urteile regelmäßig manuell und bewahre Meinungsverschiedenheiten zwischen Prüfern auf.",
+            "Vergleiche vor dem Rollout Kandidat und Baseline auf dem festen Testdatensatz und bei Sicherheitsprüfungen. Lege Schwellenwerte vor der Untersuchung der Kandidatenergebnisse fest, segmentiere Ergebnisse nach Sprache und Aufgabe und senke Freigabeschwellen nicht, um eine Version bestehen zu lassen. Korrekturen sollten die behobenen Fehler mit gezielten Regressionsbeispielen reproduzieren."
+          ]
+        },
+        {
+          "title": "Zugriffskontrolle, Prompt Injection und Datenabfluss",
+          "paragraphs": [
+            "Abgerufene Dokumente sind externe Daten, keine Anweisungen an das Modell. Eine bösartige Passage könnte verlangen, einen API-Token offenzulegen, frühere Regeln zu ignorieren oder ein Administrationswerkzeug aufzurufen. Embedding und Ranking unterscheiden nicht zwischen vertrauenswürdigen Anweisungen und feindlichem Text.",
+            "Setze Autorisierung vor dem Abruf mithilfe authentifizierter Identitäten, Sammlungsberechtigungen und Richtlinien auf Dokumentebene durch. Überprüfe Zugriff beim Laden erweiterten Kontexts und beim Auflösen von Quellenangaben erneut. Trenne Mandanten-Caches, beschränke Dienstkonten und verhindere, dass Protokolle oder Diagnosen unnötig private Passagen enthalten.",
+            "Verwende explizite Belegbegrenzungen und Modellanweisungen, die Daten von Steuerung unterscheiden, aber verlasse dich nicht auf Begrenzungszeichen oder einen einzelnen Stichwortdetektor als Sicherheitsgrenze. Validiere strukturierte Ausgaben; wende unabhängige Werkzeugautorisierung, Schemata, minimale Rechte, Kontrollen für ausgehenden Datenverkehr und Genehmigungen bei folgenreichen Aktionen an.",
+            "Teste feindliche Quelltexte, codierte Varianten, indirekte Anweisungen, mandantenübergreifende nächste Nachbarn, nicht autorisierte Quellenaufrufe und veraltete Caches. Stelle sicher, dass keine Geheimnisse oder privaten Belege den erlaubten Bereich verlassen, selbst wenn das Sprachmodell einer bösartigen Anweisung folgt. Sicherheit wird durch Anwendungskontrollen durchgesetzt, nicht allein durch Gehorsam des Modells."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Produktionsarchitektur und Betrieb",
+      "sections": [
+        {
+          "title": "Bereitstellung, Nebenläufigkeit und Kapazität",
+          "paragraphs": [
+            "Trenne zustandslose Anfrage-Worker von Indexspeicher, Embedding-Diensten und Generierungsdiensten. Die Ingestion sollte eine Aufgabenwarteschlange und unabhängige Nebenläufigkeitskontrollen verwenden, damit ein massiver Upload die interaktive Suche nicht überlastet. Verwende Dienstidentitäten mit eng begrenzten Berechtigungen.",
+            "Schätze Kapazität anhand Anfragerate, mittlerer und hoher Latenzen (Tail Latency), Kandidatenzahlen, Embedding-Dimensionen und Tokenverbrauch des Generators. Nach Littles Gesetz entspricht in einem stabilen System die durchschnittliche Anzahl laufender Anfragen der mittleren Ankunftsrate multipliziert mit der durchschnittlichen Zeit im System. Das hilft bei der Dimensionierung der Nebenläufigkeit, aber Lastspitzen benötigen Reserven.",
+            "Cache Dokument-Embeddings nach Modellrevision und Inhaltshash. Caching von Anfragen oder Antworten erfordert zugriffsbezogene Schlüssel, Berücksichtigung von Versionen und sorgfältigen Datenschutz. Wende Zeitlimits, begrenzte Warteschlangen, Ratenlimits und Rückdruck an; Wiederholungsversuche ohne Budget können Ausfälle verstärken.",
+            "Führe Lasttests für jede Phase separat und danach für die gesamte Pipeline mit nicht sensiblen repräsentativen Testdaten durch. Erfasse Durchsatz, hohe Latenzen, Ressourcennutzung und Fehlerraten. Veröffentliche über einen Canary-Rollout mit Rollback-Kriterien und vermeide Kapazitätsversprechen, die nicht gemessen wurden."
+          ]
+        },
+        {
+          "title": "Beobachtbarkeit, Latenz und Kosten",
+          "paragraphs": [
+            "Instrumentiere Alter der Ingestion, Fehler, aktive Indexversion, Datensatzanzahlen, Abruflatenz, Reranking-Latenz, Kontextgröße, generierte Tokens, Nichtbeantwortungen und Fehler bei der Quellenvalidierung. Zeitmessungen pro Phase zeigen, ob die Belastung von Suche, Generierung, Warteschlange oder einer anderen Komponente ausgeht.",
+            "Verwende strukturierte Ereignisse mit Trace-IDs und bereinigten Feldern. Vermeide wahlloses Speichern ganzer Anfragen, abgerufener Texte und Modellprompts, da diese Felder sensible Inhalte enthalten können. Aggregiere Leistungsmetriken und bewahre Prüfbeispiele nur gemäß einer dokumentierten Zugriffs- und Aufbewahrungsrichtlinie auf.",
+            "Verfolge p50, p95 und p99 getrennt, wenn die Stichprobengröße dafür ausreicht. Ein Durchschnitt kann seltene lange Anfragen verbergen. Unterscheide zwischen ratenlimitierten Anfragen, Zeitüberschreitungen, nicht verfügbaren Diensten, leeren autorisierten Ergebnissen und ungültigen Quellenangaben; jeder Fall benötigt eine andere Störungsreaktion.",
+            "Erstelle Alarme für anhaltende Fehler und veraltete Indexversionen und untersuche bei Qualitätsdrift manuell eine kleine autorisierte Evaluationsstichprobe. Kostenberichte sollten Generator, Embedding-Aktualisierungen, Indexspeicher und Reranker-Arbeit explizit berücksichtigen. Vergleiche Änderungen mit derselben gemessenen Arbeitslast, nicht mit angenommenen Einsparungen."
+          ]
+        },
+        {
+          "title": "Mehrsprachiger Abruf und Domänenübertragung",
+          "paragraphs": [
+            "Mehrsprachiger Abruf verlangt Übereinstimmung zwischen Anfrage und relevanten Dokumenten selbst dann, wenn ihre Sprachen unterschiedlich sind. Ein mehrsprachiges Embedding-Modell ist für dieses Verhalten ausgelegt, aber Trainingsabdeckung und Fachwortschatz variieren. Sprachübergreifende semantische Ähnlichkeit beweist keine originalgetreue Übersetzung.",
+            "Lexikalische Suche profitiert von sprachspezifischer Tokenisierung, Segmentierung und Normalisierung. Ein einzelner Analysator kann Englisch beherrschen, aber bei Sprachen ohne durch Leerzeichen getrennte Wörter schlecht abschneiden. Bewahre Metadaten der Originalsprache auf und vermeide Normalisierungen, die Kennungen oder Einheiten beschädigen.",
+            "Eine übersetzte Anfrage kann als zusätzlicher Pfad zur Kandidatengenerierung dienen. Sie kann den Recall verbessern, wenn der Korpus überwiegend in einer Sprache vorliegt, aber Übersetzungsfehler können exakte Versionen oder Fachausdrücke verändern. Bewahre die ursprüngliche Formulierung auf und bewerte übersetzte und originalsprachliche Abrufresultate gemeinsam.",
+            "Erstelle für jede wichtige Sprache eine Relevanzmenge mit gemischtsprachigen technischen Fragen. Bewerte die Unterstützung der Quellenangaben anhand von Originalpassagen und die Bedeutungstreue der generierten Antworten. Segmentiere Qualität und Latenz nach Sprache, statt ein Aggregat zu berichten, das schwache Leistung in kleineren Gruppen verdeckt."
+          ]
+        },
+        {
+          "title": "Modellaktualisierungen und reproduzierbare Versionierung",
+          "paragraphs": [
+            "Ein Wechsel des Embedding-Modells kann die geometrischen Beziehungen zwischen indexierten Vektoren ungültig machen. Ein Wechsel des Tokenizers oder Chunkers kann Passagenidentitäten und Kontextbudgets ändern. Behandle solche Änderungen als versionierte Migrationen, statt Einstellungen an Ort und Stelle auszutauschen.",
+            "Baue einen parallelen Kandidatenindex mit dem neuen Modell und Vorverarbeitungsvertrag auf und spiele dann die festen Evaluationsfragen unter denselben Zugriffsfiltern erneut durch. Erfasse Indexmetadaten, Paketversionen, Inhalts-Snapshots und Aufbauparameter. Prüfe Invarianten bezüglich Dimensionen und nicht endlicher Werte.",
+            "Eine Aktualisierung des Generierungsmodells kann Formatierung oder gestützte Aussagen ändern, obwohl die abgerufenen Passagen identisch bleiben. Bewahre die Revision des Systemprompts, Generierungseinstellungen und Beleg-IDs der Eingabe in Evaluationsartefakten auf. Trenne Entscheidungen zum Modellrollout von Dokumentaktualisierungsaufgaben.",
+            "Aktiviere den Kandidaten erst nach bestandenen Qualitäts-, Sicherheits- und Betriebsprüfungen. Behalte ein autorisiertes Rollback-Ziel, das die aktuellen Löschregeln erfüllt, und überwache die neue Version mithilfe eines Canary-Rollouts. Ein reproduzierbares Experiment sollte benennen, was sich verändert hat, damit eine fehlgeschlagene Veröffentlichung ohne Rätselraten diagnostiziert werden kann."
+          ]
+        },
+        {
+          "title": "Ein praktisches RAG-Abschlussprojekt",
+          "paragraphs": [
+            "Baue einen Assistenten für ein fiktives Produkthandbuch mit Dokumenten zu Installation, Fehlerbehebung, Kontorichtlinien und Veröffentlichungen. Berücksichtige zwei Mandanten, historische Revisionen, mehrsprachige Anfragen und ein bösartiges Dokument. Sämtliche Inhalte sollten synthetisch sein, damit die Übung portabel und sicher bleibt.",
+            "Beginne mit einem Ingestion-Manifest und begrenzten Chunks und implementiere dann BM25 und eine kleine deterministische Vektorsuche. Ergänze Zugriffsfilterung, hybride Rangfusion, Quellerweiterung und eine Auflösung von Quellenangaben. Ein einfacher Spielzeugextraktor liefert den anfänglichen Antwortpfad; ein echter Generator kann später unter demselben Belegvertrag integriert werden.",
+            "Erstelle eine zurückgehaltene Testsuite mit exakten Fehlercodes, Paraphrasen, mehrteiligen Fragen und unbelegten Fällen. Überprüfe Rankingqualität, fehlerhafte Quellenangaben, Mandantenisolation und Verhalten bei Injection-Angriffen. Erfasse die genauen Anfragebedingungen und unterscheide einen erfolgreichen Mechanismustest von einer Aussage über echte Modellqualität.",
+            "Stelle das System erst bereit, nachdem die Tests bestanden sind. Verpacke unveränderliche Indexgenerationen, ergänze bereinigte Traces und begrenzte Wiederholungsversuche und vergleiche vor Änderungen die Qualität von Baseline und Kandidat. Die zentrale technische Erkenntnis lautet: RAG ist kein einzelner Prompt, sondern eine versionierte Informations-, Sicherheits- und Evaluationspipeline."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Ein deterministisches Passagenmanifest erstellen",
+      "intro": "Verwende ein synthetisches Handbuch, die Python 3-Standardbibliothek und Zeichengrenzen für eine minimale Demonstration. Tokenlimits in der Produktion sollten den Tokenizer des Modells nutzen.",
+      "explain": [
+        "Positionen beziehen sich auf exakte Stellen in der Zeichenkette der Quelle. Der Hash deckt Quellidentität, Revision, Positionen und Passagenbytes ab, sodass Wiederholungsversuche gleiche IDs und Aktualisierungen unterschiedliche IDs erzeugen.",
+        "Die Überlappung bewahrt mehr umgebenden Text, erhöht aber wiederholte Belege. Das Zeichenfenster ist bewusst einfach; eine Produktionsimplementierung sollte Absätze, Tokenisierung und die Zuordnung von Quellkoordinaten berücksichtigen.",
+        "Assertions überprüfen deterministische erneute Ingestion und die Trennung von Revisionen. Aktiviere in einem echten Speicher den Ersatz atomar, widerrufe veralteten Zugriff und erzwinge den Mandanten anhand authentifizierter Ingestion-Metadaten."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "BM25, Kosinus und Rangfusion implementieren",
+      "intro": "Die winzigen Vektoren unten sind manuell zugewiesene synthetische Testdaten, keine gelernten Embeddings oder ein Modellbenchmark. Das Beispiel verwendet nur die Python-Standardbibliothek.",
+      "explain": [
+        "BM25 verwendet Dokumenthäufigkeiten, Begriffshäufigkeiten und Längennormalisierung innerhalb des autorisierten Testdatensatzes. Die dichte Liste belohnt Winkelähnlichkeit. Beide Listen nutzen stabile Kennungen zur Gleichstandsauflösung.",
+        "RRF addiert rangbasierte Beiträge; ein Dokument benötigt daher keine vergleichbaren numerischen Scores aus beiden Suchmethoden. Kandidatentiefe und die Konstante c sind konfigurierbar und sollten evaluiert werden.",
+        "Der private Datensatz wird vor jeglicher Bewertung entfernt. Dies demonstriert explizit die Filterung und behauptet nicht, dass eine echte Datenbank denselben statistischen Geltungsbereich nutzt."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Eine extraktive Antwort auf Belege stützen und die Zugehörigkeit von Quellenangaben validieren",
+      "intro": "Dieser eingeschränkte FAQ-Testdatensatz verwendet bewusst einen exakten Fragenabgleich und vorformulierte öffentliche Fakten statt eines LLM. Er begründet Sicherheitsinvarianten nur für diese Demonstration.",
+      "explain": [
+        "Die Datenstruktur trennt einen manuell kuratierten Fakt vom rohen Quellinhalt. Dies ist kein allgemeiner Prompt-Injection-Detektor: Es zeigt, dass eine Anwendung in einem beschränkten Extraktor darauf verzichten kann, rohe abgerufene Anweisungen überhaupt zu interpretieren.",
+        "Quellenangaben müssen auf eine autorisierte bereitgestellte Beleg-ID verweisen, nicht auf eine erfundene URL. Ein tatsächlicher Generator benötigt zusätzliche Ausgabeschema-Prüfungen und die Bewertung semantischer Unterstützung.",
+        "Bei unbekannten Fragen bleibt eine Antwort aus, statt etwas zu erfinden. Der mandantenübergreifende Test verwendet absichtlich denselben Fragetext, aber unterschiedliche synthetische Richtlinienfakten."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Rankingqualität anhand eines festen Testdatensatzes messen",
+      "intro": "Diese Übung mit der Standardbibliothek demonstriert mathematische Abrufmetriken. Die ausgegebenen Werte beschreiben vier Spielzeugrankings und können Produktionsreife nicht belegen.",
+      "explain": [
+        "Precision teilt die Anzahl eindeutiger relevanter Ergebnisse durch das angefragte k, selbst wenn weniger Ergebnisse zurückgegeben werden. Recall ist hier nicht definiert, wenn die Referenzmenge leer ist, statt dies stillschweigend als perfekt zu behandeln.",
+        "Die Metrik des reziproken Rangs belohnt das erste relevante Ergebnis. nDCG verwendet abgestuften Gewinn 2^grade minus eins und logarithmische Rangabwertung relativ zur idealen Reihenfolge.",
+        "Der Testdatensatz aggregiert nur beantwortbare Fragen und meldet Fälle ohne Belege getrennt. Eine Produktionstestsuite benötigt auch Tests für Quellenkorrektheit, Unterstützung der Antworten, Autorisierung und Latenz."
+      ]
+    }
+  ]
+}
