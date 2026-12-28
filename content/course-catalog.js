@@ -1142,5 +1142,178 @@ window.knowledgeCourseCatalog = [
         "title": "An end-to-end AI library engineering project"
       }
     ]
+  },
+  {
+    "id": "cloud-computing",
+    "title": "Cloud Computing for AI Engineers",
+    "label": "Cloud Computing",
+    "path": "content/courses/cloud-computing.json",
+    "source_sha256": "405592aaeb164f23cf841ab17445a148bb1de1376b9b872c399594b28f31a314",
+    "chapters": [
+      {
+        "id": "cloud-computing-chapter-0-0",
+        "title": "1. What is cloud computing?"
+      },
+      {
+        "id": "cloud-computing-chapter-0-1",
+        "title": "2. Infrastructure, platform and software services"
+      },
+      {
+        "id": "cloud-computing-chapter-0-2",
+        "title": "3. Physical servers, hypervisors and virtual machines"
+      },
+      {
+        "id": "cloud-computing-chapter-0-3",
+        "title": "4. Containers, virtual machines and images"
+      },
+      {
+        "id": "cloud-computing-chapter-0-4",
+        "title": "5. Regions, availability zones and failure domains"
+      },
+      {
+        "id": "cloud-computing-chapter-1-0",
+        "title": "6. CPU and GPU: why both matter"
+      },
+      {
+        "id": "cloud-computing-chapter-1-1",
+        "title": "7. TPUs, NPUs and specialized acceleration"
+      },
+      {
+        "id": "cloud-computing-chapter-1-2",
+        "title": "8. RAM, VRAM, capacity and bandwidth"
+      },
+      {
+        "id": "cloud-computing-chapter-1-3",
+        "title": "9. CUDA, Metal and programming for parallelism"
+      },
+      {
+        "id": "cloud-computing-chapter-1-4",
+        "title": "10. Estimating model training and inference memory"
+      },
+      {
+        "id": "cloud-computing-chapter-1-5",
+        "title": "11. Batching and distributed training"
+      },
+      {
+        "id": "cloud-computing-chapter-1-6",
+        "title": "12. Storage I/O and the data pipeline"
+      },
+      {
+        "id": "cloud-computing-chapter-2-0",
+        "title": "13. IP addresses, ports, DNS, HTTPS and TLS"
+      },
+      {
+        "id": "cloud-computing-chapter-2-1",
+        "title": "14. Virtual networks, subnets and firewalls"
+      },
+      {
+        "id": "cloud-computing-chapter-2-2",
+        "title": "15. Block, file and object storage"
+      },
+      {
+        "id": "cloud-computing-chapter-2-3",
+        "title": "16. Persistent checkpoints, snapshots and disaster recovery"
+      },
+      {
+        "id": "cloud-computing-chapter-2-4",
+        "title": "17. Cloud application request flow and load balancing"
+      },
+      {
+        "id": "cloud-computing-chapter-3-0",
+        "title": "18. Identity and access management from first principles"
+      },
+      {
+        "id": "cloud-computing-chapter-3-1",
+        "title": "19. Quotas, capacity limits and budget monitoring"
+      },
+      {
+        "id": "cloud-computing-chapter-3-2",
+        "title": "20. Account setup and protecting credentials"
+      },
+      {
+        "id": "cloud-computing-chapter-3-3",
+        "title": "21. Billing dimensions and cost estimation"
+      },
+      {
+        "id": "cloud-computing-chapter-3-4",
+        "title": "22. Interruptible computing and safe recovery"
+      },
+      {
+        "id": "cloud-computing-chapter-4-0",
+        "title": "23. AWS: EC2, S3 and IAM form a basic AI stack"
+      },
+      {
+        "id": "cloud-computing-chapter-4-1",
+        "title": "24. AWS SageMaker AI and Amazon Bedrock"
+      },
+      {
+        "id": "cloud-computing-chapter-4-2",
+        "title": "25. Google Compute Engine, Cloud Storage and IAM"
+      },
+      {
+        "id": "cloud-computing-chapter-4-3",
+        "title": "26. Vertex AI and managed Google Cloud ML workflows"
+      },
+      {
+        "id": "cloud-computing-chapter-4-4",
+        "title": "27. Azure VMs, Azure Machine Learning and storage"
+      },
+      {
+        "id": "cloud-computing-chapter-4-5",
+        "title": "28. Selecting a provider with a decision matrix"
+      },
+      {
+        "id": "cloud-computing-chapter-5-0",
+        "title": "29. Kubernetes for model services and jobs"
+      },
+      {
+        "id": "cloud-computing-chapter-5-1",
+        "title": "30. Serverless and event-driven architecture"
+      },
+      {
+        "id": "cloud-computing-chapter-5-2",
+        "title": "31. Asynchronous jobs, queues and resource scheduling"
+      },
+      {
+        "id": "cloud-computing-chapter-5-3",
+        "title": "32. Scaling and model-serving capacity"
+      },
+      {
+        "id": "cloud-computing-chapter-5-4",
+        "title": "33. Operational monitoring, incident handling and rollback"
+      },
+      {
+        "id": "cloud-computing-chapter-6-0",
+        "title": "34. Choosing safe learning resources and free-tier terms"
+      },
+      {
+        "id": "cloud-computing-chapter-6-1",
+        "title": "35. Google Colab: interactive notebook experiments"
+      },
+      {
+        "id": "cloud-computing-chapter-6-2",
+        "title": "36. Kaggle notebooks and training experiments"
+      },
+      {
+        "id": "cloud-computing-chapter-6-3",
+        "title": "37. Hugging Face Spaces for educational demos"
+      },
+      {
+        "id": "cloud-computing-chapter-6-4",
+        "title": "38. Local alternatives: CPU, Apple silicon and workstations"
+      },
+      {
+        "id": "cloud-computing-chapter-7-0",
+        "title": "39. Secure cloud AI project architecture"
+      },
+      {
+        "id": "cloud-computing-chapter-7-1",
+        "title": "40. Implementation checklist: local first, then authorized cloud"
+      },
+      {
+        "id": "cloud-computing-chapter-7-2",
+        "title": "41. Release gates, rollback and environment cleanup"
+      }
+    ]
   }
 ];

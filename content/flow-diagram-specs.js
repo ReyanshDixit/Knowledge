@@ -3677,5 +3677,661 @@ window.knowledgeFlowDiagramSpecs = {
         }
       ]
     }
+  },
+  "cloud-computing": {
+    "1-0": {
+      "title": "CPU and GPU divide an AI workload",
+      "caption": "A typical GPU-accelerated inference application uses CPU threads for request handling and tokenization while supported tensor kernels execute on a GPU.",
+      "lanes": [
+        {
+          "label": "Host workload",
+          "nodes": [
+            {
+              "id": "request",
+              "label": "Input request",
+              "detail": "An authenticated service receives text and checks payload size and deadline.",
+              "tone": "input"
+            },
+            {
+              "id": "cpu",
+              "label": "CPU prepares tensors",
+              "detail": "Tokenization, request scheduling and orchestration usually happen on the host CPU.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Compute placement",
+          "nodes": [
+            {
+              "id": "choice",
+              "label": "GPU available?",
+              "detail": "Check model compatibility, accelerator availability and sufficient device memory.",
+              "tone": "decision"
+            },
+            {
+              "id": "gpu",
+              "label": "GPU tensor kernels",
+              "detail": "Move required tensors to device memory. Parallel kernels execute attention and matrix operations.",
+              "tone": "process"
+            },
+            {
+              "id": "host",
+              "label": "CPU tensor execution",
+              "detail": "Use the supported CPU backend when appropriate. Latency and memory limits differ.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Return",
+          "nodes": [
+            {
+              "id": "output",
+              "label": "Process model output",
+              "detail": "Return tokens or predictions through the host application. Decode text and validate output.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "request",
+          "to": "cpu",
+          "kind": "normal"
+        },
+        {
+          "from": "cpu",
+          "to": "choice",
+          "kind": "normal"
+        },
+        {
+          "from": "choice",
+          "to": "gpu",
+          "label": "Supported",
+          "kind": "conditional"
+        },
+        {
+          "from": "choice",
+          "to": "host",
+          "label": "CPU fallback",
+          "kind": "conditional"
+        },
+        {
+          "from": "gpu",
+          "to": "output",
+          "kind": "normal"
+        },
+        {
+          "from": "host",
+          "to": "output",
+          "kind": "normal"
+        }
+      ]
+    },
+    "2-0": {
+      "title": "A secure HTTPS request reaches an AI service",
+      "caption": "Illustrative path for a publicly reachable HTTPS API. DNS resolves a name; TLS authenticates the server and protects transport; API authentication establishes caller identity.",
+      "lanes": [
+        {
+          "label": "Client",
+          "nodes": [
+            {
+              "id": "url",
+              "label": "HTTPS request",
+              "detail": "The client requests an approved endpoint using its hostname.",
+              "tone": "input"
+            },
+            {
+              "id": "dns",
+              "label": "DNS lookup",
+              "detail": "Resolve the hostname to a service or load-balancer address through the configured resolver.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Network connection",
+          "nodes": [
+            {
+              "id": "tls",
+              "label": "Establish TLS",
+              "detail": "Connect to the resolved endpoint and validate the certificate and hostname. Do not bypass verification.",
+              "tone": "process"
+            },
+            {
+              "id": "edge",
+              "label": "Load balancer",
+              "detail": "Route the HTTPS request to a healthy backend. TLS may terminate here or continue to the backend according to policy.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Application boundary",
+          "nodes": [
+            {
+              "id": "auth",
+              "label": "Authorized request?",
+              "detail": "Validate application credentials, permissions, request size and rate limits. Transport security does not replace authorization.",
+              "tone": "decision"
+            },
+            {
+              "id": "inference",
+              "label": "AI service",
+              "detail": "Process only allowed work with the intended model runtime and a bounded request deadline.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Response",
+          "nodes": [
+            {
+              "id": "reply",
+              "label": "HTTPS response",
+              "detail": "Return the response through the configured secure connection.",
+              "tone": "output"
+            },
+            {
+              "id": "deny",
+              "label": "Reject request",
+              "detail": "Return a minimal authentication or validation error without exposing internal credentials.",
+              "tone": "safety"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "url",
+          "to": "dns",
+          "kind": "normal"
+        },
+        {
+          "from": "dns",
+          "to": "tls",
+          "label": "Resolved address",
+          "kind": "normal"
+        },
+        {
+          "from": "tls",
+          "to": "edge",
+          "kind": "normal"
+        },
+        {
+          "from": "edge",
+          "to": "auth",
+          "kind": "normal"
+        },
+        {
+          "from": "auth",
+          "to": "inference",
+          "label": "Yes",
+          "kind": "conditional"
+        },
+        {
+          "from": "auth",
+          "to": "deny",
+          "label": "No",
+          "kind": "conditional"
+        },
+        {
+          "from": "inference",
+          "to": "reply",
+          "kind": "normal"
+        }
+      ]
+    },
+    "2-2": {
+      "title": "Choose storage by access pattern",
+      "caption": "Separate block storage, shared file storage and object storage. Each exposes different semantics rather than serving as an interchangeable disk.",
+      "lanes": [
+        {
+          "label": "Data needs",
+          "nodes": [
+            {
+              "id": "need",
+              "label": "Application data",
+              "detail": "Identify whether the workload needs a mounted device, shared file paths or whole-object access.",
+              "tone": "input"
+            },
+            {
+              "id": "profile",
+              "label": "Access pattern",
+              "detail": "Compare access latency, sharing, durability, capacity and cost.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Storage choice",
+          "nodes": [
+            {
+              "id": "block",
+              "label": "Block volume",
+              "detail": "A VM can mount block storage through a filesystem or use it directly. Useful for many database disk workloads.",
+              "tone": "store"
+            },
+            {
+              "id": "file",
+              "label": "Shared filesystem",
+              "detail": "Clients read and write hierarchical paths using an appropriate file protocol. Useful for shared-file workflows.",
+              "tone": "store"
+            },
+            {
+              "id": "object",
+              "label": "Object storage",
+              "detail": "Use an API to read or write objects addressed by bucket and key. Useful for immutable datasets and checkpoints.",
+              "tone": "store"
+            }
+          ]
+        },
+        {
+          "label": "Operational safeguards",
+          "nodes": [
+            {
+              "id": "security",
+              "label": "Protect stored data",
+              "detail": "Apply scoped access, encryption requirements, lifecycle rules and tested recovery according to each storage type.",
+              "tone": "safety"
+            },
+            {
+              "id": "verify",
+              "label": "Validate access and recovery",
+              "detail": "Measure workload performance and verify backups, checksums or versioning where supported.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "need",
+          "to": "profile",
+          "kind": "normal"
+        },
+        {
+          "from": "profile",
+          "to": "block",
+          "label": "Device",
+          "kind": "conditional"
+        },
+        {
+          "from": "profile",
+          "to": "file",
+          "label": "File paths",
+          "kind": "conditional"
+        },
+        {
+          "from": "profile",
+          "to": "object",
+          "label": "Objects",
+          "kind": "conditional"
+        },
+        {
+          "from": "block",
+          "to": "security",
+          "kind": "normal"
+        },
+        {
+          "from": "file",
+          "to": "security",
+          "kind": "normal"
+        },
+        {
+          "from": "object",
+          "to": "security",
+          "kind": "normal"
+        },
+        {
+          "from": "security",
+          "to": "verify",
+          "kind": "normal"
+        }
+      ]
+    },
+    "3-0": {
+      "title": "Least-privilege cloud identity and access",
+      "caption": "A running inference workload reads a verified model artifact using its workload identity. The service should not contain long-lived access keys.",
+      "lanes": [
+        {
+          "label": "Identity",
+          "nodes": [
+            {
+              "id": "service",
+              "label": "Inference workload",
+              "detail": "Run the service with an assigned workload identity or role.",
+              "tone": "input"
+            },
+            {
+              "id": "creds",
+              "label": "Short-lived credentials",
+              "detail": "Obtain temporary credentials through the provider’s supported identity mechanism.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Authorization",
+          "nodes": [
+            {
+              "id": "request",
+              "label": "Read artifact request",
+              "detail": "Request the specific versioned object with authenticated identity and expected resource identifier.",
+              "tone": "process"
+            },
+            {
+              "id": "policy",
+              "label": "Permission allowed?",
+              "detail": "The storage service evaluates applicable identity and resource policies, explicit denies and relevant conditions.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Outcome",
+          "nodes": [
+            {
+              "id": "artifact",
+              "label": "Allowed object read",
+              "detail": "Retrieve only authorized bytes through a secure connection and verify artifact identity and checksum before loading.",
+              "tone": "output"
+            },
+            {
+              "id": "deny",
+              "label": "Access denied",
+              "detail": "Explicitly stop or degrade safely. Do not broaden permissions automatically or retry indefinitely.",
+              "tone": "safety"
+            },
+            {
+              "id": "audit",
+              "label": "Sanitized audit record",
+              "detail": "Record outcome, workload identity and resource reference without exposing credentials or content.",
+              "tone": "store"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "service",
+          "to": "creds",
+          "kind": "normal"
+        },
+        {
+          "from": "creds",
+          "to": "request",
+          "kind": "normal"
+        },
+        {
+          "from": "request",
+          "to": "policy",
+          "kind": "normal"
+        },
+        {
+          "from": "policy",
+          "to": "artifact",
+          "label": "Allowed",
+          "kind": "conditional"
+        },
+        {
+          "from": "policy",
+          "to": "deny",
+          "label": "Denied",
+          "kind": "conditional"
+        },
+        {
+          "from": "artifact",
+          "to": "audit",
+          "kind": "normal"
+        },
+        {
+          "from": "deny",
+          "to": "audit",
+          "kind": "normal"
+        }
+      ]
+    },
+    "5-0": {
+      "title": "Kubernetes routes work only to ready pods",
+      "caption": "A typical deployment manages replicas; the scheduler assigns pending pods to eligible nodes, and Service endpoints include ready workloads.",
+      "lanes": [
+        {
+          "label": "Control plane",
+          "nodes": [
+            {
+              "id": "deploy",
+              "label": "Deployment specification",
+              "detail": "Declare container image, resource requests, replica count and health probes.",
+              "tone": "input"
+            },
+            {
+              "id": "replicas",
+              "label": "ReplicaSet and pods",
+              "detail": "The controller works towards the declared number of pods.",
+              "tone": "process"
+            },
+            {
+              "id": "schedule",
+              "label": "Choose eligible node",
+              "detail": "The scheduler finds a node satisfying requested CPU, memory, GPU and placement constraints.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Node execution",
+          "nodes": [
+            {
+              "id": "runtime",
+              "label": "Start container",
+              "detail": "The kubelet coordinates the container runtime. Initialize the service and model.",
+              "tone": "process"
+            },
+            {
+              "id": "ready",
+              "label": "Readiness passes?",
+              "detail": "A readiness probe checks whether the application should receive traffic; liveness is a separate concern.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Traffic",
+          "nodes": [
+            {
+              "id": "serve",
+              "label": "Service endpoint",
+              "detail": "Ready pods can receive requests through the Service’s configured networking.",
+              "tone": "output"
+            },
+            {
+              "id": "hold",
+              "label": "Withhold traffic",
+              "detail": "Unready pods remain unavailable through normal ready endpoints and can be rechecked.",
+              "tone": "safety"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "deploy",
+          "to": "replicas",
+          "kind": "normal"
+        },
+        {
+          "from": "replicas",
+          "to": "schedule",
+          "kind": "normal"
+        },
+        {
+          "from": "schedule",
+          "to": "runtime",
+          "kind": "normal"
+        },
+        {
+          "from": "runtime",
+          "to": "ready",
+          "kind": "normal"
+        },
+        {
+          "from": "ready",
+          "to": "serve",
+          "label": "Yes",
+          "kind": "conditional"
+        },
+        {
+          "from": "ready",
+          "to": "hold",
+          "label": "No",
+          "kind": "conditional"
+        },
+        {
+          "from": "hold",
+          "to": "ready",
+          "label": "Recheck",
+          "kind": "feedback"
+        }
+      ]
+    },
+    "7-0": {
+      "title": "Deploy a secure model service in the cloud",
+      "caption": "Reference architecture for a small cloud-hosted model API. Budget and load tests establish limits; approved artifacts and role-scoped access protect startup and serving.",
+      "lanes": [
+        {
+          "label": "Deployment inputs",
+          "nodes": [
+            {
+              "id": "artifact",
+              "label": "Verified artifact store",
+              "detail": "Keep model weights, tokenizer, expected hashes and configuration under versioned access-controlled storage.",
+              "tone": "store"
+            },
+            {
+              "id": "role",
+              "label": "Workload role",
+              "detail": "Grant the runtime read-only access to required artifacts and specific service capabilities.",
+              "tone": "safety"
+            }
+          ]
+        },
+        {
+          "label": "Startup",
+          "nodes": [
+            {
+              "id": "init",
+              "label": "Initialize compute",
+              "detail": "Choose a CPU or GPU instance by measured memory and latency requirements. Fetch and verify artifacts before loading.",
+              "tone": "process"
+            },
+            {
+              "id": "ready",
+              "label": "Readiness gate",
+              "detail": "Expose only bounded health checks; route no application traffic until intended artifact initialization succeeds.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Serving",
+          "nodes": [
+            {
+              "id": "client",
+              "label": "Authenticated API client",
+              "detail": "Connect over TLS and present scoped credentials.",
+              "tone": "input"
+            },
+            {
+              "id": "edge",
+              "label": "Gateway and limits",
+              "detail": "Authenticate, authorize, cap request size and enforce a deadline and bounded admission.",
+              "tone": "safety"
+            },
+            {
+              "id": "worker",
+              "label": "Ready inference service",
+              "detail": "Generate with resource limits and return validated responses.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Operations",
+          "nodes": [
+            {
+              "id": "observability",
+              "label": "Monitor service",
+              "detail": "Record latency percentiles, errors, utilization and permitted sanitized traces. Set budget alerts and test rollback.",
+              "tone": "output"
+            },
+            {
+              "id": "blocked",
+              "label": "Block unsafe work",
+              "detail": "Reject requests or withhold candidate traffic on startup failures, overload or unsafe authorization.",
+              "tone": "safety"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "artifact",
+          "to": "init",
+          "kind": "normal"
+        },
+        {
+          "from": "role",
+          "to": "init",
+          "kind": "normal"
+        },
+        {
+          "from": "init",
+          "to": "ready",
+          "kind": "normal"
+        },
+        {
+          "from": "ready",
+          "to": "worker",
+          "label": "Ready",
+          "kind": "conditional"
+        },
+        {
+          "from": "ready",
+          "to": "blocked",
+          "label": "Not ready",
+          "kind": "conditional"
+        },
+        {
+          "from": "client",
+          "to": "edge",
+          "kind": "normal"
+        },
+        {
+          "from": "edge",
+          "to": "worker",
+          "label": "Authorized and admitted",
+          "kind": "conditional"
+        },
+        {
+          "from": "edge",
+          "to": "blocked",
+          "label": "Denied or overloaded",
+          "kind": "conditional"
+        },
+        {
+          "from": "worker",
+          "to": "observability",
+          "kind": "normal"
+        },
+        {
+          "from": "blocked",
+          "to": "observability",
+          "kind": "normal"
+        }
+      ]
+    }
   }
 };

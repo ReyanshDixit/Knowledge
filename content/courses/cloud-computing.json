@@ -1,0 +1,1032 @@
+{
+  "title": "Cloud Computing for AI Engineers",
+  "parts": [
+    {
+      "title": "Cloud foundations and computing infrastructure",
+      "sections": [
+        {
+          "title": "1. What is cloud computing?",
+          "paragraphs": [
+            "Cloud computing provides computing resources through a service interface instead of requiring you to purchase and operate every physical machine yourself. Resources include virtual computers, storage, databases, networks, training jobs and model endpoints. A laptop can become the client while remote hardware performs the work.",
+            "Imagine training a language model on a remote accelerator. Your laptop submits approved training code and dataset references; the remote job calculates updates and stores an adapter in persistent storage. Closing the browser does not necessarily stop a managed job; interactive notebook sessions follow separate lifetime policies.",
+            "Architecture flow: developer laptop → secure management API → authorized compute instance → dataset and artifact storage. The provider operates physical infrastructure while your account controls the resources and permissions you are allocated.",
+            "Cloud is not synonymous with free computing, nor inherently faster than local hardware. Understand ownership, billing, limits and cleanup before deploying anything. This course uses synthetic offline exercises rather than opening paid resources."
+          ],
+          "sources": [
+            [
+              "NIST cloud computing definition",
+              "https://csrc.nist.gov/pubs/sp/800/145/final"
+            ],
+            [
+              "Compute Engine overview",
+              "https://docs.cloud.google.com/compute/docs/overview?hl=en"
+            ]
+          ]
+        },
+        {
+          "title": "2. Infrastructure, platform and software services",
+          "paragraphs": [
+            "Infrastructure as a service (IaaS) exposes fundamental resources such as virtual machines and networks. You choose the operating system, install the runtime and operate the application. This is useful for a custom accelerator environment but transfers maintenance responsibilities to you.",
+            "Platform as a service (PaaS) offers a managed environment. A managed ML service may accept a job configuration, container image, dataset location and compute selection, then schedule and monitor the job. You remain responsible for permissions, data processing and correct code.",
+            "Software as a service (SaaS) provides a complete application or capability, such as a web-based productivity product. A managed model API similarly removes many infrastructure tasks, but introduces data-sharing, service limits, quality and cost considerations.",
+            "Choose how much control is necessary. A classification service could use managed infrastructure; custom model conversion may need a VM. Workload requirements and policy should govern selection rather than familiarity with a provider."
+          ],
+          "sources": [
+            [
+              "NIST cloud computing definition",
+              "https://csrc.nist.gov/pubs/sp/800/145/final"
+            ],
+            [
+              "Compute Engine overview",
+              "https://docs.cloud.google.com/compute/docs/overview?hl=en"
+            ],
+            [
+              "Amazon SageMaker AI overview",
+              "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
+            ]
+          ]
+        },
+        {
+          "title": "3. Physical servers, hypervisors and virtual machines",
+          "paragraphs": [
+            "A physical server contains processors, memory, storage controllers, network interfaces and sometimes accelerator cards. Its data center supplies space, power, cooling, networking and operational processes. A cloud console allocates existing infrastructure rather than creating physical hardware from nothing.",
+            "A hypervisor provides isolated virtual machines using hardware virtualization and scheduling. Each VM has a guest operating system, virtual CPUs, assigned memory, attached storage and virtual networking. Physical accelerator access needs compatible host configuration.",
+            "Architecture flow: physical host → virtualization layer → guest virtual machine A and guest virtual machine B → independent processes. Dedicated hosts and other isolation arrangements exist for particular requirements.",
+            "The same virtual CPU count does not guarantee identical performance across machines. Inspect processor architecture, memory, GPU compatibility, network capacity and measured workload behavior before comparing instances."
+          ],
+          "sources": [
+            [
+              "Azure virtual machines overview",
+              "https://learn.microsoft.com/azure/virtual-machines/windows/overview"
+            ],
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ]
+          ]
+        },
+        {
+          "title": "4. Containers, virtual machines and images",
+          "paragraphs": [
+            "A VM normally runs its own kernel. Containers generally isolate processes while sharing their host kernel. A container image packages program files, dependencies and runtime metadata; a container is a running instance of that image.",
+            "An image improves reproducibility by capturing dependencies and application code. It cannot replace a compatible host accelerator driver. An image built for one CPU architecture may fail on another without appropriate platform support.",
+            "Architecture: physical host → VM with operating system → container runtime → model server and supporting processes. A container can run inside a VM, so they are complementary technologies.",
+            "Pin code and dependency revisions, identify released images by digest where appropriate, run as a restricted user and supply secrets through authorized runtime mechanisms. Never package permanent credentials or private datasets into a shared image."
+          ],
+          "sources": [
+            [
+              "Docker: what is a container?",
+              "https://docs.docker.com/learn/content/what-is-a-container/"
+            ],
+            [
+              "Azure virtual machines overview",
+              "https://learn.microsoft.com/azure/virtual-machines/windows/overview"
+            ]
+          ]
+        },
+        {
+          "title": "5. Regions, availability zones and failure domains",
+          "paragraphs": [
+            "A region describes a provider's geographic resource area. A zone is a provider-defined deployment and failure domain within a region. Verify the location, service scope and actual availability of each selected resource.",
+            "Placing workers close to approved storage or users can reduce network latency and unnecessary data movement. Data-location requirements may limit permissible regions. Some accelerators are not available in every account or zone.",
+            "Architecture: region → zone A with service replicas and zone B with separate replicas → load balancing and suitably replicated storage. A single machine failure should not necessarily remove the whole service, but recovery requires deliberate design.",
+            "Multi-region deployments introduce cost and operational complexity. Select regions based on authorized data location, required latency, actual resource availability, quotas and recoverability rather than an attractive hardware name."
+          ],
+          "sources": [
+            [
+              "Google Cloud regions and zones",
+              "https://docs.cloud.google.com/compute/docs/regions-zones"
+            ],
+            [
+              "Compute Engine overview",
+              "https://docs.cloud.google.com/compute/docs/overview?hl=en"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "AI hardware and resource sizing",
+      "sections": [
+        {
+          "title": "6. CPU and GPU: why both matter",
+          "paragraphs": [
+            "A CPU executes general-purpose instructions. A GPU can execute many parallel arithmetic operations and is particularly useful for the matrix calculations in neural networks. Both processors contribute to an AI workload; one does not universally replace the other.",
+            "An AI service may use the CPU for tokenization, data loading, HTTP handling and scheduling, while the GPU executes model kernels. If the CPU cannot prepare batches fast enough, the GPU can remain underutilized.",
+            "Architecture flow: CPU reads records → tokenizes and batches → tensors transfer to the accelerator → GPU kernels execute → results return for decoding. Transfers cost time, so keep frequently used data on the relevant device when memory permits.",
+            "Measure actual latency, throughput, utilization and memory rather than comparing only core counts. CPU inference can be reasonable for smaller models; GPU inference often helps large matrix workloads subject to compatibility, memory and cost."
+          ],
+          "sources": [
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ],
+            [
+              "NVIDIA CUDA programming guide",
+              "https://docs.nvidia.com/cuda/cuda-programming-guide/"
+            ],
+            [
+              "NVIDIA CUDA performance practices",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "7. TPUs, NPUs and specialized acceleration",
+          "paragraphs": [
+            "A tensor processing unit (TPU) is a Google-designed accelerator family for machine learning calculations. Its programming model, framework support and device topology differ from typical GPU environments. Select it only against a documented compatible runtime.",
+            "A neural processing unit (NPU) specializes in neural computations, often emphasizing efficient inference on devices such as laptops or phones. Supported operators, models, memory and software vary by device.",
+            "Specialized hardware does not mean every model executes automatically. The framework or compiler must support the model's operations and numerical representation; an incompatible operation may fall back to another processor or fail.",
+            "Verify framework support, device capacity, precision, compiler and deployment target. Treat manufacturer performance figures as measurements under particular conditions rather than unconditional predictions for your program."
+          ],
+          "sources": [
+            [
+              "Google Cloud TPU architecture",
+              "https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm"
+            ],
+            [
+              "Microsoft NPU device guidance",
+              "https://learn.microsoft.com/en-us/windows/ai/npu-devices"
+            ]
+          ]
+        },
+        {
+          "title": "8. RAM, VRAM, capacity and bandwidth",
+          "paragraphs": [
+            "RAM is the main working memory used by a computer; dedicated GPU memory is often called VRAM. Accelerator memory holds weights, tensor buffers, caches and runtime allocations. Some systems use shared memory instead of a separate graphics memory pool.",
+            "Capacity describes how much memory can hold. Bandwidth describes how quickly data can move, while latency describes the delay of a particular access. Enough capacity does not eliminate slow transfers or memory-bound computation.",
+            "One billion FP16 scalar values take two billion bytes, approximately 1.86 GiB. This is the raw tensor size only; other allocations, metadata and intermediate results increase actual memory use.",
+            "Diagram: persistent disk → host RAM → accelerator memory → compute units. Measure each layer independently. Increasing disk capacity does not create additional accelerator memory, and unified memory does not guarantee all of it is available to one model."
+          ],
+          "sources": [
+            [
+              "NVIDIA CUDA performance practices",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ],
+            [
+              "PyTorch CUDA semantics",
+              "https://docs.pytorch.org/docs/stable/notes/cuda.html"
+            ],
+            [
+              "Apple Metal overview",
+              "https://developer.apple.com/metal/"
+            ]
+          ]
+        },
+        {
+          "title": "9. CUDA, Metal and programming for parallelism",
+          "paragraphs": [
+            "CUDA is NVIDIA's parallel-computing platform for compatible NVIDIA GPUs. Metal is Apple's compute and graphics API. Higher-level ML runtimes can use such backends without requiring engineers to implement every numerical kernel themselves.",
+            "Parallelism divides work into independent or coordinated operations. Neural networks use matrix operations that can be scheduled across many compute units. Synchronization and transfers may reduce gains when work is partitioned inefficiently.",
+            "A CUDA runtime needs compatible drivers and hardware. A Mac with supported Apple GPU can run selected Metal-backed runtimes, but CUDA-specific libraries cannot be assumed to run unchanged. Confirm architecture, version and actual device visibility.",
+            "A CUDA QLoRA training implementation may depend on NVIDIA-specific kernels. Porting it to a different backend requires a documented alternative, supported numerical representation and fresh quality measurements, not just changing a device string."
+          ],
+          "sources": [
+            [
+              "NVIDIA CUDA programming guide",
+              "https://docs.nvidia.com/cuda/cuda-programming-guide/"
+            ],
+            [
+              "Apple Metal overview",
+              "https://developer.apple.com/metal/"
+            ],
+            [
+              "PyTorch CUDA semantics",
+              "https://docs.pytorch.org/docs/stable/notes/cuda.html"
+            ]
+          ]
+        },
+        {
+          "title": "10. Estimating model training and inference memory",
+          "paragraphs": [
+            "Start with parameter count multiplied by bytes per parameter for a raw weight lower bound. Four billion FP16 parameters need eight billion bytes, around 7.45 GiB. At ideal four-bit storage they need two billion bytes before metadata and other tensors.",
+            "Inference also requires temporary buffers and, for autoregressive transformers, a key-value attention cache. A simple estimate is two × layers × retained tokens × KV heads × head dimension × bytes per value × active sequences, subject to actual architecture and allocation.",
+            "Training requires activations for backpropagation, gradients, trainable updates and optimizer state. Adapters can reduce trainable parameters but do not eliminate base-weight and activation memory costs. Frameworks differ in checkpointing and precision.",
+            "Plan headroom and test a tiny representative batch using the exact runtime. Record measured peak memory before increasing length or batch size. Lab 1 separates arithmetic lower bounds from actual measured requirements."
+          ],
+          "sources": [
+            [
+              "PyTorch CUDA semantics",
+              "https://docs.pytorch.org/docs/stable/notes/cuda.html"
+            ],
+            [
+              "NVIDIA CUDA performance practices",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "11. Batching and distributed training",
+          "paragraphs": [
+            "Batching groups examples or requests to improve resource use. A larger batch can raise throughput while consuming more temporary memory. Long language-model sequences can increase cache allocation and completion time, so measure batch and token limits together.",
+            "Data parallelism typically replicates a model across devices and divides examples, coordinating updates. Tensor parallelism partitions tensor computation. Pipeline parallelism divides model stages. Each approach adds distinct communication and scheduling costs.",
+            "Architecture: dataset → worker A and worker B → coordinated updates, or input → model stage A → model stage B. Runtime compatibility, device topology and memory availability determine which approach works.",
+            "Four GPUs do not automatically behave as one seamless memory pool or supply four times the throughput. Communication, synchronization and uneven workloads matter. Scale after observing an actual bottleneck, not merely because more devices are listed."
+          ],
+          "sources": [
+            [
+              "NVIDIA CUDA programming guide",
+              "https://docs.nvidia.com/cuda/cuda-programming-guide/"
+            ],
+            [
+              "PyTorch CUDA semantics",
+              "https://docs.pytorch.org/docs/stable/notes/cuda.html"
+            ],
+            [
+              "NVIDIA CUDA performance practices",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "12. Storage I/O and the data pipeline",
+          "paragraphs": [
+            "A training job can wait for many tiny files, decompression, tokenization or remote downloads. Replacing a GPU will not fix every input bottleneck. Measure how often compute is stalled waiting for batches.",
+            "Keep the authoritative reviewed dataset in persistent storage. Where permitted, copy an immutable snapshot to appropriate local scratch space and verify hashes before consuming examples. Record source, dataset revision and split manifest.",
+            "Prefetch bounded batches and overlap CPU preprocessing with accelerator computation where supported. Loading a complete large dataset into RAM can create a new memory problem; streaming or indexed formats may be more suitable.",
+            "Monitor bytes read, CPU saturation, batch preparation time and device use. Persist verified outputs and checkpoints because temporary worker storage may disappear when an instance or notebook session ends."
+          ],
+          "sources": [
+            [
+              "AWS cloud storage services",
+              "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html"
+            ],
+            [
+              "NVIDIA CUDA performance practices",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Networks, storage and an internet-facing application",
+      "sections": [
+        {
+          "title": "13. IP addresses, ports, DNS, HTTPS and TLS",
+          "paragraphs": [
+            "An IP address helps network traffic reach a destination. A port identifies a communication endpoint on a machine. DNS resolves readable domain names into records that may point to a service or load balancer instead of a particular computer.",
+            "HTTPS uses TLS to protect HTTP traffic in transit and authenticate a correctly validated server. Encryption does not establish whether a caller is authorized to read a document or initiate an expensive model request.",
+            "Diagram: browser resolves domain → TLS connection → authenticated API → private model service → safe response. A worker need not be directly publicly reachable just because an API serves browsers.",
+            "Use a reputable certificate process, verify expected hostnames, expose only necessary ports, and never disable verification to make a connection appear to work. Apply rate limits and authentication to expensive or sensitive endpoints."
+          ],
+          "sources": [
+            [
+              "Route 53 DNS concepts",
+              "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/route-53-concepts.html"
+            ],
+            [
+              "Let's Encrypt: certificate process",
+              "https://letsencrypt.org/how-it-works/"
+            ],
+            [
+              "Amazon VPC architecture",
+              "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+            ]
+          ]
+        },
+        {
+          "title": "14. Virtual networks, subnets and firewalls",
+          "paragraphs": [
+            "A virtual network is a logically scoped networking environment. Subnets organize address ranges, route tables specify traffic paths, and firewall or security rules constrain connections according to provider mechanisms.",
+            "A public ingress can accept required requests while compute and storage remain private where no public access is necessary. Controlled egress limits unnecessary external traffic but does not replace identity-based authorization.",
+            "Architecture: internet → approved HTTPS ingress → API subnet → private worker subnet → authorized storage. Administration should use approved identities and networks rather than permanently exposing remote-login ports.",
+            "Test denied inbound and unauthorized service-to-service requests alongside legitimate traffic. Keep a record of required ports, destinations and resource ownership, so troubleshooting does not become opening every rule."
+          ],
+          "sources": [
+            [
+              "Amazon VPC architecture",
+              "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+            ],
+            [
+              "Google Cloud regions and zones",
+              "https://docs.cloud.google.com/compute/docs/regions-zones"
+            ]
+          ]
+        },
+        {
+          "title": "15. Block, file and object storage",
+          "paragraphs": [
+            "Block storage exposes disk-like blocks that an operating system can format with a filesystem. File storage provides shared file paths and filesystem semantics. Object storage organizes objects identified by keys within buckets or similar containers.",
+            "A model service might use block storage for its local runtime, mounted file storage for an approved shared dataset and object storage for checksummed snapshots, adapter files and reports. Each has different performance, access and durability properties.",
+            "Object storage is not a normal POSIX disk. Rename, append and partial-update behaviors may differ. Use an appropriate client or documented integration instead of assuming every local file algorithm behaves identically.",
+            "Specify access controls, encryption, version history, retention, lifecycle transitions and deletion. Backup recovery must be tested. Durable storage still needs protections against accidental deletion, corrupt input and unauthorized access."
+          ],
+          "sources": [
+            [
+              "AWS cloud storage services",
+              "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html"
+            ],
+            [
+              "Amazon S3 overview",
+              "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+            ],
+            [
+              "Google Cloud Storage overview",
+              "https://docs.cloud.google.com/storage/docs/introduction"
+            ]
+          ]
+        },
+        {
+          "title": "16. Persistent checkpoints, snapshots and disaster recovery",
+          "paragraphs": [
+            "A checkpoint records training progress. Depending on the framework, it may include model or adapter state, optimizer state, random state and data position. A final adapter alone does not necessarily enable continuation from exactly the same step.",
+            "A storage snapshot captures a storage state according to service semantics. It does not automatically guarantee application consistency. Test restoration with the required software revision and manifest.",
+            "Architecture: active training instance → verified checkpoint → restricted persistent bucket → authorized recovery worker. Choose a cadence that balances extra I/O against the time and cost of losing work.",
+            "Write manifests only when expected files are complete; verify checksums before marking a checkpoint ready. Missing or corrupt checkpoints block trustworthy resumption. Document whether the next run is a resume or fresh training."
+          ],
+          "sources": [
+            [
+              "AWS cloud storage services",
+              "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html"
+            ],
+            [
+              "Amazon S3 overview",
+              "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+            ],
+            [
+              "Google Cloud Storage overview",
+              "https://docs.cloud.google.com/storage/docs/introduction"
+            ]
+          ]
+        },
+        {
+          "title": "17. Cloud application request flow and load balancing",
+          "paragraphs": [
+            "An interactive inference product normally has a frontend, authenticated API, model workers and data stores. A load balancer can distribute suitable requests across healthy instances, depending on its protocol, health checks and routing policy.",
+            "A large model response may occupy resources longer than a short classification request. Balancing connections alone may not reflect computational load, so use bounded admission and scheduling suited to the model.",
+            "Architecture: client → TLS ingress → authentication → request policy → bounded scheduler → chosen worker → validated response stream. Record status and duration at each boundary without storing raw sensitive input.",
+            "Make the client contract stable even when workers change. Configure request-size limits, deadlines, cancellation and bounded retries. Add capacity only after measuring demand and relevant bottlenecks."
+          ],
+          "sources": [
+            [
+              "Amazon VPC architecture",
+              "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+            ],
+            [
+              "Google Cloud regions and zones",
+              "https://docs.cloud.google.com/compute/docs/regions-zones"
+            ],
+            [
+              "NIST cloud computing definition",
+              "https://csrc.nist.gov/pubs/sp/800/145/final"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Identity, security, quotas and cloud cost",
+      "sections": [
+        {
+          "title": "18. Identity and access management from first principles",
+          "paragraphs": [
+            "Identity and access management answers which principal may perform which operation against which resource. A principal can be a human, application or workload; policies constrain access. Authentication proves an identity but does not authorize all operations.",
+            "A training workload may need read access to a particular reviewed dataset prefix and write access to an output location. It does not ordinarily need global administrator privileges or billing modification rights.",
+            "Diagram: authenticated principal → independent policy evaluation → authorized action and resource → audit record. Prefer supported temporary workload identities rather than permanent keys embedded in scripts.",
+            "Test authorized and denied operations. Use least privilege, revoke unneeded access and separate development from production where practical. A model must not grant itself privileges by generating a tool call."
+          ],
+          "sources": [
+            [
+              "AWS IAM security practices",
+              "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+            ],
+            [
+              "Google IAM overview",
+              "https://docs.cloud.google.com/iam/docs/overview"
+            ],
+            [
+              "Compute Engine service accounts",
+              "https://docs.cloud.google.com/iam/docs/service-account-overview"
+            ]
+          ]
+        },
+        {
+          "title": "19. Quotas, capacity limits and budget monitoring",
+          "paragraphs": [
+            "A quota limits a resource or type of service consumption, often within an account, project, subscription or region. An account may lack quota, permission or available capacity for a listed accelerator.",
+            "Before any allocation, verify actual eligibility, capacity, quota, billing state, runtime support and data authorization. A quota increase does not guarantee a machine will be available and may expand potential cost exposure.",
+            "Budget alerts monitor usage but are not necessarily automatic spending stops. Billing data and notifications can lag. Set early alerts, enforce bounded job duration and resource restrictions, and monitor the provider billing interface.",
+            "Estimate compute duration, storage capacity, operation counts and network transfer multiplied by applicable verified rates. Lab 2 uses fictional values for practice without opening provider resources."
+          ],
+          "sources": [
+            [
+              "Amazon EC2 service quotas",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html"
+            ],
+            [
+              "AWS Budgets best practices",
+              "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html"
+            ],
+            [
+              "Google Cloud budget alerts",
+              "https://docs.cloud.google.com/billing/docs/how-to/budgets"
+            ],
+            [
+              "Azure budget configuration",
+              "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets"
+            ]
+          ]
+        },
+        {
+          "title": "20. Account setup and protecting credentials",
+          "paragraphs": [
+            "Create accounts only through official provider interfaces, read applicable plan terms and use the approved organization or personal billing environment. Protect high-privilege identities with multifactor authentication and separate routine development from exceptional administrative access.",
+            "A credential might be a password, API key, service key or token. Do not include it in a chat, public notebook, code repository, model context, screenshot or diagnostic output.",
+            "Use the provider's approved authenticated CLI or browser process, prefer temporary credentials and workload identities, and store secrets using an approved secret mechanism. Avoid printing environment variables to troubleshoot authentication.",
+            "If a credential is exposed, revoke or rotate it and audit relevant access. Hiding the string in a later message will not invalidate it. Practice first with synthetic identities in an offline application."
+          ],
+          "sources": [
+            [
+              "AWS account root user practices",
+              "https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html"
+            ],
+            [
+              "AWS IAM security practices",
+              "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+            ],
+            [
+              "Compute Engine service accounts",
+              "https://docs.cloud.google.com/iam/docs/service-account-overview"
+            ]
+          ]
+        },
+        {
+          "title": "21. Billing dimensions and cost estimation",
+          "paragraphs": [
+            "Cloud billing can depend on resource lifetime, allocated capacity, operations or data transfer. Stopping compute may leave disks, blocks, storage, addresses, endpoints or other billable resources behind.",
+            "For planning, multiply GPU-instance hours by current applicable price, add storage in the appropriate billing units, then estimate requests and outbound transfer. Use the provider's current calculator or pricing documentation for the exact product, region and account.",
+            "Preflight saves money: an integrity failure or out-of-memory error can waste much of an allocation. Validate the dataset, dependencies and tiny-batch execution before long training. Define a deadline and stop conditions.",
+            "Maintain a resource inventory with owner, project labels, creation time and cleanup plan. Compare estimated costs with actual billing. Do not interpret successful creation as proof that a resource will be free."
+          ],
+          "sources": [
+            [
+              "AWS Budgets best practices",
+              "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html"
+            ],
+            [
+              "Google Cloud budget alerts",
+              "https://docs.cloud.google.com/billing/docs/how-to/budgets"
+            ],
+            [
+              "Azure budget configuration",
+              "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets"
+            ]
+          ]
+        },
+        {
+          "title": "22. Interruptible computing and safe recovery",
+          "paragraphs": [
+            "Some provider products offer interruptible capacity under different terms from standard on-demand resources. An allocation may be reclaimed before a job completes. The actual costs, terms and eligible capacity depend on product and location.",
+            "A stateless worker can retry an idempotent job elsewhere if its dependencies and inputs remain available. Training jobs require a compatible checkpoint and documented resumption method. Decide acceptable lost work before selecting interruptible compute.",
+            "Architecture: job specification → scheduled worker → verified persistent checkpoint → interruption → recovery worker restores checkpoint → remaining computation. If no resumable checkpoint exists, a fresh start is not a resume.",
+            "Compare the apparent compute rate against loss of work, checkpoint overhead, transfer costs, urgency and reliability. Lower hourly prices do not guarantee lower total experiment cost."
+          ],
+          "sources": [
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ],
+            [
+              "Amazon EC2 service quotas",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html"
+            ],
+            [
+              "NIST cloud computing definition",
+              "https://csrc.nist.gov/pubs/sp/800/145/final"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "AWS, Google Cloud and Microsoft Azure",
+      "sections": [
+        {
+          "title": "23. AWS: EC2, S3 and IAM form a basic AI stack",
+          "paragraphs": [
+            "Amazon EC2 supplies virtual compute instances. Amazon S3 supplies object storage. IAM defines identity and resource access. These services form one possible foundation for custom ML jobs without requiring a fully managed training platform.",
+            "Select an instance family, location, compatible image and accelerator after verifying availability, quota and cost. Use a scoped instance role that reads the immutable dataset and writes only to the approved artifact location.",
+            "Diagram: authorized developer → EC2 inside controlled VPC → read S3 dataset through role → verify, train or evaluate → write adapter and report. Do not store broad AWS keys in training code.",
+            "Validate software, hashes and a tiny batch first. Record the outcome, preserve necessary artifacts, then stop or delete authorized temporary compute and inspect remaining resources for continued billing."
+          ],
+          "sources": [
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ],
+            [
+              "Amazon S3 overview",
+              "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+            ],
+            [
+              "AWS IAM security practices",
+              "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+            ],
+            [
+              "Amazon VPC architecture",
+              "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+            ]
+          ]
+        },
+        {
+          "title": "24. AWS SageMaker AI and Amazon Bedrock",
+          "paragraphs": [
+            "Amazon SageMaker AI is a managed machine learning service with capabilities for preparing, training, deploying and operating supported models. A managed job can specify input data, code, environment and selected compute instead of manually installing everything on a VM.",
+            "Amazon Bedrock provides managed access to supported foundation model capabilities. It is not an unrestricted GPU VM. Model availability, customization features, pricing and data handling depend on the specific offering and account.",
+            "Choose EC2 for custom infrastructure control, SageMaker AI for suitable managed ML workflows, and Bedrock when supported managed model access fits the requirement. Do not assume an arbitrary downloaded adapter can be loaded into every API.",
+            "Verify the exact model identity, approved data, runtime, access policy, budget and evaluation criteria. Managed endpoints and other persistent services can continue billing until changed or removed."
+          ],
+          "sources": [
+            [
+              "Amazon SageMaker AI overview",
+              "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
+            ],
+            [
+              "Amazon Bedrock overview",
+              "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html"
+            ]
+          ]
+        },
+        {
+          "title": "25. Google Compute Engine, Cloud Storage and IAM",
+          "paragraphs": [
+            "Compute Engine supplies virtual machines including supported accelerator configurations subject to availability and quota. Cloud Storage holds objects in buckets. Google IAM manages principals and their permitted actions over resources and projects.",
+            "Use the intended project, approved billing environment, supported instance series and appropriate location. Verify quota and device compatibility, and select a narrowly scoped workload identity with access to required storage paths.",
+            "Diagram: developer → Compute Engine instance → service account → Cloud Storage dataset → training runtime → output objects. Avoid exporting long-lived service account keys if an authorized workload identity meets the need.",
+            "Verify artifact hashes and preserve the run report. Review instance, disks, addresses, storage, scheduled jobs and other resources afterward; a stopped VM does not remove every connected billable component."
+          ],
+          "sources": [
+            [
+              "Compute Engine overview",
+              "https://docs.cloud.google.com/compute/docs/overview?hl=en"
+            ],
+            [
+              "Google Cloud Storage overview",
+              "https://docs.cloud.google.com/storage/docs/introduction"
+            ],
+            [
+              "Google IAM overview",
+              "https://docs.cloud.google.com/iam/docs/overview"
+            ],
+            [
+              "Compute Engine service accounts",
+              "https://docs.cloud.google.com/iam/docs/service-account-overview"
+            ]
+          ]
+        },
+        {
+          "title": "26. Vertex AI and managed Google Cloud ML workflows",
+          "paragraphs": [
+            "Vertex AI is the name familiar to many Google Cloud machine learning engineers. Google Cloud’s current documentation also directs readers to the Gemini platform for supported machine learning workflows. Depending on the feature, engineers may run custom jobs, deploy compatible models or use managed APIs; check current names, compatibility, and regions before proceeding.",
+            "A managed training job describes a reproducible workload, data path, runtime, compute and service identity. The platform manages parts of scheduling and execution while the team remains responsible for model behavior and access.",
+            "Architecture: reviewed training package → managed job → checksummed output objects → held-out evaluation → approved deployment. Creating a successful artifact does not itself authorize release.",
+            "Before activation, check applicable current prices, quota and accelerator availability. Scope access and delete or scale down approved idle resources according to their documented service semantics."
+          ],
+          "sources": [
+            [
+              "Google Cloud managed machine learning overview",
+              "https://docs.cloud.google.com/gemini/platform/machine-learning"
+            ],
+            [
+              "Google Cloud: product name changes",
+              "https://docs.cloud.google.com/gemini/platform/name-changes?hl=en"
+            ],
+            [
+              "Google Cloud: train and use your own models",
+              "https://docs.cloud.google.com/gemini/platform/machine-learning/training-overview?hl=en"
+            ],
+            [
+              "Google Cloud Storage overview",
+              "https://docs.cloud.google.com/storage/docs/introduction"
+            ],
+            [
+              "Google IAM overview",
+              "https://docs.cloud.google.com/iam/docs/overview"
+            ]
+          ]
+        },
+        {
+          "title": "27. Azure VMs, Azure Machine Learning and storage",
+          "paragraphs": [
+            "Azure virtual machines provide compute resources in a subscription and resource group. Azure Machine Learning provides managed workflows and compute for supported tasks. Grouping resources can help organize an experiment but does not automatically secure them.",
+            "A VM-based job offers greater control over runtime setup; Azure ML jobs can reduce manual orchestration. Both require compatible hardware and software, location, quota, permissions and dataset access.",
+            "Architecture: authorized identity → resource group and network → compute → approved dataset storage → training and evaluation → recorded artifact. Prefer supported managed identities over distributing permanent access keys.",
+            "Distinguish project resources from shared resources before cleanup. Deleting an entire resource group can destroy required files or services if its contents have not been reviewed. Confirm the exact deletion scope and remaining costs."
+          ],
+          "sources": [
+            [
+              "Azure virtual machines overview",
+              "https://learn.microsoft.com/azure/virtual-machines/windows/overview"
+            ],
+            [
+              "Azure Machine Learning overview",
+              "https://learn.microsoft.com/en-us/azure/machine-learning/overview-what-is-azure-machine-learning"
+            ],
+            [
+              "Azure ML compute instance",
+              "https://learn.microsoft.com/azure/machine-learning/concept-compute-instance"
+            ]
+          ]
+        },
+        {
+          "title": "28. Selecting a provider with a decision matrix",
+          "paragraphs": [
+            "Start by classifying the workload: notebook exploration, custom training, batch inference, interactive serving or managed model access. Each has different resource, latency, maintenance and data-handling requirements.",
+            "Compare runtime and accelerator support, memory, geographic location, quotas, storage throughput, transfer charges, job controls, security integration and estimated end-to-end costs. Retrieve the relevant current terms before deciding.",
+            "Use the same model, input lengths, generation parameters and evaluation when benchmarking. A raw instance price and a managed service may include different operations and lifetimes, so compare complete workloads instead of headline rates.",
+            "Avoid premature multi-cloud complexity. Abstract interfaces for storage, inference and job execution where useful, but verify every implementation. Select the smallest justified combination and document why it meets the requirements."
+          ],
+          "sources": [
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ],
+            [
+              "Compute Engine overview",
+              "https://docs.cloud.google.com/compute/docs/overview?hl=en"
+            ],
+            [
+              "Azure Machine Learning overview",
+              "https://learn.microsoft.com/en-us/azure/machine-learning/overview-what-is-azure-machine-learning"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Orchestration, deployment and performance",
+      "sections": [
+        {
+          "title": "29. Kubernetes for model services and jobs",
+          "paragraphs": [
+            "Kubernetes coordinates containerized workloads across a cluster. Nodes supply compute; Pods group closely related containers; controllers work to keep the declared workload state satisfied.",
+            "A model API can use suitable replicas, while training can use an appropriate job controller or ML orchestration layer. GPU scheduling requires drivers, device integration and correctly defined resources; a label alone cannot provide a GPU.",
+            "Architecture: API ingress → service → ready model Pods → verified artifacts. The scheduler assigns Pods to suitable nodes; controllers react to failures according to their policy.",
+            "Kubernetes adds network, identity, storage, cluster and operational requirements. Choose it where deployment, isolation, scheduling and rollout benefits justify that complexity; do not introduce a cluster merely to run one offline experiment."
+          ],
+          "sources": [
+            [
+              "Kubernetes cluster architecture",
+              "https://kubernetes.io/docs/concepts/architecture/"
+            ],
+            [
+              "Kubernetes Pods",
+              "https://kubernetes.io/docs/concepts/workloads/pods/"
+            ],
+            [
+              "Docker: what is a container?",
+              "https://docs.docker.com/learn/content/what-is-a-container/"
+            ]
+          ]
+        },
+        {
+          "title": "30. Serverless and event-driven architecture",
+          "paragraphs": [
+            "Serverless functions provide managed execution without requiring the developer to maintain a permanently running server process. Events can originate from HTTP requests, queues or storage, according to the platform's supported triggers.",
+            "A function can validate job configuration, initiate an authorized training job or create a small report. Large persistent model workloads or long GPU training may exceed particular function memory, accelerator or duration limits.",
+            "Diagram: authenticated request → lightweight function → bounded job queue → appropriate compute worker → persistent result → status notification. Keep expensive and long-running work in components designed for it.",
+            "Cold starts, concurrency, duplicate events, retries and dependency failures affect reliability. Use bounded retry and idempotency logic. Serverless is not inherently always cheaper; compare actual execution and connected-service costs."
+          ],
+          "sources": [
+            [
+              "AWS Lambda overview",
+              "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+            ],
+            [
+              "NIST cloud computing definition",
+              "https://csrc.nist.gov/pubs/sp/800/145/final"
+            ]
+          ]
+        },
+        {
+          "title": "31. Asynchronous jobs, queues and resource scheduling",
+          "paragraphs": [
+            "A queue separates arrival and execution of work. Long training, embeddings and batch evaluation benefit when the caller can receive a job identifier and check progress later instead of holding one request indefinitely.",
+            "Record immutable job configuration and explicit lifecycle states: pending, running, completed, cancelled and failed. Use a bounded queue and select a worker with compatible resources. Reject requests that exceed authorized use rather than expanding capacity without limits.",
+            "Architecture: validated request → job record → queue → authorized worker → status events → checksummed artifact → final result. Recovery must determine whether a real compatible checkpoint exists.",
+            "Bound attempts, timeouts and resource budgets. Duplicate messages should not create duplicate external effects. Lab 3 models a fictional resource-limited scheduler without allocating real compute."
+          ],
+          "sources": [
+            [
+              "Kubernetes cluster architecture",
+              "https://kubernetes.io/docs/concepts/architecture/"
+            ],
+            [
+              "AWS Lambda overview",
+              "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html"
+            ]
+          ]
+        },
+        {
+          "title": "32. Scaling and model-serving capacity",
+          "paragraphs": [
+            "Vertical scaling increases resource capacity per instance. Horizontal scaling adds instances or workers. Neither solves every bottleneck; storage latency, retrieval or unbounded queues can dominate response times.",
+            "Measure throughput, errors, latency percentiles, input and output tokens, queue depth and memory under realistic traffic. For streaming generation, separately evaluate time to first token and generation speed.",
+            "If a measured replica sustains five requests per second at the intended latency, twelve requests per second suggests at least three replicas before headroom and other bottlenecks. This is planning arithmetic, not a scaling guarantee.",
+            "Configure allowed autoscaling bounds, startup and readiness conditions, deadlines and cost controls. Avoid unbounded provisioning in response to a burst. A fast single-user demo does not demonstrate reliable high-load production capacity."
+          ],
+          "sources": [
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ],
+            [
+              "Kubernetes cluster architecture",
+              "https://kubernetes.io/docs/concepts/architecture/"
+            ],
+            [
+              "NVIDIA CUDA performance practices",
+              "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html"
+            ]
+          ]
+        },
+        {
+          "title": "33. Operational monitoring, incident handling and rollback",
+          "paragraphs": [
+            "Record structured metrics for outcomes, component durations, resource usage, model revision and failures. Distinguish an infrastructure error from an inaccurate response. A healthy VM does not guarantee the model behaves correctly.",
+            "Use bounded request identifiers and aggregate measurements. Do not record private conversations, API keys, retrieved private passages or raw environment dumps. Restrict telemetry and define retention because logs can carry sensitive information.",
+            "Readiness should require the intended verified artifact and functioning dependencies. Define a rollback path before deploying a candidate. Stop rollout when predeclared reliability, security or quality checks fail.",
+            "Flow: alert → identify impact → mitigate or roll back → confirm recovery → investigate → add corrective tests. Budget alerts provide another signal but never replace direct resource ownership and cost constraints."
+          ],
+          "sources": [
+            [
+              "Kubernetes cluster architecture",
+              "https://kubernetes.io/docs/concepts/architecture/"
+            ],
+            [
+              "AWS Budgets best practices",
+              "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html"
+            ],
+            [
+              "Google Cloud budget alerts",
+              "https://docs.cloud.google.com/billing/docs/how-to/budgets"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Free and local learning environments",
+      "sections": [
+        {
+          "title": "34. Choosing safe learning resources and free-tier terms",
+          "paragraphs": [
+            "A free learning environment does not imply an unlimited free cloud account. Providers offer particular plans, trials, credits, eligibility limits and resource allocations, which can change over time and differ between accounts.",
+            "Read the current official AWS Free Tier, Google Cloud Free Program and Azure account documentation before registering. Check precisely which services are eligible, whether accelerators are included, when credits expire and what triggers charges. Never assume a guaranteed always-free GPU.",
+            "Choose local CPU experiments for tasks that do not require accelerators. APIs, testing, dataset integrity, queueing, authorization and basic mathematical algorithms can all be learned without opening a billable cloud account.",
+            "For an authorized cloud experiment, establish budgets and explicit resource lifecycle rules before launching anything. If eligibility, quota or cost is uncertain, stop. This course's labs never open a provider account or consume hosted compute."
+          ],
+          "sources": [
+            [
+              "AWS Free Tier plans",
+              "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html"
+            ],
+            [
+              "Google Cloud Free Program",
+              "https://docs.cloud.google.com/free/docs/free-cloud-features"
+            ],
+            [
+              "Azure Free Account options",
+              "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account"
+            ]
+          ]
+        },
+        {
+          "title": "35. Google Colab: interactive notebook experiments",
+          "paragraphs": [
+            "Colab provides interactive notebook workflows with supported runtime resources depending on the plan and current availability. The browser edits and displays notebook cells while computation occurs in an execution environment that may be remote.",
+            "Free runtime limits, accelerator availability, resource allocation and session duration are dynamic. Do not assume uninterrupted long-duration execution or a particular free GPU. Check the current official Colab FAQ and actual runtime.",
+            "Begin with a tiny synthetic notebook that can also run locally. If a compatible accelerator is available, inspect its memory, test a minimal batch, define failure stop conditions and preserve output through an authorized storage mechanism.",
+            "Never put tokens into visible code cells or share notebooks with private data. Runtime-local files may be temporary. Export verified required artifacts according to documented allowed storage before ending a session."
+          ],
+          "sources": [
+            [
+              "Google Colab FAQ and usage limits",
+              "https://research.google.com/colaboratory/faq.html"
+            ]
+          ]
+        },
+        {
+          "title": "36. Kaggle notebooks and training experiments",
+          "paragraphs": [
+            "Kaggle provides hosted notebooks, datasets and supported optional accelerators, subject to current account features, runtime settings, available capacity and usage limits. It can help learners explore reproducible experiments.",
+            "Before training, verify actual accelerator and memory, session status, dataset permissions, internet setting, package compatibility and available disk. A friend's quota or listed accelerator does not establish your allocation.",
+            "Flow: approved private dataset → authorized notebook input → hashes verified → pinned environment → small-batch check → training → evaluation → durable artifact export. When a prerequisite fails, state the exact blocker rather than fabricating results.",
+            "A notebook session is not automatically a permanent model endpoint. Follow the current notebook and accelerator policies, keep credentials and private files protected, and preserve verified artifacts through permitted storage."
+          ],
+          "sources": [
+            [
+              "Kaggle notebooks documentation",
+              "https://www.kaggle.com/docs/notebooks"
+            ],
+            [
+              "Kaggle GPU guidance",
+              "https://www.kaggle.com/docs/efficient-gpu-usage"
+            ]
+          ]
+        },
+        {
+          "title": "37. Hugging Face Spaces for educational demos",
+          "paragraphs": [
+            "Hugging Face Spaces provides supported application hosting workflows for model demonstrations and educational tools. A Space can present a small model interface or visualization without requiring an engineer to build every hosting component.",
+            "Runtime choices, including CPU and accelerator offerings, depend on the current product and account. Read the official Spaces and GPU documentation for exact hardware, prices, limits, visibility and lifetime behavior.",
+            "For a demo, choose a permitted compatible model, pinned dependencies, restricted input size and safe output handling. Keep private datasets and secrets out of a public repository, and use only the visibility intended by the owner.",
+            "Success on a small demonstration does not establish production capacity. Measure latency and concurrency, and test failures, policy and cost before relying on hosting for critical workloads."
+          ],
+          "sources": [
+            [
+              "Hugging Face Spaces overview",
+              "https://huggingface.co/docs/hub/spaces-overview"
+            ],
+            [
+              "Hugging Face GPU Spaces guidance",
+              "https://huggingface.co/docs/hub/spaces-gpus"
+            ]
+          ]
+        },
+        {
+          "title": "38. Local alternatives: CPU, Apple silicon and workstations",
+          "paragraphs": [
+            "A local machine is sufficient for many beginner engineering tasks. API contracts, educational algorithms, retrieval, dataset preparation, tests, evaluation and a mock model adapter can all run on CPU without allocating cloud resources.",
+            "Supported Apple silicon systems can use compatible Metal-backed runtimes; NVIDIA systems can use supported CUDA stacks. Each has hardware and software limitations, so memory size alone does not guarantee a model can run.",
+            "Choose a documented model/runtime combination. Verify checkpoints and licenses, measure memory and generation speed, and evaluate actual quality. An adapter needs its expected base and tokenizer; conversions also require integrity and quality validation.",
+            "Use local development as a fallback when accelerator allocation is unavailable. Reserve remote compute for workloads that really demand it. Never skip data integrity or evaluation just because a provider offers an accessible accelerator."
+          ],
+          "sources": [
+            [
+              "Apple Metal overview",
+              "https://developer.apple.com/metal/"
+            ],
+            [
+              "NVIDIA CUDA programming guide",
+              "https://docs.nvidia.com/cuda/cuda-programming-guide/"
+            ],
+            [
+              "PyTorch CUDA semantics",
+              "https://docs.pytorch.org/docs/stable/notes/cuda.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Capstone: plan, deploy and operate a cloud AI workload safely",
+      "sections": [
+        {
+          "title": "39. Secure cloud AI project architecture",
+          "paragraphs": [
+            "Design a fictional engineering-document assistant containing synthetic public references and a small offline deterministic backend. Define its request schema, model interface, authentication and policy before introducing hosted dependencies.",
+            "Diagram: user → HTTPS edge → authentication → request validation → scoped retrieval → bounded model queue → private worker → output checks → response. Store dataset and model artifacts in appropriate private storage restricted by workload identity.",
+            "Separate the training route: reviewed dataset → job → verified candidate artifact → independent evaluation → release gate. Do not alter the default model merely because a new training file exists.",
+            "Write an infrastructure plan with compute, storage, networking, identity, monitoring, backups and cleanup. Include official provider documentation and an estimate based on verified applicable pricing before considering resource creation."
+          ],
+          "sources": [
+            [
+              "NIST cloud computing definition",
+              "https://csrc.nist.gov/pubs/sp/800/145/final"
+            ],
+            [
+              "Amazon VPC architecture",
+              "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html"
+            ],
+            [
+              "AWS IAM security practices",
+              "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+            ],
+            [
+              "Google IAM overview",
+              "https://docs.cloud.google.com/iam/docs/overview"
+            ]
+          ]
+        },
+        {
+          "title": "40. Implementation checklist: local first, then authorized cloud",
+          "paragraphs": [
+            "First implement a local application with bounded input, fictional or authenticated identities and deterministic model responses. Test denied retrieval, malformed requests and queue overload against synthetic data.",
+            "Then pin dependencies and dataset revisions. Construct an artifact manifest, verify checksums, test model loading and attempt a tiny batch on the intended backend when it is actually available. Mock evidence demonstrates interface wiring, not quality.",
+            "Next design a single approved cloud deployment with private workers, scoped storage identity, compatible compute, deadlines and budget restrictions. Keep credentials out of source and prompts; define readiness and cleanup before activation.",
+            "Finally run held-out evaluation, record exact outcomes and benchmark realistic traffic. Only the approved candidate should serve users. Lab 4 rehearses a cleanup plan without any network access or real deletions."
+          ],
+          "sources": [
+            [
+              "Docker: what is a container?",
+              "https://docs.docker.com/learn/content/what-is-a-container/"
+            ],
+            [
+              "Amazon EC2 instance types",
+              "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html"
+            ],
+            [
+              "Compute Engine overview",
+              "https://docs.cloud.google.com/compute/docs/overview?hl=en"
+            ],
+            [
+              "Azure virtual machines overview",
+              "https://learn.microsoft.com/azure/virtual-machines/windows/overview"
+            ]
+          ]
+        },
+        {
+          "title": "41. Release gates, rollback and environment cleanup",
+          "paragraphs": [
+            "Compare an immutable release candidate against an approved baseline using a predeclared test suite. Verify integrity, quality, policy, capacity and reliability for intended tasks. A finite test suite does not prove universal safety.",
+            "Record exact model/runtime versions, commands, exit codes, scores and blockers. If the accelerator or required data is absent, mark training or evaluation pending. A mock response is not proof of the actual model's behavior.",
+            "Before teardown, identify project-owned resources and preserve required verified artifacts. Stop jobs, delete authorized temporary resources in dependency order and review remaining disks, addresses, snapshots, endpoints and datasets. Check billing separately.",
+            "Do not delete shared infrastructure or retained records. Use a reviewed inventory and dry run. Report distinctly what was created, stopped, retained, deleted and verified for an auditable handoff."
+          ],
+          "sources": [
+            [
+              "AWS IAM security practices",
+              "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+            ],
+            [
+              "AWS Budgets best practices",
+              "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html"
+            ],
+            [
+              "Google Cloud budget alerts",
+              "https://docs.cloud.google.com/billing/docs/how-to/budgets"
+            ],
+            [
+              "Azure budget configuration",
+              "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "cloud-memory-estimator",
+      "title": "Estimate raw weights and KV cache",
+      "intro": "Practice lower-bound memory arithmetic with fictional architecture values, not real hardware metrics.",
+      "code": "GIB = 1024 ** 3\n\ndef weight_bytes(parameters, bits):\n    if parameters <= 0 or bits <= 0:\n        raise ValueError(\"Positive parameter count and precision required\")\n    return (parameters * bits + 7) // 8\n\ndef kv_bytes(layers, tokens, heads, dimension, bytes_per_value, sequences):\n    sizes = (layers, tokens, heads, dimension, bytes_per_value, sequences)\n    if any(x <= 0 for x in sizes):\n        raise ValueError(\"All dimensions must be positive\")\n    return 2 * layers * tokens * heads * dimension * bytes_per_value * sequences\n\nweights = weight_bytes(4_000_000_000, 16)\nquantized = weight_bytes(4_000_000_000, 4)\ncache = kv_bytes(32, 2048, 8, 128, 2, 2)\nassert weights == 8_000_000_000\nassert quantized == 2_000_000_000\nassert cache == 536_870_912\nfor name, value in [(\"Raw FP16 weights\", weights),\n                    (\"Ideal Q4 weights\", quantized),\n                    (\"Illustrative KV cache\", cache)]:\n    print(f\"{name}: {value/GIB:.2f} GiB\")\n",
+      "explain": [
+        "Use GiB (2^30 bytes) consistently and distinguish it from decimal GB.",
+        "The simplified KV formula assumes equal-sized sequences and the listed architecture; implementation details may differ.",
+        "Runtime memory, activations, quantization metadata and allocator overhead are not included. Measure the real workload before allocating resources."
+      ]
+    },
+    {
+      "id": "cloud-budget-calculator",
+      "title": "Calculate an illustrative experiment budget",
+      "intro": "Use fictional rates in arbitrary currency units; no paid resource is created.",
+      "code": "from decimal import Decimal as D\n\nrates = {\"compute_hour\": D(\"1.20\"),\n         \"storage_gb_month\": D(\"0.05\"),\n         \"egress_gb\": D(\"0.08\")}\nquantities = {\"compute_hour\": D(\"3.5\"),\n              \"storage_gb_month\": D(\"20\"),\n              \"egress_gb\": D(\"4\")}\nbudget = D(\"6\")\ncosts = {key: rates[key] * quantities[key] for key in rates}\ntotal = sum(costs.values())\nbuffered = total * D(\"1.25\")\nprint(\"Estimate:\", f\"{total:.2f}\")\nprint(\"With illustrative buffer:\", f\"{buffered:.2f}\")\nprint(\"Within budget:\", buffered <= budget)\nassert total == D(\"5.52\")\nassert buffered == D(\"6.9000\")\nassert buffered > budget\n",
+      "explain": [
+        "Compute multiplied by hours is only one component: storage and egress contribute as well.",
+        "The buffer is illustrative, not a guarantee. Replace synthetic rates with verified current pricing when authorized.",
+        "Estimates and alerts do not prevent actual charges; set independently enforced resource bounds and monitor billing."
+      ]
+    },
+    {
+      "id": "cloud-job-queue",
+      "title": "Schedule bounded fictional compute jobs",
+      "intro": "Simulate a local queue with accelerator memory requirements. No cloud API or actual accelerator is used.",
+      "code": "from collections import deque\n\nclass Scheduler:\n    def __init__(self, memory_gib, limit):\n        self.memory_gib = memory_gib\n        self.limit = limit\n        self.queue = deque()\n    def admit(self, job):\n        if job[\"required_gib\"] > self.memory_gib:\n            return \"unsupported\"\n        if len(self.queue) >= self.limit:\n            return \"overloaded\"\n        self.queue.append(job)\n        return \"queued\"\n    def process(self):\n        job = self.queue.popleft()\n        return (job[\"id\"], \"cancelled\" if job[\"cancelled\"] else \"complete\")\n\nscheduler = Scheduler(memory_gib=16, limit=2)\ndef job(identifier, memory, cancelled=False):\n    return {\"id\": identifier, \"required_gib\": memory, \"cancelled\": cancelled}\n\nassert scheduler.admit(job(\"A\", 12)) == \"queued\"\nassert scheduler.admit(job(\"B\", 8, True)) == \"queued\"\nassert scheduler.admit(job(\"C\", 24)) == \"unsupported\"\nassert scheduler.admit(job(\"D\", 4)) == \"overloaded\"\nassert scheduler.process() == (\"A\", \"complete\")\nassert scheduler.process() == (\"B\", \"cancelled\")\nassert not scheduler.queue\nprint(\"Bounded admission, resource check and cancellation passed\")\n",
+      "explain": [
+        "The memory requirement is a mock input, not a measured model value.",
+        "The queue refuses unsupported and excess requests instead of expanding resources without limit.",
+        "Real workers need identities, actual measurements, durable state, deadlines, fair reservations and budget controls."
+      ]
+    },
+    {
+      "id": "cloud-cleanup-dryrun",
+      "title": "Rehearse safe resource cleanup",
+      "intro": "Use a mock inventory to generate a proposed cleanup order, leaving all real resources untouched.",
+      "code": "resources = [\n    {\"id\": \"training-worker\", \"owner\": \"lab\", \"temporary\": True, \"depends\": [\"scratch-disk\"]},\n    {\"id\": \"scratch-disk\", \"owner\": \"lab\", \"temporary\": True, \"depends\": []},\n    {\"id\": \"verified-adapter\", \"owner\": \"lab\", \"temporary\": False, \"depends\": []},\n    {\"id\": \"shared-service\", \"owner\": \"other-team\", \"temporary\": False, \"depends\": []},\n]\nowned = {r[\"id\"]: r for r in resources\n         if r[\"owner\"] == \"lab\" and r[\"temporary\"]}\nplan = []\nwhile owned:\n    ready = [key for key in owned\n             if not any(key in other[\"depends\"] for other in owned.values())]\n    if not ready:\n        raise RuntimeError(\"Dependency cycle; do not delete\")\n    for key in sorted(ready):\n        outside_dependents = [r for r in resources\n                              if r[\"id\"] not in owned and r[\"id\"] not in plan\n                              and key in r[\"depends\"]]\n        if outside_dependents:\n            raise RuntimeError(\"Retained resource depends on deletion candidate\")\n        plan.append(key)\n        del owned[key]\nassert plan == [\"training-worker\", \"scratch-disk\"]\nfor key in plan:\n    print(\"DRY RUN: proposed cleanup of\", key)\nprint(\"Retained adapter and shared service; no deletion performed\")\n",
+      "explain": [
+        "Ownership and temporary status form the explicit allowlist.",
+        "Dependents are removed from the plan before their dependencies; a retained dependent blocks proposed deletion.",
+        "A real cleanup needs a reviewed live inventory, service-specific checks, authorized deletion and billing verification. This lab makes no network calls."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "Amazon Web Services — official cloud engineering channel",
+      "https://www.youtube.com/channel/UCd6MoB9NC6uYN2grvUNT-Zg"
+    ],
+    [
+      "Google Cloud — official cloud technology channel",
+      "https://www.youtube.com/channel/UCTMRxtyHoE3LPcrl-kT4AQQ"
+    ],
+    [
+      "Microsoft Azure — official cloud learning channel",
+      "https://www.youtube.com/channel/UC0m-80FnNY2Qb7obvTL_2fA"
+    ],
+    [
+      "CNCF — official cloud-native architecture channel",
+      "https://www.youtube.com/channel/UCvqbFHwN-nwalWPjPUKpvTA"
+    ],
+    [
+      "Docker — official containers channel",
+      "https://www.youtube.com/channel/UC76AVf2JkrwjxNKMuPpscHQ"
+    ],
+    [
+      "Hugging Face — official model engineering channel",
+      "https://www.youtube.com/channel/UCHlNU7kIZhRgSbhHvFoy72w"
+    ]
+  ]
+}

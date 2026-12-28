@@ -95,8 +95,10 @@ The following English-original courses complement the existing Harness, Fine-tun
 
 - AI Libraries: 36 chapters and four labs.
 
+- Cloud Computing: 41 chapters and four labs.
+
 ## Interactive flow diagrams
 
-The reader includes 59 responsive, chapter-specific flowcharts across all eleven courses. The diagrams explain individual steps, decisions, feedback loops and real system boundaries. They use local SVG rendering, play/pause and manual step controls, an accessible text equivalent, and reduced-motion support. Small screens use readable stacked layouts. Diagram captions are English and supplemental; the original translated lesson blocks, references and lab code remain unchanged.
+The reader includes 65 responsive, chapter-specific flowcharts across all twelve courses. The diagrams explain individual steps, decisions, feedback loops and real system boundaries. They use local SVG rendering, play/pause and manual step controls, an accessible text equivalent, and reduced-motion support. Small screens use readable stacked layouts. Diagram captions are English and supplemental; the original translated lesson blocks, references and lab code remain unchanged.
 
 Run `python scripts/verify_integrated_flowcharts.py` with Playwright and Chromium installed to check the diagrams inside the reader.
