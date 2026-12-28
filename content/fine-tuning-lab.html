@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Learn low-rank adaptation by training a real, tiny support-ticket classifier privately in your browser.">
+<title>Fine-tuning workshop | Knowledge</title>
+<link rel="stylesheet" href="fine-tuning-lab.css">
+<script src="fine-tuning-lab-model.js" defer></script>
+<script src="fine-tuning-lab.js" defer></script>
+</head>
+<body>
+<header><a class="brand" href="../#fine-tuning">Knowledge</a><a href="../#fine-tuning" class="back">Back to fine-tuning</a></header>
+<main>
+<div class="intro">
+<p class="eyebrow">Fine-tuning / Interactive workshop</p>
+<h1>Train your first adapter.</h1>
+<p class="lead">Teach a tiny model to route support tickets, watch its loss change, and see where it still makes mistakes.</p>
+<p class="scope">English-only supplemental lab. Real optimization of a toy linear classifier, not training an LLM. Everything runs in your browser; no API, account, upload or GPU required. Use synthetic text only.</p>
+<nav aria-label="Workshop steps"><a href="#choose">1. Choose</a><a href="#prepare">2. Prepare</a><a href="#train">3. Train</a><a href="#evaluate">4. Evaluate</a></nav>
+</div>
+<section id="choose">
+<h2><span class="number">01</span> Choose the right approach</h2>
+<p>Fine-tuning changes behavior through learned weight updates. It is not a database for frequently changing facts.</p>
+<fieldset class="scenario">
+<legend>Which approach best fits this problem?</legend>
+<p id="scenario-text">Your support model uses inconsistent ticket categories even with a well-tested prompt.</p>
+<div class="choices">
+<button type="button" data-choice="Prompting">Prompting</button><button type="button" data-choice="RAG">RAG</button><button type="button" data-choice="Fine-tuning">Fine-tuning</button>
+</div>
+<p id="choice-feedback" role="status">Select a method to see the trade-off.</p>
+<button type="button" class="text-button" id="next-scenario">Try another scenario →</button>
+</fieldset>
+</section>
+<section id="prepare">
+<h2><span class="number">02</span> Prepare training data</h2>
+<p>The model predicts Billing, Account, or Technical. Each row is a labeled synthetic training ticket. Try correcting a label or adding an unfamiliar phrasing with known words.</p>
+<div class="editor">
+<label for="dataset">Training dataset <span id="row-count"></span></label>
+<textarea id="dataset" rows="12" maxlength="6500" spellcheck="false" autocapitalize="off" aria-describedby="dataset-help dataset-error"></textarea>
+<p class="small" id="dataset-help">Format: Label | ticket text. 6–48 rows, at least two per label; up to 120 characters per ticket. Duplicate and reserved test tickets are rejected. Never use real customer information.</p>
+<p class="error" id="dataset-error" role="status"></p>
+<div class="choices"><button type="button" id="restore-data">Restore sample</button><button type="button" id="clear-data">Clear dataset</button></div>
+<details><summary>Inspect the fixed vocabulary (24 words)</summary><p id="vocabulary"></p><p class="small">The model uses exact whole-word presence, normalized by vector length. It cannot understand context, synonyms or words outside its vocabulary.</p></details>
+</div>
+<p class="small">The fixed, separate 12-ticket evaluation set is never used in gradient updates. It includes ambiguous and unfamiliar cases. For real experiments, keep a separate final test untouched by hyperparameter tuning.</p>
+</section>
+<section id="train">
+<h2><span class="number">03</span> Train a low-rank adapter</h2>
+<p>Imagine a frozen weight matrix <strong>W₀</strong> with 3 output classes × 24 features. The update is <strong>W = W₀ + BA</strong>. A starts with seeded random values; B starts at zero, so the initial model matches the base model exactly.</p>
+<div class="matrix" aria-label="A rank-decomposed update is added to the frozen base matrix">
+<div><strong>W₀</strong><span>3 × 24<br>Frozen</span></div><span class="operator">+</span><div><strong>B</strong><span id="b-shape">3 × 2<br>Trainable</span></div><span class="operator">×</span><div><strong>A</strong><span id="a-shape">2 × 24<br>Trainable</span></div>
+</div>
+<p id="param-count" class="small"></p>
+<div class="controls">
+<label for="rank">Rank <select id="rank"><option value="1">1</option><option value="2" selected>2</option></select><span>Capacity of the update</span></label>
+<label for="learning-rate">Learning rate <input id="learning-rate" type="number" min=".01" max="1" step=".01" value=".35" inputmode="decimal"><span>0.01–1.00</span></label>
+<label for="steps">Training steps <input id="steps" type="number" min="20" max="400" step="1" value="160" inputmode="numeric"><span>20–400 full-batch updates</span></label>
+</div>
+<div class="choices"><button type="button" class="primary" id="train-button">Train adapter</button><button type="button" id="cancel" disabled>Cancel</button><button type="button" id="reset">Reset workshop</button></div>
+<p id="run-status" role="status">Ready to train with the sample dataset.</p>
+<progress id="progress" value="0" max="160" aria-label="Training progress"></progress>
+<div class="metrics"><div><span>Step</span><strong id="step-value">—</strong></div><div><span>Training loss</span><strong id="loss-value">—</strong></div><div><span>Train accuracy</span><strong id="accuracy-value">—</strong></div></div>
+<figure class="chart"><svg id="loss-chart" viewBox="0 0 340 160" role="img" aria-label="No training loss measurements yet"><path d="M35 8 V136 H332" fill="none" stroke="#b7c0ba"/><text x="183" y="155" text-anchor="middle">Training step</text><g id="chart-grid"></g><polyline id="chart-line" fill="none" stroke="#21684c" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><figcaption>Actual training cross-entropy loss (lower is better). A decreasing training loss does not guarantee good performance on unseen tickets.</figcaption></figure>
+</section>
+<section id="evaluate">
+<h2><span class="number">04</span> Evaluate and export</h2>
+<p>Compare the same frozen base model and trained adapter on independent tickets. Do not train on these examples; look for errors and limitations instead.</p>
+<div id="result-placeholder" class="scope">Complete a training run to unlock held-out evaluation and a downloadable adapter.</div>
+<div id="results" hidden>
+<div class="comparison"><div><span>Base accuracy</span><strong id="base-accuracy"></strong><p id="base-loss"></p></div><div><span>Adapted accuracy</span><strong id="adapted-accuracy"></strong><p id="adapted-loss"></p></div></div>
+<p id="result-summary"></p>
+<h3>Inspect each held-out ticket</h3>
+<div id="predictions"></div>
+<p class="scope">A ticket with no known words produces equal probabilities; mixed-intent tickets may still be ambiguous. Even high confidence can be wrong. Compare different ranks, learning rates, and dataset labels. These results are from only 12 synthetic tickets and cannot validate a production system.</p>
+<button class="primary" id="download" type="button">Download adapter (.json)</button>
+<p class="small">The JSON contains actual A and B matrices, base weights, vocabulary, configuration, seed, and training history. It excludes the ticket text. Reuse the same data and settings to reproduce the weights. This format is for the toy model only, not a Hugging Face PEFT checkpoint.</p>
+</div>
+</section>
+<footer><p>Explore the real method: <a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener noreferrer">LoRA paper</a> · <a href="https://huggingface.co/docs/peft/main/conceptual_guides/lora" target="_blank" rel="noopener noreferrer">Hugging Face PEFT guide</a>.</p><p>This lesson omits transformer layers, pretraining, tokenization, LoRA scaling beyond 1, batching randomness, GPU kernels and production evaluation.</p><a href="../#fine-tuning">Return to the original fine-tuning lesson</a></footer>
+</main>
+<noscript><p>JavaScript is required to train and evaluate the local model.</p></noscript>
+</body>
+</html>
