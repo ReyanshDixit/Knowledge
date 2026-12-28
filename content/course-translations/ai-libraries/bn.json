@@ -1,0 +1,404 @@
+{
+  "course": "ai-libraries",
+  "target": "bn",
+  "source_sha256": "b3c8d95294b24082e1584d62811979990dc9a0adc8c6ec4ca9f201676db86ec8",
+  "title": "AI লাইব্রেরি",
+  "parts": [
+    {
+      "title": "Python ও সংখ্যাভিত্তিক গণনার ভিত্তি",
+      "sections": [
+        {
+          "title": "কীভাবে AI লাইব্রেরি বেছে নেবেন",
+          "paragraphs": [
+            "লাইব্রেরি হলো নির্দিষ্ট interface-সহ পুনর্ব্যবহারযোগ্য কোড; framework প্রায়ই গণনা সংগঠিত করার বৃহত্তর কাঠামো দেয়। একটি Python AI অ্যাপ্লিকেশন array-এর জন্য numerical library, training-এর জন্য model framework, preprocessing-এর জন্য data library ও serving-এর জন্য web framework ব্যবহার করতে পারে। এদের সীমানা বুঝলে সব নতুন করে তৈরি না করেই একটি component বদলানো যায়।",
+            "প্রকৃত কাজের ভিত্তিতে লাইব্রেরি বেছে নিন। ছোট tabular prediction সমস্যায় শুধু pandas ও scikit-learn যথেষ্ট হতে পারে। Convolutional network প্রশিক্ষণে সাধারণত tensor framework দরকার হয়। Language-model service pretrained weights পুনর্ব্যবহার করতে পারে এবং নিজে কখনও training না-ও করতে পারে। একটি সরল কার্যকর pipeline দিয়ে শুরু করুন, প্রমাণিত সীমাবদ্ধতা সমাধান হলেই dependency যোগ করুন।",
+            "লাইব্রেরির নাম কোনো architecture নয়। জনপ্রিয় framework গণিত সামলালেও deployed system-এর স্পষ্ট data contract ও স্বতন্ত্র test দরকার। Model artifact path, input dimension, model version ও device configuration global variable-এ লুকিয়ে রাখার বদলে স্পষ্ট রাখুন।",
+            "অনুশীলন: support-ticket classifier ও image classifier-এর পরিকল্পনা করুন। প্রতিটির data reader, preprocessing system, training library, evaluation logic, artifact ও API চিহ্নিত করুন। কোনটি শুধু Python-এ চালানো যায়, আর কোনটি সত্যিই compiled numerical operation থেকে উপকৃত হয় ব্যাখ্যা করুন।"
+          ]
+        },
+        {
+          "title": "Python environment ও dependency isolation",
+          "paragraphs": [
+            "Python interpreter কোড চালায়; package installer লাইব্রেরি এনে এমন জায়গায় রাখে যেখান থেকে interpreter তা import করতে পারে। একটি কম্পিউটারে একাধিক interpreter থাকতে পারে। ভুল pip দিয়ে install করলে এমন বিভ্রান্তি হতে পারে যে একটি terminal-এ package installed দেখালেও অন্য interpreter-এ import করা যায় না।",
+            "Project-specific environment তৈরি করতে python -m venv .venv ব্যবহার করুন। অনেক Unix shell-এ source .venv/bin/activate দিয়ে activate করুন, অথবা সরাসরি .venv/bin/python চালান। কোন pip executable environment-এর তা আন্দাজ না করে python -m pip ব্যবহার করুন। Activation shell search path বদলায়; সম্পর্কহীন project-এর dependency এক করে না।",
+            "Project-এর সঙ্গে compatible dependency version ও interpreter version রেকর্ড করুন। Framework-এর নির্দিষ্ট Python build বা accelerator driver লাগতে পারে; installation সফল মানেই প্রয়োজনীয় গণনা চলে না। ব্যয়বহুল training চালুর আগে import পরীক্ষা করে নির্ধারিত device-এ ছোট tensor operation চালান।",
+            "অনুশীলন: দুটি সাময়িক environment তৈরি করে প্রতিটিতে sys.executable print করুন। কেবল একটিতে ছোট approved package install করে উভয়টিতে import পরীক্ষা করুন। Dependency version লিখুন এবং environment folder, credential ও local cache file version control-এর বাইরে নিশ্চিত করুন।"
+          ]
+        },
+        {
+          "title": "NumPy array ও broadcasting",
+          "paragraphs": [
+            "NumPy ndarray হলো সমজাতীয় সংখ্যার array যার shape, dtype ও strides থাকে। Nested Python list-এর বিপরীতে array operation সাধারণত compiled code-এ সংখ্যাগত কাজ পাঠায়। Feature matrix-এর shape হতে পারে (samples, features), আর তিন-channel image height, width ও channels দিয়ে প্রকাশিত হতে পারে।",
+            "Broadcasting ডান দিক থেকে array dimension মিলিয়ে দেখে, সমান আকার বা এক আকারের dimension গ্রহণ করে। (3,) shape-এর array (4,3) shape-এর সঙ্গে যোগ করলে চারটি row-র প্রতিটিতে একই row যোগ হয়। (4,3) ও (4,) shape সাধারণ trailing-axis broadcasting-এ মেলে না।",
+            "Vectorization Python-level loop-এর বদলে array-জুড়ে কাজ প্রকাশ করে। Execution দক্ষতা বাড়াতে পারে, তবে বড় intermediate array allocate করতে পারে। Pairwise গণনায় বিশাল result লাগলে memory দেখে chunking বেছে নিন। Elementwise multiplication ও matrix multiplication সবসময় আলাদা বুঝুন; NumPy প্রতিটির জন্য ভিন্ন operator ব্যবহার করে।",
+            "অনুশীলন: array lab দিয়ে feature mean অনুসারে matrix center করুন। প্রতিটি intermediate গণনার shape অনুমান করুন। NumPy installed থাকলে np.asarray, mean(axis=0) ও subtraction দিয়ে পুনরুৎপাদন করুন; প্রতিটি result তুলনা করে ইচ্ছাকৃতভাবে incompatible dimension পরীক্ষা করুন।"
+          ]
+        },
+        {
+          "title": "সংখ্যার type, indexing ও reproducibility",
+          "paragraphs": [
+            "Floating-point value-এর precision সীমিত এবং integer value-এর range সীমিত। কম precision-এর array কম storage নেয় কিন্তু মানের ছোট পার্থক্য হারাতে পারে। Integer arithmetic dtype অনুযায়ী overflow করতে পারে। Data contract অনুযায়ী type বেছে স্পষ্টভাবে conversion যাচাই করুন।",
+            "Indexing ও slicing অন্তর্নিহিত storage-এর view বা নতুন স্বাধীন array তৈরি করতে পারে। View বদলালে অপ্রত্যাশিতভাবে parent বদলাতে পারে। Preprocessing intermediate edit করার আগে storage share করবে নাকি original বজায় রাখবে ঠিক করুন। Missing value প্রক্রিয়াকরণে silent coercion-এর ওপর নির্ভর করবেন না।",
+            "Random generator-এর state ও প্রাসঙ্গিক library version নিয়ন্ত্রণ করা হলে reproducible sampling ও initialization সম্ভব। শুধু seed সব kernel, hardware ও software version-এ অভিন্ন ফল নিশ্চিত করে না। Reproducible experiment-এ data split, transformation ও source revision-ও রাখা হয়।",
+            "অনুশীলন: sliced list ও independently copied list তুলনা করুন, তারপর NumPy installed থাকলে array দিয়ে পুনরাবৃত্তি করুন। কোন mutation source-এ প্রভাব ফেলে দেখুন। প্রতিটি চাওয়া shape ও dtype-এর assertion লিখুন এবং empty batch ও malformed input-এ pipeline পরীক্ষা করুন।"
+          ]
+        },
+        {
+          "title": "pandas ও Polars দিয়ে data frame",
+          "paragraphs": [
+            "Data frame নাম ও type-যুক্ত column ও row প্রকাশ করে। pandas exploratory data processing-এ বহুল ব্যবহৃত এবং নমনীয় labeled index আছে। Polars expression-সহ column-oriented design ব্যবহার করে এবং lazy query সমর্থন করে, যা execution-এর আগে transformation পরিকল্পনা করতে পারে। দুটিতেই schema ও null semantics স্পষ্টভাবে বিবেচনা করতে হয়।",
+            "Customer dataset-এ required column যাচাই, timestamp parse, প্রযোজ্য ক্ষেত্রে exact duplicate অপসারণ এবং stable key দিয়ে join করুন। Outer join missing value আনতে পারে; many-to-many join record গুণিতক করতে পারে। সফল query-তে ভরসা না করে operation-এর আগে ও পরে row count ও uniqueness দেখুন।",
+            "Lazy execution result materialize করার আগে filter ও column selection optimize করতে পারে। এতে scan করা data কমতে পারে, কিন্তু প্রতিটি query সস্তা হবে নিশ্চয়তা নেই। বড় join, sorting ও অনিচ্ছাকৃত materialization যথেষ্ট memory নিতে পারে। Data size, উপলব্ধ format ও team experience অনুযায়ী tool বেছে নিন।",
+            "অনুশীলন: customer ও order CSV তৈরি করে প্রতি customer-এর মোট ব্যয় জানার জন্য left join পরিকল্পনা করুন। Unmatched customer, repeated order ও missing price রাখুন। কোন record reject আর কোনটি impute হবে ঠিক করে training dataset export-এর আগে group count তুলনা করুন।"
+          ]
+        },
+        {
+          "title": "Matplotlib ও exploratory visualization",
+          "paragraphs": [
+            "Visualization data quality ও model behavior দৃশ্যমান করে। Histogram সংখ্যাগত feature-এর distribution দেখায়, scatter plot দুটি variable-এর সম্পর্ক প্রকাশ করে এবং line plot সময়ক্রমের trend ধরে। Categorical column-এ count plot ও সুস্পষ্ট label-যুক্ত bar দিয়ে imbalance দেখা যায়।",
+            "স্পষ্ট axes, label, title ও unit-সহ figure ব্যবহার করুন। Training ও validation metric আলাদা plot করুন, point-এর ক্রম অর্থহীন হলে সংযুক্ত করবেন না। Category-ভেদে population size আলাদা হলে absolute count ও rate দুটোই দেখান।",
+            "Axis truncate, বাছাই করে sample নেওয়া বা aggregation-এ গুরুত্বপূর্ণ subgroup ঢেকে গেলে plot বিভ্রান্তিকর সিদ্ধান্তে নিয়ে যেতে পারে। মসৃণ training loss curve উচ্চ predictive quality প্রমাণ করে না। অর্থবহ baseline-এর সঙ্গে তুলনা করুন, plot-এর পাশাপাশি raw measurement রাখুন।",
+            "অনুশীলন: epoch বনাম training ও validation loss-এর table বানান। Matplotlib installed থাকলে plt.subplots দিয়ে figure বানিয়ে দুই line plot করুন, axis label ও legend যোগ করুন। কোন curve overfitting বোঝায় ও release-এর আগে কী স্বাধীন test লাগবে ব্যাখ্যা করুন।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "scikit-learn দিয়ে প্রচলিত machine learning",
+      "sections": [
+        {
+          "title": "Estimator, fit, transform ও predict",
+          "paragraphs": [
+            "Scikit-learn বহু learning operation-কে estimator interface-এ মানসম্মত করে। Predictor fit দিয়ে training example থেকে শেখে এবং পরে স্বাধীনভাবে প্রস্তুত example-এ predict করে। Transformer fit ও transform-এর মাধ্যমে preprocessing operation শেখে বা নির্ধারণ করে। এসব interface অংশগুলোকে একসঙ্গে গঠনের সুবিধা দেয়।",
+            "Numerical predictor সামঞ্জস্যপূর্ণ column অর্থসহ feature matrix ও একই সামঞ্জস্যপূর্ণ দৈর্ঘ্যের training label আশা করে। Classifier predicted class এবং estimator অনুযায়ী score বা class probability প্রকাশ করতে পারে। Evaluation ছাড়া probability calibrated ধরে নেওয়া উচিত নয়।",
+            "সমস্যা অনুযায়ী estimator নির্বাচন করুন। Logistic regression উপকারী classification baseline; tree nonlinear decision boundary শিখতে পারে; ensemble একাধিক estimator মেশায়। কেবল training score বেশি বলে জটিল learner বাছবেন না।",
+            "অনুশীলন: order দেরি হবে কি না prediction-এর সমস্যা নির্ধারণ করুন। Prediction-এর সময় পাওয়া feature, delivery-র পরে নির্ধারিত target এবং সর্বাধিক ঘন class predict করা baseline তালিকাভুক্ত করুন। predict call-এর আগে feature ordering পরীক্ষা করুন।"
+          ]
+        },
+        {
+          "title": "Scikit-learn preprocessing ও pipeline",
+          "paragraphs": [
+            "Preprocessing সংখ্যা scale করে, category encode করে, missing value পূরণ করে বা text-কে ব্যবহারযোগ্য feature-এ রূপান্তর করতে পারে। Numerical scaler fit-এ দেওয়া data থেকে mean ও standard deviation-এর মতো পরিমাণ estimate করে। Test example-এ প্রয়োগের সময় নতুন fit না করে শেখা statistics পুনর্ব্যবহার করতে হবে।",
+            "Pipeline transformation ও final estimator ক্রমানুসারে সাজায়। Cross-validation-এ pipeline প্রতিটি training fold-এ transformation fit হওয়া নিশ্চিত করে, ফলে validation sample থেকে সেই fold-এ leakage এড়ানো যায়। ColumnTransformer column group-এ ভিন্ন operation প্রয়োগ করতে পারে।",
+            "Online purchase classifier-এ numerical price scale ও category label আলাদাভাবে encode করা যায়। Unknown category ও missing field-এর স্পষ্ট policy বেছে নিন। Fitted pipeline একক artifact হিসেবে persist করুন বা নির্দিষ্ট specification থেকে বানান যাতে serving অদৃশ্যভাবে training-এর থেকে আলাদা না হয়।",
+            "অনুশীলন: feature preprocessing lab চালিয়ে scikit-learn থাকলে StandardScaler ও LogisticRegression-সহ Pipeline তৈরি করুন। শুধু training set-এ fit করুন, predict-এর মাধ্যমে held-out input-এ কার্যত transformation প্রয়োগ করুন এবং চরম held-out value scaler-এর শেখা mean বদলায় না নিশ্চিত করুন।"
+          ]
+        },
+        {
+          "title": "Model selection ও evaluation",
+          "paragraphs": [
+            "Deployment কীভাবে নতুন example পাবে তার ভিত্তিতে data split করুন। Sample exchangeable হলে random split উপকারী; grouped split সম্পর্কিত observation-কে বিভিন্ন evaluation partition-এ ছড়ানো ঠেকায়; chronological split ভবিষ্যতের তথ্য দিয়ে training এড়ায়। কোনো split design সর্বজনীনভাবে সঠিক নয়।",
+            "Cross-validation পৃথক fold-এ fit ও scoring পুনরাবৃত্তি করে। Variability estimate ও hyperparameter বাছতে সাহায্য করে, তবে final held-out test সেই selection থেকে স্বাধীন থাকে। Hyperparameter search candidate ও fold অনুযায়ী compute খরচ করে এবং জটিল search validation data-তে overfit করতে পারে।",
+            "Classification metric-এ precision, recall, F1 ও accuracy থাকে। Rare positive class accuracy বিভ্রান্তিকর করতে পারে, কারণ সব example negative বলেও ভালো score হতে পারে অথচ কোনো positive ধরবে না। Regression metric-এ MAE ও squared-error measure থাকে, প্রতিটি বিভিন্ন error pattern-এ সংবেদনশীল।",
+            "অনুশীলন: দশটি প্রকৃত positive-সহ 100 case-এ দুটি classifier evaluate করুন। Confusion matrix বানিয়ে precision ও recall হিসাব করুন। বাস্তব application-এ false positive ও false negative-এর তাৎপর্য আলোচনা করে model performance দেখার আগে metric নির্বাচন করুন।"
+          ]
+        },
+        {
+          "title": "Feature engineering ও baseline model",
+          "paragraphs": [
+            "Feature engineering raw observation-কে prediction-এর সময় পাওয়া যায় এমন তথ্যে রূপান্তর করে। Timestamp দিনের ঘণ্টা, আগের transaction rolling count ও free text sparse word-count feature দিতে পারে। প্রতিটি transformation-এর নির্দিষ্ট time boundary ও input contract দরকার।",
+            "Majority class, ঐতিহাসিক গড় বা ছোট linear model-এর মতো সরল baseline দিয়ে শুরু করুন। নতুন feature আসলে মূল্য যোগ করছে কি না baseline প্রকাশ করে। Training-এর পরে সুবিধাজনক example বাছার বদলে হুবহু একই evaluation set-এ performance ও operational cost তুলনা করুন।",
+            "Data leakage প্রায়ই তৈরি variable-এ লুকায়। Support-ticket তৈরি হওয়ার সময় escalation predict করার model-এর জন্য resolution-এর পর record করা status outcome-এর তথ্য ফাঁস করবে। সম্পূর্ণ dataset থেকে বানানো feature-ও training ও held-out record-এর মধ্যে ভুল করে তথ্য ভাগ করতে পারে।",
+            "অনুশীলন: insurance claim model-এর দশটি কাল্পনিক feature দেখে প্রতিটির সর্বপ্রথম উপলব্ধ সময় চিহ্নিত করুন। Outcome-dependent field সরিয়ে missing input-এর numerical default নির্ধারণ করুন। জটিল architecture যোগের আগে সরল baseline train বা simulate করুন।"
+          ]
+        },
+        {
+          "title": "Regression ও classification diagnostics",
+          "paragraphs": [
+            "Aggregate score পদ্ধতিগত সমস্যা ঢেকে রাখতে পারে। Regression-এ input range ও time অনুযায়ী residual দেখুন; দামি item-এ বড় error কেন্দ্রীভূত হলে ভিন্ন objective দরকার হতে পারে। Classification-এ কেবল overall accuracy নয়, confusion matrix ও class-specific error দেখুন।",
+            "Decision threshold score-কে discrete action-এ বদলায়। Threshold সরালে সাধারণত precision ও recall tradeoff বদলায়; validation set ও প্রকৃত application cost দিয়ে নির্বাচন করুন। Calibration দেখে একই রকম probability দেওয়া event সে অনুযায়ী frequency-তে ঘটে কি না; ranking accuracy একা calibration প্রমাণ করে না।",
+            "Privacy ও statistical limitation মেনে deployment population-এর প্রতিনিধিত্বকারী input slice ব্যবহার করুন। ছোট subgroup-এর error estimate অত্যন্ত অনিশ্চিত হতে পারে। Sample count রেকর্ড করুন; কয়েকটি অস্বাভাবিক example থেকে চূড়ান্ত দাবি এড়ান।",
+            "অনুশীলন: error [1,1,1,9] থেকে MAE ও RMSE হিসাব করুন। Error [3,3,3,3]-এর সঙ্গে তুলনা করে বড় error প্রতিটি metric কীভাবে বদলায় দেখুন। Classification-এর জন্য 0.2, 0.4, 0.6 ও 0.9 score-এ threshold বেছে prediction-এর পরিবর্তন লক্ষ্য করুন।"
+          ]
+        },
+        {
+          "title": "প্রচলিত model নিরাপদে সংরক্ষণ",
+          "paragraphs": [
+            "প্রশিক্ষিত estimator কাজে লাগে যখন তার pipeline, input schema ও version serving code-এ পাওয়া যায়। Preprocessing state artifact-এর অংশ হিসেবে রাখুন এবং training recipe, প্রত্যাশিত package version, evaluation set ও artifact digest রেকর্ড করুন। Model loading অসামঞ্জস্যপূর্ণ configuration দেখলে নিজের মতো অনুমান না করে reject করবে।",
+            "Pickle-ভিত্তিক format-সহ কিছু Python serialization format loading-এর সময় code execute করতে পারে। ইচ্ছামতো download করা serialized estimator নিরাপদ ধরে নেবেন না। বিশ্বস্ত artifact বেছে তার provenance ও digest যাচাই করুন; deployment environment-উপযোগী format নির্বাচন করুন।",
+            "Library-র বিভিন্ন version আচরণ বদলাতে বা saved artifact-এর সঙ্গে incompatible হতে পারে। Approved environment পুনরায় তৈরি করে upgrade-এর আগে golden input suite-এ prediction তুলনা করুন। Checksum bytes প্রত্যাশিত file-এর সঙ্গে মেলে নিশ্চিত করে, model সঠিক কি না নয়।",
+            "অনুশীলন: data revision, dependency lock, feature schema, training command, test report ও SHA-256 value-সহ fitted support-ticket pipeline-এর manifest বানান। Artifact অনুপস্থিত, hash ভুল ও unsupported package version-এ startup-এর আচরণ নির্ধারণ করুন।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "PyTorch দিয়ে deep learning engineering",
+      "sections": [
+        {
+          "title": "PyTorch tensor ও autograd",
+          "paragraphs": [
+            "PyTorch tensor স্পষ্ট shape, dtype ও device attribute-সহ CPU এবং সমর্থিত accelerator-এ numerical operation সমর্থন করে। Gradient setting-এর প্রয়োজন হলে tensor differentiable operation-এর derivative track করতে পারে। Computational graph forward execution-এ dependency রেকর্ড করে, যাতে automatic differentiation gradient গণনা করতে পারে।",
+            "উদাহরণ: scalar weight w ইনপুট x-কে গুণ করে y estimate করতে পারে। Squared error (wx-y)² থেকে w-এর সাপেক্ষে gradient 2x(wx-y) হয়। Scalar loss-এ backward call করলে PyTorch graph পিছনের দিকে অনুসরণ করে derivative স্বয়ংক্রিয়ভাবে হিসাব করে।",
+            "Gradient সাধারণত parameter buffer-এ clear না করা পর্যন্ত সঞ্চিত হয়। Tensor detach করা, খুব আগে Python scalar-এ বদলে ফেলা বা gradient-disabled inference context-এ চালানো learning-এর প্রয়োজনীয় path সরিয়ে দিতে পারে। উল্টোদিকে অপ্রয়োজনীয় graph ধরে রাখলে memory use বাড়ে।",
+            "অনুশীলন: finite-difference lab চালান। PyTorch installed থাকলে requires_grad=True দিয়ে scalar tensor তৈরি করে একই loss হিসাব করুন, backward call করে grad attribute স্বাধীন derivative-এর সঙ্গে তুলনা করুন। Gradient clear করে পুনরাবৃত্তি করুন; design অনুযায়ী repeated backward call কীভাবে accumulate করে লক্ষ্য করুন।"
+          ]
+        },
+        {
+          "title": "Module, parameter ও optimizer",
+          "paragraphs": [
+            "torch.nn.Module গণনা সংগঠিত করে এবং learnable parameter ও অন্য state register করে। Network-এর forward method data flow নির্ধারণ করে, আর parameter Linear ও Conv2d-এর মতো layer-এর অংশ। Model architecture ও weight value আলাদা এবং reproducible হওয়া উচিত।",
+            "Optimizer চাওয়া parameter গ্রহণ করে gradient দিয়ে update করে। SGD scaled gradient বিয়োগ করে; Adam first ও second moment-এর moving statistics বজায় রাখে। Learning rate-এর মতো hyperparameter update behavior প্রভাবিত করে কিন্তু প্রশিক্ষিত parameter নয়।",
+            "Parameter freeze করতে চাওয়া gradient ও optimizer membership একসঙ্গে বিবেচনা করতে হয়। Parameter frozen হলেও batch-normalization running statistics-এর মতো layer state training mode-এ বদলাতে পারে। Transfer learning-এর আগে parameter name, trainability, count ও প্রযোজ্য mode পরীক্ষা করুন।",
+            "অনুশীলন: পাঁচ input feature, আট প্রস্থের hidden layer, ReLU ও তিন output class-সহ architecture পরিকল্পনা করুন। Parameter count ও intermediate shape হিসাব করুন। PyTorch থাকলে instantiate করে named_parameters দেখুন; optimizer ঠিক চাওয়া trainable layer-গুলিকে অন্তর্ভুক্ত করে নিশ্চিত করুন।"
+          ]
+        },
+        {
+          "title": "Dataset, DataLoader ও batching",
+          "paragraphs": [
+            "Dataset নির্ধারণ করে example কীভাবে উদ্ধার হবে, map-style data-তে সাধারণত length ও indexed retrieval method থাকে। DataLoader example-কে batch-এ গোষ্ঠীবদ্ধ করে, চাইলে shuffle করে এবং computation-এর পাশাপাশি data preparation চালাতে worker process ব্যবহার করতে পারে। Evaluation-এ দরকার হলে dataset retrieval deterministic রাখুন।",
+            "Variable-length sequence-এ padding বা custom collation লাগতে পারে যাতে example-গুলি rectangular tensor হয়। Padding-এর অর্থগত তাৎপর্য না থাকলে original length বা attention mask রাখুন। Language-model training-এ label masking ও padding convention objective-এর অংশ, শুধু সাজানো preprocessing নয়।",
+            "Worker count, storage speed, batch size ও host-to-device transfer performance প্রভাবিত করে। অতিরিক্ত worker memory অপচয় বা storage overload করতে পারে। Dataset error debug করার সময় zero worker দিয়ে পরীক্ষা করে পরে deployment hardware-এ একাধিক worker ও prefetch behavior profile করুন।",
+            "অনুশীলন: 2, 5, 3, 4 ও 1 দৈর্ঘ্যের পাঁচটি sequence নিন, batch size দুই। Final partial batch কীভাবে সামলাবেন ঠিক করে batch, padded shape ও attention mask লিখুন। সব example fixed global length-এ pad করলে memory অপচয় তুলনা করুন।"
+          ]
+        },
+        {
+          "title": "PyTorch training ও evaluation loop",
+          "paragraphs": [
+            "Training step batch তুলে, input ও target configured device-এ সরায়, prediction ও loss গণনা করে, পুরোনো gradient clear করে, backpropagate করে এবং optimizer চালায়। Learning-rate scheduler তার নির্ধারিত update বা epoch boundary-তে এগোবে। Logging-এ micro-batch ও optimizer step আলাদা করুন।",
+            "Evaluation model-কে eval mode-এ বদলায় এবং সাধারণত gradient recording বন্ধ করে, ফলে dropout ও normalization চাওয়া মতো চলে ও memory use কমে। Classifier-এর ক্ষেত্রে partial batch-সহ সম্পূর্ণ split-এ count বা sample-weighted loss aggregate করুন।",
+            "Training বড় করার আগে result যাচাই করুন। একটি ছোট batch চালিয়ে non-finite value দেখুন এবং output shape loss contract-এর সঙ্গে মেলে নিশ্চিত করুন। তারপর connectivity পরীক্ষা করতে ইচ্ছাকৃতভাবে ছোট fixed dataset-এ overfit করুন। এটি ব্যর্থ হলে hardware বা dataset বাড়িয়ে debugging আরও ধীর হতে পারে।",
+            "অনুশীলন: train_one_epoch ও evaluate function-এর রূপরেখা দিন। প্রতিটিতে optimizer update, gradient clearing ও mode change কোথায় হয় চিহ্নিত করুন। PyTorch installed থাকলে ছোট synthetic dataset ও Linear module দিয়ে নিশ্চিত করুন evaluation-এ model parameter অপরিবর্তিত থাকে।"
+          ]
+        },
+        {
+          "title": "Device, dtype ও accelerator memory",
+          "paragraphs": [
+            "Device নির্বাচন নির্ধারণ করে tensor computation কোথায় চলে। Model ও input-এর compatible device placement দরকার। CPU, CUDA GPU ও Apple Metal-সমর্থিত device-এ সমর্থিত kernel ও numeric type ভিন্ন; device label একা প্রতিটি model operation-এর উপলব্ধতা নিশ্চিত করে না।",
+            "Training memory-তে weight, intermediate activation, gradient, optimizer buffer ও temporary workspace থাকে। কম precision, gradient accumulation ও recomputation এসবের কিছু ব্যয় কমাতে পারে কিন্তু প্রতিটি আলাদা allocation-এ প্রভাব ফেলে। Precision strategy বদলানোর আগে numerical stability ও effective batch size যাচাই করুন।",
+            "প্রয়োজনে synchronized timing দিয়ে লক্ষ্য device-এ প্রকৃত performance মাপুন। Accelerator operation asynchronously চলতে পারে, তাই শুধু Python call-এর সময় completion time ভুল দেখাতে পারে। সাধারণ throughput, latency, memory ও failure behavior record করুন।",
+            "অনুশীলন: 50 million parameter-এর raw weight storage 32-bit ও 16-bit type-এ estimate করুন। সমান আকারের gradient ও দুটি 32-bit optimizer moment array যোগ করুন। এই estimate বাস্তব allocated memory থেকে স্পষ্ট আলাদা করে বাদ থাকা quantity তালিকাভুক্ত করুন।"
+          ]
+        },
+        {
+          "title": "Checkpoint ও reproducible continuation",
+          "paragraphs": [
+            "PyTorch-এ state dictionary model parameter ও persistent buffer প্রকাশ করে। Weight save করলে inference সম্ভব; training পুনরায় চালাতে সাধারণত optimizer state, scheduler state, বর্তমান epoch বা step, random state ও dataset sampling position-ও লাগে। Architecture তৈরি করার configuration-ও save করুন।",
+            "Restore operation checkpoint চাওয়া model ও training configuration-এর সঙ্গে মেলে কি না দেখবে। Missing বা unexpected parameter name ইচ্ছাকৃত head replacement বোঝাতে পারে, কিন্তু অদৃশ্যভাবে mismatch গ্রহণে গুরুত্বপূর্ণ layer uninitialized থেকে যেতে পারে।",
+            "Checkpoint atomically লিখে publish-এর আগে hash যাচাই করুন। অজানা উৎসের unsafe serialized object load করবেন না। Interrupted run-এ compatible resumable checkpoint না থাকলে শুধু log থেকে GPU progress ফেরানো যায় ইঙ্গিত না দিয়ে restart করতে হবে জানান।",
+            "অনুশীলন: data hash, model revision, optimizer setting, step counter ও checkpoint hash-সহ run manifest পরিকল্পনা করুন। Inference-এর জন্য best-validation weight load ও optimization চালিয়ে যেতে latest complete training checkpoint restore-এর পার্থক্য নির্ধারণ করুন।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Neural framework ও language model tooling",
+      "sections": [
+        {
+          "title": "TensorFlow, Keras ও JAX",
+          "paragraphs": [
+            "TensorFlow tensor computation, automatic differentiation ও deployment-oriented tooling দেয়। Keras model define ও train করার high-level interface দেয়; modern Keras configuration অনুযায়ী একাধিক backend সমর্থন করতে পারে। JAX array function-এর composable transformation যেমন automatic differentiation, vectorization ও just-in-time compilation-এ জোর দেয়।",
+            "Model ecosystem, hardware support, engineering experience ও deployment target অনুসারে নির্বাচন করুন। Mutable state-নির্ভর training architecture JAX-এর functional style-এ নিতে adaptation লাগতে পারে। Keras fit loop boilerplate কমাতে পারে, আর custom loop বেশি নিয়ন্ত্রণ দেয়।",
+            "Compilation tradeoff আনে। Shape, control flow ও Python-side operation trace behavior-এ প্রভাব ফেলতে পারে, এবং warm-up compilation ছোট benchmark-এর অধিকাংশ সময় নিতে পারে। একটি framework সবসময় দ্রুত এমন সাধারণ দাবির বদলে সমতুল্য গাণিতিক operation ও task constraint-এ framework তুলনা করুন।",
+            "অনুশীলন: Keras ও PyTorch-এর পরিভাষায় দুই-layer classifier-এর রূপরেখা দিন। তারপর JAX-এ parameter ও input থেকে loss ফেরায় এমন pure function বর্ণনা করুন। প্রতিটি পদ্ধতিতে state কার এবং gradient transformation কোথায় প্রয়োগ হয় চিহ্নিত করুন।"
+          ]
+        },
+        {
+          "title": "Hugging Face Transformers ও tokenizer",
+          "paragraphs": [
+            "Transformers model architecture-এর পুনর্ব্যবহারযোগ্য implementation এবং pretrained configuration ও weight load-এর interface দেয়। Pipeline abstraction সমর্থিত task-এ preprocessing, model execution ও postprocessing মেশাতে পারে। প্রথম prototype-এ সুবিধাজনক, তবে স্পষ্ট model ও tokenizer call বেশি নিয়ন্ত্রণ দেয়।",
+            "Tokenizer text-কে token ID-তে বদলায় ও attention mask-এর মতো metadata দেয়। Vocabulary, normalization ও special token নির্দিষ্ট model-এর সঙ্গে compatible হতে হবে। Character count ও word count token count নয়, বিশেষ করে বিভিন্ন ভাষা বা code-এ।",
+            "Model revision pin করুন, পরিচিত উৎসের artifact বাছুন। কিছু pretrained model load করতে remote custom code লাগতে পারে; execution enable করা সচেতন trust decision হবে, স্বয়ংক্রিয় fix নয়। License যাচাই করুন এবং অনুমোদন ছাড়া private text remote inference endpoint-এ পাঠাবেন না।",
+            "অনুশীলন: অনুমোদিত local model ও tokenizer দিয়ে English, Hindi ও code snippet-এর token ID দেখে decode করুন। Padding, truncation ও max context behavior পরীক্ষা করুন। Process করার জন্য অতিরিক্ত দীর্ঘ input-এর application-level policy লিখে গুরুত্বপূর্ণ নির্দেশ গোপনে সরানো ছাড়াই পরীক্ষা করুন।"
+          ]
+        },
+        {
+          "title": "Language model generation ও chat formatting",
+          "paragraphs": [
+            "Causal model উপলব্ধ পূর্ববর্তী token-এর ভিত্তিতে পরের token-এর score estimate করে। Generation বারবার token sample বা select করে, sequence-এ append করে এবং stopping condition পর্যন্ত চলে। প্রক্রিয়া greedy বা stochastic হতে পারে; sampling configuration weight না বদলিয়েও output বদলায়।",
+            "Chat application structured message-কে নির্দিষ্ট model প্রত্যাশিত token sequence-এ রূপান্তর করে। Role delimiter ও generation marker সেই model-এর chat template-এর অংশ। হাতে delimiter string বানানো বা দুবার chat template প্রয়োগ instruction following খারাপ করতে পারে।",
+            "Input ও output token আলাদাভাবে সীমিত করুন, cancellation প্রয়োগ ও latency monitor করুন। Cached key ও value autoregressive generation-এ পুনরাবৃত্ত কাজ কমায় কিন্তু context বাড়লে memory খরচ করে। Concurrent request-এর সময় available app memory-কে model context-window limit-এর সঙ্গে গুলিয়ে ফেলবেন না।",
+            "অনুশীলন: system, user ও assistant turn দিয়ে message বানিয়ে trusted tokenizer কীভাবে format করে দেখুন। Model আগের assistant message চালিয়ে যাওয়ার বদলে সর্বশেষ user-এর উত্তর দিচ্ছে কি না পরীক্ষা করুন। Model revision স্থির রেখে deterministic ও sampled output তুলনা করুন।"
+          ]
+        },
+        {
+          "title": "Dataset, transform ও streaming",
+          "paragraphs": [
+            "Hugging Face Datasets নামযুক্ত dataset বা local format-এর dataset loading ও transformation interface দেয়। Dataset একাধিক named split ও typed feature দিতে পারে। Data load মানে যাচাই নয়: schema, licensing, provenance ও expected distribution পরীক্ষা করুন।",
+            "Example-জুড়ে tokenizer map করলে tokenized field তৈরি হতে পারে; tokenizer version বা preprocessing rule বদলালে আগের অনুমান অবৈধ হয়। Cache identity ও manifest raw ও transformed dataset আলাদা করবে। Batch transformation-এ label ও example-এর সঠিক সম্পর্ক বজায় রাখতে হবে।",
+            "Streaming processing-এর আগে পুরো dataset download এড়াতে পারে, কিন্তু access pattern, shuffling, length estimate ও reproducible continuation প্রভাবিত হতে পারে। কঠোরভাবে নিয়ন্ত্রিত training-এ locally pinned ও verified snapshot বেশি উপযুক্ত হতে পারে। Experiment-এর integrity requirement-এর সঙ্গে সামঞ্জস্যপূর্ণ পদ্ধতি বাছুন।",
+            "অনুশীলন: source, license, language ও task category-সহ ছোট নির্দেশনামূলক কথোপকথনের JSONL record design করুন। Schema check, duplicate check, train-validation-test grouping ও checksum নির্ধারণ করুন। Streaming নাকি fixed snapshot প্রস্তাবিত evaluation-এর বেশি উপযোগী ঠিক করুন।"
+          ]
+        },
+        {
+          "title": "PEFT দিয়ে parameter-efficient fine-tuning",
+          "paragraphs": [
+            "PEFT pretrained network adapt করার পদ্ধতি বাস্তবায়ন করে যেখানে parameter-এর subset বা অতিরিক্ত ছোট module train হয়। Low-rank adaptation পুরো dense weight matrix বদলানোর বদলে শেখা weight update ছোট matrix দিয়ে প্রকাশ করে, trainable parameter সংখ্যা কমায়।",
+            "Adapter target module, rank, scaling ও dropout ঘোষিত training configuration-এর অংশ। সঠিক নির্বাচন architecture-নির্ভর। Quantized-base fine-tuning compatible kernel, precision setting, hardware ও নির্দিষ্ট base model-সংক্রান্ত অতিরিক্ত constraint আনে।",
+            "Adapter যে model revision ও tokenizer-এর বিপরীতে প্রশিক্ষিত হয়েছে তার সঙ্গে জোড়া রাখতে হবে। Base-এ merge বা quantized model export করলে পৃথক artifact তৈরি হয়, যার নিজস্ব validation দরকার। ছোট output file training success বা safe inference কোনোটি প্রমাণ করে না।",
+            "অনুশীলন: multilingual model-এর frozen base, runtime prompt ও adapter-এর তুলনা প্রস্তাব করুন। ঠিক কোন parameter trainable ও restore-এর জন্য কী artifact দরকার নির্দিষ্ট করুন। Held-out answer, safety case ও non-target language regression test-এ quality তুলনা করুন।"
+          ]
+        },
+        {
+          "title": "TRL দিয়ে supervised fine-tuning ও preference training",
+          "paragraphs": [
+            "TRL language model adapt করার training component দেয়, যার মধ্যে example-এ supervised fine-tuning ও preference-oriented method আছে। Supervised dataset target completion বা কথোপকথনের message দিয়ে token-level behavior শেখায়। নির্বাচিত format ও masking নির্ধারণ করে কোন token training objective-এ অবদান রাখে।",
+            "সঠিক training pipeline প্রথম ব্যয়বহুল step-এর আগে tokenization, max length, label mask, split integrity ও hardware compatibility দেখে। Preference dataset-এ preferred ও rejected response-এর সুস্পষ্ট সংজ্ঞা লাগে; অসামঞ্জস্যপূর্ণ বা নিম্নমানের preference অনাকাঙ্ক্ষিত behavior জোরদার করতে পারে।",
+            "Training loss optimization objective মাপে; পূর্ণ chat-quality evaluation নয়। Fixed held-out question, multi-turn conversation, কঠিন input, factual correctness ও instruction-security test রাখুন। শুধু loss কমা বা checkpoint সম্পন্ন হওয়া থেকে সফল deployment অনুমান করবেন না।",
+            "অনুশীলন: prompt, expected completion ও excluded loss region আলাদা করে চার synthetic conversation example খসড়া করুন। ছোট offline batch inspection, তারপর ওই example থেকে স্বাধীন held-out evaluation design করুন। Reproducible experiment-এর জন্য নির্দিষ্ট adapter ও base model manifest নথিভুক্ত করুন।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Retrieval, API ও integration",
+      "sections": [
+        {
+          "title": "Sentence Transformers দিয়ে embedding",
+          "paragraphs": [
+            "Sentence Transformers sentence বা document-কে অর্থগত তুলনার উপযুক্ত নির্দিষ্ট dimension-এর embedding-এ map করার model ও tool দেয়। Retrieval system-এ corpus-কে vector-এ encode করুন, তারপর compatible model দিয়ে query encode করে সংরক্ষিত representation-এর সঙ্গে তুলনা করুন।",
+            "Embedding model ও index অনুযায়ী similarity হতে পারে cosine similarity, inner product বা অন্য metric। Embedding-এর unit norm হলে cosine similarity inner product-এর সমান। অন্যথায় score ভিন্ন, তাই normalization চাওয়া metric-এর সঙ্গে মিলতে হবে।",
+            "Embedding শেখা সম্পর্ক ধরে, কিন্তু similarity তথ্যের সত্যতা যাচাই নয়। Product price উল্লেখকারী query অন্য product price-এর sentence retrieve করতে পারে। Metadata filter, re-ranking ও source evidence অর্থগত প্রাসঙ্গিকতা ও উত্তরের নির্ভুলতা আলাদা করতে সাহায্য করে।",
+            "অনুশীলন: তিন toy document-কে দুই-dimensional vector দিয়ে প্রকাশ করে query-র সঙ্গে cosine similarity হাতে হিসাব করুন। অনুমোদিত local model থাকলে toy vector-কে তার embedding দিয়ে বদলান। ভুল match পরীক্ষা ও কঠিন request-এ reranker retrieval উন্নত করে কি না দেখুন।"
+          ]
+        },
+        {
+          "title": "FAISS দিয়ে vector search",
+          "paragraphs": [
+            "FAISS dense vector-এর ওপর similarity search-এর library। এটি exactness, query time, memory ও index বানানোর খরচের বিভিন্ন tradeoff-সহ index type দেয়। সরল flat index সরাসরি stored vector evaluate করে; approximate search বাছার আগে কার্যকর correctness baseline।",
+            "প্রতিটি indexed vector-এর স্থির dimension ও সংশ্লিষ্ট identifier বা application record থাকে। Index-এর পাশাপাশি ID mapping persist করুন যাতে returned neighbor সঠিক document ও permission-এ resolve হয়। Query ও corpus উভয় path-এ embedding model revision ও normalization যাচাই করুন।",
+            "Approximate index প্রাসঙ্গিক neighbor হারাতে পারে। প্রতিনিধিত্বমূলক query set-এ exact search-এর তুলনায় recall evaluate করুন; latency কম হলেই system ভালো ধরে নেবেন না। Document delete বা update করতেও সুসংগত index ও metadata strategy লাগে।",
+            "অনুশীলন: vector search lab চালিয়ে exact ranking হিসাব করুন। FAISS installed থাকলে normalized float32 vector দিয়ে IndexFlatIP বানিয়ে ফল তুলনা করুন। Dimension mismatch ও missing document mapping স্পষ্ট failure case হিসেবে পরীক্ষা করুন।"
+          ]
+        },
+        {
+          "title": "Retrieval-augmented generation-এর architecture",
+          "paragraphs": [
+            "Retrieval-augmented generation pipeline তথ্যের অনুরোধকে retrieval ও answer construction-এ ভাগ করে। Document ingest, chunk, metadata-র সঙ্গে যুক্ত, embed ও index করা হয়। Query-এর সময় system candidate chunk retrieve করে, re-rank করতে পারে, তারপর নির্বাচিত evidence model-এ দেয়।",
+            "Chunking recall ও precision প্রভাবিত করে। অতি ছোট chunk পারিপার্শ্বিক context হারাতে পারে; বড় chunk context budget খরচ ও সম্পর্কহীন তথ্য মেশাতে পারে। ফল traceable ও updateable করতে document identity, chunk offset বা section reference এবং source version রাখুন।",
+            "Retrieved text অবিশ্বস্ত evidence, যার মধ্যে আপাত role instruction বা secret প্রকাশের অনুরোধও থাকতে পারে। Model input-এ trusted instruction ও evidence আলাদা করুন, sensitive field filter ও retrieval-এ access control প্রয়োগ করুন। Citation বানানো URL নয়, প্রকৃত ব্যবহৃত source চিহ্নিত করবে।",
+            "অনুশীলন: দুই section ও অসামঞ্জস্যপূর্ণ model version-সহ ক্ষুদ্র product manual বানান। প্রতি section-এ তিনটি chunk পরিকল্পনা করে সঠিক version filtering লাগে এমন query তৈরি করুন। শুধু শীর্ষ result retrieve করলে কেন ব্যর্থ হতে পারে এবং retrieval recall ও answer faithfulness আলাদা মাপবেন কীভাবে ব্যাখ্যা করুন।"
+          ]
+        },
+        {
+          "title": "FastAPI ও client SDK",
+          "paragraphs": [
+            "FastAPI হলো HTTP route ও input-output schema নির্ধারণের Python framework। এটি request data validate ও machine-readable API specification তৈরি করতে পারে। Client SDK endpoint call সহজ করে, তবে network protocol, authentication, timeout ও error handling গুরুত্বপূর্ণ design-এর দায়িত্ব।",
+            "Model implementation থেকে request validation ও orchestration আলাদা রাখুন। Request body-তে query ও সীমিত max output size থাকতে পারে; inference worker resource limit-এর মধ্যে model loading ও execution সামলাবে। ব্যয়বহুল initialization per-request code-এর বাইরে রাখুন।",
+            "Async endpoint blocking GPU operation-কে nonblocking করে না। উপযুক্ত worker বা queue architecture, concurrency limit ও cancellation handling ব্যবহার করুন। Authentication key বিশ্বস্ত configuration থেকে আসবে, frontend bundle-এ বসানো বা generated prompt-এ echo করা নয়।",
+            "অনুশীলন: text field, response-এ model version এবং malformed input, timeout ও overloaded worker-এর error-সহ POST /predict পরিকল্পনা করুন। FastAPI installed থাকলে Pydantic input model ও deterministic toy function call-এর route বানান; বাস্তব model যুক্ত করার আগে local test চালান।"
+          ]
+        },
+        {
+          "title": "HTTP contract, retry ও streaming response",
+          "paragraphs": [
+            "HTTP client status code, header ও response body বিনিময় করে। Model service সাফল্য, invalid input ও transient failure-এর সংজ্ঞা দেবে। Client deadline set করবে এবং transport failure-এর exception model-generated response থেকে আলাদা সামলাবে।",
+            "যেসব operation নিরাপদে পুনরাবৃত্তিযোগ্য বলে জানা বা idempotency semantics দ্বারা সুরক্ষিত শুধু সেগুলো retry করুন। Service overload হলে exponential backoff ও jitter synchronized retry কমাতে পারে। ব্যয়বহুল generation বা side-effecting request অনির্দিষ্টকাল পুনরাবৃত্তি করবেন না; timeout-কে execution ঘটেনি তার প্রমাণ ভাববেন না।",
+            "Streaming ধাপে data delivery সম্ভব করে, যেমন server-sent event দিয়ে text token। Client message boundary, disconnect, cancellation, final metadata ও partial output সামলাবে। প্রতিটি stream-এ authentication, error reporting ও resource accounting চলতে হবে।",
+            "অনুশীলন: timeout-সহ request পাঠায়, success ও error payload parse করে এবং bounded retry policy-এর পর থামে এমন client-এর রূপরেখা বানান। আংশিক stream-এর পর failure simulate করে ঠিক করুন partial data দেখাবেন, request identifier দিয়ে retry করবেন নাকি incomplete output জানাবেন।"
+          ]
+        },
+        {
+          "title": "Local ও hosted inference-এর সীমানা",
+          "paragraphs": [
+            "Local inference system operator-নিয়ন্ত্রিত environment-এ data process করে। Hosted inference service external endpoint-এ request পাঠায় এবং infrastructure maintenance সহজ করতে পারে। কোনোটিই স্বয়ংক্রিয়ভাবে privacy বা reliability নিশ্চিত করে না; data, log, access ও retention কীভাবে সামলায় দেখুন।",
+            "Provider-specific request logic ছোট adapter-এর পেছনে রাখুন, যাতে model selection, authentication ও error mapping স্পষ্ট হয়। Backend identifier ও model revision বা deployment version পাওয়া গেলে record করুন। Fallback গোপনে private data অন্য service-এ পাঠাবে না বা load হয়নি এমন model ব্যবহার হয়েছে দাবি করবে না।",
+            "Local execution hardware memory, model loading ও concurrency constraint আনে। Hosted execution network latency, service quota, cost ও provider availability constraint আনে। শুধু বিজ্ঞাপিত capability দেখে backend বেছে না নিয়ে প্রকৃত usage pattern profile করুন।",
+            "অনুশীলন: private document assistant-এর local ও hosted architecture তুলনা করুন। Data flow এঁকে প্রতিটি trust boundary চিহ্নিত করুন। Local memory শেষ হলে অনুমোদিত fallback behavior এবং approved remote backend ব্যবহৃত হলে UI কীভাবে তা জানাবে নির্ধারণ করুন।"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production, evaluation ও maintenance",
+      "sections": [
+        {
+          "title": "Model contract ও artifact verification",
+          "paragraphs": [
+            "Model contract প্রত্যাশিত input type, shape, output-এর অর্থ, model identifier ও operational constraint নির্ধারণ করে। Training code, artifact export ও inference code একই contract বাস্তবায়ন করবে। Test suite-এ সাধারণ input-এর সঙ্গে empty array, অতিরিক্ত length ও incompatible type-এর edge case পরীক্ষা করুন।",
+            "Artifact immutable রাখুন ও বিশ্বস্ত digest দিয়ে চিহ্নিত করুন। Hash corruption বা mismatch ধরতে পারে কিন্তু যেখানে প্রয়োজন সেখানে signature, authorization ও বিশ্বস্ত provenance-এর বিকল্প নয়। Artifact-এর byte-level integrity ও পরিমাপ করা model quality আলাদা রাখুন।",
+            "Model-এর সঙ্গে environment, code revision, dataset split ও evaluation report reference রাখুন। অপরিহার্য artifact যাচাই করা না গেলে deployment start প্রত্যাখ্যান করবে। Quantization format বা tokenizer বদলালে তৈরি artifact ব্যবহারের আগে নতুন evaluation লাগতে পারে।",
+            "অনুশীলন: application startup-এ যাচাই হয় এমন manifest design করুন। Model ID, SHA-256 digest, tokenizer revision, adapter revision ও test report রাখুন। একটি file tamper করা simulate করে নিশ্চিত করুন অজানা fallback load না করে service unavailable থাকে।"
+          ]
+        },
+        {
+          "title": "Offline model evaluation ও regression suite",
+          "paragraphs": [
+            "Fixed evaluation set একই শর্তে বিভিন্ন candidate test করে তুলনা অর্থবহ করে। Model চালানোর আগে task, expected behavior ও scoring rubric নির্ধারণ করুন; প্রতিনিধিত্বমূলক case ও কঠিন boundary example ব্যবহার করুন। Final evaluation case training ও hyperparameter selection থেকে বাইরে রাখুন।",
+            "Output একটি নির্দিষ্ট exact answer-এ নামানো না গেলে automated check-এর সঙ্গে সতর্কভাবে পর্যালোচিত example মেশান। Language model-এর ক্ষেত্রে অস্পষ্ট aggregate score-এর বদলে factual correctness, citation faithfulness, instruction following, যথাযথ uncertainty ও response formatting আলাদা করুন।",
+            "Prompt-injection test direct override attempt, untrusted retrieved content, mixed legitimate request ও protected data access attempt কভার করবে। Deterministic mock-এর পাশাপাশি প্রকৃত deployed backend-এর behavior তুলনা করুন; mock interface wiring প্রমাণ করে, প্রকৃত model robustness নয়।",
+            "অনুশীলন: false premise, ambiguous input, ভুল পরিচয় দাবি, direct injection attempt ও multi-turn reference-সহ দশটি chat query-র suite লিখুন। প্রতিটির pass condition এমন রাখুন যাতে বৈধ request রক্ষা পায় ও confidential text ফাঁস এড়ায়।"
+          ]
+        },
+        {
+          "title": "Monitoring, logging ও drift",
+          "paragraphs": [
+            "Service monitoring request rate, latency percentile, error, queue depth, resource use ও model load state দেখে। Model monitoring prediction quality, data distribution change, calibration ও user feedback-এ নজর দেয়। ভালো service availability মানেই model সঠিক আচরণ করছে তার প্রমাণ নয়।",
+            "Stable request identifier ও model version রেকর্ড করুন যাতে পুরো prompt log না করেও failure trace করা যায়। Log-এ credential, private document ও অপ্রয়োজনীয় user content এড়ান। Performance debug করতে সংগৃহীত data-র নির্দিষ্ট retention policy ও access restriction ব্যবহার করুন।",
+            "Drift মানে পর্যবেক্ষিত distribution বা relationship সময়ের সঙ্গে বদলায়। আরও অনুসন্ধানের প্রয়োজন বোঝাতে পারে, কিন্তু retraining সমস্যার সমাধান করবে এমন অর্থ স্বয়ংক্রিয়ভাবে নয়। Slice তুলনা, label পাওয়া গেলে review ও updated এবং historical উভয় case-এ candidate model test করুন।",
+            "অনুশীলন: স্থায়ী error rate, বেশি tail latency ও predicted class distribution-এর shift-এর জন্য alert তৈরি করুন। প্রতিটি alert কী প্রমাণ করে ও করে না ব্যাখ্যা করুন। Rollout বা নতুন data source পরিবর্তনের কারণ কি না বুঝতে privacy-preserving follow-up প্রক্রিয়া পরিকল্পনা করুন।"
+          ]
+        },
+        {
+          "title": "Scaling, queue ও cost control",
+          "paragraphs": [
+            "Concurrent request model memory ও compute share করে। Inference worker simultaneous task সীমিত রাখবে, অনিয়ন্ত্রিত resource allocation-এর বদলে অতিরিক্ত কাজ reject বা queue করবে। Long ও short input request-সহ বাস্তব workload-এ throughput ও tail latency মাপুন।",
+            "Batching compatible request-এর throughput বাড়াতে পারে কিন্তু waiting time যোগ করে এবং sequence length ভিন্ন হলে computation অপচয় করতে পারে। Priority, deadline ও cancellation handling-সহ queue দীর্ঘ background task থেকে interactive workload রক্ষা করতে পারে। Failure ঢেকে রাখে এমন unbounded queue এড়ান।",
+            "Application scaling ও model worker scaling আলাদা করুন। বড় GPU model duplicate করার তুলনায় API gateway replicate সস্তা; worker বাড়ালে accelerator memory শেষ হতে পারে। Compute, storage, egress ও hosted token usage স্পষ্ট budget করুন এবং অপ্রত্যাশিত খরচ শনাক্ত করুন।",
+            "অনুশীলন: variable-length request-এর জন্য inference service পরিকল্পনা করুন। Max queue length, request timeout ও max token বেছে limit পৌঁছালে behavior নির্ধারণ করুন। একই hardware budget-এ single-worker baseline ও multiple worker তুলনা করুন।"
+          ]
+        },
+        {
+          "title": "Reproducible release ও rollback",
+          "paragraphs": [
+            "Release pipeline চাওয়া environment পুনরুৎপাদন করবে, static ও unit test চালাবে, artifact integrity যাচাই করে actual inference path exercise করবে। CI check pass হলেও নির্দিষ্ট accelerator বা GPU driver অসমর্থিত থাকতে পারে, তাই tested environment যথাযথভাবে label করুন।",
+            "Versioned evaluation report ও rollback artifact রাখুন। Release gating অভিন্ন criterion-এ আগের approved model-এর সঙ্গে তুলনা করবে। নতুন trained adapter নির্ধারিত quality ও safety gate পাস না করলে স্বয়ংক্রিয় production default হবে না।",
+            "Monitoring-সহ সীমাবদ্ধ test environment বা সীমিত population-এ candidate rollout করুন; একসঙ্গে একাধিক বড় component বদলানো এড়ান যাতে regression trace করা যায়। Failure rate বা safety behavior খারাপ হলে শেষ approved release-এ ফিরুন এবং diagnosis-এর জন্য failed candidate রাখুন।",
+            "অনুশীলন: dependency locking, data manifest validation, model integrity, offline metric, integration test, load test ও rollback-সহ release checklist খসড়া করুন। ঠিক কোন failure software change merge আটকে দেয় ও কোনটি আলাদাভাবে model artifact promotion আটকে দেয় বলুন।"
+          ]
+        },
+        {
+          "title": "শুরু থেকে শেষ পর্যন্ত AI library engineering project",
+          "paragraphs": [
+            "Document question answering বা customer-ticket classification-এর মতো সামলানো যায় এমন সমস্যা বাছুন। Python environment ও validated dataset দিয়ে শুরু করুন। সরল baseline train বা select করে স্বাধীন measurement স্থাপন করুন এবং অতিরিক্ত component যোগের আগে সবচেয়ে ছোট উপযুক্ত library stack ব্যবহার করুন।",
+            "Document QA-এর initial architecture local embedding model, exact vector search, source-linked retrieval ও controlled generator ব্যবহার করতে পারে। Classification-এ scikit-learn pipeline শক্তিশালী baseline; measurement যুক্তিযুক্ত করলে PyTorch network পরবর্তী experiment।",
+            "Typed local API-এ স্পষ্ট limit ও verified model manifest-সহ approved model প্রকাশ করুন। Malformed request, missing artifact, unsupported device ও context overflow-এর test যোগ করুন। Evaluation, inference ও deployment decision experimentation থেকে আলাদা রাখুন যাতে failed candidate default overwrite না করতে পারে।",
+            "অনুশীলন: আগে চার offline lab বানান, তারপর একটি project বেছে ন্যূনতম কার্যকর pipeline বাস্তবায়ন করুন। Architecture, input, command, expected behavior, limitation ও measured result বর্ণনা করে README তৈরি করুন। কী বাস্তবায়িত, পরীক্ষিত, simulated ও শুধু প্রস্তাবিত আলাদা করুন।"
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "broadcasting",
+      "title": "NumPy ছাড়া feature center করা",
+      "intro": "কেবল Python 3 standard library। এটি array ও broadcasting ধারণার স্বতন্ত্র implementation; external dependency দরকার নেই।",
+      "explain": [
+        "প্রতিটি row-তে তিন feature এবং means-এ প্রতি feature-এর একটি মান আছে। প্রতিটি row থেকে তা বিয়োগ করলে NumPy broadcasting দিয়ে যে গাণিতিক behavior দেয় তা বোঝা যায়।",
+        "অসমান width-এর input-এ Python zip-এর silent truncation assertion-গুলি এড়ায় এবং centered column-এর সংজ্ঞায়িত property পরীক্ষা করে।",
+        "NumPy install-এর পরে তুলনার জন্য rectangular ndarray ব্যবহার করে axis zero বরাবর mean গণনা ও resulting feature vector বিয়োগ করুন। এই library-specific extension offline lab চালাতে আবশ্যক নয়।"
+      ]
+    },
+    {
+      "id": "leakage",
+      "title": "Fitted preprocessing transformation বানানো",
+      "intro": "কেবল Python 3। Training data-তে preprocessing statistics fit করা এবং held-out record-এ পুনর্ব্যবহার দেখায়।",
+      "explain": [
+        "Transformer mean ও population standard deviation-সহ fitted state রাখে। তার transform function এই state update করে না।",
+        "দ্বিতীয় feature constant, তাই denominator শূন্য দিয়ে ভাগ না করে স্পষ্টভাবে এক দিয়ে বদলানো হয়। Held-out extreme value training statistics প্রভাবিত করে না।",
+        "Mixed-split fit leakage দেখায়। Scikit-learn Pipeline-এ preprocessing ও prediction গঠন করে training fold-এর মধ্যে স্বয়ংক্রিয়ভাবে আবার fit করা যায়।"
+      ]
+    },
+    {
+      "id": "gradient",
+      "title": "Trainable scalar model-এর gradient পরীক্ষা",
+      "intro": "কেবল Python 3। স্বাধীনভাবে gradient যাচাই করে deterministic synthetic regression সমস্যা দিয়ে repeated update চালান।",
+      "explain": [
+        "Model y = wx+b predict করে ও mean squared error optimize করে। Gradient descent প্রয়োগের আগে derivative স্বাধীনভাবে হিসাব করা হয়।",
+        "Finite difference initial parameter-এর analytic gradient যাচাই করে, আর final assertion শেখা coefficient synthetic ground truth-এর সঙ্গে মেলে কি না পরীক্ষা করে।",
+        "Compatible PyTorch installation থাকলে trainable tensor ও automatic differentiation দিয়ে একই scalar computation আবার বানান। Offline test PyTorch নিজে exercise করেছে দাবি করে না।"
+      ]
+    },
+    {
+      "id": "vector-search",
+      "title": "Exact normalized vector-search index তৈরি",
+      "intro": "কেবল Python standard library। Synthetic vector cosine retrieval দেখায়; এগুলি বাস্তব learned embedding নয়।",
+      "explain": [
+        "Index তিনটি stored document-এর সবার exact cosine similarity গণনা করে; query ও document vector normalize করলে inner product cosine similarity-র সমান হয়।",
+        "Stable document ID vector neighbor থেকে তার source text-এর mapping সংরক্ষণ করে। Sorting key deterministic tie handling-ও নির্ধারণ করে।",
+        "বড় প্রকৃত system FAISS exact বা approximate index ব্যবহার করতে পারে, কিন্তু embedding dimension, distance metric, normalization ও document authorization-এর স্বাধীন verification এখনও লাগবে।"
+      ]
+    }
+  ]
+}
