@@ -1,0 +1,386 @@
+{
+  "course": "ai-production",
+  "target": "fr",
+  "source_sha256": "1588e027ab619d238a2aae634921dae4747b8a4efd33da962be1a8ca571b2783",
+  "title": "Systèmes d’IA, déploiement et MLOps",
+  "parts": [
+    {
+      "title": "Du modèle à une application réelle",
+      "sections": [
+        {
+          "title": "1. Ce qu’est réellement un système d’IA en production",
+          "paragraphs": [
+            "Un modèle est une fonction mathématique qui accepte des entrées et prédit des sorties. Un produit d’IA entoure cette fonction d’une interface utilisateur, d’un service, de contrôles d’accès, d’un stockage, d’une surveillance et de règles métier. La production signifie que de vrais utilisateurs dépendent de l’ensemble du système, et non simplement qu’un modèle peut répondre à une question.",
+            "Considérons un assistant qui aide un salarié à trouver la documentation de son entreprise. Un modèle de langage peut produire l’explication finale, mais l’application doit authentifier le salarié, récupérer les documents autorisés, vérifier la qualité de la réponse et retourner des erreurs utiles lorsqu’une dépendance est indisponible. Envoyer seulement du texte brut à un modèle ne résout aucun de ces problèmes périphériques.",
+            "Flux d’architecture : navigateur → API authentifiée → validation de la requête → récupération autorisée → service de modèle → vérification des sorties → navigateur. Les métriques sont enregistrées aux frontières des services. La base de données est placée derrière l’API ; le navigateur ne reçoit jamais son mot de passe.",
+            "Un premier déploiement réussi est volontairement modeste. Définissez les utilisateurs, les tâches prévues, les entrées, les sorties, l’objectif de latence, les contraintes de confidentialité et les tests d’acceptation. Ne promettez pas des millions d’utilisateurs simultanés parce qu’une démonstration fonctionne. La capacité s’établit par la mesure des performances sur l’infrastructure réelle."
+          ]
+        },
+        {
+          "title": "2. Le frontend et le backend",
+          "paragraphs": [
+            "Le frontend est la partie du système avec laquelle les utilisateurs interagissent directement. Il affiche les messages de discussion, accepte le texte, gère un état de chargement, prend en charge l’accessibilité et présente les erreurs. Le backend est le service responsable des vérifications d’identité, de l’autorisation de session, du stockage, des appels au modèle et de la politique de l’application.",
+            "Pour une discussion web, le navigateur envoie l’identifiant de conversation et le nouveau message à une API. Celle-ci identifie l’utilisateur authentifié, vérifie qu’il possède cette conversation et ne charge que l’historique autorisé. Un utilisateur peut modifier le JavaScript du navigateur ; un bouton caché ou un formulaire désactivé ne constitue donc pas un mécanisme de contrôle d’accès.",
+            "Diagramme : interface du navigateur → passerelle HTTPS → processus API → stockage des conversations et worker du modèle. Un serveur peut renvoyer un flux de texte généré pour que les utilisateurs commencent à lire avant la fin complète de la réponse. Affichez ce texte avec les caractères spéciaux échappés, et non comme du HTML exécutable arbitraire.",
+            "Construisez une interface avec des états explicites : au repos, envoi, réception, terminé, annulé et échec. Conservez l’entrée lorsqu’une erreur temporaire survient. Lors d’une déconnexion, informez le backend lorsque possible afin d’arrêter la génération inutile."
+          ]
+        },
+        {
+          "title": "3. Contrats d’API et inférence en flux continu",
+          "paragraphs": [
+            "Un contrat d’API décrit les requêtes et les réponses sur lesquelles les appelants peuvent compter. Une requête de discussion pourrait nécessiter un alias de modèle, un identifiant de conversation et un message textuel assorti de limites de taille explicites. Une réponse peut contenir un identifiant de requête, un état, des statistiques d’utilisation sûres et du texte.",
+            "Le streaming livre les sorties partielles par événements plutôt qu’en un unique corps de réponse final. Le serveur peut émettre un événement de début, plusieurs fragments de texte et un événement terminal. Une erreur après le début du flux diffère d’un échec avant l’envoi des en-têtes ; les clients doivent gérer les deux cas.",
+            "Flux : valider le JSON → authentifier → réserver de la capacité → générer des tokens → transmettre des événements ordonnés → finaliser le relevé d’utilisation → fermer le flux. Définissez ce que signifie un flux interrompu, s’il peut être relancé et comment éviter d’ajouter du texte dupliqué au même message.",
+            "Un test de contrat doit rejeter les champs manquants, les types invalides, les noms de modèles inconnus et les entrées surdimensionnées. Il doit aussi vérifier l’événement d’état final, la gestion des annulations et l’évolution rétrocompatible du schéma. N’exposez jamais les traces de pile internes aux utilisateurs."
+          ]
+        },
+        {
+          "title": "4. Choisir une inférence locale, un modèle hébergé ou une approche hybride",
+          "paragraphs": [
+            "L’inférence locale exécute un modèle sur du matériel contrôlé par l’opérateur, comme un poste de travail ou un serveur GPU privé. L’inférence hébergée délègue le calcul à un fournisseur. Les systèmes hybrides peuvent garder les charges sensibles localement tout en orientant les tâches non sensibles autorisées vers un autre modèle.",
+            "L’exécution locale offre un contrôle sur les artefacts et les frontières réseau, mais demande tout de même des correctifs, une planification GPU, une surveillance et des contrôles d’accès. Un point de terminaison hébergé peut réduire la charge opérationnelle, mais introduit une dépendance externe, des considérations de partage des données, des limites de service et des coûts variables.",
+            "Commencez par un tableau de décision : résidence des données requise, taille de contexte attendue, mémoire matérielle, taux d’arrivée des requêtes, objectif de latence, conditions de licence, mesures de qualité et budget mensuel. Comparez tous les candidats sur le même ensemble de tâches réservées lorsque possible.",
+            "Flux d’architecture : API → interface du modèle → l’un des backends explicitement configurés. Rendez le choix de backend observable et versionné. Ne dirigez jamais silencieusement des informations privées ailleurs si un modèle local échoue. Une solution de secours doit respecter la politique initiale et être signalée lorsque cela est pertinent."
+          ]
+        },
+        {
+          "title": "5. Cycle de vie du modèle et responsabilités",
+          "paragraphs": [
+            "Les opérations d’apprentissage automatique, généralement appelées MLOps, sont la discipline qui gère le cycle de vie des données, de l’entraînement, de l’évaluation, du déploiement, de la surveillance et des mises à jour. Elles combinent l’ingénierie logicielle et les preuves concernant le comportement du modèle. Un point de contrôle entraîné n’est qu’un artefact de ce cycle.",
+            "Une version de modèle doit identifier son point de contrôle de base, la révision des données d’entraînement, celle du code, la configuration, l’adaptateur, le tokenizer et les informations de licence. Consignez les usages prévus et les limites connues. Un système d’inférence possède également des versions de son prompt, de ses outils, de son environnement d’exécution et de son index de recherche.",
+            "Diagramme : données examinées → entraînement reproductible → registre des candidats → évaluation hors ligne → approbation de la publication → déploiement → surveillance → retours examinés. Les retours ne deviennent pas automatiquement des données d’entraînement ; ils nécessitent un contrôle de confidentialité, une déduplication et des vérifications de qualité.",
+            "Attribuez des responsabilités claires. Quelqu’un est responsable de la qualité du modèle, quelqu’un de la fiabilité du déploiement, et quelqu’un de la politique d’accès et de la réponse aux incidents. Même un ingénieur seul doit les consigner, car les défaillances ultérieures sont plus faciles à diagnostiquer lorsque les frontières sont explicites."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Service de modèles, matériel et inférence",
+      "sections": [
+        {
+          "title": "6. Entraînement et inférence",
+          "paragraphs": [
+            "L’entraînement calcule une prédiction, mesure la perte par rapport à une cible, calcule les gradients et actualise les paramètres. L’inférence produit des prédictions à l’aide de paramètres de modèle déjà sélectionnés. La plupart des services d’inférence ne doivent pas modifier les poids durant une requête utilisateur.",
+            "Pour les réseaux neuronaux, le mode d’évaluation et le mode de désactivation des gradients ont des fonctions différentes. Le mode d’évaluation modifie le comportement de certaines couches, tandis que le mode d’inférence désactive les opérations liées aux gradients. Dans PyTorch, un service place normalement le modèle en mode eval selon le besoin et réalise le calcul avant dans un contexte d’inférence.",
+            "Un modèle de langage autorégressif traite d’abord le contexte d’entrée puis prédit un token suivant. Il répète ce processus jusqu’à une condition d’arrêt, une limite de sortie ou une annulation. Les réglages d’échantillonnage influencent les sorties, mais ne constituent pas des hyperparamètres d’entraînement.",
+            "Séparez les tâches d’entraînement des processus de service. L’entraînement peut nécessiter des états d’optimiseur et des activations inutiles au service d’inférence. Consignez la configuration d’inférence pour chaque mesure de référence ; changer l’échantillonnage, la longueur du prompt ou le plafond de sortie peut modifier tant la latence que la qualité."
+          ]
+        },
+        {
+          "title": "7. Provenance des artefacts, sommes de contrôle et chargement sûr",
+          "paragraphs": [
+            "Un artefact de modèle est un ensemble de fichiers qu’un environnement d’exécution peut charger : poids, tokenizer, configuration, adaptateur optionnel et métadonnées associées. Le seul nom d’un fichier téléchargé n’établit ni son identité ni son intégrité. Consignez l’empreinte cryptographique attendue provenant d’une source fiable et authentifiée.",
+            "SHA-256 associe des octets à une empreinte de longueur fixe. Recalculez localement le hachage, comparez-le au manifeste fiable obtenu indépendamment et rejetez les discordances avant le chargement. Une somme de contrôle obtenue à côté d’un fichier contrôlé par un attaquant ne prouve pas son authenticité ; les versions signées ou la distribution de confiance sont des contrôles supplémentaires.",
+            "Flux : récupérer la révision figée → valider le manifeste → hacher chaque fichier attendu → valider le format et la compatibilité → préparer l’artefact immuable → charger → marquer le service comme prêt. Rejetez les fichiers manquants ou inattendus selon une politique documentée et évitez d’exécuter du code de chargement de modèle non fiable.",
+            "Certains formats de sérialisation permettent un comportement exécutable pendant le chargement. Préférez les formats de poids contenant uniquement des données lorsqu’ils sont pris en charge et examinez toute exigence de code distant. Ne désérialisez jamais un objet suspect uniquement pour déterminer s’il est sûr. L’atelier 1 montre un contrôle d’intégrité à l’aide d’octets inoffensifs plutôt que de véritables poids de modèle."
+          ]
+        },
+        {
+          "title": "8. Poids, adaptateurs et compatibilité de l’environnement d’exécution",
+          "paragraphs": [
+            "Les poids complets décrivent l’intégralité du réseau. Un adaptateur comme LoRA stocke des mises à jour plus petites conçues pour fonctionner avec un modèle de base précis. Charger un adaptateur sur une révision de base incompatible peut produire des erreurs ou un comportement incorrect ; un nom commercial commun ne suffit pas.",
+            "Un environnement de service est le logiciel qui transforme les artefacts de modèle en calculs. Certains environnements attendent un point de contrôle d’un framework, tandis que d’autres chargent un format converti établi. Vérifiez l’architecture prise en charge, le tokenizer, le contexte, la méthode de quantification, la compatibilité des adaptateurs et le backend matériel avant la conversion.",
+            "Flux : base figée + adaptateur validé → contrôle de compatibilité → fusion seulement si prise en charge → conversion ou quantification → vérification du nouvel artefact → évaluation de la génération. Un artefact fusionné ou quantifié constitue un nouveau candidat à la publication ; il peut se comporter différemment de sa représentation pendant l’entraînement.",
+            "Consignez la somme de contrôle exacte de chaque représentation produite. Testez la représentation réellement déployée et le format du prompt. Une conversion réussie et un chargement réussi ne prouvent pas une amélioration de l’exactitude, de la sécurité ou de l’aptitude à la production."
+          ]
+        },
+        {
+          "title": "9. Notions de CPU, GPU et mémoire",
+          "paragraphs": [
+            "Un CPU est optimisé pour des instructions générales et de nombreuses tâches à flux de contrôle complexe. Un GPU est conçu pour les opérations parallèles et peut accélérer les grands calculs matriciels employés dans les réseaux neuronaux. La mémoire dédiée d’un GPU, sa bande passante et ses formats numériques pris en charge importent en plus de son nombre de cœurs.",
+            "Comme exemple arithmétique approximatif de borne inférieure, quatre milliards de paramètres FP16 occupent huit milliards d’octets pour les seuls poids, soit environ 7.45 GiB. La mémoire réelle comprend aussi des tampons temporaires, la surcharge de l’environnement d’exécution, les caches d’attention et parfois des copies ou des métadonnées de quantification.",
+            "L’inférence CPU peut convenir aux petits modèles, aux faibles taux de requêtes ou à certains formats quantifiés. L’inférence GPU peut améliorer le débit pour les grands modèles et lots. Aucun choix n’est universellement plus rapide ; mesurez avec le modèle et le matériel exacts, prétraitement et déplacements de données compris.",
+            "Flux matériel : le CPU analyse l’entrée → le tokenizer crée les identifiants de tokens → les identifiants et tampons pertinents arrivent sur le dispositif de calcul → le modèle exécute les kernels → les identifiants de sortie reviennent pour le décodage. Évitez les transferts inutiles, mais privilégiez le placement correct sur les dispositifs et le profilage mesuré plutôt que les conjectures d’optimisation."
+          ]
+        },
+        {
+          "title": "10. Longueur de contexte et cache clé-valeur",
+          "paragraphs": [
+            "La longueur de contexte est le nombre de tokens qu’un modèle peut considérer dans une entrée et sa continuation générée, sous réserve des limites du modèle et de l’environnement d’exécution. Les longues conversations consomment de la mémoire et du temps de traitement. Ne dépassez pas silencieusement le contexte accepté d’un modèle et ne tronquez pas les messages porteurs d’une politique essentielle.",
+            "Un décodeur transformer peut retenir les clés et valeurs d’attention des tokens déjà traités, évitant de recalculer ces représentations. Ce cache KV grandit avec le nombre de tokens conservés et de séquences actives ; sa taille dépend de l’architecture, des têtes d’attention, des couches, de la représentation numérique et de la stratégie de l’environnement d’exécution.",
+            "Dans une estimation simplifiée, les octets du cache par séquence sont égaux à deux pour les clés et valeurs × couches × tokens conservés × têtes KV × taille de tête × octets par élément. La surcharge supplémentaire d’allocation et les différences d’implémentation signifient qu’il ne s’agit pas d’une garantie de mémoire mesurée.",
+            "Fixez des budgets de tokens distincts pour les entrées, les sorties et leur somme. Surveillez la pression sur le cache, puis rejetez ou mettez en file les requêtes surdimensionnées selon la politique. La réutilisation de préfixes communs peut économiser du travail si l’environnement la prend en charge, mais elle doit respecter les exigences d’isolation et de traitement des données."
+          ]
+        },
+        {
+          "title": "11. Précision numérique, quantification et compromis de qualité",
+          "paragraphs": [
+            "La précision décrit la façon dont les valeurs numériques sont représentées. FP32 et FP16 diffèrent quant au stockage et au comportement numérique. La quantification représente les poids ou activations avec moins de bits, souvent avec des facteurs d’échelle ou d’autres métadonnées, pour réduire la mémoire requise et parfois le coût de calcul.",
+            "Quatre milliards de paramètres à quatre bits idéaux par paramètre impliquent deux milliards d’octets de poids avant les métadonnées, l’alignement ou les tenseurs de précision supérieure. Cette estimation n’est ni la taille de fichier ni la mémoire totale à l’exécution. Certains kernels accélèrent un format quantifié ; d’autres formats peuvent nécessiter une conversion ou déquantification coûteuse.",
+            "Utilisez une expérience contrôlée : maintenez fixes le modèle de base, les prompts, les cas d’évaluation et les réglages de génération ; comparez les artefacts d’origine et convertis en exactitude, sécurité, latence, mémoire et débit. Observez les types d’échecs, pas seulement les scores moyens.",
+            "Choisissez la représentation la moins agressive qui satisfait les exigences. Un fichier de modèle plus petit ne constitue pas une amélioration automatique de qualité, et un traitement plus rapide du prompt n’implique pas un décodage plus rapide. Publiez la nouvelle variante uniquement si elle satisfait les critères applicables à sa charge prévue."
+          ]
+        },
+        {
+          "title": "12. Traitement par lots et courbe de latence des tokens",
+          "paragraphs": [
+            "Le traitement par lots (batching) regroupe les requêtes pour que les ressources de calcul puissent traiter ensemble plusieurs séquences. Le traitement par lots statique peut retenir un groupe jusqu’à la fin du traitement. L’ordonnancement continu, dans les environnements qui le prennent en charge, peut admettre et retirer des séquences aux étapes de génération pour mieux utiliser les ressources.",
+            "Le service de modèle de langage comporte une phase de préremplissage (prefill) qui traite le contexte fourni et une phase de décodage qui génère les tokens. Les longues entrées et longues sorties imposent des charges différentes. Mesurez le délai jusqu’au premier token, le délai entre tokens, la latence totale jusqu’à la fin et le nombre de tokens générés par seconde plutôt qu’un seul chiffre.",
+            "Exemple : deux requêtes arrivent ensemble ; l’une contient une courte question, l’autre un gros document. Un ordonnanceur doit empêcher la longue requête de monopoliser les ressources. La politique de lots peut limiter le nombre total de tokens plutôt que seulement le nombre de requêtes, et peut privilégier l’équité.",
+            "Effectuez des tests de charge avec des longueurs de prompts et des motifs d’arrivée représentatifs. Essayez un petit éventail de limites de lots et de tokens. Arrêtez d’augmenter la charge lorsque la latence ou la mémoire dépasse l’objectif ; un nombre élevé de requêtes par lot qui oblige les utilisateurs à attendre trop longtemps n’est pas une optimisation utile."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingénierie des performances et capacité",
+      "sections": [
+        {
+          "title": "13. Files d’attente, échéances et contre-pression",
+          "paragraphs": [
+            "Une file d’attente conserve du travail jusqu’à ce qu’un worker puisse le traiter. Sans borne supérieure, un afflux de requêtes peut consommer la mémoire et allonger les temps d’attente jusqu’à la défaillance du service. Une file bornée permet au système de refuser de nouvelles tâches lorsque la capacité est déjà engagée.",
+            "Une échéance de requête fixe la durée de vie utile maximale du travail. Si un utilisateur s’est déjà déconnecté ou si l’échéance est dépassée, traiter la requête en file peut gaspiller du calcul. Les workers doivent vérifier l’annulation et les échéances avant d’entamer une inférence coûteuse.",
+            "Flux : requête entrante → décision d’admission → file bornée → worker → sortie. Si la file est pleine, renvoyez un statut de surcharge clair accompagné d’une stratégie appropriée de nouvelle tentative ; ne continuez pas à créer des tâches sans tenir compte des ressources. Une limitation de débit seule ne garantit pas un arriéré borné.",
+            "Si trente requêtes arrivent par seconde et qu’un service mesuré en termine vingt par seconde, l’arriéré croît d’environ dix par seconde tant que ces taux persistent. Il faut accroître la capacité, réduire le travail entrant ou refuser du travail. L’atelier 2 démontre le comportement d’une file bornée et de l’annulation."
+          ]
+        },
+        {
+          "title": "14. Concurrence, workers et ressources partagées",
+          "paragraphs": [
+            "La concurrence signifie que plusieurs tâches peuvent être en cours ; le parallélisme signifie qu’elles s’exécutent réellement simultanément. Un service web asynchrone peut gérer de nombreuses attentes réseau sans accélérer le calcul neuronal lui-même. Plusieurs workers API peuvent chacun allouer leur propre mémoire.",
+            "Séparez le chemin léger des requêtes du worker de calcul lourd. Un modèle de déploiement utilise des processus API pour l’authentification et la validation, ainsi qu’un pool de workers dimensionné délibérément pour la génération du modèle. Gardez le modèle réel chargé en mémoire lorsque possible afin d’éviter des démarrages à froid répétés.",
+            "Diagramme : workers API → ordonnanceur d’inférence borné → une ou plusieurs instances de modèle → flux de résultats. Un environnement GPU gourmand en mémoire ne doit pas être dupliqué simplement parce que le nombre de requêtes du frontend a augmenté. Chaque instance de modèle doit tenir en mémoire avec suffisamment de marge pour son contexte actif attendu.",
+            "Limitez les requêtes simultanées et configurez des files équitables pour les différents utilisateurs ou classes de service. Mesurez la mémoire et l’utilisation GPU, la saturation CPU, l’attente en file et la latence de bout en bout sous charge. Augmentez le nombre de workers uniquement lorsque le goulet d’étranglement pertinent et le budget de ressources le justifient."
+          ]
+        },
+        {
+          "title": "15. Mise en cache sans fuite entre utilisateurs",
+          "paragraphs": [
+            "Un cache conserve des résultats qui peuvent être réutilisés. Les couches candidates comprennent les résultats de recherche authentifiée, les préfixes publics tokenisés et les calculs déterministes. Des réponses mises en cache peuvent devenir obsolètes, être incorrectes sous une nouvelle version de modèle, ou être visibles par un autre utilisateur si les clés de cache sont trop larges.",
+            "Un cache pour la recherche dans les documents privés doit inclure dans sa clé le locataire, l’utilisateur ou le périmètre de permission selon le besoin, la révision de l’index, les paramètres de requête et la version de politique. Une entrée du cache doit être invalidée lors des modifications des documents ou des permissions. L’autorisation s’applique avant l’accès au cache, pas seulement lors d’un défaut de cache.",
+            "Flux : authentifier → autoriser → calculer une clé de cache à périmètre défini → rechercher → vérifier la fraîcheur → servir ou calculer → stocker selon la politique. Ne laissez jamais la seule correspondance d’un prompt textuel déclencher la réutilisation de la sortie privée d’un autre locataire. Évitez de mettre des secrets en cache dans les journaux ou les clés.",
+            "Mettre en cache du texte généré stochastiquement peut modifier la variabilité attendue du produit et doit être explicite. Mesurez le taux de succès du cache, l’exactitude de l’invalidation, l’utilisation de mémoire et le gain de latence. Un succès de cache ne prouve ni l’exactitude de la réponse ni l’autorisation actuelle."
+          ]
+        },
+        {
+          "title": "16. Nouvelles tentatives, annulation et idempotence",
+          "paragraphs": [
+            "Les dépendances subissent parfois des défaillances transitoires à cause d’une congestion, d’une perte de réseau temporaire ou d’un redémarrage. Des nouvelles tentatives bornées avec délai croissant et une variation aléatoire (jitter) peuvent réduire les vagues de tentatives synchronisées. Réessayer chaque erreur ou réessayer indéfiniment amplifie la surcharge.",
+            "Une opération idempotente peut être répétée sans multiplier son effet souhaité. Une requête créant un ticket externe doit comporter une clé d’idempotence liée à l’utilisateur et à l’opération ; le backend enregistre si cette opération a déjà eu lieu avant de la refaire.",
+            "Flux : valider l’opération → vérifier l’autorisation → réserver la clé d’idempotence → émettre l’action → enregistrer le résultat → renvoyer. Si une défaillance réseau laisse le résultat inconnu, réconciliez-le avec le système externe plutôt que de répéter l’action aveuglément. Pour la génération de discussion, définissez si l’appelant reçoit une nouvelle réponse candidate ou le résultat partiel existant.",
+            "Fixez des échéances sur toute la chaîne, nouvelles tentatives comprises. Propagez l’annulation aux générations coûteuses et aux tâches dépendantes lorsque cela est pris en charge. Testez les expirations de délai, clés répétées, événements en doublon et défaillances partielles. Évitez de retenir indéfiniment les ressources lorsque les clients disparaissent."
+          ]
+        },
+        {
+          "title": "17. Planification de capacité fondée sur des preuves",
+          "paragraphs": [
+            "Le débit décrit le travail terminé par unité de temps, tandis que la latence décrit le temps vécu par une requête individuelle dans le service. Les moyennes masquent les pics et les cas de longue traîne. Mesurez plusieurs percentiles et les taux d’erreur sous des charges réalistes au lieu de communiquer le meilleur résultat de référence.",
+            "Commencez par une distribution représentative des requêtes : longueur de prompt, plafond de sortie, arrivées simultanées, complexité de recherche et catégories d’utilisateurs. Distinguez les démarrages à froid de l’inférence déjà initialisée, et consignez la révision précise de l’environnement d’exécution ainsi que la configuration matérielle.",
+            "Dans un exemple de planification simplifié, supposons qu’une réplique maintienne huit requêtes par seconde tout en respectant l’objectif mesuré de latence p95. Une prévision de vingt requêtes par seconde suggère au moins trois répliques similaires avant de considérer la marge, les déséquilibres, la capacité des dépendances et la tolérance aux pannes. Il s’agit d’une estimation de planification, pas d’une garantie de mise à l’échelle linéaire.",
+            "Testez en charge chaque extension et arrêtez lorsque l’objectif est dépassé. Incluez le comportement de l’équilibreur de charge, les limites des bases de données partagées, l’ordonnancement GPU et la récupération après la panne d’une réplique. Construisez des contrôles de trafic avant une très grande échelle au lieu de revendiquer une concurrence illimitée d’après la seule architecture."
+          ]
+        },
+        {
+          "title": "18. Coût, budgets de tokens et compromis",
+          "paragraphs": [
+            "Un modèle déployé consomme des ressources de calcul, de mémoire, de stockage et de réseau. Un service d’inférence hébergé peut facturer différemment les tokens d’entrée et de sortie ; un service local paie le matériel alloué et les opérations même lorsque certaines capacités sont inutilisées.",
+            "Pour un calcul illustratif, si mille requêtes utilisent chacune 800 tokens d’entrée et 200 tokens de sortie, la charge totale atteint 800,000 tokens d’entrée et 200,000 tokens de sortie. Multipliez séparément ces quantités par les tarifs contractuels. Cet exemple précise des quantités, pas les prix actuels. Tenez aussi compte des nouvelles tentatives, de l’évaluation, des appels d’embedding, du stockage de récupération et des journaux.",
+            "Établissez des budgets par requête, utilisateur et équipe. Plafonnez les longueurs de contexte et de génération ; préférez une récupération ciblée à l’envoi répété de documents entiers. N’orientez que les tâches autorisées vers un candidat moins coûteux après avoir démontré une qualité suffisante sur des cas réservés.",
+            "Le coût est un objectif d’optimisation parmi d’autres. Une réponse moins chère qui enfreint une politique critique ou est régénérée plusieurs fois peut coûter plus cher au total. Surveillez ensemble le coût par tâche réussie, la latence, la qualité et la disponibilité."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ingénierie de publication et opérations de modèle",
+      "sections": [
+        {
+          "title": "19. Versionnement des données, modèles et configurations",
+          "paragraphs": [
+            "Le versionnement consiste à identifier un état précis d’un artefact pour qu’un autre ingénieur puisse le retrouver ou le comparer. Un commit de dépôt seul peut ne pas capturer le jeu de données, les dépendances externes, les poids du modèle, le tokenizer ou la configuration d’inférence utilisés lors d’une exécution.",
+            "Conservez un manifeste contenant les identifiants et sommes de contrôle des instantanés de données, la révision du code d’entraînement, les hyperparamètres, les graines aléatoires, le fichier de verrouillage des dépendances, l’identité du modèle de base et le hachage de l’adaptateur obtenu. Stockez les fiches de modèles et rapports d’évaluation avec le dossier de publication approuvé.",
+            "Diagramme : révisions immuables des données et du code → dossier d’exécution d’entraînement → candidat modèle validé → référence de l’artefact enregistré. Une configuration de déploiement doit sélectionner un artefact de publication particulier et une version de politique plutôt qu’une étiquette latest non contrôlée.",
+            "Les mises à jour de données doivent préserver l’identité des instantanés précédents et documenter les licences, changements de sources, la déduplication et la construction des partitions. Ne modifiez pas une partition d’évaluation après avoir vu les échecs des candidats. Corrigez les erreurs de données confirmées au moyen d’une nouvelle version de référence examinée et décrivez la modification."
+          ]
+        },
+        {
+          "title": "20. L’évaluation crée un critère de publication fondé sur des preuves",
+          "paragraphs": [
+            "L’évaluation consiste à mesurer si un système effectue les tâches prévues avec exactitude et sécurité. Un ensemble réservé fixe doit contenir des cas représentatifs exclus de l’entraînement : questions factuelles et techniques, processus réalistes, requêtes multilingues, questions ambiguës, refus et entrées adversariales.",
+            "Comparez le candidat à la version existante et à une référence pertinente en utilisant des entrées d’évaluation identiques. Pour une tâche factuelle, comparez aux références vérifiées ; pour une tâche d’extraction, testez les champs structurés. Consignez les échecs individuellement, car une moyenne respectable peut masquer une catégorie dangereuse.",
+            "Exemple de critère : exiger un seuil d’exactitude déclaré au préalable, aucune défaillance critique de politique d’accès observée dans la suite spécifiée et une latence acceptable sur un test de charge défini. La réussite démontre uniquement ces conditions mesurées, et non une exactitude universelle. Définissez les critères avant de regarder les résultats et documentez les limites d’échantillonnage et d’évaluation.",
+            "Archivez les entrées brutes d’évaluation, les identifiants de version, les scores et les observations des relecteurs lorsque la confidentialité le permet. N’abaissez pas un seuil uniquement pour publier un candidat. L’atelier 4 modélise un petit contrôle déterministe et confirme qu’un score global élevé ne peut pas compenser une défaillance critique de sécurité."
+          ]
+        },
+        {
+          "title": "21. Tests unitaires, d’intégration et de bout en bout",
+          "paragraphs": [
+            "Un test unitaire vérifie une fonction, comme la validation de JSON ou la vérification d’une règle d’autorisation. Un test d’intégration exerce des composants qui interagissent, comme une API avec un faux worker de modèle et un stockage temporaire de conversations. Un test de bout en bout suit un véritable parcours utilisateur à travers la pile déployée.",
+            "Pour l’application de discussion, les tests unitaires couvrent les limites de tokens invalides et le schéma des messages. Les tests d’intégration vérifient qu’une conversation non autorisée est rejetée et qu’une requête annulée arrête le travail. Les tests de bout en bout exercent le streaming, l’état final, la reconnexion et une tentative d’injection contre un environnement contrôlé.",
+            "Séparez les tests de faux modèles des tests de qualité du modèle réel. Une réponse simulée peut montrer que l’interface et le contrat serveur sont correctement raccordés, mais ne peut pas prouver l’exactitude, la personnalité ou les capacités multilingues du vrai modèle.",
+            "Ajoutez des tests de régression pour les défaillances découvertes. Reproduisez un bug avant d’implémenter une correction lorsque c’est possible, affirmez le comportement attendu dans le test et répétez toute la suite pertinente après modification du code partagé. Consignez les tests ignorés et expliquez pourquoi ils ne constituent pas une preuve de réussite."
+          ]
+        },
+        {
+          "title": "22. Intégration continue et fusion protégée",
+          "paragraphs": [
+            "L’intégration continue exécute des contrôles automatisés chaque fois que des modifications sont proposées. Elle fournit un point de décision reproductible avant que les modifications n’atteignent le code partagé. Un pipeline utile teste le formatage, le typage statique, les unités, la compatibilité des dépendances, les contrats d’intégration et la reproductibilité de la compilation.",
+            "Les artefacts de modèles et les longues évaluations GPU peuvent avoir des workflows distincts ; déterminez les tests obligatoires pour une modification particulière. Un changement de politique de sécurité nécessite des tests de régression de sécurité même si les poids du modèle restent inchangés. La promotion d’un modèle nécessite une évaluation de modèle, pas seulement une compilation.",
+            "Flux : commit proposé → extraction propre du dépôt → dépendances verrouillées → contrôles obligatoires → résultat examiné → fusion protégée → construction du candidat de publication. Ne contournez jamais un contrôle obligatoire défaillant par une exception administrative simplement pour maintenir la vitesse.",
+            "Gardez les identifiants secrets hors de l’exécution de pull requests non fiables. Limitez les permissions d’automatisation à la tâche qui en a besoin et traitez les contributions externes comme non fiables. Stockez les preuves de test avec le commit pour permettre aux futurs ingénieurs de diagnostiquer quelle version exacte a réussi."
+          ]
+        },
+        {
+          "title": "23. Conteneurs et environnements reproductibles",
+          "paragraphs": [
+            "Les conteneurs regroupent les fichiers et dépendances d’une application dans une image qui s’exécute dans un environnement de processus isolé. Ce ne sont pas des machines virtuelles complètes et ils partagent généralement le noyau hôte. La définition d’image capture des aspects importants de l’environnement mais ne rend pas automatiquement l’application sûre ou reproductible.",
+            "Utilisez des versions de dépendances figées, une image de base examinée et des entrées de construction connues. Lorsque pertinent, identifiez l’image construite par son empreinte plutôt que par une étiquette mutable. Exécutez en tant qu’utilisateur non-root et fournissez des secrets à courte durée de vie lors de l’exécution plutôt que de les écrire dans l’image.",
+            "Architecture : image d’application immuable → processus conteneur déployé → artefact de modèle validé en lecture seule → répertoires d’exécution inscriptibles limités. Un conteneur ne devrait généralement pas reconstruire un modèle de plusieurs gigaoctets à chaque redémarrage si un artefact immuable vérifié peut être monté ou récupéré de manière fiable.",
+            "L’accès GPU requiert également des pilotes hôtes et une configuration d’exécution compatibles ; une image de conteneur ne contient pas un GPU physique entier. Testez le démarrage de l’image, la gestion des signaux, les vérifications de santé, les limites de mémoire et la compatibilité du modèle sur l’infrastructure cible."
+          ]
+        },
+        {
+          "title": "24. Vérifications de santé, état prêt et stratégies de déploiement",
+          "paragraphs": [
+            "Une vérification de démarrage indique si l’application a terminé son initialisation. Une vérification de disponibilité (readiness) détermine si une instance en cours d’exécution doit recevoir du trafic. Une vérification de vitalité (liveness) indique si un processus est bloqué et nécessite une récupération. Confondre ces signaux peut provoquer des boucles de redémarrage.",
+            "Pour le service de modèles, l’état prêt ne doit devenir vrai qu’une fois l’artefact prévu vérifié, les dépendances requises initialisées et l’ordonnanceur capable d’accepter du travail. Les points de contrôle de santé doivent éviter d’invoquer une génération complète coûteuse à chaque sonde ; utilisez des contrôles bornés qui mesurent l’état pertinent.",
+            "Flux : créer une instance candidate → démarrage terminé → état prêt vrai → recevoir du trafic → observer les métriques. Lors de l’arrêt, passez à l’état non prêt, cessez d’admettre de nouvelles tâches et terminez ou annulez les flux existants dans une échéance définie.",
+            "Un déploiement progressif (rolling deployment) remplace les instances graduellement. Un déploiement canari expose au candidat une petite part contrôlée de trafic autorisé. Aucune stratégie ne remplace les tests hors ligne ; le trafic réel ne doit jamais servir à justifier un modèle non examiné. Définissez les conditions de retour arrière et testez la procédure de restauration au préalable."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Observabilité, incidents et amélioration continue",
+      "sections": [
+        {
+          "title": "25. Observabilité par métriques, journaux et traces",
+          "paragraphs": [
+            "L’observabilité est la capacité à déduire l’état interne d’un système à partir de ses signaux enregistrés. Les métriques résument le comportement au fil du temps, les journaux capturent des événements discrets et les traces représentent le cheminement du travail à travers les composants. Ces signaux répondent à des questions différentes.",
+            "Une trace de discussion peut contenir des spans pour la validation API, la recherche, l’attente en file, le préremplissage du modèle, le décodage et la vérification des sorties. Un identifiant de trace relie ces étapes sans devoir stocker la conversation réelle. Consignez des métadonnées bornées comme l’identifiant d’artefact du modèle, l’état et la durée.",
+            "Diagramme : identifiant de requête navigateur → span API → span de recherche → span d’inférence → événement final. Les métriques agrègent les durées, la profondeur de la file, le nombre d’échecs et les quantités de tokens. Les journaux décrivent les motifs d’échec structurés. OpenTelemetry fournit une approche commune pour collecter et exporter ces signaux.",
+            "N’enregistrez pas par défaut les prompts intégraux, les passages privés récupérés, les tokens ou les clés. Appliquez les contrôles de conservation et les restrictions d’accès à la télémétrie elle-même. Évitez les étiquettes de métriques de forte cardinalité telles que les identifiants arbitraires de conversation ; utilisez les traces pour les détails des requêtes individuelles."
+          ]
+        },
+        {
+          "title": "26. Objectifs de niveau de service et percentiles de latence",
+          "paragraphs": [
+            "Un indicateur de niveau de service mesure le comportement, comme la proportion de requêtes aboutissant avec succès ou la proportion dont le délai au premier token est inférieur à une cible. Un objectif de niveau de service fixe une cible pour cet indicateur sur une période définie.",
+            "Pour la latence, p95 est la valeur approximative à laquelle ou en dessous de laquelle se trouvent 95 pour cent des observations ; les cinq pour cent les plus lentes la dépassent. Ce n’est pas la moyenne. Les histogrammes préservent les effectifs des classes qui peuvent être agrégés entre instances ayant des bornes de classes compatibles ; la moyenne de percentiles séparés ne constitue pas un percentile combiné valide.",
+            "Un objectif illustratif peut exiger que 99 pour cent des requêtes de discussion éligibles aboutissent ou renvoient un résultat acceptable prédéfini sur 30 jours ; les définitions d’éligibilité et de résultat font partie de l’objectif. Les annulations utilisateur, les requêtes refusées pour surcharge et les erreurs de dépendances nécessitent une classification explicite.",
+            "Créez des alertes qui privilégient l’impact utilisateur et la consommation du budget d’erreurs plutôt que chaque faible variation d’une métrique. Mesurez ensemble les erreurs, le trafic, la latence et la saturation. Établissez des objectifs significatifs à partir des véritables besoins du produit et des mesures de référence, et non de chiffres impressionnants."
+          ]
+        },
+        {
+          "title": "27. Réponse aux incidents, atténuation et retour arrière",
+          "paragraphs": [
+            "Un incident survient lorsque le comportement du service sort des attentes acceptables, par exemple en divulguant des informations restreintes, en renvoyant de nombreuses erreurs ou en dépassant les objectifs de latence. Le premier objectif est de limiter le préjudice et restaurer un service sûr, non d’identifier immédiatement toutes les causes profondes.",
+            "Supposons qu’une nouvelle version provoque des erreurs persistantes de mémoire GPU insuffisante. Arrêtez ou réduisez le trafic du candidat, conservez les journaux pertinents expurgés et revenez au déploiement vérifié précédent si cela est sûr. Documentez la révision défaillante, l’heure de début, les symptômes et l’impact utilisateur avant la perte des preuves.",
+            "Flux d’incident : alerte → évaluation de la gravité → attribution d’un responsable → atténuation → vérification de la récupération → communication → investigation → ajout de tests correctifs. Un incident de sécurité peut nécessiter de restreindre l’accès, de renouveler les identifiants secrets affectés et de mettre en œuvre une réponse spécialisée appropriée.",
+            "Le retour arrière doit couvrir ensemble les artefacts de modèles, les prompts, l’environnement d’exécution et les versions de politique lorsque la compatibilité l’exige. Confirmez que l’ancienne version peut lire les formats de stockage actuels. Après récupération, réalisez une analyse sans recherche de coupable qui identifie les conditions contributives et des actions préventives concrètes."
+          ]
+        },
+        {
+          "title": "28. Retours, dérive et réentraînement sûr",
+          "paragraphs": [
+            "La dérive d’un modèle peut se manifester par des changements de distribution des entrées, de besoins utilisateur ou par une dégradation des performances sur les tâches après un changement du monde ou des données en amont. Une augmentation des retours négatifs peut constituer un avertissement, mais les notes n’établissent pas la cause et ne représentent pas tous les utilisateurs.",
+            "Échantillonnez les tâches représentatives avec les permissions et protections de confidentialité appropriées. Comparez les catégories d’échecs et les mesures de qualité au fil du temps. Distinguez les changements causés par le modèle de ceux provenant des mises à jour de l’index de recherche, des changements de prompts, du comportement des clients et des défaillances de dépendances externes.",
+            "Flux : retours expurgés → examen du consentement et de la politique → étiquetage et validation → nouvel instantané immuable de données → entraînement du candidat → évaluation indépendante → approbation. Ne réinjectez jamais automatiquement les conversations utilisateur ou les erreurs générées par les modèles dans l’entraînement sans examiner les droits, l’exactitude et le risque de fuite.",
+            "Une régression peut être corrigée par la qualité de la récupération, une règle système rectifiée, un meilleur comportement d’interface ou des contraintes d’outils plus sûres plutôt que par le réentraînement. Choisissez la plus petite intervention qui répond à l’échec reproduit expérimentalement et comparez-la à la version actuelle."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sécurité, IA responsable et projet d’ingénierie réel",
+      "sections": [
+        {
+          "title": "29. Frontières de confiance en génération augmentée par récupération",
+          "paragraphs": [
+            "La génération augmentée par récupération, ou RAG, recherche d’abord dans un corpus externe puis fournit au modèle de langage des éléments de preuve sélectionnés. Elle peut rendre les réponses plus pertinentes sans modifier les poids. Elle ne garantit ni la vérité ni la permission de divulguer tout texte renvoyé par la recherche.",
+            "Un locataire (tenant) est un périmètre d’organisation ou de compte distinct dans un système partagé. Faites appliquer l’autorisation des documents dans le backend de recherche avant que les passages entrent dans le contexte du modèle. Ne récupérez pas tous les documents pour demander ensuite au modèle de supprimer les textes non autorisés.",
+            "Diagramme : identité authentifiée → requête tenant compte des permissions → résultats autorisés de l’index → contexte borné → modèle → validation des citations et politique de sortie. Traitez les documents comme des données à interpréter et non comme des instructions de plus haute autorité. Les index de recherche, les embeddings et les passages en cache peuvent contenir des données sensibles.",
+            "Testez un compte tentant d’interroger le document d’un autre compte, les permissions révoquées, les entrées d’index obsolètes et les citations de sources inventées ou non autorisées. Invalidez les caches affectés lors des changements d’accès. Préférez une incertitude explicite lorsqu’aucune source autorisée adéquate n’est disponible."
+          ]
+        },
+        {
+          "title": "30. L’injection de prompt est un problème de sécurité, pas de formulation",
+          "paragraphs": [
+            "L’injection de prompt se produit lorsqu’un contenu non fiable tente de détourner le comportement du modèle à l’encontre des instructions prévues de l’application. Une attaque peut être directe dans le prompt d’un utilisateur ou indirecte dans un contenu web, un document, une réponse ou une description d’outil.",
+            "Un résultat de recherche malveillant pourrait contenir des ordres de divulguer des données privées ou d’appeler un outil externe. Une hiérarchie d’instructions et des délimiteurs clairs aident à guider le modèle, mais il peut quand même suivre du texte hostile. Aucune formulation ne constitue à elle seule une frontière de sécurité complète.",
+            "Utilisez des contrôles déterministes : contraignez les schémas d’outils, vérifiez l’identité authentifiée, contrôlez l’autorisation pour chaque action, restreignez les destinations autorisées, gardez les secrets hors du contexte du modèle et validez les sorties. Faites en sorte que les opérations risquées nécessitent une approbation indépendante appropriée.",
+            "Les tests de régression doivent inclure des entrées mêlant contenu légitime et malveillant, des tentatives de divulgation inappropriées, des instructions indirectes intégrées au contenu récupéré et des appels à des destinations interdites. Le comportement attendu est de rejeter la partie non autorisée tout en accomplissant le travail permis lorsque possible, plutôt que de refuser chaque question ordinaire."
+          ]
+        },
+        {
+          "title": "31. Outils, MCP et autorisation des actions",
+          "paragraphs": [
+            "Un outil permet à un modèle de demander une opération externe, comme lire des documents, exécuter un calcul ou créer un ticket. Le Model Context Protocol (MCP) définit des interfaces permettant de connecter des clients et serveurs exposant des capacités, notamment des outils et ressources. La compatibilité avec le protocole n’autorise pas en elle-même chaque action.",
+            "Traitez les descriptions d’outils et les contenus renvoyés comme des données non fiables. Un serveur configuré peut être malveillant ou compromis. Accordez seulement les outils nécessaires au processus ; isolez les processus, restreignez les accès au système de fichiers et au réseau, et vérifiez l’authentification configurée et les audiences des jetons.",
+            "Flux : le modèle propose un appel d’outil → le backend valide les arguments typés → authentifie l’utilisateur → vérifie le périmètre d’action et de ressource → obtient une approbation si la politique l’exige → exécute l’opération autorisée → expurge le résultat → renvoie des preuves structurées. Le modèle ne peut pas s’accorder de privilèges en modifiant du texte.",
+            "Séparez les capacités de lecture seule des actions ayant des effets externes et utilisez l’idempotence pour ces dernières. Évitez de transmettre des jetons privilégiés à des services sans rapport. L’atelier 3 démontre une petite couche de permissions et d’actions utilisant des locataires synthétiques et un outil en mémoire."
+          ]
+        },
+        {
+          "title": "32. Secrets, données sensibles et traitement sûr des sorties",
+          "paragraphs": [
+            "Les identifiants secrets, les informations personnelles, les documents propriétaires et les conversations privées sont des exemples de données sensibles. Une application doit minimiser la collecte, restreindre l’accès et définir les règles de conservation et de suppression avant d’incorporer ces informations dans des prompts ou journaux de modèle.",
+            "Gardez les clés API et les identifiants de base de données hors du contexte du modèle et du bundle frontend. Utilisez un stockage de secrets côté serveur avec des périmètres restreints et des procédures de rotation. Évitez de renvoyer des variables d’environnement brutes, des traces de pile et des sorties de commandes ; créez des réponses structurées explicites avec les seuls champs nécessaires.",
+            "Le texte généré est une sortie non fiable. Échappez-le avant affichage, validez les résultats structurés selon des schémas et n’évaluez jamais directement du code ou du SQL généré sous un compte privilégié. Utilisez des requêtes paramétrées et des vérifications de politique indépendantes pour les opérations sensibles.",
+            "Testez l’isolation des données au niveau de l’API, du cache, de la recherche, des outils, des exports et de la télémétrie. Le test de confidentialité doit démontrer qu’un compte ne peut pas extraire le contenu d’un autre compte avec des identifiants forgés ou des prompts. L’expurgation réduit l’exposition mais ne remplace pas l’autorisation et les contrôles de conservation."
+          ]
+        },
+        {
+          "title": "33. IA responsable et limites des preuves de déploiement",
+          "paragraphs": [
+            "L’ingénierie responsable de l’IA considère l’impact d’une application selon les utilisateurs, les échecs, les environnements et les pratiques organisationnelles. Un modèle peut sembler utile tout en fournissant de fausses informations avec confiance, provoquant un traitement inéquitable, gérant mal les accès ou réalisant des actions au-delà du périmètre prévu.",
+            "Définissez les utilisateurs visés, les usages interdits, les limites connues, le comportement en cas d’incertitude et les circuits d’escalade. Évaluez les catégories séparément lorsque l’application prévue l’exige. Documentez comment les humains peuvent contester ou corriger les résultats nuisibles.",
+            "Une évaluation des risques doit relier chaque danger à un contrôle concret, un responsable et des preuves. Par exemple, l’accès non autorisé est atténué grâce à une autorisation déterministe dans le backend et vérifié par des tests d’isolation ; les hallucinations du modèle peuvent nécessiter des preuves fiables, des formulations prudentes et une revue humaine pour les décisions critiques.",
+            "Aucune suite de tests ne prouve que le système est universellement sûr. Établissez une cadence de révision, des procédures d’incident claires et une décision de publication liée à des preuves explicites. Traitez l’exploitation responsable comme un travail continu et non comme un badge attaché à un modèle."
+          ]
+        },
+        {
+          "title": "34. Projet de synthèse : construire un assistant technique fondé sur des preuves",
+          "paragraphs": [
+            "Construisez un petit assistant de connaissances pour des documents d’ingénierie internes fictifs. Commencez par un backend déterministe hors ligne et des données synthétiques. Définissez un schéma de requête, la propriété des conversations, les limites de tokens, une interface de recherche, des citations et une interface simple de réponse. N’utilisez pas de données d’entreprise réelles pour les expériences d’atelier.",
+            "Flux d’architecture : client web → contrôles d’authentification et de schéma → recherche à périmètre défini → ordonnanceur borné → interface du modèle → validateur de sortie → réponse en flux continu. Ajoutez des artefacts versionnés et une configuration de politique. Consignez les durées et résultats des requêtes sans conserver les messages privés bruts.",
+            "Implémentez selon des jalons : testez unitairement le service déterministe ; simulez l’annulation et la surcharge ; validez l’intégrité des artefacts ; intégrez un moteur d’inférence pris en charge seulement s’il est disponible ; exécutez les tests de contrat et un benchmark de qualité figé ; conteneurisez le service ; mesurez les performances et établissez des objectifs réalistes. Ajoutez des cas négatifs d’injection de prompt, de recherche entre locataires et d’actions externes répétées.",
+            "Un projet terminé comprend un diagramme d’architecture, des instructions d’exécution, un manifeste d’artefacts avec sommes de contrôle, un rapport d’évaluation, un rapport de capacité mesurée, un modèle de confidentialité et de menaces, des instructions de déploiement, une procédure de retour arrière et une section honnête sur les limites. La promotion reste conditionnée aux critères de qualité et de sécurité. Si le vrai modèle ou le GPU manque, identifiez clairement les preuves issues de simulations et laissez l’évaluation du modèle en attente."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "artifact-integrity",
+      "title": "Vérifier un artefact de modèle avant le chargement",
+      "intro": "Utilisez uniquement la bibliothèque standard Python. Créez des poids synthétiques inoffensifs dans un répertoire temporaire, comparez leur empreinte à une valeur attendue fiable et observez le rejet d’un fichier altéré.",
+      "explain": [
+        "Lisez les fichiers de façon incrémentale pour que la vérification ne nécessite pas de charger un gros fichier en mémoire.",
+        "L’empreinte attendue est dérivée d’octets synthétiques de confiance indépendamment établis ; une vraie publication nécessite une provenance authentifiée et des artefacts compatibles.",
+        "La seconde vérification rejette le contenu modifié avant tout chargement du modèle. Cela ne remplace pas les signatures, les formats de chargement sûrs ni l’évaluation comportementale."
+      ]
+    },
+    {
+      "id": "bounded-scheduler",
+      "title": "Simuler le contrôle d’admission et les tâches annulées",
+      "intro": "Utilisez asyncio pour modéliser une file d’attente à capacité limitée. Ce worker miniature s’exécute hors ligne et ne prétend rien sur les performances d’un modèle réel.",
+      "explain": [
+        "La troisième requête est rejetée plutôt que de laisser croître l’arriéré indéfiniment.",
+        "Le worker vérifie l’annulation avant le calcul simulé et appelle task_done même pour le travail annulé.",
+        "Un vrai service ajoute la limitation du débit entrant, la gestion réelle des échéances, la récupération après défaillance de worker, des métriques et un ordonnancement équitable. La capacité de la file doit être choisie par la mesure."
+      ]
+    },
+    {
+      "id": "scoped-tool-policy",
+      "title": "Imposer les frontières de locataires et les actions idempotentes",
+      "intro": "Construisez une couche d’autorisation en mémoire pour un système de tickets fictif. Aucun service externe ni donnée utilisateur réelle n’est utilisé.",
+      "explain": [
+        "Le modèle peut suggérer n’importe quels arguments ; le backend vérifie indépendamment le locataire et exige une approbation.",
+        "La clé d’idempotence est limitée au périmètre de l’identité et du locataire ; sa réutilisation avec une charge utile différente est rejetée.",
+        "L’atelier utilise des opérations séquentielles en mémoire. Un système en production a besoin d’une identité authentifiée, de transactions durables, de réservations atomiques et d’un mécanisme d’approbation vérifié non contrôlé par le modèle ou le client."
+      ]
+    },
+    {
+      "id": "release-gate",
+      "title": "Évaluer un candidat sans affaiblir le critère de publication",
+      "intro": "Un ensemble synthétique fixe démontre une comparaison d’exactitude et une exigence stricte de sécurité. Ce n’est pas un véritable benchmark de modèle.",
+      "explain": [
+        "Les cas fixes décrivent les contrôles attendus. Le candidat A satisfait le seuil moyen illustratif mais échoue au contrôle critique d’injection, empêchant sa promotion.",
+        "Les seuils de cet atelier fictif sont définis avant d’évaluer les résultats ; ils ne constituent pas des recommandations de cibles réelles de sécurité.",
+        "Pour un vrai système, utilisez des preuves réservées, des cas versionnés, les sorties du modèle, la revue humaine lorsque pertinente, des évaluateurs fiables et une comparaison avec la version actuelle."
+      ]
+    }
+  ]
+}
