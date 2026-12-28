@@ -1,0 +1,354 @@
+{
+  "course": "data-engineering",
+  "target": "pl",
+  "source_sha256": "de9707e9459470cf4d06b6277f91d6e0a96fdf020b818ad52ff7bbfc833e3aa3",
+  "title": "Inżynieria danych dla AI",
+  "parts": [
+    {
+      "title": "Podstawy: praca z danymi",
+      "sections": [
+        {
+          "title": "Co robi inżynier danych w projektach AI",
+          "paragraphs": [
+            "Model może uczyć się jedynie wzorców reprezentowanych przez jego przykłady treningowe. Inżynieria danych buduje systemy zbierające, organizujące, walidujące i dostarczające te przykłady. Data science bada, jakie wzorce istnieją; inżynieria uczenia maszynowego buduje i wdraża modele; inżynieria danych zapewnia niezawodność danych wejściowych. W małych zespołach jedna osoba może wykonywać wszystkie trzy zadania.",
+            "Rozważ klasyfikator dla obsługi klienta. Jego źródłem jest strumień zgłoszeń, celem przypisana kategoria, a wyjście pomaga przekierowywać nowe wiadomości. Inżynier tworzy potok prowadzący od rekordów źródłowych przez niezmienną warstwę surową, walidację, oczyszczone tabele i etykietowane zbiory danych do wersjonowanej migawki treningowej. Usługa inferencji powinna otrzymywać te same wejścia w tej samej postaci.",
+            "Warstwa danych to nie tylko kod przetwarzania wstępnego w notebooku. Obejmuje umowy z producentami danych, autoryzację, harmonogramy, zapisy umożliwiające odzyskanie danych, kontrole jakości, logi oraz dowody, że opublikowana migawka jest odtwarzalna. Zaawansowana sieć neuronowa nie naprawi zbioru danych, w którym wartości docelowe pochodzą z wadliwego procesu etykietowania.",
+            "Zacznij od niewielkiego projektu lokalnego: wczytaj 20 syntetycznych zgłoszeń, zweryfikuj ID i kategorie, zmierz liczbę odrzuconych wierszy i zapisz czysty plik JSONL. Narysuj przepływ danych przed dodaniem usług chmurowych. Sukces oznacza, że drugie identyczne uruchomienie wytwarza równoważne rekordy, a nie jedynie to, że pierwszy skrypt kończy pracę bez błędu."
+          ]
+        },
+        {
+          "title": "Podstawy Pythona i struktury danych",
+          "paragraphs": [
+            "Zmienna to nazwa powiązana z obiektem. Liczby, ciągi znaków, wartości logiczne i None reprezentują podstawowe wartości; lista zawiera uporządkowane elementy, krotka reprezentuje uporządkowaną niezmienną kolekcję, słownik odwzorowuje klucze na wartości, a zbiór (set) przechowuje unikalne elementy, dla których można obliczyć hash. Zgłoszenie może być słownikiem, a zbiór danych listą słowników zgłoszeń.",
+            "Pętle przetwarzają rekordy, warunki decydują, czy rekordy spełniają regułę, a funkcje grupują operacje, które można testować niezależnie. W przypadku normalizatora zgłoszeń przyjmij rekord, zweryfikuj jego pola, a następnie zwróć nowy rekord zamiast nieoczekiwanie modyfikować obiekt kodu wywołującego. Wyjątki powinny odróżniać nieprawidłowe dane od awarii infrastruktury.",
+            "W przypadku dużych plików unikaj zapisywania wszystkich wierszy, chyba że jest to konieczne. Iteratory i generatory zwracają po jednym rekordzie naraz, dzięki czemu walidacja lub agregacja mogą działać z pamięcią proporcjonalną do aktywnej partii, a nie całego zbioru danych. Zbiór używany do deduplikacji nadal rośnie wraz z liczbą unikalnych kluczy, dlatego w bardzo dużej skali może być potrzebne sortowanie zewnętrzne lub trwały magazyn indeksowany kluczami.",
+            "Ćwicz zliczanie etykiet za pomocą słownika, filtrowanie pustych tekstów za pomocą warunku i utrzymywanie zbioru już napotkanych identyfikatorów rekordów. Napisz test jednostkowy dla pustego rekordu i powtarzającego się ID. Wybieraj opisowe nazwy i oddziel czytanie, przekształcanie i zapisywanie, aby można było diagnozować błędy na odpowiedniej granicy."
+          ]
+        },
+        {
+          "title": "CSV, JSON i JSON Lines",
+          "paragraphs": [
+            "CSV przechowuje dane prostokątne, wykorzystując rozdzielane pola i reguły znaków ucieczki. Używaj modułu csv zamiast dzielić każdy wiersz przy przecinku: nazwa ujęta w cudzysłów może prawidłowo zawierać przecinki lub znaki nowego wiersza. CSV nie koduje niezawodnie bogatego systemu typów, dlatego schemat lub krok walidacji musi interpretować wartości jako liczby, daty bądź ciągi znaków.",
+            "JSON reprezentuje zagnieżdżone obiekty, tablice i wartości proste. JSON Lines (JSONL) konwencjonalnie umieszcza jedną niezależną wartość JSON w każdym wierszu; jest przydatny do strumieniowego przetwarzania rekordów rozmów, ponieważ każdy wiersz można analizować i walidować niezależnie. Cała tablica JSON również stanowi poprawny JSON, ale nie jest zbiorem danych zorientowanym wierszowo.",
+            "Przykład rozmowy może mieć wiadomości, ustawienia językowo-regionalne (locale), identyfikator źródła i metadane zgody. Jawnie zadeklaruj UTF-8 i zachowaj Unicode; zmiana normalizacji może zmienić tekst widoczny dla użytkownika. Jeśli przetwarzasz zagnieżdżone wiadomości jako CSV, spłaszczaj je świadomie zamiast tracić ich hierarchię.",
+            "Przed publikacją pliku przeanalizuj go od początku do końca, odrzuć zduplikowane ID, udokumentuj wymagane pola i policz rekordy. Zapisz sumę kontrolną dokładnych bajtów. Liczba wierszy nie dowodzi poprawności rekordów, a suma kontrolna nie dowodzi, że treść jest poprawna lub prawnie dopuszczona do ponownego użycia."
+          ]
+        },
+        {
+          "title": "Relacyjne bazy danych i SQL",
+          "paragraphs": [
+            "Relacyjna baza danych przechowuje ustrukturyzowane wiersze z polami, ograniczeniami i relacjami. Klucz główny identyfikuje wiersz; klucz obcy odwołuje się do innej tabeli. Na przykład zgłoszenie odwołuje się do ID klienta, a osobna tabela etykiet zapisuje ID zgłoszenia i wynik anotacji. Pozwala to uniknąć wielokrotnego kopiowania atrybutów klienta do każdego zgłoszenia.",
+            "SQL opisuje, które wiersze i kolumny mają być zwrócone, zamiast ręcznie określać iterację. SELECT wybiera pola, WHERE filtruje wiersze, a ORDER BY jawnie definiuje kolejność wyjścia. GROUP BY zbiera wiersze w grupy dla funkcji agregujących, takich jak COUNT lub AVG. Null oznacza wartość nieznaną lub brakującą i wymaga starannej obsługi; COUNT(column) pomija wartości null, podczas gdy COUNT(*) liczy wiersze.",
+            "Używaj zapytań parametryzowanych dla wartości zamiast konkatenacji niezaufanych ciągów znaków i definiuj kontrole unikalności tam, gdzie są właściwe. Transakcje grupują zmiany tak, aby sekwencja zapisów mogła się powieść lub zawieść jako jedna jednostka. W potoku treningowym zapytanie wybierające dane powinno być wersjonowane razem z migawką wejściową i jej granicami dat.",
+            "Zacznij lokalnie od SQLite. Utwórz tabelę tickets, tabelę labels i zapytanie zwracające każdy zatwierdzony przykład z etykietą. Sprawdź liczbę łączną i liczby według klas, a następnie celowo dodaj zduplikowaną etykietę, aby zrozumieć znaczenie ograniczenia bazy danych. Poprawnie wykonane zapytanie może nadal zwracać przykłady treningowe, które są metodologicznie nieprawidłowe."
+          ]
+        },
+        {
+          "title": "Złączenia, czas i agregacja",
+          "paragraphs": [
+            "Złączenie wewnętrzne (inner join) zachowuje wiersze o pasujących kluczach; złączenie lewostronne (left join) zachowuje wiersze z lewej strony, nawet gdy brakuje dopasowania. Jeśli jedna ze stron ma powtarzające się klucze, złączenie może zwielokrotnić wiersze. Przed połączeniem poznaj krotność relacji. Porównanie liczby unikalnych ID zgłoszeń przed złączeniem i po nim to podstawowe zabezpieczenie.",
+            "Funkcje okna obliczają wartości na powiązanych wierszach bez koniecznego redukowania ich do jednego wiersza na grupę. Przydają się do porządkowania zdarzeń lub obliczania cech aktywności w oknach kroczących. Znaczniki czasu zdarzeń powinny jawnie określać strefę czasową i odróżniać czas wystąpienia od czasu dostarczenia przez producenta.",
+            "W przykładzie przewidywania oszustw liczba zakupów dokonanych przez klienta przed transakcją stanowi prawidłową cechę, jeśli można ją było znać w momencie przewidywania. Zliczanie zakupów po tej transakcji powoduje wyciek przyszłych informacji. Zawsze określaj czas obserwacji i ograniczaj zarówno czas zdarzenia, jak i czas dostępności, gdy zdarzenia mogą przybywać z opóźnieniem.",
+            "Przetestuj jedną jednostkę ze zdarzeniami historycznymi i przyszłymi, drugą jednostkę bez historii oraz jednakowe znaczniki czasu. Poprawna tabela cech zachowuje wszystkie wiersze predykcji, przestrzega granicy czasowej i definiuje znaczenie pustej historii. Używaj jawnego sortowania i deterministycznego rozstrzygania remisów podczas raportowania lub materializowania wierszy."
+          ]
+        },
+        {
+          "title": "Przechowywanie: bazy danych, hurtownie, jeziora i Parquet",
+          "paragraphs": [
+            "Baza danych obsługująca transakcje produktu optymalizuje rutynowe odczyty i zapisy. Hurtownia danych jest projektowana do zapytań analitycznych na rekordach historycznych. Jezioro danych często przechowuje pliki w magazynie obiektowym, obsługując różne formaty i silniki przetwarzania. Są to role architektoniczne, a nie wzajemnie wykluczające się produkty.",
+            "Formaty wierszowe są proste w przypadku pozyskiwania rekord po rekordzie. Formaty kolumnowe, takie jak Parquet, organizują wartości według kolumn i mogą umożliwić silnikom odczyt tylko istotnych pól lub pomijanie grup wierszy przy użyciu metadanych, zmniejszając I/O dla odpowiednich zapytań. Skuteczność kompresji zależy od kodowania i rzeczywistego rozkładu danych.",
+            "Partycjonowanie dużego zbioru według daty może ograniczać zbędne odczyty, gdy zadania filtrują według daty. Nadmierne partycjonowanie tworzy wiele małych plików i narzut metadanych. Niezmienna warstwa surowa zachowuje to, co dotarło; warstwa przygotowana udostępnia zwalidowane rekordy, a warstwa wydań przechowuje migawkę treningową.",
+            "Wybierz najprostsze rozwiązanie przechowywania, które spełnia wymagania dotyczące przepustowości, trwałości, prywatności i odzyskiwania. Lokalny prototyp może używać SQLite i JSONL. Przy większej skali dodawaj partycjonowany magazyn obiektowy, metadane katalogowe i silnik analityczny tylko wtedy, gdy ich narzut operacyjny jest uzasadniony."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Niezawodne pozyskiwanie i przekształcanie danych",
+      "sections": [
+        {
+          "title": "Zbieranie danych i definiowanie kontraktów źródłowych",
+          "paragraphs": [
+            "Zidentyfikuj zadanie, które dane mają wspierać, zanim zdecydujesz, jakie pola zbierać. Kontrakt źródłowy opisuje właściciela danych, strukturę rekordu, identyfikatory, semantykę znaczników czasu, akceptowane wartości, częstotliwość dostaw, przewidywany wolumen i sposób ogłaszania zmian. Ogranicza to niejednoznaczne założenia na dalszych etapach.",
+            "Źródła syntetycznego asystenta pomocy technicznej mogą obejmować dokumentację produktu, na której wykorzystanie uzyskano zgodę, przykładowe rozmowy z obsługi i niezależnie sprawdzone etykiety. Zachowaj identyfikowalność każdego źródła zamiast mieszać wszystko w anonimowym pliku tekstowym. ID źródła umożliwia zbadanie wadliwej partii lub usunięcie treści w razie zmiany praw dostępu.",
+            "Kolektor powinien ograniczać swój zakres do zatwierdzonych źródeł i unikać niepotrzebnych danych identyfikujących osoby. Brak autoryzacji lub niejasne warunki ponownego użycia są przeszkodą, a nie zachętą do bardziej agresywnego scrapingu. Zbieranie danych musi również respektować limity API i warunki operacyjne.",
+            "Utwórz rejestr źródeł: ID źródła, właściciel, cel, metoda dostępu, licencja, oczekiwane pola, wersja, polityka przechowywania i kontakt. Zwaliduj małą próbkę względem kontraktu, a następnie zbuduj zautomatyzowany konektor. Przejrzyj te szczegóły, gdy producenci zmieniają schematy lub warunki zbierania."
+          ]
+        },
+        {
+          "title": "Pozyskiwanie wsadowe i strumieniowe",
+          "paragraphs": [
+            "Pozyskiwanie wsadowe przetwarza skończone grupy, takie jak codzienne eksporty. Pozyskiwanie strumieniowe konsumuje ciągłą sekwencję zdarzeń z krótszym opóźnieniem. Potok wsadowy może być prostszy przy codziennym ponownym trenowaniu; strumieniowanie może być przydatne, gdy usługa cech online potrzebuje aktualnych zliczeń zdarzeń. Żaden wybór nie gwarantuje czasu rzeczywistego ani poprawności.",
+            "Architektura strumieniowa często umieszcza trwały dziennik zdarzeń między producentami a konsumentami. Konsumenci zachowują informacje o postępie, takie jak offsety. Awarie, ponowne próby i powtórne odtwarzanie mogą powodować podwójne przetwarzanie w zależności od gwarancji dostarczania i zachowania aplikacji. Trwałe ID zdarzeń i idempotentne zapisy pomagają ograniczyć duplikację.",
+            "Czas zdarzenia to znacznik czasu powiązany z zarejestrowaną aktywnością, natomiast czas przetwarzania to moment, gdy potok ją obsłużył. Spóźnione zdarzenie może zaktualizować historyczny agregat. Zdecyduj, czy czekać, przeliczać dotknięte okna, czy przenosić szczególnie opóźnione zdarzenia do kwarantanny zgodnie z wymaganiami biznesowymi aplikacji.",
+            "W pierwszym projekcie odczytaj katalog codziennych partii JSONL i trwale zapisz ID ukończonych partii. Zasymuluj ponowienie wczorajszej partii. Następnie zasymuluj spóźniony rekord i pokaż, czy wynikowe cechy zostają skorygowane, czy zamrożone. Dodaj infrastrukturę strumieniową dopiero po zrozumieniu tej semantyki."
+          ]
+        },
+        {
+          "title": "API, stronicowanie i idempotencja",
+          "paragraphs": [
+            "Klient pozyskujący dane przez API przekształca rekordy dostawcy w lokalny zbiór danych. Musi poprawnie interpretować stronicowanie: używaj udokumentowanego tokena strony, kursora lub zakresu zamiast zgadywać, ile elementów będzie dostępnych. Zapisz wersję źródła i żądany przedział czasu, aby można było powtórzyć nieudane pobranie.",
+            "Ustaw ograniczone limity czasu połączenia i odczytu, stosuj ograniczenia częstotliwości i ponawiaj wyłącznie błędy, dla których ponowienie jest uzasadnione. Przejściowe awarie usług mogą być ponawiane z narastającą przerwą (backoff); nieprawidłowe dane dostępowe lub naruszenia schematu zwykle wymagają korekty, a nie nieskończonych prób. Nie zapisuj w logach tokenów API ani pełnych wrażliwych odpowiedzi.",
+            "Idempotencja oznacza, że ponowienie logicznie identycznej operacji pozyskiwania nie wywołuje dodatkowych skutków. Stosuj stabilne ID zdarzeń, politykę upsert, jeśli dozwolona, albo niezmienne nazwy partycji powiązane z manifestami ukończenia. Zapisuj wyjście atomowo i przesuwaj znacznik postępu (watermark) dopiero, gdy oczekiwane rekordy zostaną zaakceptowane lub rozliczone.",
+            "Testuj przerwane pobierania, powtarzające się strony, puste strony i nieoczekiwane odpowiedzi. Zapisuj informacje o checkpointach bez przechowywania w nich danych dostępowych. Odporny konektor zgłasza powód nieukończonego zadania, zachowuje wcześniejsze prawidłowe migawki i nigdy po cichu nie oznacza częściowego zbioru danych jako kompletnego."
+          ]
+        },
+        {
+          "title": "ETL, ELT i architektura potoków",
+          "paragraphs": [
+            "Extract, Transform, Load (ETL) zmienia przychodzące dane, zanim trafią do systemu docelowego. Extract, Load, Transform (ELT) najpierw umieszcza dane w docelowym środowisku przechowywania lub obliczeń, a następnie je tam przekształca. Oba podejścia mogą być prawidłowe; koszt, wrażliwość i dostępne zasoby obliczeniowe określają właściwą architekturę.",
+            "Częsty projekt to źródło → pozyskiwanie → ograniczony magazyn surowych danych → walidacja i kwarantanna → przygotowane tabele → wersjonowany zbiór danych modelu. Przygotowana baza danych wspiera analityków, natomiast artefakty modeli zachowują własne manifesty wydania. Nie udostępniaj pośrednich surowych danych konsumentom bez uzasadnionej potrzeby.",
+            "ETL może uniknąć ładowania niepotrzebnych wrażliwych pól do szeroko dostępnego magazynu, natomiast ELT może uczynić przekształcenia powtarzalnymi na historycznych wejściach i wykorzystywać zasoby obliczeniowe hurtowni. Żadne podejście nie usuwa obowiązku egzekwowania kontroli dostępu i retencji. Surowy magazyn nie powinien stawać się nieograniczonym archiwum prywatnych danych.",
+            "Każda granica powinna być testowalna: potwierdź liczby rekordów źródła, poprawność schematu, rozliczenie zaakceptowanych i odrzuconych, liczby docelowe i integralność artefaktów. Zaprojektuj możliwość ponownego przetworzenia jednej partycji bez odbudowy wszystkich. Udokumentuj, które przekształcenia są destrukcyjne oraz jak pierwotne wejście pozostaje odzyskiwalne tam, gdzie pozwala na to retencja."
+          ]
+        },
+        {
+          "title": "Schematy, kontrakty i ewolucja",
+          "paragraphs": [
+            "Schemat opisuje zarówno nazwy pól, jak i strukturę oraz typy dozwolone w rekordzie. JSON Schema może wymagać właściwości, ograniczać wartości i określać zagnieżdżone obiekty. Kontrakt może również obejmować semantykę niemożliwą do wyrażenia za pomocą typów podstawowych, na przykład to, że znacznik czasu odpowiada zdarzeniu, a nie czasowi przesłania.",
+            "Załóżmy, że rekordy zgłoszeń zawierają obecnie id, text i category. Dodanie opcjonalnych ustawień językowo-regionalnych może być zgodne z konsumentami tolerującymi nieznane pola; zmiana nazwy category na label lub typu tego pola może uszkodzić istniejące transformacje. Zgodność zależy od kontraktu czytelnika i zapisującego, a nie tylko od nowego schematu.",
+            "Waliduj wersje schematów na wejściu i stosuj jawne migracje, gdy stare rekordy wymagają przekształcenia. Nigdy nie zgaduj, że brakujący cel ma otrzymać dowolną etykietę. Nieznane pola można ignorować lub odrzucać zgodnie z kontraktem, lecz schemat nie powinien po cichu usuwać kluczowych metadanych pochodzenia lub zgody.",
+            "Utwórz dane testowe dla poprawnych rekordów, błędnych typów, brakujących wymaganych wartości, nieoczekiwanych kategorii i zagnieżdżonych tablic. Uruchom te testy w CI i na małych partiach rzeczywistych danych. Kontrola schematu sprawdza składnię i oczekiwania strukturalne; nadal potrzebne są kontrole semantyczne i statystyczne."
+          ]
+        },
+        {
+          "title": "Kontrole jakości, kwarantanna i warunki wydania",
+          "paragraphs": [
+            "Jakość danych obejmuje kompletność, poprawność formalną, unikalność, spójność, aktualność i dokładność. Pozornie poprawny znacznik czasu może nadal być błędny. Sprawdzaj zarówno ograniczenia na poziomie rekordów, jak i właściwości zbioru danych, takie jak rozkład etykiet, odsetek duplikatów, liczba wierszy i harmonogram dostaw.",
+            "Poddaj kwarantannie rekordy, których nie można bezpiecznie zaakceptować, w miejscu o ograniczonym dostępie z minimalnym kodem przyczyny i odwołaniem do rekordu źródłowego. Zachowaj dowody wystarczające do korekty, unikając powielania wrażliwych danych. Oddziel oczekiwane odrzucenia od awarii infrastruktury; nieudany zapis nie powinien być liczony jako zły przykład.",
+            "Przed trenowaniem zdefiniuj mierzalne, sprawdzone warunki jakości. Na przykład każdy zatwierdzony rekord klasyfikacyjny musi mieć znaną etykietę, każdy opublikowany identyfikator musi być unikalny, a suma rekordów zaakceptowanych i odrzuconych musi odpowiadać każdemu pomyślnie sparsowanemu wierszowi wejścia. Tolerancja liczbowa powinna wynikać z rzeczywistych wymagań, a nie z dowolnego efektownie wyglądającego progu.",
+            "Utwórz jawny raport jakości zawierający kontrole, wyniki, liczby i wersję wejściową. Przerwij wydanie, jeśli niezmiennik blokujący jest naruszony, i zachowaj wcześniejszy sprawdzony zbiór danych. W przypadku ostrzeżeń umożliwiających naprawę przypisuj odpowiedzialność i badaj wzorce zamiast trwale utrwalać wyjątki."
+          ]
+        },
+        {
+          "title": "Orkiestracja, ponowienia i uzupełnianie danych historycznych",
+          "paragraphs": [
+            "Orkiestrator planuje zadania, śledzi zależności i zapisuje stany wykonania. DAG jest skierowanym grafem acyklicznym, którego krawędzie wskazują zależności. W zadaniu dotyczącym zbioru danych modelu pozyskanie źródła musi zakończyć się przed walidacją, a pomyślna walidacja jest wymagana przed publikacją artefaktu treningowego.",
+            "Zadanie powinno przetwarzać zadeklarowany przedział, a nie domyślnie korzystać z bieżącej daty przy każdym ponowieniu. Dla zadania dziennego używaj daty partycji dostarczonej przez harmonogram. Zapisuj wyjścia zadań w stabilnych lokalizacjach lub tymczasowych ścieżkach przygotowawczych, a następnie zatwierdzaj je po walidacji.",
+            "Backfill odtwarza historyczne przedziały, na przykład po poprawieniu parsera lub dodaniu kolumny. Ogranicz współbieżność, aby chronić systemy źródłowe. Przypnij wersję kodu, schemat i migawkę źródła, gdy wymagane jest dokładne historyczne odtworzenie; uruchamianie dzisiejszego kodu na zmiennych źródłach nie gwarantuje odtworzenia poprzedniego wyniku.",
+            "Rejestruj czas trwania zadania, liczbę ponowień, odrzucone rekordy i ID opublikowanych artefaktów. Przetestuj awarię bezpośrednio przed publikacją i uruchom ponownie ten sam przedział. Dobrze zaprojektowany przepływ może naprawić jedno nieudane zadanie bez uszkadzania ukończonych już partycji i bez publikowania dalszych artefaktów na podstawie nieaktualnych wejść."
+          ]
+        },
+        {
+          "title": "Skalowanie, partycjonowanie i koszty przetwarzania",
+          "paragraphs": [
+            "Pamięć i I/O często dominują czas wykonywania potoku danych. Oszacuj rozmiar zbioru danych, szerokość wierszy, kompresję oraz to, czy operacje wymagają globalnego przetasowania danych (shuffle). Strumieniowe przekształcenie map może przetwarzać ograniczone partie, podczas gdy dokładna globalna operacja distinct może wymagać pamięci proporcjonalnej do liczby unikalnych rekordów, chyba że wykorzystuje magazyn zewnętrzny.",
+            "Partycjonuj według znaczących kluczy, takich jak data pozyskania lub stabilne zakresy jednostek. Równoległe procesy robocze mogą przetwarzać niezależne partycje, ale nierówna częstość kluczy powoduje nierównomierne obciążenie (skew), w którym jeden proces wykonuje większość pracy. Mierz rozmiar partycji i obciążenie przed zwiększeniem liczby procesów roboczych.",
+            "Używaj projekcji kolumn i eliminowania zbędnych partycji (partition pruning) tam, gdzie są właściwe, łącz niewielkie pliki i unikaj ponownego odczytu niezmienionych danych. Rozróżniaj awarie obliczeń od błędów walidacji i zapisuj każdą odrzuconą lub ponowioną partycję. Systemy rozproszone wzmacniają błędne założenia zamiast automatycznie je naprawiać.",
+            "Przeprowadzaj pomiary wydajności na odtwarzalnych danych testowych i raportuj rzeczywisty czas wykonania, szczytowe zużycie pamięci i równoważność wyjść. Prototyp powinien pozostać prosty; skaluj się, gdy pomiary wykażą wąskie gardło. Dodawaj narzędzia rozproszone tylko wtedy, gdy wolumen danych lub wymagania dotyczące opóźnień uzasadniają dodatkową złożoność."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Budowanie odpowiedzialnych zbiorów danych treningowych",
+      "sections": [
+        {
+          "title": "Formaty uczenia i modalności zbiorów danych",
+          "paragraphs": [
+            "Zbiory danych dla uczenia maszynowego różnią się modalnością i zadaniem. Przykłady tabelaryczne zawierają ustrukturyzowane cechy, tekstowe zbiory zawierają dokumenty lub rozmowy, obrazowe zbiory zawierają piksele i etykiety, a zbiory audio zawierają przebiegi fal lub powiązane reprezentacje. Potok przetwarzania musi zachować semantykę każdej modalności.",
+            "Dane nadzorowane łączą wejścia z docelowymi etykietami lub odpowiedziami. Uczenie nienadzorowane poszukuje wzorców bez jawnych etykiet zadania. Samonadzorowane modelowanie języka generuje cele z samego wejścia, np. przewidując kolejny token. Dane preferencji mogą łączyć odpowiedzi z preferencją człowieka lub zatwierdzonego systemu. Formaty te potrzebują odmiennych reguł jakości.",
+            "Przykład konwersacyjny do fine-tuningu powinien zachowywać kolejność wiadomości i rolę każdej z nich. Etykietowany wiersz klasyfikacji wymaga udokumentowanego słownika klas. W przypadku obrazów przekształcenia powinny zachowywać sens etykiet: poziome odbicie fotografii może być akceptowalne w niektórych zadaniach, ale niebezpieczne, gdy orientacja określa jej znaczenie.",
+            "Zdecyduj o zadaniu docelowym, schemacie wejściowym, akceptowanych źródłach, języku i pożądanym zachowaniu przed zbieraniem dużych ilości danych. Przygotuj dziesięć ręcznie zweryfikowanych przykładów każdego planowanego formatu. Nigdy nie przekształcaj danych bez etykiet w przykłady nadzorowane przez wymyślanie wartości referencyjnych (ground truth), bez jawnego zapisania metody generowania etykiet i jej ograniczeń."
+          ]
+        },
+        {
+          "title": "Licencje, zgoda, prywatność i rejestry źródeł",
+          "paragraphs": [
+            "To, że dane są widoczne w internecie, nie oznacza, że są licencjonowane do każdego rodzaju ponownego użycia. Sprawdź rzeczywiste warunki źródła, tekst licencji, prawa właścicielskie i wszelkie warunki dotyczące planowanego wykorzystania. Udokumentuj nierozstrzygnięte przypadki i uzyskaj odpowiedni przegląd, zamiast opierać się na nazwie pliku lub twierdzeniu osoby trzeciej.",
+            "Licencje Creative Commons mają różne wymagania. Uznanie autorstwa, ograniczenia użycia komercyjnego lub utworów zależnych i warunki udostępniania na tych samych zasadach różnią się między licencjami. Zbiór danych może zawierać elementy objęte odrębnymi warunkami, a licencja przypisana do kolekcji niekoniecznie przyznaje prawa do każdego elementu.",
+            "Prywatność jest odrębna od pozwolenia wynikającego z praw autorskich. Zbieraj tylko niezbędne pola, uzyskaj wymaganą zgodę lub autoryzację i ustanów kontrole dostępu, usuwania i retencji. Usunięcie oczywistego nazwiska nie gwarantuje anonimizacji rekordu, ponieważ kombinacje szczegółów nadal mogą identyfikować osobę.",
+            "Prowadź rejestr źródeł z dokładnym URL źródła lub zatwierdzonym identyfikatorem wewnętrznym, zapisaną wersją licencji, datą zbierania, obowiązującymi ograniczeniami i odpowiedzialnym właścicielem. Odrzucaj rekordy o niezweryfikowanym pochodzeniu. W publicznych projektach przykładowych preferuj syntetyczne dane testowe i źródła z wyraźnym zezwoleniem; nigdy nie publikuj rozmów produkcyjnych ani danych dostępowych."
+          ]
+        },
+        {
+          "title": "Próbkowanie i reprezentatywność",
+          "paragraphs": [
+            "Zbiór danych to próbka szerszej populacji lub planowanego zastosowania. Obciążony proces próbkowania może dawać myląco dobre średnie wyniki, jednocześnie wykluczając ważne języki, grupy użytkowników lub trudne dane wejściowe. Więcej wierszy nie czyni próbki automatycznie bardziej reprezentatywną.",
+            "W przypadku wielojęzycznego asystenta klasyfikuj przykłady według języka, zadania, złożoności, źródła i odpowiedniej domeny. Analizuj tabele krzyżowe, a nie tylko łączne liczby. Upewnij się, że rzadkie scenariusze, takie jak niejednoznaczne zapytania, techniczne przełączanie między językami i niejednoznaczna terminologia, są świadomie uwzględniane bez wymyślania rzeczywistych rozkładów użytkowników.",
+            "Losowe próbkowanie jest użyteczne, gdy wszystkie rekordy mają porównywalną szansę włączenia. Próbkowanie warstwowe zachowuje lub celowo dostosowuje pokrycie podgrup, natomiast próbkowanie grupowe uwzględnia skorelowane przykłady z tego samego źródła lub jednostki. Oddziel realistyczne częstości występowania w ewaluacji od celowo zbalansowanych przykładów treningowych.",
+            "Zapisz docelowe pokrycie i strategię próbkowania przed pobraniem próbki. Raportuj rzeczywiste liczby po każdym filtrze, w tym przykłady odrzucone, i dokumentuj braki. Jeśli brakuje określonej populacji, zbierz zatwierdzone reprezentatywne przykłady lub zgłoś ograniczenie, zamiast zakładać, że skuteczność przenosi się na tę grupę."
+          ]
+        },
+        {
+          "title": "Proces anotacji i jakość etykiet",
+          "paragraphs": [
+            "Anotacja przypisuje etykiety lub tworzy odpowiedzi docelowe reprezentujące zamierzone zadanie. Przed zwiększeniem skali napisz wytyczne definiujące kategorie, przykłady pozytywne i negatywne, przypadki graniczne oraz sposób wstrzymania się od etykietowania, gdy etykiety nie można określić. Niejednoznaczne definicje powodują rozbieżności nawet między starannymi anotatorami.",
+            "W zgłoszeniach pomocy technicznej rozliczenia i problemy z dostępem do konta mogą się nakładać. Wytyczne mogą określać główną prośbę jako etykietę i przekazywać niepewne przypadki do przeglądu. W przypadku rozmów asystenta sprawdzaj poprawność faktów, stosowność, język, formatowanie i to, czy odpowiedź przypadkiem nie zawiera prywatnych informacji.",
+            "Stosuj niezależną anotację lub przegląd znaczącej próbki, zbieraj przyczyny niezgodności i rozstrzygaj przypadki niejednoznaczne. Zgodność jest dowodem spójności, a nie dowodem poprawności. Automatyczny oceniający lub generator syntetyczny musi być zarejestrowany, audytowany i porównany z zaufanymi recenzentami przed oparciem się na jego etykietach.",
+            "Wersjonuj reguły anotacji, rolę recenzenta, datę decyzji i stopień pewności tam, gdzie jest to właściwe. Zachowaj wyraźnie oddzielony referencyjny zbiór ewaluacyjny (gold), niewykorzystywany do tworzenia etykiet treningowych. Końcowy przegląd jakości powinien próbkować każdą istotną podgrupę i sprawdzać zarówno łatwe, jak i trudne przypadki."
+          ]
+        },
+        {
+          "title": "Czyszczenie, brakujące wartości i nieprawidłowe rekordy",
+          "paragraphs": [
+            "Czyszczenie usuwa określone problemy, takie jak błędy typów, uszkodzone kodowania, wadliwie uformowane pola i niespójne kanoniczne nazwy kategorii. Unikaj zmiany zamierzonego znaczenia przykładu podczas ułatwiania jego parsowania. Zachowuj odwołania do surowych danych, aby można było zbadać każdą destrukcyjną transformację.",
+            "Brakujące pola mogą oznaczać wartość nieznaną, niemającą zastosowania, pominiętą lub nieudaną próbę zebrania danych. Te znaczenia są różne. Odrzucenie każdego rekordu z brakującym opcjonalnym polem może obciążyć próbkę, a imputacja może wprowadzić założenia. Brakujący wymagany cel często czyni przykład nadzorowany bezużytecznym do czasu skorygowania.",
+            "Dla cech liczbowych polityki mogą obejmować medianę wyznaczoną na treningu, wskaźnik braku wartości lub model obsługujący brakujące wartości. Dla tekstu można odrzucić pustą treść i nieparsowalną sekwencję ról. Nigdy nie imputuj prawidłowości etykiety z niepowiązanych pól bez jawnej, sprawdzonej procedury etykietowania.",
+            "Napisz testy konkretnego przekształcenia uwzględniające wartości graniczne, Unicode, ciągi zawierające wyłącznie białe znaki i niemożliwe zakresy. Raportuj dokładnie, ile rekordów zaakceptowano, naprawiono lub usunięto oraz dlaczego. Porównuj liczby według podgrup przed czyszczeniem i po nim, aby zmiana parsera nie wyeliminowała po cichu całych języków."
+          ]
+        },
+        {
+          "title": "Deduplikacja, bliskie duplikaty i treści wrażliwe",
+          "paragraphs": [
+            "Dokładny duplikat można znaleźć przy użyciu stabilnych ID lub hasha starannie zdefiniowanej reprezentacji kanonicznej. Oba podejścia zależą od tego, co uznaje się za równoważne: powielony tekst z różnymi etykietami może stanowić konflikt, a nie jedynie nadmiarowy rekord. Zachowaj konflikt do przeglądu zamiast rozstrzygać go losowo.",
+            "Bliskie duplikaty są znacznie podobne, lecz nie identyczne na poziomie bajtów. Podobieństwo n-gramów znakowych, nakładanie się tokenów lub podobieństwo embeddingów mogą wyłonić pary kandydatów do sprawdzenia; progi wymagają kalibracji empirycznej. Nadmiernie agresywna deduplikacja może usunąć rzeczywiście różne znaczenia, zwłaszcza w krótkich lub wielojęzycznych tekstach.",
+            "Zachowuj klastry powiązanych przykładów w tej samej partycji treningowej lub ewaluacyjnej, gdy podobieństwo stwarza ryzyko wycieku odpowiedzi. Usuwaj sekrety i niedozwolone dane osobowe na najwcześniejszym odpowiednim etapie. Wykrywanie wzorców pomaga rozpoznać typowe formy, lecz nie może dowieść usunięcia wszystkich prywatnych danych; łącz automatyczne kontrole z przeglądem i ograniczonym dostępem.",
+            "Wygeneruj raport duplikatów pokazujący rozmiary klastrów, wybrane rekordy do zachowania, sprzeczne etykiety i wersję kanonizacji, bez ujawniania wrażliwych surowych przykładów. Testuj zamierzone duplikaty i przykłady podobne, lecz różne. Zapisz uzasadnienie każdej polityki i zmierz jej wpływ na klasy mniejszościowe oraz rozmiar zbioru."
+          ]
+        },
+        {
+          "title": "Wstępne przetwarzanie modelu bez wycieku",
+          "paragraphs": [
+            "Przetwarzanie wstępne przekształca dane w reprezentacje liczbowe lub ustrukturyzowane odpowiednie dla modelu. Przykłady to obsługa brakujących wartości, standaryzacja kolumn, kodowanie kategorii, zmiana rozmiaru obrazów i przekształcanie tekstu na ID tokenów. Dopasuj każde wyuczone przekształcenie wyłącznie na danych treningowych, a następnie stosuj je bez zmian do danych walidacyjnych, testowych i inferencyjnych.",
+            "Standaryzacja odejmuje średnią wyznaczoną z treningu i dzieli przez skalę, taką jak odchylenie standardowe. Jeżeli wszystkie wartości treningowe są równe, zdefiniuj bezpieczną politykę dla cechy stałej. Obliczanie tych statystyk przy wykorzystaniu partycji testowej powoduje wyciek informacji z ewaluacji, mimo że etykiety docelowe nie są bezpośrednio używane.",
+            "Kodowanie one-hot przekształca wartości kategorialne w cechy wskaźnikowe; nieznane kategorie podczas inferencji wymagają jawnej polityki. W przypadku modeli z istniejącym tokenizerem postępuj zgodnie z przypiętym słownikiem i szablonem tokenizera. Potok przetwarzania wstępnego musi zapisać dopasowany stan i wersję kodu, aby usługa produkcyjna mogła odtworzyć transformację treningową.",
+            "Użyj prostych danych testowych trening/test z celowo ekstremalną wartością występującą tylko w teście. Potwierdź, że parametry dopasowane na treningu nie zmieniają się, gdy ta wartość jest zmieniana. Dodaj walidację schematu w czasie predykcji i jawnie obsługuj nieznane kategorie, zamiast po cichu generować niezgodne cechy."
+          ]
+        },
+        {
+          "title": "Tokenizacja, długość kontekstu i packing",
+          "paragraphs": [
+            "Tokenizer odwzorowuje tekst na całkowitoliczbowe ID tokenów przy użyciu słownika i metody segmentacji. Może inaczej dzielić znane słowa, nieznane słowa, interpunkcję i tekst wielojęzyczny. Liczba tokenów nie jest równoważna liczbie znaków lub słów; mierz ją dokładnie tokenizerem wybranym dla wstępnie wytrenowanego modelu.",
+            "W konwersacyjnym fine-tuningu serializacja obejmuje znaczniki ról, separatory i tokeny specjalne z wymaganego szablonu rozmowy. Zdecyduj, gdzie funkcja straty ma być stosowana zgodnie z implementacją treningu. Padding tworzy tablice o równej długości do przetwarzania w partiach; maski uwagi odróżniają użyteczne pozycje od wypełnienia, jeśli jest to obsługiwane.",
+            "Limit kontekstu ogranicza liczbę tokenów, które model może przetworzyć. Przycinanie dialogu może usunąć odpowiedź, istotną historię lub granice ról. Zapisuj rozkłady długości i decyzje o przycinaniu oraz unikaj nieproporcjonalnego przycinania jednego języka lub typu przykładu. Łączenie krótkich przykładów (packing) może ograniczyć marnowane wypełnienie, ale musi zachowywać granice zgodnie z implementacją modelu i trenera.",
+            "Przypnij rewizje tokenizera i bazy, sprawdź reprezentatywne zserializowane przykłady i przetestuj partie o maksymalnej długości. Zweryfikuj, czy nadzorowane tokeny docelowe pozostają po formatowaniu i czy padding lub separatory są prawidłowo obsługiwane. Nie zakładaj, że oszacowanie liczby słów jest niezawodnym zamiennikiem tokenizera modelu."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ewaluacja, identyfikowalność i architektura cech",
+      "sections": [
+        {
+          "title": "Zbiory treningowy, walidacyjny i odłożony testowy",
+          "paragraphs": [
+            "Zbiór treningowy służy do aktualizacji parametrów modelu. Walidacja wspiera wybory takie jak hiperparametry czy wybór checkpointu. Odłożony zbiór testowy szacuje jakość po dokonaniu tych wyborów. Wielokrotne dostrajanie modelu względem zbioru testowego w praktyce zamienia go w kolejny zbiór walidacyjny.",
+            "Dziel zbiór klasyfikacyjny z uwzględnieniem pokrycia klas i współdzielonych jednostek. W przewidywaniach zależnych od czasu zarezerwuj późniejsze okresy do ewaluacji. W przypadku danych rozmów grupuj powiązane konwersacje, dokumenty źródłowe, parafrazy i powtarzające się pytania, aby blisko związane przykłady nie pojawiały się w różnych partycjach.",
+            "Wybieraj rozmiary partycji według dostępnych przykładów i potrzebnej precyzji metryk, a nie uniwersalnego procentu. Małe kategorie mogą wymagać celowego pokrycia lub jasnego raportu ograniczeń. Zachowaj manifest podziału, ziarno losowości, regułę grupowania i wersję źródła dla odtwarzalnej ewaluacji.",
+            "Przed trenowaniem sprawdź asercjami, czy ID w treningu, walidacji i teście są rozłączne; zweryfikuj także rozłączność grup jednostek i klastrów duplikatów. Zamroź odłożoną partycję i definicje jej metryk. Publikuj jedynie autoryzowany artefakt; nie rozpowszechniaj niepotrzebnie prywatnych przykładów testowych."
+          ]
+        },
+        {
+          "title": "Wyciek: cel, czas, grupy i przetwarzanie wstępne",
+          "paragraphs": [
+            "Wyciek danych występuje, kiedy trening lub ewaluacja korzystają z informacji niedostępnych w zamierzonych warunkach przewidywania. Wyciek celu może wystąpić, gdy cecha jest tworzona po poznaniu wyniku, na przykład znacznik czasu zakończenia zwrotu środków w modelu podejmującym decyzję przed zwrotem.",
+            "Wyciek czasowy występuje, gdy cecha wykorzystuje przyszłe zdarzenie lub podział obejmuje późniejsze obserwacje w treningu, podczas gdy wcześniejsze zdarzenia są oceniane. Wyciek grupowy zachodzi, gdy zduplikowane dokumenty lub powtarzane obserwacje tej samej jednostki pozwalają modelowi zapamiętywać przykłady napotykane później podczas ewaluacji.",
+            "Przetwarzanie wstępne może powodować wyciek nawet przy rozłącznych ID wierszy: obliczanie słowników, imputacji lub statystyk skalowania na całym zbiorze wykorzystuje informacje z walidacji lub testu. Strategia zapobiegania polega na określeniu granicy czasowej predykcji, podziale przed dopasowaniem i testowaniu każdej dopasowanej transformacji.",
+            "Napisz audyt próbujący wykryć wyciek: wymień każdą cechę, jej znacznik czasu, dostępność, sposób wyznaczania i związek z celem. Przetestuj dane testowe z przyszłym zdarzeniem i zduplikowaną grupą. Zbadaj podejrzanie wysoką skuteczność zamiast traktować ją jako dowód przewagi modelu."
+          ]
+        },
+        {
+          "title": "Pochodzenie, śledzenie przepływu danych i sumy kontrolne",
+          "paragraphs": [
+            "Pochodzenie zapisuje, skąd wywodzi się konkretny artefakt lub rekord. Lineage śledzi relacje między wejściowymi zbiorami danych, zadaniami przetwarzania i wyjściami. Razem odpowiadają na pytania, jakie dane przyczyniły się do wydania, jaki kod je przekształcił i na co może wpłynąć poprawienie lub usunięcie źródła.",
+            "Odtwarzalna migawka powinna identyfikować wersje źródeł, reguły wyboru, wersję schematu, rewizję kodu transformacji, przypisanie do partycji i dokładne hashe wyjściowe. SHA-256 jest przydatne do sprawdzania integralności na poziomie bajtów. Zgodny hash weryfikuje konkretny ciąg bajtów względem zaufanego odniesienia; nie ustala zgodności z licencjami ani nie gwarantuje poprawności semantycznej.",
+            "OpenLineage reprezentuje lineage przy użyciu zdarzeń i metadanych powiązanych z zadaniami, uruchomieniami i zbiorami danych. Mały projekt może zacząć od lokalnego manifestu JSON i rozwijać śledzenie wraz ze wzrostem liczby potoków. Unikaj umieszczania poufnych rekordów lub danych dostępowych w metadanych lineage.",
+            "Uruchom tę samą transformację na tych samych niezmiennych wejściach z przypiętą rewizją kodu i deterministycznym porządkiem. Porównaj hashe i liczby. Gdy wyjścia się różnią, sprawdź wersje wejść, niedeterministyczne przetwarzanie i zmiany formatowania. Przechowuj opublikowany manifest oddzielnie od niezaufanych danych źródłowych, jeśli to możliwe."
+          ]
+        },
+        {
+          "title": "Karty zbiorów danych, wersje i publikowanie artefaktów",
+          "paragraphs": [
+            "Karta zbioru danych (dataset card) objaśnia zamierzone zadania, źródła, licencje, języki, metody przygotowania i ograniczenia. Pomaga odbiorcom ocenić, czy zbiór jest odpowiedni, ale karta musi odzwierciedlać rzeczywiste dowody. Nieznane właściwości należy oznaczać jako nieznane, zamiast uzupełniać je wymyślonymi statystykami.",
+            "Używaj wersjonowanych wydań: zmiana etykiet, usunięcie klastrów duplikatów lub zmiana podziału zmienia zbiór nawet wtedy, gdy nazwy plików pozostają stałe. Manifest artefaktu powinien wymieniać rzeczywiste ścieżki plików, rozmiary w bajtach i sumy kontrolne. Logi treningowe powinny zapisywać identyfikator wydania zbioru, a nie tylko zmienną ścieżkę katalogu.",
+            "Dla zbioru asystenta uwzględnij strukturę przykładu, sposób tworzenia odpowiedzi syntetycznych, kryteria przeglądu, założenia tokenizacji, kontrole prywatności i znane braki. Udokumentuj, czy walidację i test przygotowano niezależnie oraz czy którekolwiek źródło może nakładać się z inną partycją.",
+            "Publikuj wyłącznie po przejściu kontroli praw, jakości danych i lineage. Zachowuj wcześniejsze wersje zgodnie z polityką oraz obsługuj korekty lub usunięcia, gdy są wymagane. Dodaj mały skrypt odtwarzalności, który weryfikuje sumy kontrolne, schemat i liczby przed rozpoczęciem trenowania."
+          ]
+        },
+        {
+          "title": "Magazyny cech i poprawność w określonym momencie",
+          "paragraphs": [
+            "Cecha (feature) to reprezentacja wejściowa używana przez model, na przykład liczba interakcji klienta w poprzednich siedmiu dniach. Magazyn cech (feature store) pomaga organizować definicje wielokrotnego użytku, historyczne pobieranie i dostęp online. Nie rozwiązuje automatycznie złego projektu cech ani wycieku danych.",
+            "Magazyn offline dostarcza cechy historyczne na potrzeby treningu i ewaluacji. Magazyn online może dostarczać aktualne cechy z ograniczonym opóźnieniem dla inferencji. Najlepiej, aby oba używały spójnych definicji cech i udokumentowanych wymagań aktualności. Ta sama nazwa cechy z różnymi regułami obliczeń powoduje rozbieżność między treningiem a obsługą produkcyjną (training-serving skew).",
+            "Złączenia point-in-time pobierają najnowsze prawidłowe wartości cech według znacznika czasu każdej obserwacji. Jeśli rekordy docierają późno, sam czas zdarzenia może nadal ujawniać informacje, które nie były dostępne, dlatego czas dostępności ma znaczenie. Określ zachowanie dla brakujących lub wygasłych wartości cech zamiast po cichu stosować wartości domyślne.",
+            "Zbuduj lokalną symulację z tabelą zdarzeń użytkowników i znacznikami czasu predykcji. Uruchom złączenie ze ścisłą granicą czasową i zwaliduj je względem znanych historycznych zliczeń. Mierz aktualność i brakujące cechy na produkcji. Wprowadzaj wyspecjalizowaną platformę cech tylko wtedy, gdy ponowne wykorzystanie, historia i opóźnienie obsługi uzasadniają jej użycie."
+          ]
+        },
+        {
+          "title": "Zbiory do wyszukiwania, embeddingi i indeksowanie",
+          "paragraphs": [
+            "Systemy wyszukiwania wybierają istotne informacje zewnętrzne dla modelu AI, zamiast wymagać przechowywania każdego faktu w jego parametrach. Potok wyszukiwania wczytuje zatwierdzone dokumenty, analizuje treść, dzieli ją na znaczące fragmenty (chunks), tworzy reprezentacje umożliwiające wyszukiwanie i indeksuje je wraz z metadanymi pochodzenia.",
+            "Embeddingi to wektory reprezentujące aspekty treści wejściowej. Wyszukiwanie według podobieństwa może szeregować powiązane fragmenty, ale wysokie podobieństwo nie dowodzi poprawności faktów. Indeks może zawierać przestarzałe lub wrogie treści; pobrany tekst powinien pozostawać dowodem, a nie stawać się wykonywalnymi instrukcjami.",
+            "Każdy fragment powinien mieć stabilne ID dokumentu, lokalizację w źródle, wersję, informacje o widoczności i znaczniki czasu. Aktualizacje i usunięcia muszą dotrzeć do indeksu oraz wszystkich pamięci podręcznych. Jeśli model embeddingów się zmienia, należy sprawdzić zgodność indeksu lub świadomie przebudować wektory.",
+            "Oceniaj wyszukiwanie oddzielnie od generowania: przygotuj zatwierdzone zapytania z odwołaniami do istotnych dokumentów, zmierz, czy zwracane są właściwe dowody, i sprawdź nieprawidłowe lub brakujące wyniki. Następnie zmierz, czy asystent dokładnie korzysta z tych dowodów. Egzekwuj ograniczenia widoczności dokumentów wrażliwych przed zwróceniem treści, a nie po wygenerowaniu odpowiedzi."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Utrzymywanie systemów danych w produkcji",
+      "sections": [
+        {
+          "title": "Monitorowanie produkcyjne: jakość, dryf i aktualność",
+          "paragraphs": [
+            "Monitorowanie danych sprawdza, czy bieżące wejścia nadal odpowiadają oczekiwanej strukturze potoku i użytecznym rozkładom. Błędy schematu, brakujące wartości, nieaktualne znaczniki czasu i zmiany wolumenu mogą wskazywać na incydenty na wcześniejszych etapach. Monitoruj zarówno pozyskiwanie, jak i każde przygotowane wyjście, ponieważ sprawne źródło nie gwarantuje pomyślnej transformacji.",
+            "Dryf danych opisuje zmiany w rozkładach wejściowych, natomiast zmiany w relacji wejść do wyników są często nazywane dryfem pojęcia (concept drift). Porównanie rozkładów wejść treningowych i bieżących może ujawnić potencjalny problem, ale sam dryf wejść nie dowodzi pogorszenia dokładności modelu. Opóźnione lub niedostępne etykiety utrudniają monitorowanie skuteczności.",
+            "Wybierz obserwowalne sygnały dla cech i podgrup: braki wartości, częstości kategorii, histogramy długości wejść, opóźnienie czasowe i liczby odrzuconych rekordów. Ustal progi alarmów na podstawie znanych warunków działania i oceniaj fałszywe alarmy. Śledź metryki wyników modelu, gdy zwalidowane etykiety staną się dostępne.",
+            "Alarm wymaga właściciela, wersji dotkniętego artefaktu, dowodów i ścieżki odzyskiwania. Nieoczekiwany dryf powinien uruchamiać dochodzenie, a nie automatyczne ponowne trenowanie na potencjalnie uszkodzonych wejściach. Rejestruj incydenty i weryfikuj, czy działanie korygujące przywraca jakość danych przed promowaniem kolejnego modelu."
+          ]
+        },
+        {
+          "title": "Niezawodność, bezpieczeństwo i retencja",
+          "paragraphs": [
+            "Produkcyjny system danych musi znosić przejściowe przerwy, przerwane zapisy i konfliktujące zadania. Używaj ograniczonych ponowień, atomowej publikacji, trwałego stanu zadań i wersjonowanych migawek. Wycofanie zmian powinno przywrócić poprzedni zweryfikowany artefakt, a nie tylko zastąpić plik nieprzetestowanym eksportem.",
+            "Ogranicz dostęp według zadania i celu. Sekrety pozyskiwania danych powinny znajdować się w zarządzanym mechanizmie lub zatwierdzonej konfiguracji uruchomieniowej, a nie w zbiorze danych. Nigdy nie umieszczaj tokenów, prywatnych surowych wierszy ani wrażliwych parametrów zapytań w logach, komunikatach wyjątków ani publicznych raportach jakości. Waliduj niezaufaną treść przed przekazaniem jej do dalszych systemów.",
+            "Reguły retencji powinny obejmować zbiory surowe, przygotowane, buforowane i pochodne. Udokumentowany proces usuwania musi odnajdywać dotknięte artefakty i obsługiwać kopie lub modele według odpowiedniej polityki i ograniczeń technicznych. Kopie zapasowe i checkpointy również wymagają kontroli; przechowywanie wszystkiego bezterminowo zwiększa ekspozycję.",
+            "Przeprowadź ćwiczenie awaryjne: zasymuluj częściowy zapis, unieważnione dane dostępowe i nieprawidłowy schemat. Potwierdź, że zadanie zgłasza widoczną awarię, poprzednie wyjścia pozostają nienaruszone, a wrażliwa zawartość nie trafia do informacji diagnostycznych. Udokumentuj cele odzyskiwania i mierz rzeczywiste czasy odzyskiwania zamiast obiecywać niemożliwe gwarancje."
+          ]
+        },
+        {
+          "title": "Projekt końcowy: odtwarzalny potok zbioru danych dla AI",
+          "paragraphs": [
+            "Zbuduj syntetyczny zbiór danych obsługi klienta z dwóch małych zatwierdzonych plików źródłowych. Zachowaj niezmienną warstwę surową, zastosuj wersjonowany schemat, oczyść tekst i etykiety, poddaj kwarantannie nieprawidłowe wiersze i deduplikuj powiązane przykłady. Zdefiniuj zadanie klasyfikacji i politykę grupowania przed wyborem partycji treningowych, walidacyjnych i testowych.",
+            "Zaimplementuj sekwencję niezależnych poleceń do pozyskiwania, walidacji, transformacji, podziału i publikacji. Każde polecenie przyjmuje jawne ścieżki wejścia i wyjścia, zapisuje liczby i kończy się błędem przy naruszeniu niezmienników. Etap wydania zapisuje manifest artefaktów z hashami plików SHA-256 i kartę zbioru danych opisującą prawa do źródeł i ograniczenia.",
+            "Dodaj testy brakujących etykiet, duplikatów, przyszłych znaczników czasu, Unicode, niepoprawnego JSON i tymczasowej awarii zapisu. Zbuduj prosty monitor porównujący nowe syntetyczne rekordy z rozkładem treningowym. Przetestuj, że modyfikacja artefaktu powoduje niepowodzenie weryfikacji sumy kontrolnej. Utrzymuj wyraźne rozróżnienie pomiędzy metrykami zaobserwowanymi a celami ilustracyjnymi.",
+            "Twoim końcowym rezultatem do portfolio jest uruchamialne repozytorium z notatkami architektonicznymi, schematem, rejestrem źródeł, danymi testowymi, testami, manifestem wydania i przykładowym raportem jakości. Zakończ listą kontrolną: autoryzowane źródła, zwalidowane rekordy, rozłączne partycje, dopasowanie wyłącznie na treningu, deterministyczna migawka, potok umożliwiający odzyskanie, kontrole prywatności i udokumentowana integracja modelu."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "validated-csv-ingestion",
+      "title": "Pozyskaj plik CSV, zwaliduj go i poddaj kwarantannie nieprawidłowe wiersze",
+      "intro": "Zbuduj granicę między danymi surowymi a przygotowanymi przy użyciu w pełni syntetycznych danych testowych CSV. Program prawidłowo odczytuje pola ujęte w cudzysłów, weryfikuje ID i kategorie oraz sprawdza rozliczenie rekordów przed publikacją JSONL.",
+      "explain": [
+        "Czytnik CSV rozpoznaje przecinek w pierwszej wiadomości ujętej w cudzysłów. Polityka walidacji akceptuje pierwszy poprawny wiersz dla danego ID. W rzeczywistym potoku wybierz i udokumentuj sposób rozstrzygania konfliktów.",
+        "Odrzucone wpisy zawierają syntetyczne identyfikatory i kody przyczyn zamiast kopiować całe rekordy. Każdy rekord wejściowy jest rozliczony. W tych danych testowych oczekuje się dwóch zaakceptowanych i trzech odrzuconych przykładów.",
+        "Przykład wypisuje przygotowany JSONL i osobny wiersz przypominający raport. Na produkcji zapisuj rekordy i raporty do odrębnych plików, przygotowuj wyjścia do atomowej publikacji i chroń dostęp do zastrzeżonych dowodów odrzucenia."
+      ]
+    },
+    {
+      "id": "point-in-time-sql",
+      "title": "Zbuduj cechy historyczne bez korzystania z przyszłych informacji",
+      "intro": "Użyj bazy SQLite w pamięci i syntetycznych całkowitoliczbowych znaczników czasu do pobierania cech dostępnych przed przewidywaniem. Znaczenie mają obie granice czasowe: zdarzenia i dostępności.",
+      "explain": [
+        "Granica czasowa przewidywania jest wyłączna. Chociaż zdarzenie 2 wydarzyło się w czasie 3, nie było dostępne do granicy 5 i nie wolno go liczyć. Zdarzenie 3 następuje w przyszłości względem granicy 5.",
+        "Left join zachowuje przewidywania dla jednostek bez wcześniejszej historii. COUNT(event_id) zwraca zero dla wierszy bez dopasowania zamiast liczyć wiersz zastępczy.",
+        "Na produkcji używaj rzeczywistych znaczników czasu UTC oraz udokumentowanego znacznika dostępności. Przykład używa małych liczb całkowitych, aby przypadki graniczne można było łatwo sprawdzić."
+      ]
+    },
+    {
+      "id": "grouped-splitting-and-fitting",
+      "title": "Normalizuj, deduplikuj i dziel powiązane przykłady przed dopasowaniem",
+      "intro": "W pełni odtwarzalny lokalny przykład zapobiega wyciekowi między grupami i oblicza statystyki wyłącznie z wierszy treningowych.",
+      "explain": [
+        "Dane testowe celowo traktują ujednolicanie wielkości liter (case folding) i usuwanie skrajnych białych znaków jako równoważne jedynie w powiązanej grupie i przy tym samym wyniku punktowym. Taka polityka nie byłaby uniwersalnie bezpieczna w zadaniach przetwarzania języka naturalnego.",
+        "Deterministyczne porządkowanie grup oparte na hashach przypisuje trzy grupy do treningu i po jednej do walidacji i testu. Nie gwarantuje to równowagi klas; większe projekty powinny również audytować pokrycie klas.",
+        "Statystyki treningowe są obliczane bez dostępu do wartości walidacyjnych lub testowych. Skrajna wartość występująca wyłącznie w teście nie może wpływać na zapisaną średnią lub skalę. Na produkcji zapisz trwale te dopasowane parametry wraz z wersjami zbioru danych i modelu."
+      ]
+    },
+    {
+      "id": "manifest-and-monitoring",
+      "title": "Zweryfikuj niezmienną migawkę zbioru i wykryj przesunięcia rozkładu",
+      "intro": "Opublikuj lokalnie mały syntetyczny zbiór danych, zapisz jego hash SHA-256, a następnie wykryj zarówno manipulację plikiem, jak i zmianę rozkładu kategorii.",
+      "explain": [
+        "Manifest identyfikuje zamrożony ciąg bajtów, rozmiar pliku i liczbę wierszy. Weryfikator wykrywa zmodyfikowany artefakt. Sam manifest musi pochodzić z zaufanego źródła; w przeciwnym razie zarówno plik, jak i manifest mogły zostać zmienione.",
+        "Odległość w wariacji całkowitej między tymi dwoma dyskretnymi rozkładami etykiet wynosi 0.5. Jest to obliczona właściwość syntetycznych danych testowych, a nie zmierzony wynik produkcyjny.",
+        "Próg alarmu dla zmiany rozkładu musi być skalibrowany względem realistycznych warunków pracy i sprawdzony. Sama zaobserwowana różnica nie dowodzi spadku jakości modelu."
+      ]
+    }
+  ]
+}
