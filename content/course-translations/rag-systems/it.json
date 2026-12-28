@@ -1,0 +1,350 @@
+{
+  "course": "rag-systems",
+  "target": "it",
+  "source_sha256": "d09bfdc1e2594e56092a6a917c4de90882fd91a8d1044d87e903d07a483df602",
+  "title": "RAG e sistemi di recupero delle informazioni",
+  "parts": [
+    {
+      "title": "Fondamenti, dalla domanda alle fonti a sostegno della risposta",
+      "sections": [
+        {
+          "title": "Come funziona davvero la generazione aumentata dal recupero di informazioni",
+          "paragraphs": [
+            "Immagina di chiedere a un assistente aziendale se una certa spesa di viaggio sia rimborsabile. Un modello linguistico può conoscere le regole generali sui rimborsi spese, ma dai suoi pesi non può ricavare il regolamento aziendale in vigore. La generazione aumentata dal recupero di informazioni (RAG) esegue una ricerca in una raccolta esterna al momento della richiesta e fornisce al generatore elementi di riscontro pertinenti. Il modello formula quindi una risposta in base alla domanda e ai riscontri forniti.",
+            "Un’architettura comune prevede due pipeline. Offline si acquisiscono le fonti, si analizza la struttura dei dati, li si ripulisce, li si suddivide in segmenti, si calcolano gli embedding e si costruisce l’indice. Online si autentica l’utente, si interpreta la query, si recuperano i risultati, si rivede l’ordinamento, si compone il contesto, si genera e si convalida la risposta e si restituiscono le citazioni. L’indice è distinto dal generatore e il modello di embedding è distinto dal modello di chat. Ciascun componente ha input e output diversi.",
+            "La RAG non garantisce automaticamente la veridicità della risposta. Il sistema potrebbe selezionare il documento sbagliato, i riscontri potrebbero essere obsoleti, il generatore potrebbe interpretare male una negazione o una fonte autentica potrebbe contenere istruzioni volte a manipolare il modello. Considera la qualità del recupero, la qualità della generazione e la sicurezza come proprietà da verificare separatamente.",
+            "Inizia con una piccola raccolta di dieci documenti fittizi su regolamenti, di cui tieni traccia delle versioni, e una tabella di domande e risposte. Accanto a ogni risposta registra gli identificatori dei documenti recuperati. Se una domanda riguarda una norma senza riscontri nelle fonti, segnala che gli elementi disponibili sono insufficienti invece di inventare una regola. Questo semplice esperimento permette di osservare l’intero sistema prima ancora di introdurre un database o un servizio cloud."
+          ]
+        },
+        {
+          "title": "Ricerca, conoscenza, memoria e fine-tuning",
+          "paragraphs": [
+            "Un modello preaddestrato conserva nei suoi parametri schemi statistici. Il fine-tuning modifica alcuni di quei parametri o tutti per migliorare un comportamento appreso. Il recupero delle informazioni fornisce fatti esterni senza modificare i parametri. La memoria conversazionale conserva parti selezionate del dialogo precedente o sintesi, che non costituiscono fatti aziendali verificati né riflettono necessariamente preferenze durature dell’utente.",
+            "Usa il recupero delle informazioni per i dati che cambiano spesso o variano da un tenant all’altro, come le scorte di magazzino, le revisioni dei regolamenti, il codice sorgente e gli articoli di assistenza. Quando disponi di esempi di addestramento rappresentativi, il fine-tuning è più indicato per ottenere formati di output coerenti, rispettare le convenzioni del settore e apprendere comportamenti specifici del compito. Un modello sottoposto a fine-tuning può comunque usare il recupero delle informazioni.",
+            "Con una finestra di contesto ampia puoi fornire direttamente un intero documento breve, evitando il lavoro aggiuntivo dell’indicizzazione. Per le raccolte più grandi, la ricerca riduce la quantità di materiale inviato al modello. Un contesto lungo non equivale a un recupero accurato. Il materiale irrilevante può consumare il budget disponibile e complicare l’interpretazione.",
+            "Confronta quattro configurazioni di riferimento usando le stesse domande tenute da parte per la valutazione. Prova il modello di base da solo, il modello di base con riscontri pertinenti, il modello sottoposto a fine-tuning da solo e infine quest’ultimo con i riscontri. Verifica separatamente la correttezza dei fatti e il sostegno che le citazioni offrono alla risposta. La scelta dell’architettura dipende dalle esigenze misurate, indipendentemente dalle mode del momento."
+          ]
+        },
+        {
+          "title": "Il recupero delle informazioni e il problema della pertinenza",
+          "paragraphs": [
+            "Un sistema di recupero ordina documenti o passaggi in base alla loro pertinenza rispetto a una query. La pertinenza dipende dall’intento di chi cerca. «Apple release date» potrebbe riferirsi al periodo di raccolta delle mele o al lancio di software. L’indice può contenere proprio il documento giusto senza che il sistema riesca a collocarlo tra i primi risultati.",
+            "La query rappresenta un bisogno informativo, ma non lo descrive alla perfezione. Il componente che recupera i risultati assegna un punteggio alle rappresentazioni dei candidati, un altro componente li ordina in base al punteggio e chi riceve i risultati decide quanti usarne. Un candidato che contiene le stesse parole della query può essere irrilevante, mentre una parafrasi può essere molto pertinente.",
+            "Il recupero è particolarmente difficile in presenza di identificatori rari, formulazioni in più lingue, query con errori di ortografia e domande che richiedono più passaggi di testo. La ricerca densa in genere aiuta a individuare affinità di significato, mentre la ricerca sparsa è spesso particolarmente efficace nel trovare termini esatti. Nessuna delle due è sempre superiore, quindi sfrutta i punti di forza di entrambe quando i risultati della valutazione lo giustificano.",
+            "Definisci i criteri di pertinenza prima di ottimizzare il sistema. Per ogni query di sviluppo annota gli ID dei documenti pertinenti, i passaggi a sostegno della risposta e i casi ambigui. Lascia da parte le query di test fino alla valutazione finale. Registra sia i candidati mancanti sia gli errori di ordinamento, così da poter risalire da un punteggio basso a un intervento specifico."
+          ]
+        },
+        {
+          "title": "L’intera architettura di gestione delle richieste",
+          "paragraphs": [
+            "Si possono definire confini espliciti tra il processo che importa i dati, il servizio di indicizzazione, l’API di recupero, il gateway di accesso al modello e l’applicazione. Il processo di importazione elabora in modo asincrono le istantanee delle fonti. L’API per le query legge la versione attiva dell’indice, che è immutabile. Il gateway del modello riceve solo i riscontri selezionati e non ha accesso diretto alle credenziali in chiaro.",
+            "Per ogni richiesta, ricava dall’autenticazione l’identità del soggetto che la effettua, convalida la query, determina gli ambiti autorizzati, cerca tra i record consentiti, riordina i risultati, applica un limite alla dimensione del contesto e chiama il modello. Il componente che convalida la risposta verifica i riferimenti e separa la risposta dai metadati diagnostici. Il client riceve le citazioni e un testo che si può mostrare all’utente in sicurezza.",
+            "Traccia ogni fase con un ID della richiesta. Evita di legare l’algoritmo di ricerca al frontend o a un unico fornitore di modelli. Un contratto indipendente per il recupero, che specifichi la query, l’ambito, gli ID dei passaggi, il testo, le informazioni sull’ordinamento e le versioni delle fonti, permette di sostituire il generatore in seguito.",
+            "Distingui esplicitamente i tipi di errore. Un indice non disponibile è diverso da un risultato vuoto e la scadenza del tempo di attesa è diversa da un accesso negato. Se un filtro di autorizzazione non funziona, non passare mai a un recupero senza restrizioni. È preferibile restituire un risultato parziale sicuro, indicare chiaramente di riprovare o astenersi dal rispondere piuttosto che aggirare le protezioni senza avvisare."
+          ]
+        },
+        {
+          "title": "Documenti, passaggi e identità delle fonti",
+          "paragraphs": [
+            "Un documento può contenere molti passaggi consultabili tramite la ricerca. Assegna al documento un ID stabile che ne identifichi la fonte e a ciascun segmento un ID di passaggio indipendente, con una revisione che rappresenti l’esatta istantanea del contenuto. La citazione dovrebbe identificare la versione su cui si basa la risposta, non semplicemente l’ultima versione di una pagina soggetta a modifiche.",
+            "Un record utile contiene l’ID della fonte, la revisione, il riferimento canonico alla sua posizione, il testo del passaggio, le posizioni relative nel testo o il percorso della sezione, la lingua, la raccolta, l’ambito di accesso, la somma di controllo del contenuto e la data e l’ora di importazione. Conserva il testo originale separatamente da quello normalizzato per la ricerca, in modo che le trasformazioni non compromettano la fedeltà delle citazioni.",
+            "L’indice è un prodotto derivato e si può ricostruire a partire da un archivio di fonti autorizzate e da una configurazione documentata. Un documento può avere più revisioni, ma le query dovrebbero usare una sola revisione attiva ben definita. Senza questa distinzione, la risposta potrebbe citare una versione di un regolamento e fornire un link a un’altra.",
+            "Prova ad aprire ogni passaggio citato nell’istantanea della fonte corrispondente. Quando una fonte viene eliminata, assicurati che non sia più accessibile attraverso le voci dell’indice di ricerca e le cache. Evita di inserire percorsi sensibili del file system o credenziali nelle citazioni visibili all’utente. Usa invece un servizio che controlli i diritti di accesso prima di aprire il documento a cui rimanda il riferimento."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Importazione e rappresentazione dei dati",
+      "sections": [
+        {
+          "title": "Acquisizione e provenienza delle fonti",
+          "paragraphs": [
+            "Parti da dati che sei autorizzato a usare, evitando di affidarti a un crawler web che raccolga tutto ciò che trova. Individua i titolari, le licenze, le regole di conservazione, gli ambiti di accesso, la frequenza degli aggiornamenti e i formati previsti. Anche se una fonte è tecnicamente accessibile, potrebbe essere inopportuno copiarla in un indice di ricerca.",
+            "Un processo di acquisizione registra il riferimento canonico alla posizione della fonte, il momento del recupero, le informazioni sulla versione, l’hash del contenuto e lo stato dell’importazione. Usa la paginazione e un numero limitato di tentativi per ottenere istantanee complete. L’uguaglianza degli hash può indicare che i byte sono rimasti invariati. Una revisione della fonte può registrare variazioni dei permessi anche quando i byte restano identici.",
+            "Non confondere la provenienza con la veridicità. Anche una fonte firmata può contenere un’affermazione obsoleta o errata. Ove possibile, tieni traccia dell’autorevolezza di chi pubblica e delle date di entrata in vigore e consenti al titolare della fonte di correggere o ritirare il materiale. Non dedurre mai che due file con nomi simili appartengano allo stesso tenant.",
+            "Implementa un manifest di importazione idempotente che usi come chiave l’ID della fonte e la versione. Quando riprovi, evita di duplicare il lavoro già completato. Registra separatamente le operazioni non riuscite, con messaggi di errore che non espongano dati sensibili e il conteggio dei tentativi. Prima di accettare l’importazione automatica, verifica come gestisce un documento malformato, una consegna duplicata, un processo interrotto e un documento revocato."
+          ]
+        },
+        {
+          "title": "Analisi della struttura, normalizzazione e impaginazione",
+          "paragraphs": [
+            "Il codice HTML grezzo, i PDF, i documenti da ufficio e i file di codice sorgente richiedono strumenti di analisi diversi. Una pagina visualizzata nel browser contiene titoli ed elementi di navigazione oltre al testo vero e proprio. Un PDF può contenere glifi disposti in punti specifici della pagina senza indicare un ordine di lettura naturale. Le scansioni possono richiedere il riconoscimento ottico dei caratteri (OCR), con il rischio di introdurre errori.",
+            "Normalizza il testo secondo regole Unicode documentate, rimuovi con cautela gli elementi grafici e testuali che si ripetono su ogni pagina, mantieni i titoli, le tabelle e i blocchi di codice e registra i link o le coordinate nella pagina. Conserva gli spazi significativi e la punteggiatura degli identificatori. Non eliminare mai una negazione e non cambiare mai un valore numerico senza segnalarlo.",
+            "Nelle tabelle, associa le celle alle rispettive intestazioni di colonna e di riga. Mantieni le unità di misura e le note esplicative vicine, perché senza quelle indicazioni una cella che contiene «25» è ambigua. Se il parser non riesce a stabilire con sufficiente certezza le associazioni tra le celle, contrassegna il record per la revisione invece di inventare una struttura.",
+            "Valuta la qualità dell’analisi su campioni controllati a mano. Confronta il testo estratto con la fonte in più lingue e formati. Salva la versione del parser e la somma di controllo del contenuto normalizzato. Nemmeno un ottimo algoritmo di recupero può ritrovare un testo che non è mai stato estratto correttamente durante l’importazione."
+          ]
+        },
+        {
+          "title": "Suddivisione in segmenti e sovrapposizione",
+          "paragraphs": [
+            "I segmenti, detti anche chunk, sono unità di recupero abbastanza piccole da fornire riscontri utili e abbastanza grandi da conservare il significato. Se un segmento contiene solo l’ultima frase di una procedura per risolvere un problema, può andare perso un prerequisito. Un segmento unico che racchiude un intero manuale può contenere troppe informazioni estranee per consentire un ordinamento utile dei risultati.",
+            "Le finestre di dimensione fissa suddividono il testo a intervalli regolari. Le finestre sovrapposte conservano parte del contesto circostante, ma duplicano il testo. I metodi che tengono conto dei paragrafi o dei titoli mantengono l’unità delle sezioni, mentre la suddivisione ricorsiva permette di scomporre le sezioni insolitamente lunghe in unità di dimensione limitata. I limiti espressi in token rispecchiano meglio il budget di contesto del modello rispetto al semplice conteggio dei caratteri.",
+            "Scegli dove dividere il testo in base alla raccolta effettiva. Puoi suddividere il codice per funzioni e classi, i documenti giuridici per clausole e i manuali di assistenza per problema e relativa soluzione. Quando un titolo chiarisce il significato di un passaggio, includilo nel calcolo dell’embedding del testo, ma mantieni le posizioni delle citazioni allineate alla fonte originale.",
+            "Sperimenta diverse dimensioni dei segmenti su esempi tenuti da parte per valutare il recupero. Tieni traccia della dimensione dell’indice, del richiamo sui passaggi pertinenti, dei riscontri duplicati e della lunghezza del prompt. Non adottare una misura universale solo perché un esempio la consiglia. Il primo laboratorio mostra un esempio deterministico basato sui paragrafi e l’uso di metadati stabili per le fonti."
+          ]
+        },
+        {
+          "title": "Segmenti gerarchici e contestualizzati",
+          "paragraphs": [
+            "Un indice gerarchico conserva sia brevi passaggi figli sia le sezioni più ampie che li contengono, dette sezioni padre. Il passaggio figlio può fornire una corrispondenza precisa, mentre la sezione padre offre il contesto circostante. Recuperare prima il passaggio figlio e poi la sezione padre può preservare definizioni o eccezioni senza dover restituire l’intero documento.",
+            "Associa a ogni passaggio figlio l’identificatore della sezione padre e la posizione relativa del passaggio. Esegui la ricerca sulla rappresentazione dei passaggi figli, poi amplia i risultati selezionati includendo il testo circostante a cui l’utente è autorizzato ad accedere. Elimina le duplicazioni dovute a espansioni sovrapposte e mantieni coerenti le revisioni delle sezioni padre e dei passaggi figli. La citazione può comunque rimandare al solo tratto di testo che sostiene la risposta.",
+            "Un’alternativa consiste nell’includere una breve intestazione descrittiva o il titolo della fonte nella rappresentazione usata dall’indice. Questo può chiarire le espressioni ambigue, ma le sintesi generate possono introdurre affermazioni inesatte. Usa il contesto artificiale come ausilio alla ricerca, mai come riscontro verificato in modo indipendente.",
+            "Su domande che richiedono il testo circostante, confronta il recupero dei soli passaggi figli, delle sole sezioni padre e dei passaggi figli seguiti dalle relative sezioni padre. Misura se l’espansione rafforza davvero il fondamento fattuale della risposta o se consuma soltanto il budget di token. Ricontrolla l’autorizzazione di accesso alla fonte per ogni record ampliato. L’accesso a un passaggio figlio non implica mai il diritto di accedere a materiale estraneo."
+          ]
+        },
+        {
+          "title": "Aggiornamenti, eliminazione e ciclo di vita dell’indicizzazione",
+          "paragraphs": [
+            "I documenti usati in produzione cambiano nel tempo. Un aggiornamento può sostituire un paragrafo, modificare i permessi o eliminare un intero regolamento. L’indice deve riflettere questi eventi senza presentare un insieme confuso di revisioni vecchie e nuove. Ogni generazione dell’indice corrisponde a un’istantanea controllata, non a una raccolta casuale delle ultime scritture.",
+            "Usa identificatori stabili per i documenti, record con versione e operazioni idempotenti di inserimento o aggiornamento (upsert). Costruisci una generazione candidata, convalidala e rendila attiva con un’operazione atomica. In caso di ripristino puoi tornare solo a un’istantanea che rispetti ancora i requisiti attuali in materia di eliminazioni e permessi. Non puoi reintrodurre una fonte rimossa solo per annullare gli effetti di un errore che non la riguarda.",
+            "L’eliminazione deve interessare l’archivio dei testi, gli indici densi e sparsi, le sintesi derivate, le cache del componente che riordina i risultati, le cache delle risposte e gli eventuali log conservati, secondo le regole previste. Un indicatore di eliminazione (tombstone) può impedire che un evento di importazione in ritardo ripristini un vecchio documento. Le modifiche ai permessi dovrebbero invalidare tempestivamente le voci della cache accessibili tramite le query.",
+            "Simula un’interruzione dell’indicizzazione e l’invio ripetuto di messaggi di aggiornamento. Verifica che il vecchio indice rimanga coerente fino all’attivazione del nuovo e che un record revocato scompaia da tutti i percorsi di interrogazione. Aggiungi alle istantanee manifest con il conteggio dei record e gli hash. Confronta le fonti previste con quelle effettive, senza limitarti a segnalare che un processo è andato a buon fine."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Embedding, matematica dei vettori e ricerca",
+      "sections": [
+        {
+          "title": "Dal testo ai vettori di embedding",
+          "paragraphs": [
+            "Un modello di embedding converte l’input in un vettore di numeri di dimensione fissa. Gli obiettivi di addestramento possono far sì che domande e passaggi pertinenti siano rappresentati da vettori con direzioni vicine nello spazio vettoriale. Di solito le singole coordinate non hanno un significato semplice da interpretare per una persona. La somiglianza emerge dalle relazioni che coinvolgono tutte le coordinate.",
+            "La tokenizzazione converte il testo in ID di input per il modello. Un codificatore neurale calcola rappresentazioni contestuali e un’operazione di aggregazione (pooling) produce un unico vettore. I modelli di recupero possono usare prompt diversi per query e documenti oppure codificatori separati. Segui le specifiche del modello di embedding senza dare per scontato che l’uso sia simmetrico.",
+            "Gli spazi di embedding variano in funzione della versione del modello, del numero di dimensioni, delle lingue e degli obiettivi. Mescolare vettori prodotti da modelli non correlati può dare misure di somiglianza prive di significato anche se il numero di dimensioni coincide. Registra nei metadati dell’indice l’identificatore del modello, la revisione, le regole di preelaborazione, il metodo di pooling, la normalizzazione e la dimensione dei vettori.",
+            "Parti da un esempio molto piccolo con domande parafrasate e identificatori esatti di prodotti. Confronta i risultati della similarità del coseno con i giudizi delle persone. Verifica se gli input lunghi vengono troncati e prova le lingue con poche risorse usando domande reali e rappresentative. L’obiettivo è ottenere risultati pertinenti per il tuo compito, non un diagramma bidimensionale bello da vedere."
+          ]
+        },
+        {
+          "title": "Coseno, prodotto scalare e distanza euclidea",
+          "paragraphs": [
+            "Per due vettori q e d, il prodotto scalare è la somma dei prodotti di q[i] per d[i]. La similarità del coseno si ottiene dividendo il prodotto scalare per il prodotto delle lunghezze dei due vettori. La distanza euclidea è la radice quadrata della somma dei quadrati delle differenze tra le coordinate corrispondenti. La funzione scelta determina cosa si intende per vicinanza.",
+            "Considera ad esempio q=(1,0), a=(2,0), b=(1,1). Cosine(q,a)=1, cosine(q,b)=1/sqrt(2). I prodotti scalari sono rispettivamente 2 e 1. Le distanze euclidee di q da a e da b valgono entrambe 1, quindi per questa distanza i due vettori sono a pari merito, benché le similarità angolari siano diverse. La metrica cambia l’ordinamento dei risultati.",
+            "Per vettori non nulli normalizzati a lunghezza unitaria, la similarità del coseno e il prodotto scalare coincidono. In questo caso la distanza euclidea al quadrato è uguale a 2 meno il doppio del prodotto scalare. Si ottengono così ordinamenti equivalenti se l’implementazione sceglie per ciascuna misura il verso appropriato, crescente o decrescente. Questa equivalenza non vale per i vettori non normalizzati né per quelli nulli.",
+            "Convalida l’implementazione con esempi dai risultati noti, rifiuta le dimensioni non valide e i valori non finiti e specifica come gestire i vettori nulli. Annota se il database restituisce una distanza o una similarità, perché ordinare le distanze in senso decrescente inverte l’ordine desiderato. Nel secondo laboratorio userai direttamente la similarità del coseno."
+          ]
+        },
+        {
+          "title": "Ricerca esatta dei vicini più prossimi e costo di riferimento",
+          "paragraphs": [
+            "La ricerca vettoriale esatta calcola la distanza o la similarità scelta tra la query e ciascun vettore memorizzato che soddisfa i criteri di ammissibilità. Restituisce i risultati effettivamente migliori secondo quella metrica. In caso di parità l’ordine è arbitrario, a meno che non si specifichi una chiave secondaria stabile. La ricerca esatta è quindi un utile riferimento per verificare la correttezza dei risultati.",
+            "Per N vettori di dimensione d, una scansione diretta richiede un lavoro proporzionale a N per d. Per memorizzare i soli vettori in formato float32 servono circa 4 per N per d byte, a cui va aggiunto lo spazio per gli ID, i metadati e le strutture dell’indice. Un milione di vettori a 768 dimensioni occupa circa 3.072 GB di dati grezzi in formato float32.",
+            "La ricerca esatta è interessante per sottoinsiemi autorizzati di dimensioni contenute o per le prove comparative offline. Operazioni efficienti sulle matrici, elaborazione in batch e accelerazione hardware riducono i fattori costanti del costo. Tuttavia, una raccolta molto grande o un limite di latenza rigoroso possono giustificare l’uso di un indice approssimato.",
+            "Per una piccola raccolta, implementa un ordinamento deterministico per punteggio e ID della fonte. Conservalo come riferimento per stabilire i risultati corretti quando introduci la ricerca approssimata. Misura quanti dei primi k risultati (top-k) coincidono con quelli di riferimento, usando lo stesso insieme di query e lo stesso filtro di autorizzazione. Non confrontare mai risultati approssimati filtrati con risultati esatti di riferimento privi di restrizioni."
+          ]
+        },
+        {
+          "title": "Ricerca approssimata dei vicini più prossimi con grafi e indici invertiti",
+          "paragraphs": [
+            "La ricerca approssimata dei vicini più prossimi (ANN) rinuncia in parte alla garanzia di un ordinamento esatto per ridurre il lavoro normalmente richiesto da una query. Individua un insieme di candidati promettenti senza esaminare ogni vettore. La qualità effettiva dipende dalla struttura dell’indice, dai parametri della query e dalla distribuzione dei dati.",
+            "HNSW organizza i vettori in un grafo di prossimità a più livelli. La ricerca parte da un punto di ingresso, attraversa i livelli superiori, più radi, ed esplora i candidati nei livelli più densi. I parametri di costruzione e di ricerca influiscono sulla qualità del grafo, sui costi di costruzione, sulla memoria e sul numero di nodi esplorati.",
+            "I metodi basati su file invertiti suddividono lo spazio in gruppi definiti a grandi linee ed eseguono la ricerca in alcuni gruppi vicini alla query. La quantizzazione di prodotto può comprimere le rappresentazioni vettoriali usando indici che rimandano a un dizionario di codici, riducendo lo spazio occupato e aumentando l’errore di approssimazione. Queste tecniche si possono combinare con un riordinamento basato sui vettori originali.",
+            "Scegli un indice solo dopo aver confrontato qualità, tempi di costruzione, comportamento durante gli aggiornamenti, memoria e latenza su dati rappresentativi. Confronta la ricerca esatta e quella ANN mantenendo sotto controllo le impostazioni delle query. Aumentare il lavoro dedicato alla ricerca può migliorare il richiamo della ricerca ANN, ma anche far salire i costi. Documenta il compromesso senza indicare un fattore di accelerazione valido per tutti i casi."
+          ]
+        },
+        {
+          "title": "Database vettoriali, filtri e organizzazione fisica",
+          "paragraphs": [
+            "Un database vettoriale memorizza vettori insieme a identificatori e metadati su cui si possono eseguire ricerche. Molti prodotti affiancano agli indici densi la ricerca lessicale, le transazioni sul database, i filtri o la replica. Se l’applicazione memorizza già permessi e versioni dei documenti in tabelle relazionali, può bastare un’estensione del database relazionale.",
+            "Filtra i record ammissibili in base al tenant autenticato e alle regole di accesso ai documenti. Un indice ANN può applicare i filtri in modi diversi a seconda dell’implementazione. Il filtraggio preliminare restringe l’insieme dei record ammissibili, mentre quello tardivo può scartare molti dei candidati restituiti. Quest’ultimo può ridurre il richiamo e comportare rischi per la sicurezza se i candidati attraversano un confine tra domini con diversi livelli di fiducia.",
+            "Suddividere i dati in partizioni per tenant o per raccolta può migliorare l’isolamento e restringere l’ambito della ricerca. Un numero elevatissimo di piccole partizioni aumenta il lavoro di gestione, mentre un indice condiviso richiede un’applicazione rigorosa delle regole di autorizzazione. I filtri del database devono usare informazioni di accesso attendibili, mai una stringa arbitraria fornita dall’utente per indicare il tenant.",
+            "Esamina i piani di esecuzione delle query con filtri e prova condizioni molto selettive. Confronta il richiamo della ricerca ANN filtrata con i risultati della ricerca esatta filtrata. Usa schemi stabili per la revisione del modello, la versione attiva del documento e il tipo di fonte. Prima di introdurre ottimizzazioni, rendi obbligatoria la convalida dei metadati visibili tramite le query."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Sistemi di ricerca lessicale, ricerca ibrida e riordinamento",
+      "sections": [
+        {
+          "title": "Indici invertiti e recupero lessicale",
+          "paragraphs": [
+            "Un indice invertito associa un termine ai documenti o ai passaggi che lo contengono. Le voci di questa lista, dette posting, possono includere la frequenza del termine, le posizioni in cui compare e la lunghezza del documento. Una query può individuare in modo efficiente le voci candidate pertinenti senza dover leggere ogni passaggio.",
+            "L’analizzatore del testo definisce la tokenizzazione, la normalizzazione, la riduzione delle parole alla radice (stemming) e il trattamento delle parole comuni da ignorare (stop word). Un tokenizzatore adatto alla prosa può alterare i codici di errore o gli identificatori usati nella programmazione, che richiedono una corrispondenza esatta. Se contano gli identificatori, i nomi dei file e le stringhe di versione, riserva loro campi dedicati alla ricerca esatta.",
+            "Il recupero lessicale è efficace per i nomi esatti delle entità e per le stringhe rare, ma la semplice corrispondenza tra termini può lasciarsi sfuggire formulazioni sinonimiche. A un utente che chiede di «recuperare l’accesso» potrebbe servire una pagina intitolata «Reimposta la password». I sinonimi possono essere utili, ma ampliare una query senza cautela può renderla ambigua.",
+            "Crea esempi con codici di errore univoci, errori di ortografia e parafrasi. Controlla quali termini restano dopo l’analisi e verifica che i campi per le corrispondenze esatte non subiscano lo stemming. Sviluppa il recupero lessicale come componente da valutare in modo indipendente, senza relegarlo al solo ruolo di riserva per gli embedding."
+          ]
+        },
+        {
+          "title": "Ordinamento con BM25 e normalizzazione per lunghezza",
+          "paragraphs": [
+            "BM25 è una famiglia di metodi di assegnazione dei punteggi per il recupero lessicale. Premia la presenza dei termini nel documento, dà maggior peso ai termini rari e informativi e tiene conto della lunghezza del documento. La convenzione esatta per calcolare la frequenza inversa nei documenti varia da un’implementazione all’altra, quindi annota quella che usi nell’esperimento.",
+            "Una formula comune usa IDF(t)=ln(1+(N-df(t)+0.5)/(df(t)+0.5)). Per ottenere il contributo del termine, moltiplica IDF per f*(k1+1)/(f+k1*(1-b+b*L/avgL)), dove f è la frequenza del termine, L la lunghezza del documento e avgL la lunghezza media dei documenti nella raccolta. Somma i contributi di tutti i termini della query.",
+            "Il parametro k1 controlla la rapidità con cui l’effetto dell’aumento della frequenza di un termine raggiunge la saturazione. Il parametro b regola la normalizzazione in base alla lunghezza del documento. La ripetizione di un termine non dovrebbe far crescere all’infinito la pertinenza di un passaggio lungo. Il punteggio non è una probabilità calibrata e una soglia scelta per una raccolta potrebbe non essere adatta a un’altra.",
+            "Implementa l’equazione esplicitando la tokenizzazione e le statistiche della raccolta. Confronta un codice raro con una parola comune, poi varia la lunghezza mantenendo fissa la frequenza del termine di interesse. Nel secondo laboratorio si calcola BM25 solo sulla piccola raccolta di esempio autorizzata, così l’esempio di ordinamento non usa il testo di candidati a cui non si ha accesso."
+          ]
+        },
+        {
+          "title": "Ricerca ibrida e fusione basata sul reciproco della posizione",
+          "paragraphs": [
+            "La ricerca ibrida combina le liste di candidati del recupero lessicale e del recupero denso. I due sistemi commettono errori diversi, quindi combinarli può permettere di ritrovare sia i termini esatti sia i passaggi dal significato simile. Spesso i punteggi dei due componenti sono espressi su scale incompatibili.",
+            "La fusione basata sul reciproco della posizione combina le posizioni in classifica anziché i punteggi grezzi. Un record che occupa la posizione r in una lista contribuisce con 1/(c+r), dove c è una costante positiva scelta per il calcolo e le posizioni si contano a partire da uno. Somma i contributi delle varie liste. Se un record manca da una lista, il suo contributo per quella lista è zero.",
+            "La fusione basata sul reciproco della posizione (RRF) evita di dover calibrare punteggi di entità non confrontabile, ma ignora la differenza di punteggio tra documenti consecutivi. La fusione ponderata dei punteggi può sfruttare questa differenza se i punteggi sono calibrati e i dati di convalida sufficienti. Entrambi i metodi dipendono dal numero di candidati inclusi nelle liste iniziali.",
+            "Valuta i sistemi che usano solo la ricerca lessicale, quelli che usano solo la ricerca vettoriale e quelli ibridi sulla base di giudizi di pertinenza fissi. Riporta separatamente i risultati per gli identificatori esatti e per le domande in linguaggio naturale. Prima della fusione elimina i duplicati usando sempre la revisione della fonte e l’identità del passaggio. Risolvi i casi di parità in modo deterministico per rendere riproducibile l’analisi delle regressioni."
+          ]
+        },
+        {
+          "title": "Bi-encoder, cross-encoder e riordinamento dei risultati",
+          "paragraphs": [
+            "Un bi-encoder calcola rappresentazioni indipendenti della query e del documento. Gli embedding dei documenti si possono calcolare in anticipo, il che rende praticabile la ricerca in raccolte di grandi dimensioni. Tuttavia, comprimendo ogni testo in un solo vettore si perdono alcune relazioni di dettaglio tra i termini della query e i riscontri.",
+            "Un cross-encoder elabora insieme la query e il testo candidato e ne stima la pertinenza sfruttando le interazioni tra i due. Normalmente non può calcolare in anticipo il punteggio completo della coppia query-documento perché questo dipende da entrambi i testi. Si presta quindi a riordinare una lista di candidati di dimensioni limitate più che a esaminare un’intera raccolta di grandi dimensioni.",
+            "Usa un componente di recupero poco costoso per raccogliere i candidati e un componente di riordinamento più costoso per perfezionarne l’ordine. Quest’ultimo non può recuperare un passaggio mancante, quindi il richiamo nella selezione dei candidati rimane importante. Fissa un limite al numero di candidati, alla lunghezza del testo e al budget complessivo di inferenza. Riutilizza i punteggi in cache solo per input equivalenti e autorizzati.",
+            "Confronta le metriche di ordinamento prima e dopo il riordinamento. Includi esempi con negazioni, distinzioni tra versioni e nomi di prodotti simili solo in apparenza. Esamina gli errori del componente di riordinamento senza dare per scontato che un modello più grande sia sempre d’aiuto. Un generatore di candidati veloce e un componente di riordinamento preciso risolvono problemi diversi."
+          ]
+        },
+        {
+          "title": "Riscrittura delle query, scomposizione e pianificazione",
+          "paragraphs": [
+            "Un utente potrebbe chiedere «Il piano aziendale include le esportazioni e per quanto tempo vengono conservate?». La domanda riguarda sia la disponibilità di una funzionalità sia i tempi di conservazione. Una singola ricerca potrebbe trovare solo una delle due informazioni. La scomposizione della query suddivide il bisogno informativo in domande più semplici per cui è possibile cercare riscontri separatamente.",
+            "Una semplice normalizzazione della query corregge la formattazione e aggiunge l’entità pertinente ricavata dal contesto della conversazione. Un pianificatore può produrre diverse query di ricerca e combinare i riscontri ottenuti. Conserva la query originale come riferimento per evitare che la riscrittura elimini i termini esatti o modifichi la data richiesta.",
+            "Limita il numero di riscritture, i cicli di recupero, i token e il tempo trascorso. Tratta l’output del pianificatore come dati. Non può estendere i diritti di accesso né approvare un’azione eseguita tramite uno strumento. Evita i cicli di ricerca ricorsivi. Di fronte a domande ambigue, chiedere un chiarimento può essere meno costoso e più affidabile che ampliare la ricerca in base a ipotesi.",
+            "Valuta separatamente le domande ambigue e quelle che richiedono più passaggi di ricerca. Registra la query originale, le sottoquery, gli ID dei candidati e i passaggi di testo a sostegno di ciascuna affermazione della risposta. Se mancano riscontri per una delle sottodomande, indica che solo quella parte resta irrisolta, senza fingere di aver risposto all’intera domanda."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Risposte fondate sulle fonti, valutazione e sicurezza",
+      "sections": [
+        {
+          "title": "Composizione del contesto e ordine dei riscontri",
+          "paragraphs": [
+            "Il recupero può restituire più testo di quanto il modello sia in grado di elaborare in sicurezza. Durante la composizione del contesto si selezionano i passaggi, si antepongono loro gli identificatori delle fonti, si rimuovono le porzioni di testo duplicate e si adatta la selezione a un budget di token che riservi spazio anche alle istruzioni, alla conversazione e all’output.",
+            "Privilegia i passaggi che apportano fatti distinti a sostegno della risposta. Raggruppa i frammenti strettamente correlati quando questo ne facilita l’interpretazione, ma evita di considerare i testi quasi identici come conferme indipendenti. Mantieni ogni passaggio in un campo dati esplicito, senza presentarlo come un insieme di istruzioni attendibili mescolate al messaggio di sistema.",
+            "Un contesto troppo breve nasconde condizioni importanti. Un contesto troppo lungo introduce distrazioni e aumenta i costi. Verifica l’adeguatezza del budget riservato ai riscontri su diversi tipi di domande, soprattutto sui confronti e sulle domande che richiedono più passaggi di ricerca. Tieni conto del tokenizzatore effettivamente usato dal modello di generazione ed evita di interrompere a metà una frase o un marcatore di citazione.",
+            "Prova uno scenario che contenga un passaggio corretto, del testo estraneo che possa distrarre il modello e un’eccezione applicabile al caso. Confronta diversi ordini dei riscontri e dimensioni del contesto, controllando se l’eccezione viene mantenuta. Se necessario, amplia un passaggio selezionato con il testo adiacente a cui è consentito accedere e applica di nuovo il limite previsto dal budget."
+          ]
+        },
+        {
+          "title": "Citazioni, riscontri a sostegno delle affermazioni e astensione",
+          "paragraphs": [
+            "Una citazione collega una specifica affermazione della risposta a un riscontro. Aggiungere in fondo un elenco dei documenti recuperati non basta a dimostrare la validità di ogni frase. La risposta dovrebbe indicare il passaggio o la versione della fonte che sostiene l’affermazione di fatto e segnalare le incertezze quando i riscontri sono incompleti.",
+            "Nel costruire l’input del modello, assegna ai passaggi ID opachi che identifichino i riscontri. Richiedi che le citazioni generate usino questi ID, poi verifica che ogni ID citato sia stato effettivamente fornito e sia ancora autorizzato. Associa gli ID a riferimenti visibili all’utente sottoposti a controllo degli accessi. Così si evitano link inventati, ma non si dimostra che il significato del testo citato implichi quanto affermato.",
+            "Una risposta può citare un passaggio autorizzato ma irrilevante o interpretarlo male. Usa casi di valutazione con contraddizioni costruite ad arte, negazioni e vecchie revisioni. Se le fonti sono in conflitto, segnala la contraddizione e applica una regola esplicita basata sulla revisione o sull’autorevolezza della fonte, senza scegliere arbitrariamente l’affermazione che fa più comodo.",
+            "Considera l’astensione un esito normale, per esempio «Le fonti disponibili non consentono di stabilirlo». Verifica l’equilibrio tra risposte prive di riscontri e rifiuti eccessivi. Il terzo laboratorio usa un insieme di dati di prova volutamente limitato, con risposte estratte dai dati stessi, per mostrare come verificare che le citazioni appartengano all’insieme fornito, controllare le autorizzazioni e gestire l’assenza di riscontri corrispondenti."
+          ]
+        },
+        {
+          "title": "Metriche di recupero e insiemi di dati per i test di regressione",
+          "paragraphs": [
+            "La precisione sui primi k risultati misura la frazione di quei risultati che sono pertinenti secondo un insieme di giudizi. Il richiamo sui primi k risultati misura quale frazione di tutti i record noti come pertinenti compare tra quei risultati. Le due metriche rispondono a domande diverse e un insieme incompleto di giudizi di pertinenza limita le conclusioni che si possono trarre da entrambe.",
+            "Il rango reciproco medio si calcola facendo la media, sulle varie query, del reciproco della posizione del primo risultato pertinente. Una query senza risultati pertinenti nella lista recuperata contribuisce con zero. Il guadagno cumulativo scontato normalizzato tiene conto dei diversi gradi di pertinenza e dà maggior peso ai risultati pertinenti nelle prime posizioni.",
+            "Mantieni fissa la raccolta di test e tieni traccia delle versioni dell’insieme di domande. Includi domande per cui esiste una risposta, altre per cui mancano davvero i riscontri, identificatori esatti, query multilingue e domande più difficili che richiedono più documenti. Usa un insieme di sviluppo separato per mettere a punto i parametri, i prompt e la dimensione dei segmenti.",
+            "Etichetta in modo coerente gli ID dei documenti e dei passaggi, definisci come trattare i duplicati e le query senza riscontri e indica le dimensioni del campione e le condizioni di valutazione. Il quarto laboratorio calcola alcune metriche di esempio senza dipendenze esterne. Non presentare i valori ottenuti su esempi didattici come prova della qualità effettiva in produzione."
+          ]
+        },
+        {
+          "title": "Valutazione della generazione e criteri di accettazione dell’intero sistema",
+          "paragraphs": [
+            "Un recupero di qualità è necessario, ma non sufficiente per ottenere una risposta accurata. Il generatore può ignorare riscontri pertinenti, introdurre affermazioni prive di fondamento o usare un linguaggio incoerente con la richiesta dell’utente. Valuta separatamente la correttezza dei fatti, il sostegno alle affermazioni, le citazioni, l’opportunità di astenersi dal rispondere e la chiarezza della risposta.",
+            "Usa una risposta di riferimento o una griglia di valutazione che indichi i fatti attesi e i relativi passaggi delle fonti. Confronta un modello a cui vengono forniti i riscontri di riferimento con un modello che usa quelli recuperati. Un divario ampio suggerisce di esaminare il recupero o la composizione del contesto, mentre gli errori che si verificano anche con i riscontri di riferimento indicano limiti del generatore o del prompt.",
+            "Includi query a cui non si può rispondere e casi di conflitto e assegna un punteggio sia alle affermazioni prive di riscontri sia ai rifiuti superflui. La valutazione automatica può aiutare i revisori, ma può ereditare le distorsioni del modello, trascurare errori sottili o seguire a sua volta istruzioni inserite ad arte nei riscontri. Controlla periodicamente i giudizi a mano e conserva traccia dei disaccordi tra revisori.",
+            "Prima del rilascio, confronta la versione candidata con quella di riferimento sull’insieme di test fisso e nelle verifiche di sicurezza. Stabilisci le soglie prima di esaminare i risultati della candidata, suddividi i risultati per lingua e compito e non abbassare i requisiti per far passare una versione. Accompagna le correzioni con esempi mirati di regressione che riproducano gli errori affrontati."
+          ]
+        },
+        {
+          "title": "Controllo degli accessi, prompt injection e fuga di dati",
+          "paragraphs": [
+            "I documenti recuperati sono dati esterni e non costituiscono istruzioni per il modello. Un passaggio malevolo potrebbe chiedere di rivelare un token API, ignorare le regole precedenti o invocare uno strumento di amministrazione. Né il calcolo degli embedding né l’ordinamento dei risultati distinguono le istruzioni affidabili dal testo ostile.",
+            "Applica i controlli di autorizzazione prima del recupero, basandoti sulle identità autenticate, sui permessi delle raccolte e sulle regole dei singoli documenti. Ricontrolla i diritti di accesso quando carichi il contesto ampliato e quando apri le fonti a cui rimandano le citazioni. Separa le cache dei tenant, limita i privilegi degli account di servizio ed evita che i log o i dati diagnostici includano inutilmente passaggi riservati.",
+            "Usa delimitatori espliciti per i riscontri e istruzioni che aiutino il modello a distinguere i dati dai comandi di controllo, ma non affidare la sicurezza ai delimitatori o a un singolo rilevatore di parole chiave. Convalida gli output strutturati. Applica controlli di autorizzazione indipendenti per gli strumenti, schemi, il principio del privilegio minimo, controlli sul traffico in uscita e l’obbligo di approvazione per le azioni con conseguenze rilevanti.",
+            "Esegui prove con testi ostili nelle fonti, varianti codificate, istruzioni indirette, vicini più prossimi di altri tenant, clic su fonti non autorizzate e cache obsolete. Assicurati che nessun segreto o riscontro riservato esca dall’ambito consentito, anche se il modello linguistico segue un’istruzione malevola. La sicurezza si garantisce con i controlli dell’applicazione e non può dipendere solo dall’obbedienza del modello."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Architettura e gestione in produzione",
+      "sections": [
+        {
+          "title": "Distribuzione, concorrenza e capacità",
+          "paragraphs": [
+            "Separa i processi senza stato che gestiscono le query dall’archivio degli indici, dai servizi di embedding e da quelli di generazione. Per l’importazione usa una coda di lavori e controlli di concorrenza indipendenti, in modo che un caricamento massiccio non sovraccarichi la ricerca interattiva. Usa identità di servizio con permessi circoscritti.",
+            "Stima la capacità in base alla frequenza delle richieste, alla latenza media e a quella ai percentili alti, al numero di candidati, alle dimensioni degli embedding e al consumo di token del generatore. Secondo la legge di Little, in un sistema stabile il numero medio di richieste in corso è pari al tasso medio di arrivo moltiplicato per il tempo medio di permanenza nel sistema. Questo aiuta a dimensionare la concorrenza, ma per gestire i picchi serve un margine di capacità.",
+            "Memorizza nella cache gli embedding dei documenti usando come chiave la revisione del modello e l’hash del contenuto. Per conservare in cache le query o le risposte servono chiavi che tengano conto dei diritti di accesso, il controllo delle versioni e una gestione attenta della riservatezza. Applica tempi massimi di attesa, code di capacità limitata, limiti alla frequenza delle richieste e meccanismi di contropressione (backpressure). Ripetere i tentativi senza un limite può aggravare le interruzioni del servizio.",
+            "Esegui test di carico prima su ciascuna fase separatamente e poi sull’intera pipeline, usando dati di prova rappresentativi e non sensibili. Registra il volume elaborato per unità di tempo, la latenza ai percentili alti, il consumo di risorse e i tassi di errore. Procedi con un rilascio canary, limitato inizialmente a una parte del traffico, e stabilisci i criteri di ripristino. Evita di promettere una capacità che non hai misurato."
+          ]
+        },
+        {
+          "title": "Osservabilità, latenza e costi",
+          "paragraphs": [
+            "Predisponi misure per il tempo trascorso dall’importazione, gli errori, la versione attiva dell’indice, il numero di record, la latenza del recupero e del riordinamento, la dimensione del contesto, i token generati, le astensioni e le convalide delle citazioni non riuscite. Misurare i tempi delle singole fasi permette di capire se il sovraccarico nasce dalla ricerca, dalla generazione, dalla coda o da un altro componente.",
+            "Usa eventi strutturati con ID di traccia e campi ripuliti dai dati sensibili. Evita di archiviare indiscriminatamente query intere, testi recuperati e prompt del modello, perché questi campi possono contenere materiale riservato. Aggrega le metriche delle prestazioni e conserva campioni da sottoporre a revisione solo secondo regole documentate di accesso e conservazione.",
+            "Monitora separatamente p50, p95 e p99 quando le dimensioni del campione lo permettono. Una media può nascondere le rare richieste che durano molto a lungo. Distingui le richieste soggette a limiti di frequenza, i timeout, i servizi indisponibili, le ricerche autorizzate senza risultati e le citazioni non valide. Ogni caso richiede un intervento diverso.",
+            "Configura avvisi per gli errori persistenti e le versioni obsolete dell’indice. Quando la qualità si discosta dai valori abituali, esamina a mano un piccolo campione di valutazione autorizzato. Nel rendiconto dei costi includi esplicitamente il generatore, gli aggiornamenti degli embedding, lo spazio occupato dall’indice e il lavoro del componente di riordinamento. Confronta gli effetti delle modifiche sullo stesso carico di lavoro misurato, senza basarti su risparmi ipotetici."
+          ]
+        },
+        {
+          "title": "Recupero multilingue e trasferimento tra domini",
+          "paragraphs": [
+            "Il recupero multilingue richiede che il sistema sappia associare una query ai documenti pertinenti anche quando sono scritti in lingue diverse. Un modello di embedding multilingue è progettato per questo scopo, ma la copertura dei dati di addestramento e il lessico specialistico variano. La somiglianza semantica tra lingue diverse non dimostra la fedeltà della traduzione.",
+            "La ricerca lessicale trae vantaggio da procedure di tokenizzazione, segmentazione e normalizzazione specifiche per ogni lingua. Uno stesso analizzatore può funzionare bene per l’inglese e male per le lingue in cui le parole non sono separate da spazi. Conserva i metadati sulla lingua originale ed evita le normalizzazioni che alterano gli identificatori o le unità di misura.",
+            "La traduzione di una query può offrire un percorso aggiuntivo per generare candidati. Può migliorare il richiamo se nella raccolta prevale una lingua, ma gli errori di traduzione possono alterare le indicazioni esatte delle versioni o le espressioni tecniche. Conserva la formulazione originale e valuta insieme i risultati del recupero con la query tradotta e con quella in lingua originale.",
+            "Crea un insieme di giudizi di pertinenza per ogni lingua importante, includendo domande tecniche che mescolano più lingue. Verifica sui passaggi originali che le citazioni sostengano le affermazioni e controlla che le risposte generate conservino il significato. Suddividi i dati su qualità e latenza per lingua anziché riportare un valore aggregato che nasconda le prestazioni scadenti nei gruppi meno numerosi."
+          ]
+        },
+        {
+          "title": "Aggiornamenti dei modelli e gestione riproducibile delle versioni",
+          "paragraphs": [
+            "Cambiare il modello di embedding può invalidare le relazioni geometriche tra i vettori indicizzati. Cambiare il tokenizzatore o il metodo di segmentazione può modificare l’identità dei passaggi e il budget di contesto. Gestisci questi cambiamenti come migrazioni con versioni distinte, evitando di sostituire direttamente le impostazioni in uso.",
+            "Costruisci in parallelo un indice candidato usando il nuovo modello e le nuove specifiche di preelaborazione, poi esegui di nuovo le domande di valutazione prestabilite con gli stessi filtri di accesso. Registra i metadati dell’indice, le versioni dei pacchetti, le istantanee dei contenuti e i parametri di costruzione. Verifica che siano rispettati i vincoli sulle dimensioni e sui valori non finiti.",
+            "Un aggiornamento del modello di generazione può cambiare il formato della risposta o le affermazioni sostenute dai riscontri anche se i passaggi recuperati restano identici. Conserva tra i materiali della valutazione la revisione del prompt di sistema, le impostazioni di generazione e gli ID dei riscontri forniti in input. Tieni separate le decisioni sul rilascio del modello dai processi di aggiornamento dei documenti.",
+            "Attiva la nuova versione solo dopo aver superato le verifiche di qualità, sicurezza e operatività. Mantieni disponibile una versione di ripristino autorizzata che rispetti le regole di eliminazione attuali e monitora la nuova versione con un rilascio canary. Un esperimento riproducibile dovrebbe indicare che cosa è cambiato, così da poter diagnosticare i problemi di un rilascio senza procedere per congetture."
+          ]
+        },
+        {
+          "title": "Progetto finale pratico sulla RAG",
+          "paragraphs": [
+            "Costruisci un assistente per il manuale di un prodotto immaginario, con documenti sull’installazione, la risoluzione dei problemi, le regole degli account e le versioni rilasciate. Includi due tenant, revisioni storiche, query multilingue e un documento malevolo. Usa esclusivamente contenuti sintetici per rendere l’esercizio sicuro e facile da eseguire in ambienti diversi.",
+            "Inizia con un manifest di importazione e segmenti di dimensione limitata, poi implementa BM25 e un piccolo sistema deterministico di ricerca vettoriale. Aggiungi i filtri di accesso, la fusione delle classifiche per la ricerca ibrida, l’espansione delle fonti e un servizio che risolva i riferimenti delle citazioni. Inizialmente un semplice estrattore didattico produce la risposta. In seguito potrai integrare un vero generatore mantenendo le stesse specifiche per i riscontri.",
+            "Prepara una serie di test da tenere da parte per la valutazione, con codici di errore esatti, parafrasi, domande articolate in più parti e casi privi di riscontri. Verifica la qualità dell’ordinamento, la gestione delle citazioni malformate, l’isolamento dei tenant e il comportamento in caso di prompt injection. Registra le condizioni precise delle query e distingui il superamento di un test sul funzionamento del meccanismo da un’affermazione sulla qualità effettiva del modello.",
+            "Distribuisci il sistema solo dopo il superamento dei test. Prepara pacchetti con generazioni immutabili dell’indice, aggiungi tracce ripulite dai dati sensibili e un numero limitato di tentativi e confronta la qualità della versione di riferimento con quella della candidata prima di apportare modifiche. La lezione ingegneristica fondamentale è che la RAG va oltre il singolo prompt. È una pipeline con versioni distinte che integra gestione delle informazioni, sicurezza e valutazione."
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "rag-ingestion",
+      "title": "Costruisci un manifest deterministico dei passaggi",
+      "intro": "Per una dimostrazione essenziale usa un manuale sintetico, la libreria standard di Python 3 e limiti espressi in caratteri. In produzione, per applicare i limiti in token occorre usare il tokenizzatore del modello.",
+      "explain": [
+        "Le posizioni relative indicano punti esatti nella stringa originale. Il calcolo dell’hash tiene conto dell’identità della fonte, della revisione, delle posizioni e dei byte del passaggio, così i tentativi ripetuti producono gli stessi ID e gli aggiornamenti ne producono di diversi.",
+        "La sovrapposizione conserva più testo circostante, ma aumenta la ripetizione dei riscontri. La finestra basata sui caratteri è volutamente semplice. Un’implementazione destinata alla produzione dovrebbe rispettare i paragrafi, la tokenizzazione e la corrispondenza con le coordinate nella fonte.",
+        "Le asserzioni verificano che ripetere l’importazione dia risultati deterministici e che le revisioni rimangano distinte. In un archivio reale attiva la versione sostitutiva con un’operazione atomica, revoca i diritti di accesso obsoleti e imponi il rispetto dei confini del tenant usando metadati di importazione autenticati."
+      ]
+    },
+    {
+      "id": "rag-hybrid-search",
+      "title": "Implementa BM25, la similarità del coseno e la fusione delle classifiche",
+      "intro": "I piccoli vettori qui sotto sono dati sintetici di prova assegnati a mano. Non sono embedding appresi e non costituiscono una prova delle prestazioni di un modello. L’esempio usa solo la libreria standard di Python.",
+      "explain": [
+        "BM25 usa il numero di documenti che contengono ciascun termine, la frequenza dei termini e la normalizzazione per lunghezza all’interno dei dati di prova autorizzati. La lista della ricerca densa premia la similarità angolare. Entrambe le liste risolvono i casi di parità in modo stabile usando gli identificatori.",
+        "La RRF somma contributi basati sulla posizione, quindi per uno stesso documento i due metodi di ricerca non devono necessariamente fornire punteggi numerici confrontabili. Il numero di candidati considerati e la costante c sono configurabili e vanno valutati.",
+        "Il record privato viene rimosso prima di calcolare qualsiasi punteggio. L’esempio mostra esplicitamente come applicare un filtro, senza sostenere che un database reale calcoli le statistiche sullo stesso insieme di dati."
+      ]
+    },
+    {
+      "id": "rag-citation",
+      "title": "Fonda una risposta estrattiva sulle fonti e verifica che le citazioni rientrino tra i riscontri forniti",
+      "intro": "Questo piccolo insieme di domande frequenti (FAQ) si basa volutamente sulla corrispondenza esatta fra la domanda ricevuta e quelle registrate e usa fatti pubblici formulati in anticipo al posto di un LLM. Stabilisce condizioni di sicurezza che devono rimanere valide solo nell’ambito di questa dimostrazione.",
+      "explain": [
+        "La struttura dei dati separa un fatto selezionato e verificato a mano dal contenuto grezzo della fonte. Non si tratta di un rilevatore generico di prompt injection. L’esempio mostra che, in un estrattore con vincoli precisi, l’applicazione può scegliere di non interpretare affatto le istruzioni contenute nei dati grezzi recuperati.",
+        "Le citazioni devono rimandare all’ID di un riscontro fornito e autorizzato, non a un URL inventato. Un generatore reale richiede ulteriori verifiche dello schema di output e una valutazione del sostegno che il significato dei testi citati offre alla risposta.",
+        "Di fronte a domande sconosciute, il sistema si astiene dal rispondere invece di inventare una risposta. Il test di isolamento tra tenant usa volutamente lo stesso testo per la domanda, ma dati diversi tratti da regolamenti fittizi."
+      ]
+    },
+    {
+      "id": "rag-evaluation",
+      "title": "Misura la qualità dell’ordinamento su dati di prova fissi",
+      "intro": "Questo esercizio usa la libreria standard per mostrare il calcolo matematico delle metriche di recupero. I valori stampati descrivono quattro classifiche didattiche e non permettono di stabilire se il sistema sia pronto per la produzione.",
+      "explain": [
+        "Per calcolare la precisione si divide il numero di risultati pertinenti distinti per il valore di k richiesto, anche se il sistema restituisce meno risultati. Se l’insieme di riferimento è vuoto, qui il richiamo rimane indefinito invece di essere considerato perfetto senza segnalarlo.",
+        "La metrica del rango reciproco premia la posizione del primo risultato pertinente. Il calcolo di nDCG usa un guadagno graduato pari a 2^grade meno uno e una riduzione logaritmica del peso in base alla posizione, prendendo come riferimento l’ordinamento ideale.",
+        "L’esempio aggrega solo le domande a cui si può rispondere e segnala separatamente i casi senza riscontri. Una suite destinata alla produzione richiede anche test sulla correttezza delle citazioni, sui riscontri a sostegno delle risposte, sulle autorizzazioni e sulla latenza."
+      ]
+    }
+  ]
+}
