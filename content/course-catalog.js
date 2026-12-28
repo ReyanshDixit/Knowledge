@@ -989,5 +989,158 @@ window.knowledgeCourseCatalog = [
         "title": "34. Capstone: build an evidence-based technical assistant"
       }
     ]
+  },
+  {
+    "id": "ai-libraries",
+    "title": "AI Libraries",
+    "label": "AI Libraries",
+    "path": "content/courses/ai-libraries.json",
+    "source_sha256": "b3c8d95294b24082e1584d62811979990dc9a0adc8c6ec4ca9f201676db86ec8",
+    "chapters": [
+      {
+        "id": "ai-libraries-chapter-0-0",
+        "title": "How to choose an AI library"
+      },
+      {
+        "id": "ai-libraries-chapter-0-1",
+        "title": "Python environments and dependency isolation"
+      },
+      {
+        "id": "ai-libraries-chapter-0-2",
+        "title": "NumPy arrays and broadcasting"
+      },
+      {
+        "id": "ai-libraries-chapter-0-3",
+        "title": "Numerical types, indexing, and reproducibility"
+      },
+      {
+        "id": "ai-libraries-chapter-0-4",
+        "title": "Data frames with pandas and Polars"
+      },
+      {
+        "id": "ai-libraries-chapter-0-5",
+        "title": "Matplotlib and exploratory visualization"
+      },
+      {
+        "id": "ai-libraries-chapter-1-0",
+        "title": "Estimators, fit, transform, and predict"
+      },
+      {
+        "id": "ai-libraries-chapter-1-1",
+        "title": "Scikit-learn preprocessing and pipelines"
+      },
+      {
+        "id": "ai-libraries-chapter-1-2",
+        "title": "Model selection and evaluation"
+      },
+      {
+        "id": "ai-libraries-chapter-1-3",
+        "title": "Feature engineering and baseline models"
+      },
+      {
+        "id": "ai-libraries-chapter-1-4",
+        "title": "Regression and classification diagnostics"
+      },
+      {
+        "id": "ai-libraries-chapter-1-5",
+        "title": "Persisting classical models safely"
+      },
+      {
+        "id": "ai-libraries-chapter-2-0",
+        "title": "PyTorch tensors and autograd"
+      },
+      {
+        "id": "ai-libraries-chapter-2-1",
+        "title": "Modules, parameters, and optimizers"
+      },
+      {
+        "id": "ai-libraries-chapter-2-2",
+        "title": "Datasets, DataLoaders, and batching"
+      },
+      {
+        "id": "ai-libraries-chapter-2-3",
+        "title": "PyTorch training and evaluation loops"
+      },
+      {
+        "id": "ai-libraries-chapter-2-4",
+        "title": "Devices, dtypes, and accelerator memory"
+      },
+      {
+        "id": "ai-libraries-chapter-2-5",
+        "title": "Checkpoints and reproducible continuation"
+      },
+      {
+        "id": "ai-libraries-chapter-3-0",
+        "title": "TensorFlow, Keras, and JAX"
+      },
+      {
+        "id": "ai-libraries-chapter-3-1",
+        "title": "Hugging Face Transformers and tokenizers"
+      },
+      {
+        "id": "ai-libraries-chapter-3-2",
+        "title": "Language model generation and chat formatting"
+      },
+      {
+        "id": "ai-libraries-chapter-3-3",
+        "title": "Datasets, transforms, and streaming"
+      },
+      {
+        "id": "ai-libraries-chapter-3-4",
+        "title": "Parameter-efficient fine-tuning with PEFT"
+      },
+      {
+        "id": "ai-libraries-chapter-3-5",
+        "title": "Supervised fine-tuning and preference training with TRL"
+      },
+      {
+        "id": "ai-libraries-chapter-4-0",
+        "title": "Embeddings with Sentence Transformers"
+      },
+      {
+        "id": "ai-libraries-chapter-4-1",
+        "title": "Vector search with FAISS"
+      },
+      {
+        "id": "ai-libraries-chapter-4-2",
+        "title": "Retrieval-augmented generation architecture"
+      },
+      {
+        "id": "ai-libraries-chapter-4-3",
+        "title": "FastAPI and client SDKs"
+      },
+      {
+        "id": "ai-libraries-chapter-4-4",
+        "title": "HTTP contracts, retries, and streaming responses"
+      },
+      {
+        "id": "ai-libraries-chapter-4-5",
+        "title": "Local and hosted inference boundaries"
+      },
+      {
+        "id": "ai-libraries-chapter-5-0",
+        "title": "Model contracts and artifact verification"
+      },
+      {
+        "id": "ai-libraries-chapter-5-1",
+        "title": "Offline model evaluation and regression suites"
+      },
+      {
+        "id": "ai-libraries-chapter-5-2",
+        "title": "Monitoring, logging, and drift"
+      },
+      {
+        "id": "ai-libraries-chapter-5-3",
+        "title": "Scaling, queues, and cost controls"
+      },
+      {
+        "id": "ai-libraries-chapter-5-4",
+        "title": "Reproducible release and rollback"
+      },
+      {
+        "id": "ai-libraries-chapter-5-5",
+        "title": "An end-to-end AI library engineering project"
+      }
+    ]
   }
 ];

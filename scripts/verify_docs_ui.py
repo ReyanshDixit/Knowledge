@@ -91,7 +91,8 @@ try:
             assert page.evaluate('performance.getEntriesByType("navigation").length')==1
             page.locator('#language-button').click()
             page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
-            page.locator('#language-search').fill('Swedish')
+            assert page.evaluate("()=>languages.filter(l=>l.code!==\"original\"&&!readyLanguages.has(l.code)).every(l=>!availableLanguage(l.code))")
+            page.locator('#language-search').fill('no-matching-language-12345')
             assert page.locator('#language-list button').count()==0
             assert 'Pending' not in page.locator('#language-list').inner_text()
             assert panel.get_attribute('lang')=='de'

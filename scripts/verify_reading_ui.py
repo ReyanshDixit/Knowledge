@@ -17,6 +17,11 @@ base = f"http://127.0.0.1:{server.server_port}"
 screens = Path(os.environ.get("KNOWLEDGE_SCREENSHOTS", "/tmp/knowledge-reading-ui"))
 screens.mkdir(parents=True, exist_ok=True)
 ready = json.loads((root / "content/translations/manifest.json").read_text())["ready"]
+catalog = json.loads((root / "content/course-catalog.js").read_text().removeprefix("window.knowledgeCourseCatalog = ").rstrip().removesuffix(";"))
+course_count = 3 + len(catalog)
+course_manifest = json.loads((root/"content/course-translations/manifest.json").read_text())["courses"]
+course_languages = {i:set(entry["ready"])|({"en"} if i not in {"harness","ai-agents"} else {"original"}) for i,entry in course_manifest.items()}
+home_languages = set(ready).intersection(*course_languages.values())-{"original"}
 
 def layout(page):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -51,16 +56,16 @@ try:
             page.locator("#start-button").click()
             assert page.locator("#mobile-menu").is_visible()
             assert page.locator("#mobile-menu").evaluate("e=>e.getBoundingClientRect().left")==0
-            assert page.locator("#topic-menu-list a").count()==10
-            assert page.locator("#topic-menu-list progress").count()==10
+            assert page.locator("#topic-menu-list a").count()==course_count
+            assert page.locator("#topic-menu-list progress").count()==course_count
             page.screenshot(path=str(screens/f"sidebar-{width}.png"))
             page.locator("#menu-search").fill("machine")
             assert page.locator("#topic-menu-list a").count()==1
             page.locator("#clear-menu-search").click()
-            assert page.locator("#topic-menu-list a").count()==10
+            assert page.locator("#topic-menu-list a").count()==course_count
             page.locator("#sidebar-language").click()
             page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
-            assert page.locator("#language-list button").count()==1
+            assert page.locator("#language-list button").count()==len(home_languages)
             assert page.locator("#language-list button").first.inner_text()=="English"
             page.locator("#close-language").click()
             open_course(page,"machine-learning")
@@ -92,17 +97,18 @@ try:
             assert progress(page)["machine-learning"]==read
             page.locator("#language-button").click()
             page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
-            assert page.locator("#language-list button").count()==1
+            assert page.locator("#language-list button").count()==len(course_languages["machine-learning"])
             assert page.locator("#language-list button").first.evaluate("e=>getComputedStyle(e).borderRadius")=="28px"
-            page.locator("#language-search").fill("German")
+            assert page.evaluate("()=>languages.filter(l=>!coursePackAvailable(\"machine-learning\",l.code)).every(l=>!availableLanguage(l.code))")
+            page.locator("#language-search").fill("no-matching-language-12345")
             assert page.locator("#language-list button").count()==0
             page.locator("#clear-language-search").click()
-            assert page.locator("#language-list button").count()==1
+            assert page.locator("#language-list button").count()==len(course_languages["machine-learning"])
             page.locator("#close-language").click()
             open_course(page,"harness")
             page.locator("#language-button").click()
             page.wait_for_function("document.querySelector('#language-list').dataset.loaded==='true'")
-            assert page.locator("#language-list button").count()==2
+            assert page.locator("#language-list button").count()==len(course_languages["harness"])
             page.locator("#close-language").click()
             open_course(page,"fine-tuning")
             page.locator("#language-button").click()

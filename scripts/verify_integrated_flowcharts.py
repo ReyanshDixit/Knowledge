@@ -11,7 +11,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(root)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}"
-courses={"fine-tuning":6,"harness":5,"ai-agents":5,"ai-foundations":5,"machine-learning":5,"deep-learning":5,"llm-architecture":6,"data-engineering":5,"rag-systems":6,"ai-production":5}
+courses={"fine-tuning":6,"harness":5,"ai-agents":5,"ai-foundations":5,"machine-learning":5,"deep-learning":5,"llm-architecture":6,"data-engineering":5,"rag-systems":6,"ai-production":5,"ai-libraries":6}
 screens=Path(os.environ.get("KNOWLEDGE_DIAGRAM_SCREENSHOTS","/tmp/knowledge-integrated-diagrams"))
 screens.mkdir(parents=True,exist_ok=True)
 try:

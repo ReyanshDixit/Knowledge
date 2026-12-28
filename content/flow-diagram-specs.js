@@ -3039,5 +3039,643 @@ window.knowledgeFlowDiagramSpecs = {
         }
       ]
     }
+  },
+  "ai-libraries": {
+    "0-2": {
+      "title": "Broadcasting aligns trailing dimensions",
+      "caption": "A batch of three samples has four features each. Add a four-element bias vector without manually copying it into every row.",
+      "lanes": [
+        {
+          "label": "Operands",
+          "nodes": [
+            {
+              "id": "batch",
+              "label": "Array (3, 4)",
+              "detail": "A two-dimensional NumPy array holds three rows with four numeric features per row.",
+              "tone": "input"
+            },
+            {
+              "id": "bias",
+              "label": "Bias vector (4,)",
+              "detail": "One bias value per feature; the trailing dimension matches the batch feature dimension.",
+              "tone": "input"
+            }
+          ]
+        },
+        {
+          "label": "Shape alignment",
+          "nodes": [
+            {
+              "id": "rules",
+              "label": "Compare trailing axes",
+              "detail": "Treat the bias vector as shape (1, 4) conceptually. Aligned dimensions must match or one must be one.",
+              "tone": "process"
+            },
+            {
+              "id": "valid",
+              "label": "Compatible shapes?",
+              "detail": "If every aligned axis satisfies the broadcasting rule, compute the elementwise operation.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Outcome",
+          "nodes": [
+            {
+              "id": "result",
+              "label": "Output (3, 4)",
+              "detail": "The operation applies the same four bias values across three rows; inputs need not be physically tiled.",
+              "tone": "output"
+            },
+            {
+              "id": "error",
+              "label": "Shape error",
+              "detail": "For incompatible axes, reject the operation and correct shapes explicitly rather than guessing intent.",
+              "tone": "safety"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "batch",
+          "to": "rules",
+          "kind": "normal"
+        },
+        {
+          "from": "bias",
+          "to": "rules",
+          "kind": "normal"
+        },
+        {
+          "from": "rules",
+          "to": "valid",
+          "kind": "normal"
+        },
+        {
+          "from": "valid",
+          "to": "result",
+          "label": "Yes",
+          "kind": "conditional"
+        },
+        {
+          "from": "valid",
+          "to": "error",
+          "label": "No",
+          "kind": "conditional"
+        }
+      ]
+    },
+    "1-1": {
+      "title": "One fitted pipeline for every prediction",
+      "caption": "Example: a tabular classifier standardizes numerical columns and encodes categories. Fitting transformations on training data only prevents leakage.",
+      "lanes": [
+        {
+          "label": "Separate partitions",
+          "nodes": [
+            {
+              "id": "train",
+              "label": "Training rows",
+              "detail": "Define training rows before fitting imputers, scalers or encoders.",
+              "tone": "input"
+            },
+            {
+              "id": "test",
+              "label": "Held-out rows",
+              "detail": "Keep evaluation rows independent, including their labels and distribution statistics.",
+              "tone": "input"
+            }
+          ]
+        },
+        {
+          "label": "Fit once",
+          "nodes": [
+            {
+              "id": "pre",
+              "label": "Fit preprocessing",
+              "detail": "A ColumnTransformer learns numeric scaling and categorical encodings from training rows.",
+              "tone": "process"
+            },
+            {
+              "id": "model",
+              "label": "Fit estimator",
+              "detail": "The estimator learns from transformed training features and corresponding target labels.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Reusable artifact",
+          "nodes": [
+            {
+              "id": "pipeline",
+              "label": "Fitted pipeline",
+              "detail": "Store preparation and estimator together with feature schema and version metadata.",
+              "tone": "store"
+            }
+          ]
+        },
+        {
+          "label": "Predict or evaluate",
+          "nodes": [
+            {
+              "id": "score",
+              "label": "Predict held-out rows",
+              "detail": "Call predict on the frozen pipeline, which transforms but never refits. Compare predictions with labels.",
+              "tone": "output"
+            },
+            {
+              "id": "serve",
+              "label": "Predict new rows",
+              "detail": "Use the same input schema and frozen pipeline for inference.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "train",
+          "to": "pre",
+          "kind": "normal"
+        },
+        {
+          "from": "pre",
+          "to": "model",
+          "label": "Transformed X",
+          "kind": "normal"
+        },
+        {
+          "from": "train",
+          "to": "model",
+          "label": "Labels",
+          "kind": "normal"
+        },
+        {
+          "from": "model",
+          "to": "pipeline",
+          "kind": "normal"
+        },
+        {
+          "from": "pre",
+          "to": "pipeline",
+          "kind": "normal"
+        },
+        {
+          "from": "pipeline",
+          "to": "score",
+          "kind": "normal"
+        },
+        {
+          "from": "test",
+          "to": "score",
+          "kind": "normal"
+        },
+        {
+          "from": "pipeline",
+          "to": "serve",
+          "kind": "normal"
+        }
+      ]
+    },
+    "2-0": {
+      "title": "Autograd tracks operations and computes derivatives",
+      "caption": "Illustrative scalar example: x = 2, trainable weight w = 3, target y = 8. With squared error, the loss is 4 and the weight gradient is −8.",
+      "lanes": [
+        {
+          "label": "Tensor inputs",
+          "nodes": [
+            {
+              "id": "x",
+              "label": "x = 2",
+              "detail": "A regular input tensor used in the computation.",
+              "tone": "input"
+            },
+            {
+              "id": "w",
+              "label": "w = 3",
+              "detail": "A floating-point tensor with gradient tracking enabled.",
+              "tone": "input"
+            }
+          ]
+        },
+        {
+          "label": "Forward pass",
+          "nodes": [
+            {
+              "id": "pred",
+              "label": "Multiply: 6",
+              "detail": "The multiplication w × x is recorded in the dependency graph.",
+              "tone": "process"
+            },
+            {
+              "id": "loss",
+              "label": "Squared loss: 4",
+              "detail": "Subtract the fixed target 8 and square the residual. The result is scalar.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Reverse pass",
+          "nodes": [
+            {
+              "id": "back",
+              "label": "loss.backward()",
+              "detail": "Traverse the recorded graph backward and apply the chain rule to compute parameter gradients.",
+              "tone": "process"
+            },
+            {
+              "id": "grad",
+              "label": "w.grad = −8",
+              "detail": "The derivative is 2(6 − 8) × 2 = −8. Gradients accumulate unless explicitly cleared.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "x",
+          "to": "pred",
+          "kind": "normal"
+        },
+        {
+          "from": "w",
+          "to": "pred",
+          "kind": "normal"
+        },
+        {
+          "from": "pred",
+          "to": "loss",
+          "kind": "normal"
+        },
+        {
+          "from": "loss",
+          "to": "back",
+          "label": "Seed gradient",
+          "kind": "normal"
+        },
+        {
+          "from": "back",
+          "to": "grad",
+          "kind": "normal"
+        }
+      ]
+    },
+    "2-2": {
+      "title": "A DataLoader prepares training mini-batches",
+      "caption": "PyTorch separates sample retrieval from batch assembly. Only one training batch is sent into the compute step at a time.",
+      "lanes": [
+        {
+          "label": "Sample source",
+          "nodes": [
+            {
+              "id": "dataset",
+              "label": "Dataset",
+              "detail": "For a map-style dataset, indexing retrieves one sample and its target. Transform and validate according to the split.",
+              "tone": "store"
+            }
+          ]
+        },
+        {
+          "label": "Batch construction",
+          "nodes": [
+            {
+              "id": "sampler",
+              "label": "Sampler indices",
+              "detail": "Select the next group of record indices; shuffle training indices when appropriate.",
+              "tone": "process"
+            },
+            {
+              "id": "workers",
+              "label": "Load samples",
+              "detail": "Fetch records in the configured worker processes or in the main process if no workers are configured.",
+              "tone": "process"
+            },
+            {
+              "id": "collate",
+              "label": "Collate samples",
+              "detail": "Stack equal-shaped tensors or use a custom padding and collation function for variable-length sequences.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Compute",
+          "nodes": [
+            {
+              "id": "batch",
+              "label": "Tensor mini-batch",
+              "detail": "Receive a batch shaped by the task, for example image tensors [B,C,H,W] and corresponding labels.",
+              "tone": "output"
+            },
+            {
+              "id": "device",
+              "label": "Move to device",
+              "detail": "Transfer the batch explicitly to the model device, such as CUDA when available.",
+              "tone": "process"
+            },
+            {
+              "id": "model",
+              "label": "Forward pass",
+              "detail": "Compute outputs from the batch. The DataLoader does not update model parameters.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "dataset",
+          "to": "sampler",
+          "kind": "normal"
+        },
+        {
+          "from": "sampler",
+          "to": "workers",
+          "kind": "normal"
+        },
+        {
+          "from": "workers",
+          "to": "collate",
+          "kind": "normal"
+        },
+        {
+          "from": "collate",
+          "to": "batch",
+          "kind": "normal"
+        },
+        {
+          "from": "batch",
+          "to": "device",
+          "kind": "normal"
+        },
+        {
+          "from": "device",
+          "to": "model",
+          "kind": "normal"
+        }
+      ]
+    },
+    "2-3": {
+      "title": "Train with gradients; evaluate without updates",
+      "caption": "A typical supervised PyTorch loop distinguishes training-mode layer behavior, gradient computation and optimizer updates from validation.",
+      "lanes": [
+        {
+          "label": "Training setup",
+          "nodes": [
+            {
+              "id": "mode",
+              "label": "model.train()",
+              "detail": "Set training behavior. Iterate over the training DataLoader.",
+              "tone": "process"
+            },
+            {
+              "id": "zero",
+              "label": "Clear gradients",
+              "detail": "Call optimizer.zero_grad() unless intentionally accumulating across mini-batches.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Parameter update",
+          "nodes": [
+            {
+              "id": "forward",
+              "label": "Forward and loss",
+              "detail": "Compute predictions from inputs and compare with training labels.",
+              "tone": "process"
+            },
+            {
+              "id": "back",
+              "label": "Backward",
+              "detail": "Call loss.backward() to compute gradients. Stop on non-finite loss according to the training policy.",
+              "tone": "process"
+            },
+            {
+              "id": "step",
+              "label": "Optimizer step",
+              "detail": "Update trainable parameters using the computed gradients and optimizer state.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Loop control",
+          "nodes": [
+            {
+              "id": "more",
+              "label": "More train batches?",
+              "detail": "If another batch remains, clear or accumulate gradients according to the intended algorithm.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Validation",
+          "nodes": [
+            {
+              "id": "eval",
+              "label": "model.eval()",
+              "detail": "Switch dropout and batch-normalization layers to evaluation behavior. This alone does not disable gradient recording.",
+              "tone": "process"
+            },
+            {
+              "id": "nograd",
+              "label": "Inference without grads",
+              "detail": "Use torch.no_grad() or inference_mode for validation predictions as appropriate. Do not update the optimizer.",
+              "tone": "process"
+            },
+            {
+              "id": "metrics",
+              "label": "Report validation",
+              "detail": "Compute metrics using independent validation data. Select checkpoints only under the specified criteria.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "mode",
+          "to": "zero",
+          "kind": "normal"
+        },
+        {
+          "from": "zero",
+          "to": "forward",
+          "kind": "normal"
+        },
+        {
+          "from": "forward",
+          "to": "back",
+          "kind": "normal"
+        },
+        {
+          "from": "back",
+          "to": "step",
+          "kind": "normal"
+        },
+        {
+          "from": "step",
+          "to": "more",
+          "kind": "normal"
+        },
+        {
+          "from": "more",
+          "to": "zero",
+          "label": "Yes",
+          "kind": "feedback"
+        },
+        {
+          "from": "more",
+          "to": "eval",
+          "label": "No",
+          "kind": "conditional"
+        },
+        {
+          "from": "eval",
+          "to": "nograd",
+          "kind": "normal"
+        },
+        {
+          "from": "nograd",
+          "to": "metrics",
+          "kind": "normal"
+        },
+        {
+          "from": "metrics",
+          "to": "mode",
+          "label": "Next epoch",
+          "kind": "feedback"
+        }
+      ]
+    },
+    "3-1": {
+      "title": "How text generation moves through Transformers",
+      "caption": "Decoder-only generation example. A compatible tokenizer and checkpoint turn a text prompt into tensors and repeatedly predict the next token.",
+      "lanes": [
+        {
+          "label": "Load assets",
+          "nodes": [
+            {
+              "id": "checkpoint",
+              "label": "Pinned model revision",
+              "detail": "Load compatible trusted weights and configuration. Do not enable arbitrary remote code without review.",
+              "tone": "store"
+            },
+            {
+              "id": "tokenizer",
+              "label": "Matching tokenizer",
+              "detail": "Use the tokenizer from the intended model family and revision, including the prompt formatting convention.",
+              "tone": "store"
+            }
+          ]
+        },
+        {
+          "label": "Request preparation",
+          "nodes": [
+            {
+              "id": "prompt",
+              "label": "Prompt text",
+              "detail": "For chat models, apply the documented chat template and generation prompt.",
+              "tone": "input"
+            },
+            {
+              "id": "encode",
+              "label": "Tokenize prompt",
+              "detail": "Convert text to token IDs, construct the attention mask and place tensors on the required device.",
+              "tone": "process"
+            }
+          ]
+        },
+        {
+          "label": "Generation",
+          "nodes": [
+            {
+              "id": "forward",
+              "label": "Forward pass",
+              "detail": "Run the decoder to compute logits for the next token, reusing past key-value projections where supported.",
+              "tone": "process"
+            },
+            {
+              "id": "select",
+              "label": "Select next token",
+              "detail": "Apply the configured decoding strategy, such as greedy selection or bounded sampling.",
+              "tone": "process"
+            },
+            {
+              "id": "stop",
+              "label": "Stop condition?",
+              "detail": "End at a documented end token, maximum generated-token limit or other configured stopping criterion.",
+              "tone": "decision"
+            }
+          ]
+        },
+        {
+          "label": "Response",
+          "nodes": [
+            {
+              "id": "decode",
+              "label": "Decode token IDs",
+              "detail": "Convert generated IDs back to text. For decoder-only outputs, distinguish generated IDs from the original prompt if needed.",
+              "tone": "output"
+            }
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "from": "checkpoint",
+          "to": "forward",
+          "kind": "normal"
+        },
+        {
+          "from": "tokenizer",
+          "to": "encode",
+          "kind": "normal"
+        },
+        {
+          "from": "prompt",
+          "to": "encode",
+          "kind": "normal"
+        },
+        {
+          "from": "encode",
+          "to": "forward",
+          "kind": "normal"
+        },
+        {
+          "from": "forward",
+          "to": "select",
+          "kind": "normal"
+        },
+        {
+          "from": "select",
+          "to": "stop",
+          "kind": "normal"
+        },
+        {
+          "from": "stop",
+          "to": "forward",
+          "label": "Append token and repeat",
+          "kind": "feedback"
+        },
+        {
+          "from": "stop",
+          "to": "decode",
+          "label": "Done",
+          "kind": "conditional"
+        },
+        {
+          "from": "tokenizer",
+          "to": "decode",
+          "kind": "normal"
+        }
+      ]
+    }
   }
 };

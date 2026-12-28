@@ -746,7 +746,7 @@ const validLanguages=new Set(languages.map(l=>l.code)),languageKey="knowledge.la
 let preferredLanguage=validLanguages.has(safeRead(languageKey))?safeRead(languageKey):"en";
 let activeLanguage=null,translationBusy=false,languageRequest=0;
 let readyLanguages=new Set(["en","original"]);
-function availableLanguage(code){return !activeTopic?code==="en":activeTopic==="fine-tuning"?readyLanguages.has(code):coursePackAvailable(activeTopic,code)}
+function availableLanguage(code){return !activeTopic?code!=="original"&&readyLanguages.has(code)&&courseIds.every(id=>coursePackAvailable(id,code)):activeTopic==="fine-tuning"?readyLanguages.has(code):coursePackAvailable(activeTopic,code)}
 const translationCache=new Map();
 function saveLanguage(code){preferredLanguage=code;safeSave(languageKey,code)}
 async function loadLanguagePack(code){
@@ -761,7 +761,7 @@ const rtlLanguages=new Set(["ar","fa","ur","he","iw","ps","sd","ug","yi","ckb","
 function showLanguageStatus(message){langStatus.textContent=message}
 function renderLanguages(){
  if(langList.dataset.loaded==="false"){langList.replaceChildren();return}
- const q=langInput.value.trim().toLocaleLowerCase(),actual=activeTopic&&activeTopic!=="fine-tuning"?(courseRenderLanguages.get(activeTopic)||baseLanguage(activeTopic)):activeTopic?activeLanguage||preferredLanguage:"en";document.getElementById("clear-language-search").hidden=!langInput.value;
+ const q=langInput.value.trim().toLocaleLowerCase(),actual=activeTopic&&activeTopic!=="fine-tuning"?(courseRenderLanguages.get(activeTopic)||baseLanguage(activeTopic)):activeTopic?activeLanguage||preferredLanguage:availableLanguage(preferredLanguage)?preferredLanguage:"en";document.getElementById("clear-language-search").hidden=!langInput.value;
  langList.replaceChildren(...languages.filter(l=>availableLanguage(l.code)&&[l.name,l.native,l.code].join(" ").toLocaleLowerCase().includes(q)).map(l=>{
   const li=document.createElement("li"),button=document.createElement("button"),label=document.createElement("span"),name=document.createElement("span"),secondary=document.createElement("small");
   label.className="language-label";name.textContent=l.native;name.dir="auto";secondary.textContent=l.name;label.append(name);if(l.native!==l.name)label.append(secondary);button.append(label);
@@ -793,7 +793,7 @@ async function chooseLanguage(lang){
   return;
  }
  if(!activeTopic){
-  if(lang.code==="en"){saveLanguage(lang.code);langDialog.close();showLanguageStatus("");return}
+  if(availableLanguage(lang.code)){saveLanguage(lang.code);langDialog.close();showLanguageStatus("");return}
   showLanguageStatus("This translation is not available yet.");return
  }
  if(lang.code===activeLanguage){saveLanguage(lang.code);langDialog.close();return}
@@ -809,7 +809,7 @@ async function chooseLanguage(lang){
 }
 async function openLanguage(){
  hideGuide();closeMenu();langInput.value="";langList.dataset.loaded="false";langList.replaceChildren();document.getElementById("clear-language-search").hidden=true;showLanguageStatus("Checking available languages…");langDialog.showModal();langInput.focus();
- if(!activeTopic){langList.dataset.loaded="true";renderLanguages();showLanguageStatus("");return}
+ if(!activeTopic){await loadCourseManifest(true);if(activeTopic||!langDialog.open)return}
  if(activeTopic&&activeTopic!=="fine-tuning"){
   const id=activeTopic;await loadCourseManifest(true);if(activeTopic!==id||!langDialog.open)return;
   langList.dataset.loaded="true";renderLanguages();showLanguageStatus("");return

@@ -1,7 +1,7 @@
 from pathlib import Path
 import hashlib,json
 ROOT=Path(__file__).resolve().parents[1]
-ORDER={"ai-foundations":"AI Foundations","machine-learning":"Machine Learning","deep-learning":"Deep Learning","llm-architecture":"LLM Architecture","data-engineering":"Data Engineering","rag-systems":"RAG & Retrieval","ai-production":"AI Systems & MLOps"}
+ORDER={"ai-foundations":"AI Foundations","machine-learning":"Machine Learning","deep-learning":"Deep Learning","llm-architecture":"LLM Architecture","data-engineering":"Data Engineering","rag-systems":"RAG & Retrieval","ai-production":"AI Systems & MLOps","ai-libraries":"AI Libraries","cloud-computing":"Cloud Computing"}
 manifest_path=ROOT/"content/course-translations/manifest.json"
 manifest=json.loads(manifest_path.read_text())
 catalog=[]

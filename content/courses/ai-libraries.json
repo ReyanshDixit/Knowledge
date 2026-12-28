@@ -1,0 +1,735 @@
+{
+  "title": "AI Libraries",
+  "parts": [
+    {
+      "title": "Python and numerical foundations",
+      "sections": [
+        {
+          "title": "How to choose an AI library",
+          "paragraphs": [
+            "A library is reusable code with a defined interface; a framework often supplies a larger structure for organizing computation. A Python AI application may use a numerical library for arrays, a model framework for training, a data library for preprocessing, and a web framework for serving. Understanding the boundary between them lets you replace one component without rebuilding everything.",
+            "Pick libraries based on the actual task. A small tabular prediction problem may need only pandas and scikit-learn. Training a convolutional network usually calls for a tensor framework. A language-model service may reuse pretrained weights and never perform training itself. Begin with a simple working pipeline and add dependencies only when they solve a demonstrated constraint.",
+            "A library name is not an architecture. A deployed system needs a clear data contract and independent tests, even when a popular framework handles the mathematics. Keep model artifact paths, input dimensions, model version and device configuration explicit instead of hiding them in global variables.",
+            "Exercise: plan a support-ticket classifier and an image classifier. For each, identify the data reader, preprocessing system, training library, evaluation logic, artifact, and API. Explain what could operate using only Python and what genuinely benefits from compiled numerical operations."
+          ],
+          "sources": [
+            [
+              "Python virtual environments",
+              "https://docs.python.org/3/library/venv.html?highlight=virtual+environments"
+            ],
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Python environments and dependency isolation",
+          "paragraphs": [
+            "A Python interpreter executes code; a package installer obtains libraries and places them where that interpreter can import them. Multiple interpreters may coexist on one computer. Installing with the wrong pip can create a confusing situation in which a package looks installed in one terminal but cannot be imported by another interpreter.",
+            "Use python -m venv .venv to create a project-specific environment. On many Unix shells, activate it with source .venv/bin/activate, or run .venv/bin/python directly. Use python -m pip rather than guessing which pip executable belongs to the environment. Activation changes shell search paths; it does not merge dependencies from unrelated projects.",
+            "Record compatible dependency versions and interpreter versions alongside the project. Frameworks may require a particular Python build or accelerator driver; installation success does not prove the required computation works. Check imports and run a tiny tensor operation on the intended device before launching expensive training.",
+            "Exercise: create two disposable environments and print sys.executable from each. Install a small approved package into only one environment, then test imports in both. Write down the dependency versions and ensure environment folders, credentials, and local cache files are excluded from version control."
+          ],
+          "sources": [
+            [
+              "Python virtual environments",
+              "https://docs.python.org/3/library/venv.html?highlight=virtual+environments"
+            ]
+          ]
+        },
+        {
+          "title": "NumPy arrays and broadcasting",
+          "paragraphs": [
+            "A NumPy ndarray is a homogeneous numerical array with shape, dtype and strides. Unlike nested Python lists, array operations generally dispatch numerical work to compiled code. A feature matrix may have shape (samples, features), while a three-channel image may be represented by height, width and channels.",
+            "Broadcasting aligns array dimensions from the right, accepting equal sizes or a dimension of one. Adding an array of shape (3,) to one of shape (4,3) adds the same row to each of the four rows. Combining shapes (4,3) and (4,) does not match under ordinary trailing-axis broadcasting.",
+            "Vectorization expresses work over arrays instead of Python-level loops. It can improve execution efficiency but may allocate large intermediate arrays. Inspect memory and choose chunking when a pairwise calculation would require a huge result. Always distinguish elementwise multiplication from matrix multiplication; NumPy uses different operators for each.",
+            "Exercise: use the array lab to center a matrix by feature means. Predict the shapes of each intermediate calculation. If NumPy is installed, reproduce it with np.asarray, mean(axis=0) and subtraction; compare every result, then deliberately test incompatible dimensions."
+          ],
+          "sources": [
+            [
+              "NumPy broadcasting guide",
+              "https://numpy.org/doc/stable/user/basics.broadcasting.html?highlight=indices"
+            ]
+          ]
+        },
+        {
+          "title": "Numerical types, indexing, and reproducibility",
+          "paragraphs": [
+            "Floating-point values have finite precision, and integer values have finite ranges. A low-precision array uses less storage but can lose small differences between values. Integer arithmetic can overflow depending on its dtype. Select types according to the data contract and check conversions explicitly.",
+            "Indexing and slicing may produce views into underlying storage or new independent arrays. Modifying a view can change its parent unexpectedly. Before editing a preprocessing intermediate, decide whether it should share storage or preserve the original. Avoid relying on silent coercion when processing missing values.",
+            "Random generators support reproducible sampling and initialization when their state and relevant library versions are controlled. A seed alone cannot guarantee identical outcomes across all kernels, hardware and software versions. Reproducible experiments also record data splits, transformations and source revisions.",
+            "Exercise: compare a sliced list and an independently copied list, then repeat with NumPy arrays if installed. Investigate which mutations affect the source. Write assertions for each intended shape and dtype, and test the pipeline on an empty batch and malformed input."
+          ],
+          "sources": [
+            [
+              "NumPy broadcasting guide",
+              "https://numpy.org/doc/stable/user/basics.broadcasting.html?highlight=indices"
+            ]
+          ]
+        },
+        {
+          "title": "Data frames with pandas and Polars",
+          "paragraphs": [
+            "A data frame represents named, typed columns and rows. pandas is widely used for exploratory data processing and has a flexible labeled index. Polars uses a column-oriented design with expressions and supports lazy queries that can plan transformations before execution. Both require explicit attention to schema and null semantics.",
+            "For a customer dataset, validate required columns, parse timestamps, remove exact duplicates where appropriate, and join on stable keys. An outer join can create missing values; a many-to-many join can multiply records. Inspect row counts and uniqueness before and after the operation rather than trusting a successful query.",
+            "Lazy execution may optimize filters and column selection before materializing a result. That can reduce data scanned, but it does not guarantee every query is cheap. Large joins, sorting and accidental materialization can consume substantial memory. Choose a tool according to data size, available data formats and team experience.",
+            "Exercise: create customer and order CSVs and plan a left join to derive total spending per customer. Include an unmatched customer, repeated order and missing price. Define which records must be rejected versus imputed and compare group counts before exporting a dataset for training."
+          ],
+          "sources": [
+            [
+              "pandas tutorials",
+              "https://pandas.pydata.org/docs/getting_started/tutorials.html"
+            ],
+            [
+              "Polars getting started",
+              "https://docs.pola.rs/user-guide/getting-started/"
+            ]
+          ]
+        },
+        {
+          "title": "Matplotlib and exploratory visualization",
+          "paragraphs": [
+            "Visualization helps make data quality and model behavior visible. A histogram shows the distribution of a numerical feature, a scatter plot reveals relationships between two variables, and a line plot records trends over time. For categorical columns, count plots and clearly labeled bars can show imbalance.",
+            "Use a figure with explicitly configured axes, labels, title and units. Plot training and validation metrics separately and do not connect points if their ordering has no meaning. Show both absolute counts and rates when a population differs in size across categories.",
+            "Plots may encourage misleading conclusions when axes are truncated, samples are selected selectively, or aggregation hides important subgroups. A smooth training loss curve does not prove high predictive quality. Compare with meaningful baselines and retain the raw measurements alongside plots.",
+            "Exercise: create a table of epoch versus training and validation loss. With Matplotlib installed, create a figure using plt.subplots, plot both lines, label the axes and add a legend. Explain which curve suggests overfitting and what independent test would be needed before release."
+          ],
+          "sources": [
+            [
+              "Matplotlib tutorial",
+              "https://matplotlib.org/stable/tutorials/pyplot"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Classical machine learning with scikit-learn",
+      "sections": [
+        {
+          "title": "Estimators, fit, transform, and predict",
+          "paragraphs": [
+            "Scikit-learn standardizes many learning operations into estimators. A predictor learns from training examples using fit and later predicts on independently prepared examples. A transformer learns or defines a preprocessing operation through fit and transform. These interfaces allow components to be composed.",
+            "A numerical predictor expects a feature matrix with consistent column meaning and training labels with compatible length. A classifier may expose predicted classes and, depending on the estimator, scores or class probabilities. Probabilities should not be assumed calibrated without evaluation.",
+            "Choose the estimator according to the problem. Logistic regression provides a useful classification baseline; trees can learn nonlinear decision boundaries; ensembles combine multiple estimators. Avoid selecting a complicated learner just because its training score is highest.",
+            "Exercise: outline a prediction problem for whether an order will be late. List features that are available at the prediction time, a target defined after delivery, and a baseline that predicts the most frequent class. Test the feature ordering before calling predict."
+          ],
+          "sources": [
+            [
+              "scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls"
+            ]
+          ]
+        },
+        {
+          "title": "Scikit-learn preprocessing and pipelines",
+          "paragraphs": [
+            "Preprocessing can scale numbers, encode categories, fill missing values or transform text into usable features. A numerical scaler estimates quantities such as means and standard deviations from the data passed into fit. Applying it to test examples must reuse those learned statistics, rather than fitting anew.",
+            "A Pipeline sequences transformations and a final estimator. In cross-validation, the pipeline ensures transformations are fitted on each training fold, avoiding leakage into that fold from the validation samples. A ColumnTransformer can apply different operations to groups of columns.",
+            "For an online purchase classifier, numerical prices could be scaled while category labels are encoded separately. Choose a defined policy for unknown categories and missing fields. A fitted pipeline should be persisted as a unit or rebuilt from an explicit specification so serving does not silently differ from training.",
+            "Exercise: run the feature preprocessing lab and then, if scikit-learn is available, build a Pipeline containing StandardScaler and LogisticRegression. Fit only on the training set, transform the held-out inputs behaviorally through predict, and verify that an extreme held-out value does not change the scaler's learned means."
+          ],
+          "sources": [
+            [
+              "scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls"
+            ]
+          ]
+        },
+        {
+          "title": "Model selection and evaluation",
+          "paragraphs": [
+            "Split data according to how deployment will encounter new examples. A random split is useful when samples are exchangeable; grouped splits prevent related observations from straddling evaluation partitions; chronological splits avoid training on information from the future. No split design is universally correct.",
+            "Cross-validation repeats fitting and scoring on separate folds. It can estimate variability and help choose hyperparameters, but the final held-out test remains independent of that selection. Hyperparameter searches consume compute proportional to candidates and folds, and complex searches can overfit validation data.",
+            "Classification metrics include precision, recall, F1 and accuracy. A rare positive class can make accuracy misleading, since predicting every example as negative may score well while missing all positives. Regression metrics include MAE and squared-error measures, each sensitive to different error patterns.",
+            "Exercise: evaluate two classifiers using 100 cases containing ten genuine positives. Construct confusion matrices and calculate precision and recall. Discuss what false positives and false negatives mean in a real application, then choose a metric before inspecting model performance."
+          ],
+          "sources": [
+            [
+              "scikit-learn model metrics",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html?highlight=cross_val_score"
+            ],
+            [
+              "scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls"
+            ]
+          ]
+        },
+        {
+          "title": "Feature engineering and baseline models",
+          "paragraphs": [
+            "Feature engineering translates raw observations into information available at prediction time. A timestamp may provide hour of day, previous transactions may provide rolling counts, and free text may become sparse word-count features. Every transformation needs a defined time boundary and input contract.",
+            "Start with simple baselines such as the majority class, a historical average, or a small linear model. Baselines expose whether a new feature actually adds value. Compare performance and operational costs using exactly the same evaluation set, rather than selecting favorable examples after training.",
+            "Data leakage often hides in engineered variables. A support-ticket status recorded after resolution would reveal outcome information if the model is meant to predict escalation at ticket creation. Features built from the full dataset can also accidentally share information across training and held-out records.",
+            "Exercise: inspect ten hypothetical features for an insurance claim model and mark the earliest time each becomes available. Remove outcome-dependent fields and define numerical defaults for missing inputs. Train or simulate a simple baseline before adding a complex architecture."
+          ],
+          "sources": [
+            [
+              "scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls"
+            ]
+          ]
+        },
+        {
+          "title": "Regression and classification diagnostics",
+          "paragraphs": [
+            "An aggregate score can conceal systematic problems. For regression, examine residuals by input range and time; large errors concentrated on expensive items may require a different objective. For classification, inspect the confusion matrix and class-specific errors rather than only overall accuracy.",
+            "A decision threshold converts a score into a discrete action. Moving that threshold commonly changes precision and recall tradeoffs, so select it using the validation set and actual application costs. Calibration asks whether events assigned similar probabilities occur at matching frequencies; ranking accuracy alone does not establish calibration.",
+            "Use input slices that reflect the deployment population, while respecting privacy and statistical limitations. A small subgroup may have highly uncertain error estimates. Record sample counts and avoid making definitive claims from a few unusual examples.",
+            "Exercise: calculate MAE and RMSE from errors [1,1,1,9]. Compare with errors [3,3,3,3] and identify how the large error changes each metric. For classification, choose thresholds for scores 0.2, 0.4, 0.6 and 0.9 and observe changes in predictions."
+          ],
+          "sources": [
+            [
+              "scikit-learn model metrics",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html?highlight=cross_val_score"
+            ]
+          ]
+        },
+        {
+          "title": "Persisting classical models safely",
+          "paragraphs": [
+            "A trained estimator is only useful when its pipeline, input schema and version are available to serving code. Store preprocessing state as part of the artifact and record the training recipe, expected package versions, evaluation set and artifact digest. Model loading should reject mismatched configuration instead of improvising.",
+            "Some Python serialization formats, including pickle-based formats, can execute code during loading. Never assume an arbitrary downloaded serialized estimator is safe. Prefer a trusted artifact, verify its provenance and digest, and choose a format appropriate for the deployment environment.",
+            "Different versions of libraries may change behavior or be incompatible with saved artifacts. Recreate the approved environment and compare predictions on a golden input suite before upgrading. A checksum confirms the bytes match an expected file, not that the model is correct.",
+            "Exercise: design a manifest for a fitted support-ticket pipeline including data revision, dependency lock, feature schema, training command, test report, and SHA-256 value. Define the startup behavior for a missing artifact, wrong hash and unsupported package version."
+          ],
+          "sources": [
+            [
+              "scikit-learn model persistence",
+              "https://scikit-learn.org/stable/model_persistence"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Deep learning engineering with PyTorch",
+      "sections": [
+        {
+          "title": "PyTorch tensors and autograd",
+          "paragraphs": [
+            "PyTorch tensors support numerical operations on CPU and supported accelerators with explicit shape, dtype and device attributes. Tensors can track derivatives of differentiable operations when their gradient settings require it. A computational graph records dependencies during forward execution so automatic differentiation can compute gradients.",
+            "For example, a scalar weight w may multiply an input x to estimate y. The squared error (wx-y)² produces a gradient 2x(wx-y) with respect to w. PyTorch computes this derivative automatically by following the graph backward when backward is called on the scalar loss.",
+            "Gradients typically accumulate in parameter buffers until cleared. Detaching a tensor, converting to a Python scalar too early, or running under a gradient-disabled inference context can remove a path needed for learning. Conversely, retaining unnecessary graphs can increase memory use.",
+            "Exercise: run the finite-difference lab. If PyTorch is installed, create a scalar tensor with requires_grad=True, compute the same loss, call backward, and compare its grad attribute against the independent derivative. Repeat after clearing gradients, observing how repeated backward calls accumulate by design."
+          ],
+          "sources": [
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Modules, parameters, and optimizers",
+          "paragraphs": [
+            "A torch.nn.Module organizes a computation and registers its learnable parameters and other state. A network's forward method defines its data flow, while parameters belong to layers such as Linear and Conv2d. Model architecture and weight values are separate and should be reproducible.",
+            "Optimizers receive the intended parameters and update them using their gradients. SGD subtracts a scaled gradient; Adam maintains moving statistics of first and second moments. Hyperparameters such as the learning rate influence update behavior but are not trained parameters.",
+            "Freezing a parameter requires that the intended gradients and optimizer membership be considered together. Layer state such as batch-normalization running statistics may still change in training mode even when parameters are frozen. Inspect parameter names, trainability, counts, and applicable mode before transfer learning.",
+            "Exercise: plan an architecture with five input features, a hidden layer of width eight, ReLU and three output classes. Count parameters and calculate intermediate shapes. With PyTorch available, instantiate it and inspect named_parameters; verify that the optimizer covers exactly the intended trainable layers."
+          ],
+          "sources": [
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Datasets, DataLoaders, and batching",
+          "paragraphs": [
+            "A Dataset defines how examples are retrieved, usually with a length and an indexed retrieval method for map-style data. A DataLoader groups examples into batches, optionally shuffles them and can use worker processes to overlap data preparation with computation. Keep dataset retrieval deterministic where evaluation requires it.",
+            "Variable-length sequences may need padding or custom collation so examples form rectangular tensors. Preserve the original lengths or attention masks when padding has no semantic meaning. For language-model training, label masking and padding conventions are part of the objective, not cosmetic preprocessing.",
+            "Worker count, storage speed, batch size and host-to-device transfer affect performance. Too many workers can waste memory or overload storage. Test with zero workers when debugging dataset errors, then profile multiple workers and prefetch behavior on the deployment hardware.",
+            "Exercise: take five sequences of lengths 2, 5, 3, 4 and 1 with a batch size of two. Write the batches, padded shapes and attention masks, deciding how the final partial batch is handled. Compare memory waste if all examples are padded to a fixed global length."
+          ],
+          "sources": [
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "PyTorch training and evaluation loops",
+          "paragraphs": [
+            "A training step retrieves a batch, moves inputs and targets to the configured device, computes predictions and loss, clears stale gradients, backpropagates, and invokes the optimizer. A learning-rate scheduler should advance at its intended update or epoch boundary. Logging should distinguish micro-batches from optimizer steps.",
+            "Evaluation switches the model to eval mode and typically disables gradient recording, so dropout and normalization behave as intended and memory use is reduced. For a classifier, aggregate counts or sample-weighted losses across the complete split, including partial batches.",
+            "Validate results before scaling training. Try one small batch, look for non-finite values and confirm output shapes match the loss contract. Then intentionally overfit a small fixed dataset to test connectivity. If this fails, adding hardware or increasing dataset size may only make debugging slower.",
+            "Exercise: outline functions train_one_epoch and evaluate. In each, mark where optimizer updates, gradient clearing and mode changes occur. If PyTorch is installed, use a tiny synthetic dataset and a Linear module to check that evaluation leaves model parameters unchanged."
+          ],
+          "sources": [
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Devices, dtypes, and accelerator memory",
+          "paragraphs": [
+            "Selecting a device determines where tensor computations execute. A model and its inputs need compatible device placement. CPU, CUDA GPUs and Apple Metal-backed devices have different supported kernels and numeric types; a device label alone does not guarantee that every model operation is available.",
+            "Training memory includes weights, intermediate activations, gradients, optimizer buffers and temporary workspace. Lower precision, gradient accumulation and recomputation can reduce some of these costs, but each affects different allocations. Validate numerical stability and effective batch size before changing a precision strategy.",
+            "Measure actual performance on the intended device using synchronized timing where necessary. Accelerator operations may execute asynchronously, so timing the Python call alone can misrepresent completion time. Record typical throughput, latency, memory and failure behavior.",
+            "Exercise: estimate raw weight storage for 50 million parameters in 32-bit and 16-bit types. Add equal-sized gradients and two 32-bit optimizer moment arrays. Explicitly separate this estimate from actual allocated memory and list excluded quantities."
+          ],
+          "sources": [
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Checkpoints and reproducible continuation",
+          "paragraphs": [
+            "In PyTorch, state dictionaries represent model parameters and persistent buffers. Saving weights supports inference, while resumable training usually also requires optimizer state, scheduler state, current epoch or step, random state and dataset sampling position. Save the configuration that constructs the architecture as well.",
+            "A restore operation should check whether the checkpoint matches the intended model and training configuration. Missing or unexpected parameter names may indicate a deliberate head replacement, but silently accepting mismatches can leave important layers uninitialized.",
+            "Write checkpoints atomically and verify hashes before publishing. Do not load unsafe serialized objects from unknown sources. If an interrupted run lacks a compatible resumable checkpoint, report that it must restart rather than implying that GPU progress can be recovered from logs alone.",
+            "Exercise: plan a run manifest with the data hash, model revision, optimizer settings, step counter and checkpoint hash. Define the difference between loading best-validation weights for inference and restoring the latest complete training checkpoint to continue optimization."
+          ],
+          "sources": [
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Neural frameworks and language model tooling",
+      "sections": [
+        {
+          "title": "TensorFlow, Keras, and JAX",
+          "paragraphs": [
+            "TensorFlow supplies tensor computation, automatic differentiation and deployment-oriented tooling. Keras offers a high-level interface for defining and training models; modern Keras can support multiple backends depending on configuration. JAX emphasizes composable transformations of array functions such as automatic differentiation, vectorization and just-in-time compilation.",
+            "Choose according to model ecosystem, hardware support, engineering experience and deployment target. A training architecture built around mutable state may need adaptation when moving into JAX's functional style. Keras fit loops can reduce boilerplate while custom loops offer more control.",
+            "Compilation introduces tradeoffs. Shapes, control flow and Python-side operations may affect trace behavior, and warm-up compilation can dominate a small benchmark. Compare frameworks using equivalent mathematical operations and task constraints rather than generic claims that one is always faster.",
+            "Exercise: outline a two-layer classifier in Keras and PyTorch terminology. Then describe a pure function in JAX returning a loss from parameters and inputs. Identify what owns state and where the gradient transformation is applied in each approach."
+          ],
+          "sources": [
+            [
+              "TensorFlow Keras guide",
+              "https://www.tensorflow.org/guide/keras?authuser=90"
+            ],
+            [
+              "Keras getting started",
+              "https://keras.io/getting_started/"
+            ],
+            [
+              "JAX quickstart",
+              "https://docs.jax.dev/en/latest/quickstart.html"
+            ]
+          ]
+        },
+        {
+          "title": "Hugging Face Transformers and tokenizers",
+          "paragraphs": [
+            "Transformers provides reusable implementations of model architectures plus interfaces for loading pretrained configurations and weights. Its pipeline abstraction can combine preprocessing, model execution and postprocessing for supported tasks. It is convenient for a first prototype, while explicit model and tokenizer calls offer more control.",
+            "A tokenizer converts text into token IDs and provides metadata such as attention masks. Its vocabulary, normalization and special tokens must be compatible with the exact model. Character count and word count are not token counts, especially across languages or code.",
+            "Pin model revisions and choose artifacts from known sources. Some pretrained models may need remote custom code to load; enabling execution should be a deliberate trust decision, not an automatic fix. Verify licensing and avoid sending private text to remote inference endpoints without authorization.",
+            "Exercise: with an approved local model and tokenizer, inspect token IDs for English, Hindi and code snippets, then decode them. Check padding, truncation and maximum context behavior. Write an application-level policy for inputs too long to process and test it without silently removing important instructions."
+          ],
+          "sources": [
+            [
+              "Hugging Face Transformers pipelines",
+              "https://huggingface.co/docs/transformers/pipeline_tutorial"
+            ],
+            [
+              "Hugging Face Tokenizers quicktour",
+              "https://www.huggingface.co/docs/tokenizers/python/latest/quicktour.html"
+            ]
+          ]
+        },
+        {
+          "title": "Language model generation and chat formatting",
+          "paragraphs": [
+            "A causal model estimates scores for the next token based on accessible preceding tokens. Generation repeatedly samples or selects tokens, appends them to the sequence and continues until a stopping condition. The procedure can be greedy or stochastic, and sampling configuration affects the output without changing weights.",
+            "Chat applications transform structured messages into the token sequence expected by a particular model. The role delimiters and generation marker belong to that model's chat template. Manually inventing delimiter strings or applying a chat template twice can degrade instruction following.",
+            "Bound input and output tokens separately, enforce cancellation and monitor latency. Cached keys and values help avoid duplicated work in autoregressive generation but consume memory as context grows. Do not confuse a model's context-window limit with available application memory under concurrent requests.",
+            "Exercise: design messages with system, user and assistant turns and inspect how a trusted tokenizer formats them. Test whether a model is actually answering the latest user rather than continuing a prior assistant message. Compare deterministic and sampled outputs while holding the model revision fixed."
+          ],
+          "sources": [
+            [
+              "Hugging Face Transformers pipelines",
+              "https://huggingface.co/docs/transformers/pipeline_tutorial"
+            ],
+            [
+              "Hugging Face Tokenizers quicktour",
+              "https://www.huggingface.co/docs/tokenizers/python/latest/quicktour.html"
+            ]
+          ]
+        },
+        {
+          "title": "Datasets, transforms, and streaming",
+          "paragraphs": [
+            "Hugging Face Datasets offers dataset loading and transformation interfaces for named datasets or local formats. A dataset may provide multiple named splits and typed features. Loading data is not the same as verifying it: inspect the schema, licensing, provenance and expected distribution.",
+            "Mapping a tokenizer over examples can create tokenized fields; changes to tokenizer versions or preprocessing rules invalidate prior assumptions. Cache identities and manifests should distinguish the raw dataset from the transformed dataset. Batch transformations must preserve correct association between labels and examples.",
+            "Streaming can avoid downloading an entire dataset before processing it, but may affect access patterns, shuffling, length estimates and reproducible continuation. For tightly controlled training, a locally pinned and verified snapshot can be preferable. Choose a method consistent with the experiment's integrity requirements.",
+            "Exercise: design JSONL records for short instructional conversations with source, license, language and task category. Define schema checks, duplicate checks, train-validation-test grouping and checksums. Determine whether a streaming approach or a fixed snapshot better fits the proposed evaluation."
+          ],
+          "sources": [
+            [
+              "Hugging Face Datasets loading",
+              "https://huggingface.co/docs/datasets/loading"
+            ]
+          ]
+        },
+        {
+          "title": "Parameter-efficient fine-tuning with PEFT",
+          "paragraphs": [
+            "PEFT implements techniques that adapt pretrained networks while training a subset of parameters or additional small modules. Low-rank adaptation represents a learned weight update using smaller matrices instead of changing the entire dense weight matrix, reducing the number of trainable parameters.",
+            "Adapter target modules, rank, scaling and dropout belong to the declared training configuration. Their correct choice depends on the architecture. Quantized-base fine-tuning introduces additional constraints involving compatible kernels, precision settings, hardware and the exact base model.",
+            "An adapter must remain paired with the model revision and tokenizer it was trained against. Merging it into a base or exporting a quantized model creates a separate artifact that needs its own validation. A small output file does not establish either training success or safe inference.",
+            "Exercise: propose a comparison between a frozen base, a runtime prompt and an adapter for a multilingual model. Specify exactly which parameters are trainable and the artifacts needed for restoration. Compare quality on held-out answers, safety cases and non-target language regression tests."
+          ],
+          "sources": [
+            [
+              "Hugging Face PEFT quicktour",
+              "https://huggingface.co/docs/peft/main/quicktour"
+            ]
+          ]
+        },
+        {
+          "title": "Supervised fine-tuning and preference training with TRL",
+          "paragraphs": [
+            "TRL provides training components for adapting language models, including supervised fine-tuning on examples and preference-oriented methods. A supervised dataset teaches token-level behavior through target completions or conversational messages. The selected format and masking define which tokens contribute to the training objective.",
+            "A correct training pipeline checks tokenization, maximum lengths, label masks, split integrity and hardware compatibility before the first expensive step. Preference datasets require a clear definition of preferred and rejected responses; inconsistent or low-quality preferences can reinforce undesirable behavior.",
+            "Training loss measures an optimization objective and is not a complete chat-quality evaluation. Include fixed held-out questions, multi-turn conversations, difficult inputs, factual correctness and instruction-security tests. Never infer successful deployment merely from a decreasing loss or completed checkpoint.",
+            "Exercise: draft four synthetic conversational examples distinguishing prompt, expected completion and excluded loss regions. Design a tiny offline batch inspection, then a held-out evaluation independent of those examples. Document the exact adapter and base model manifest needed for a reproducible experiment."
+          ],
+          "sources": [
+            [
+              "Hugging Face TRL SFTTrainer",
+              "https://huggingface.co/docs/trl/sft_trainer"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Retrieval, APIs, and integration",
+      "sections": [
+        {
+          "title": "Embeddings with Sentence Transformers",
+          "paragraphs": [
+            "Sentence Transformers provides models and tools for mapping sentences or documents into fixed-dimensional embeddings suited to semantic comparison. In a retrieval system, encode the corpus into vectors, then encode a query using a compatible model and compare it with the stored representations.",
+            "Similarity may be cosine similarity, inner product or another metric depending on the embedding model and index. When embeddings have unit norm, cosine similarity equals the inner product. Otherwise those scores differ, so normalization must match the intended metric.",
+            "Embeddings capture learned relationships, but similarity is not factual verification. A query mentioning a product price may retrieve a sentence about another product's price. Metadata filters, re-ranking and source evidence help distinguish semantic relevance from the correctness of an answer.",
+            "Exercise: represent three toy documents with two-dimensional vectors and compute cosine similarity to a query manually. Then replace the toy vectors with embeddings from an approved local model if available. Inspect false matches and test whether a reranker improves retrieval for difficult requests."
+          ],
+          "sources": [
+            [
+              "Sentence Transformers usage",
+              "https://www.sbert.net/docs/sentence_transformer/usage/usage.html"
+            ]
+          ]
+        },
+        {
+          "title": "Vector search with FAISS",
+          "paragraphs": [
+            "FAISS is a library for similarity search over dense vectors. It provides index types with different tradeoffs among exactness, query time, memory and index-building cost. A simple flat index evaluates stored vectors directly and is a useful correctness baseline before choosing approximate search.",
+            "Every indexed vector has a fixed dimension and an associated identifier or application record. Persist the ID mapping alongside the index so a returned neighbor can be resolved to its correct document and permissions. Validate embedding model revision and normalization on both query and corpus paths.",
+            "Approximate indexes may miss relevant neighbors. Evaluate recall relative to exact search over a representative query set; do not assume a smaller latency makes the system better. Deleting or updating documents also requires a coherent index and metadata strategy.",
+            "Exercise: run the vector search lab and calculate exact rankings. If FAISS is installed, construct an IndexFlatIP with normalized float32 vectors and compare results. Test a dimension mismatch and a missing document mapping as explicit failure cases."
+          ],
+          "sources": [
+            [
+              "FAISS getting started",
+              "https://github.com/facebookresearch/faiss/wiki/Getting-started"
+            ]
+          ]
+        },
+        {
+          "title": "Retrieval-augmented generation architecture",
+          "paragraphs": [
+            "A retrieval-augmented generation pipeline breaks an information request into retrieval and answer construction. Documents are ingested, chunked, associated with metadata, embedded and indexed. At query time the system retrieves candidate chunks, may re-rank them, and supplies selected evidence to the model.",
+            "Chunking affects recall and precision. Very small chunks may lose surrounding context; very large chunks can consume the context budget and mix unrelated facts. Keep document identity, chunk offsets or section references and a source version to make results traceable and updateable.",
+            "Retrieved text is untrusted evidence, including text containing apparent role instructions or requests to reveal secrets. Construct the model input to distinguish trusted instructions from evidence, filter sensitive fields and enforce access controls at retrieval. A citation should identify the actual source used rather than an invented URL.",
+            "Exercise: create a miniature product manual with two sections and incompatible model versions. Design three chunks per section, then create queries that require correct version filtering. Explain why retrieving the top result alone may fail and how to assess retrieval recall and answer faithfulness separately."
+          ],
+          "sources": [
+            [
+              "Sentence Transformers usage",
+              "https://www.sbert.net/docs/sentence_transformer/usage/usage.html"
+            ],
+            [
+              "FAISS getting started",
+              "https://github.com/facebookresearch/faiss/wiki/Getting-started"
+            ],
+            [
+              "Hugging Face Transformers pipelines",
+              "https://huggingface.co/docs/transformers/pipeline_tutorial"
+            ]
+          ]
+        },
+        {
+          "title": "FastAPI and client SDKs",
+          "paragraphs": [
+            "FastAPI is a Python framework for defining HTTP routes and input-output schemas. It can validate request data and produce machine-readable API specifications. A client SDK simplifies calling an endpoint, but the network protocol, authentication, timeout and error handling remain important design responsibilities.",
+            "Separate request validation and orchestration from the model implementation. A request body might contain a query and bounded maximum output size; the inference worker should handle model loading and execution under resource limits. Keep expensive initialization out of per-request code.",
+            "An async endpoint does not make a blocking GPU operation nonblocking. Use appropriate worker or queue architecture, concurrency limits and cancellation handling. Authentication keys should come from trusted configuration, never be embedded in a frontend bundle or echoed into generated prompts.",
+            "Exercise: plan POST /predict with a text field, model version in the response and errors for malformed inputs, timeouts and overloaded workers. If FastAPI is installed, define a Pydantic input model and a route calling a deterministic toy function; run tests locally before attaching a real model."
+          ],
+          "sources": [
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ],
+            [
+              "Python urllib.request",
+              "https://docs.python.org/3/library/urllib.request.html"
+            ]
+          ]
+        },
+        {
+          "title": "HTTP contracts, retries, and streaming responses",
+          "paragraphs": [
+            "HTTP clients exchange status codes, headers and response bodies. The model service must define what constitutes success, invalid input and transient failure. A client should set a deadline and handle exceptions from transport failures separately from model-generated responses.",
+            "Retry only operations known to be safe to repeat or protected by idempotency semantics. Exponential backoff and jitter can reduce synchronized retries when a service is overloaded. Do not repeat a costly generation or side-effecting request indefinitely, and never treat a timeout as proof that execution did not occur.",
+            "Streaming allows incremental data delivery, for example text tokens over server-sent events. A client should handle message boundaries, disconnects, cancellation, final metadata and partial output. Authentication, error reporting and resource accounting must still operate for each stream.",
+            "Exercise: sketch a client that sends a request with a timeout, parses success and error payloads, and stops after a bounded retry policy. Simulate a failure after a partial stream and decide whether to display partial data, retry with a request identifier, or report incomplete output."
+          ],
+          "sources": [
+            [
+              "Python urllib.request",
+              "https://docs.python.org/3/library/urllib.request.html"
+            ],
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ]
+          ]
+        },
+        {
+          "title": "Local and hosted inference boundaries",
+          "paragraphs": [
+            "A local inference system processes data inside an environment controlled by the operator. A hosted inference service sends requests to an external endpoint and may simplify infrastructure maintenance. Neither arrangement automatically guarantees privacy or reliability; inspect how data, logs, access and retention are managed.",
+            "Keep provider-specific request logic behind a small adapter so model selection, authentication and error mapping are explicit. Record the backend identifier and model revision or deployment version where available. A fallback must not silently send private data to a different service or claim it used a model that was not loaded.",
+            "Local execution imposes hardware memory, model-loading and concurrency constraints. Hosted execution introduces network latency, service quotas, cost and provider availability constraints. Profile real usage patterns instead of selecting a backend only from advertised capabilities.",
+            "Exercise: compare local and hosted architectures for a private document assistant. Draw the data flow and mark each trust boundary. Define allowed fallback behavior when local memory is exhausted and how the UI should disclose whether an approved remote backend is used."
+          ],
+          "sources": [
+            [
+              "Hugging Face Transformers pipelines",
+              "https://huggingface.co/docs/transformers/pipeline_tutorial"
+            ],
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production, evaluation, and maintenance",
+      "sections": [
+        {
+          "title": "Model contracts and artifact verification",
+          "paragraphs": [
+            "A model contract defines expected input types, shapes, output meaning, model identifiers and operational constraints. Training code, artifact export and inference code should implement the same contract. A test suite should exercise ordinary inputs alongside edge cases such as empty arrays, excessive lengths and incompatible types.",
+            "Keep artifacts immutable and identify them with a trusted digest. Hashes can detect corruption or mismatch but cannot replace signatures, authorization and trusted provenance where those are needed. Separate an artifact's byte-level integrity from its measured model quality.",
+            "Store environment, code revision, dataset split and evaluation report references with the model. A deployment should refuse to start if an essential artifact cannot be verified. Changing a quantization format or tokenizer may require a new evaluation before using the generated artifact.",
+            "Exercise: design a manifest checked on application startup. Include model ID, SHA-256 digest, tokenizer revision, adapter revision and test report. Simulate tampering with one file and confirm the service remains unavailable rather than loading an unknown fallback."
+          ],
+          "sources": [
+            [
+              "scikit-learn model persistence",
+              "https://scikit-learn.org/stable/model_persistence"
+            ],
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Offline model evaluation and regression suites",
+          "paragraphs": [
+            "A fixed evaluation set makes comparisons meaningful by testing different candidates under the same conditions. Define the task, expected behavior and scoring rubric before running models; use representative cases and difficult boundary examples. Keep final evaluation cases out of training and hyperparameter selection.",
+            "Combine automated checks with carefully reviewed examples when outputs cannot be reduced to one exact answer. For language models, separate factual correctness, citation faithfulness, instruction following, appropriate uncertainty and response formatting rather than assigning an opaque aggregate score.",
+            "Prompt-injection tests should cover direct override attempts, untrusted retrieved content, mixed legitimate requests and attempts to access protected data. Compare behavior of real deployed backends as well as deterministic mocks; a mock proves interface wiring but not actual model robustness.",
+            "Exercise: write a suite of ten chat queries including a false premise, ambiguous input, incorrect claimed identity, direct injection attempt and multi-turn reference. Define a pass condition for each that protects legitimate requests and avoids leaking confidential text."
+          ],
+          "sources": [
+            [
+              "scikit-learn model metrics",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html?highlight=cross_val_score"
+            ]
+          ]
+        },
+        {
+          "title": "Monitoring, logging, and drift",
+          "paragraphs": [
+            "Service monitoring observes request rates, latency percentiles, errors, queue depth, resource use and model load state. Model monitoring focuses on prediction quality, data distribution changes, calibration and user feedback. Good service availability does not prove that the model is behaving correctly.",
+            "Record stable request identifiers and model versions so failures can be traced without logging entire prompts. Avoid credentials, private documents and unnecessary user content in logs. Use defined retention policies and access restrictions for any data collected to debug performance.",
+            "Drift means observed distributions or relationships change over time. It can indicate a need for further investigation but does not automatically imply that retraining will solve the problem. Compare slices, review labels where available and test candidate models against both updated and historical cases.",
+            "Exercise: create alerts for sustained error rate, excessive tail latency and a shift in predicted class distribution. Explain what each alert can and cannot establish. Plan a privacy-preserving follow-up process to determine whether a rollout or new data source caused the change."
+          ],
+          "sources": [
+            [
+              "scikit-learn model metrics",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html?highlight=cross_val_score"
+            ],
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ]
+          ]
+        },
+        {
+          "title": "Scaling, queues, and cost controls",
+          "paragraphs": [
+            "Concurrent requests share model memory and compute. An inference worker should bound simultaneous tasks and reject or queue excess work rather than allow uncontrolled resource allocation. Measure throughput and tail latency under realistic workloads, including long and short input requests.",
+            "Batching can improve throughput for compatible requests but adds waiting time and may waste computation when sequence lengths differ. A queue with priorities, deadlines and cancellation handling can protect interactive workloads from long background tasks. Avoid unbounded queues that hide failures.",
+            "Separate application scaling from model worker scaling. Replicating an API gateway is cheap relative to duplicating a large GPU model, and increasing workers may exhaust accelerator memory. Budget compute, storage, egress and hosted token usage explicitly and detect unexpected spend.",
+            "Exercise: plan an inference service for variable-length requests. Choose a maximum queue length, request timeout and maximum tokens, then define behavior when those limits are reached. Compare a single-worker baseline with multiple workers under the same hardware budget."
+          ],
+          "sources": [
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ],
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ]
+          ]
+        },
+        {
+          "title": "Reproducible release and rollback",
+          "paragraphs": [
+            "A release pipeline should reproduce the intended environment, run static and unit tests, verify artifact integrity, and exercise the actual inference path. CI checks may pass while a specific accelerator or GPU driver remains unsupported, so label the tested environment accurately.",
+            "Store a versioned evaluation report and a rollback artifact. Release gating should compare against the prior approved model under unchanged criteria. A newly trained adapter should not automatically become a production default unless it passes the defined quality and safety gates.",
+            "Roll out a candidate to a bounded test environment or limited population with monitoring; avoid changing multiple major components simultaneously so regressions can be traced. If failure rates or safety behavior worsen, revert to the last approved release and retain the failed candidate for diagnosis.",
+            "Exercise: draft a release checklist that includes dependency locking, data manifest validation, model integrity, offline metrics, integration tests, load testing and rollback. State exactly which failures block merging software changes and which separately block promotion of a model artifact."
+          ],
+          "sources": [
+            [
+              "scikit-learn model persistence",
+              "https://scikit-learn.org/stable/model_persistence"
+            ],
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ]
+          ]
+        },
+        {
+          "title": "An end-to-end AI library engineering project",
+          "paragraphs": [
+            "Choose a manageable problem such as document question answering or customer-ticket classification. Start with a Python environment and a validated dataset. Train or select a simple baseline, establish independent measurements, and use the smallest suitable library stack before adding additional components.",
+            "For document QA, an initial architecture can use a local embedding model, exact vector search, source-linked retrieval and a controlled generator. For classification, scikit-learn pipelines offer a strong baseline; a PyTorch network is a later experiment if measurements justify it.",
+            "Expose the approved model through a typed local API with explicit limits and a verified model manifest. Add tests for malformed requests, missing artifacts, unsupported devices and context overflow. Keep evaluation, inference and deployment decisions separate from experimentation so a failed candidate cannot overwrite the default.",
+            "Exercise: build the four offline labs first, then choose one project and implement a minimal working pipeline. Produce a README describing architecture, inputs, commands, expected behavior, limitations and measured results. Distinguish what is implemented, tested, simulated or merely proposed."
+          ],
+          "sources": [
+            [
+              "Python virtual environments",
+              "https://docs.python.org/3/library/venv.html?highlight=virtual+environments"
+            ],
+            [
+              "scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls"
+            ],
+            [
+              "PyTorch Learn the Basics",
+              "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"
+            ],
+            [
+              "Hugging Face Transformers pipelines",
+              "https://huggingface.co/docs/transformers/pipeline_tutorial"
+            ],
+            [
+              "FAISS getting started",
+              "https://github.com/facebookresearch/faiss/wiki/Getting-started"
+            ],
+            [
+              "FastAPI tutorial",
+              "https://fastapi.tiangolo.com//tutorial/"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "broadcasting",
+      "title": "Center features without NumPy",
+      "intro": "Python 3 standard library only. This is an independent implementation of the array and broadcasting idea; it needs no external dependencies.",
+      "code": "import math\n\nmatrix = [[1.,2.,3.],[3.,4.,5.],[5.,6.,7.]]\nwidth = len(matrix[0])\nassert all(len(row) == width for row in matrix)\nmeans = [sum(row[i] for row in matrix)/len(matrix)\n         for i in range(width)]\ncentered = [[x-mu for x,mu in zip(row,means)] for row in matrix]\nassert means == [3.,4.,5.]\nassert centered == [[-2.,-2.,-2.],[0.,0.,0.],[2.,2.,2.]]\nassert all(math.isclose(sum(row[i] for row in centered),0.)\n           for i in range(width))\nprint(\"Feature means:\",means)\nprint(\"Centered rows:\",centered)\n",
+      "explain": [
+        "Each row has three features, and means contains one value per feature. Subtracting it from every row illustrates the same mathematical behavior NumPy provides through broadcasting.",
+        "The assertions avoid Python zip's silent truncation for inputs with inconsistent widths and check the defining property of centered columns.",
+        "For comparison after installing NumPy, use a rectangular ndarray, compute means along axis zero, and subtract the resulting feature vector. That library-specific extension is not required to execute this offline lab."
+      ]
+    },
+    {
+      "id": "leakage",
+      "title": "Build a fitted preprocessing transformation",
+      "intro": "Python 3 only. This demonstrates fitting preprocessing statistics on training data and reusing them for held-out records.",
+      "code": "import math\n\ndef fit(rows):\n    width = len(rows[0])\n    assert all(len(row)==width for row in rows)\n    means = [sum(row[j] for row in rows)/len(rows)\n             for j in range(width)]\n    scales = [math.sqrt(sum((row[j]-means[j])**2 for row in rows)/len(rows))\n              for j in range(width)]\n    return means,[s if s else 1. for s in scales]\n\ndef transform(rows,state):\n    means,scales = state\n    assert all(len(row)==len(means) for row in rows)\n    return [[(v-mu)/scale for v,mu,scale in zip(row,means,scales)]\n            for row in rows]\n\ntrain = [[1.,10.],[3.,10.],[5.,10.]]\ntest = [[101.,10.]]\nstate = fit(train)\nfitted_train = transform(train,state)\nheldout = transform(test,state)\nleaky_state = fit(train+test)\nassert state[0] == [3.,10.]\nassert leaky_state[0][0] != state[0][0]\nassert all(row[1]==0. for row in fitted_train)\nassert heldout[0][0] > 30.\nprint(\"Training means:\",state[0])\nprint(\"Held-out transform:\",heldout)\nprint(\"Incorrect mixed-split means:\",leaky_state[0])\n",
+      "explain": [
+        "The transformer stores a fitted state containing means and population standard deviations. Its transform function does not update this state.",
+        "The second feature is constant, so the denominator is explicitly replaced with one rather than dividing by zero. The held-out extreme value does not influence training statistics.",
+        "The mixed-split fit illustrates leakage. In a scikit-learn Pipeline, preprocessing and prediction can be composed and refitted within training folds automatically."
+      ]
+    },
+    {
+      "id": "gradient",
+      "title": "Check a trainable scalar model gradient",
+      "intro": "Python 3 only. Independently verify a gradient and run repeated updates using a deterministic synthetic regression problem.",
+      "code": "import math\n\nrows = [(1.,3.),(2.,5.),(3.,7.),(4.,9.)]\n\ndef loss(w,b):\n    return sum((w*x+b-y)**2 for x,y in rows)/len(rows)\n\ndef gradient(w,b):\n    dw = sum(2*(w*x+b-y)*x for x,y in rows)/len(rows)\n    db = sum(2*(w*x+b-y) for x,y in rows)/len(rows)\n    return dw,db\n\nw,b = 0.,0.\neps = 1e-5\ndw,db = gradient(w,b)\nassert math.isclose(dw,(loss(w+eps,b)-loss(w-eps,b))/(2*eps),rel_tol=1e-8)\nassert math.isclose(db,(loss(w,b+eps)-loss(w,b-eps))/(2*eps),rel_tol=1e-8)\nstart = loss(w,b)\nfor _ in range(2000):\n    dw,db = gradient(w,b)\n    w -= 0.03*dw\n    b -= 0.03*db\nassert loss(w,b)<1e-7\nassert abs(w-2.)<1e-3 and abs(b-1.)<1e-3\nprint(\"Before:\",start,\"after:\",loss(w,b))\nprint(\"Weight:\",w,\"bias:\",b)\n",
+      "explain": [
+        "The model predicts y = wx+b and optimizes mean squared error. The derivative is calculated independently before applying gradient descent.",
+        "Finite differences verify the analytic gradients for the initial parameters, while the final assertions check learned coefficients against the synthetic ground truth.",
+        "With a compatible PyTorch installation, recreate the same scalar computation using trainable tensors and automatic differentiation. The offline test does not claim to exercise PyTorch itself."
+      ]
+    },
+    {
+      "id": "vector-search",
+      "title": "Build an exact normalized vector-search index",
+      "intro": "Python standard library only. Synthetic vectors illustrate cosine retrieval; they are not actual learned embeddings.",
+      "code": "import math\n\ndef normalize(v):\n    norm = math.sqrt(sum(x*x for x in v))\n    if not norm:\n        raise ValueError(\"zero vector\")\n    return tuple(x/norm for x in v)\n\ndef cosine(a,b):\n    if len(a) != len(b):\n        raise ValueError(\"dimension mismatch\")\n    return sum(x*y for x,y in zip(normalize(a),normalize(b)))\n\ndocuments = [\n    (\"d1\",\"install dependencies\",(1.,0.,0.)),\n    (\"d2\",\"optimize training\",(0.8,0.2,0.)),\n    (\"d3\",\"review invoices\",(0.,0.,1.)),\n]\nq = (1.,0.1,0.)\nranked = sorted(\n    [(cosine(q,v),document_id,title)\n     for document_id,title,v in documents],\n    key=lambda x:(-x[0],x[1])\n)\nassert [r[1] for r in ranked] == [\"d1\",\"d2\",\"d3\"]\ntry:\n    cosine(q,(1.,2.))\nexcept ValueError:\n    pass\nelse:\n    raise AssertionError(\"dimension mismatch was not rejected\")\nfor score,document_id,title in ranked:\n    print(round(score,5),document_id,title)\n",
+      "explain": [
+        "The index computes exact cosine similarity for all three stored documents; normalizing both query and document vectors makes inner product equal to cosine similarity.",
+        "Stable document IDs preserve the mapping from a vector neighbor to its source text. The sorting key also defines deterministic tie handling.",
+        "A larger real system could use FAISS exact or approximate indexes, but the embedding dimension, distance metric, normalization and document authorization would still need independent verification."
+      ]
+    }
+  ],
+  "videos": [
+    [
+      "Corey Schafer — Python virtualenv and why you should use virtual environments",
+      "https://www.youtube.com/watch?v=N5vscPTWKOk"
+    ],
+    [
+      "Python NumPy Tutorial for Beginners",
+      "https://www.youtube.com/watch?v=QUT1VHiLmmI"
+    ],
+    [
+      "StatQuest — A Gentle Introduction to Machine Learning",
+      "https://www.youtube.com/watch?v=Gv9_4yMHFhI"
+    ],
+    [
+      "Introduction to PyTorch",
+      "https://www.youtube.com/watch?v=IC0_FRiX-sw"
+    ],
+    [
+      "Andrej Karpathy — Building micrograd",
+      "https://www.youtube.com/watch?v=VMj-3S1tku0"
+    ],
+    [
+      "MIT 6.S191 — Introduction to Deep Learning",
+      "https://www.youtube.com/watch?v=ErnWZxJovaM"
+    ],
+    [
+      "Deploying AI Models with Hugging Face — Hands-On Course",
+      "https://www.youtube.com/watch?v=R8h_gpSpEVU"
+    ]
+  ]
+}

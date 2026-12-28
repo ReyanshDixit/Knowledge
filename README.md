@@ -26,9 +26,11 @@ python3 scripts/verify_courses.py
 
 ## Saved translations
 
+Complete each locale across every current course before moving to the next locale. The homepage language picker exposes only locales available across the entire curriculum; each course still exposes its own verified packs. Use `python scripts/translation_coverage.py` to report the number of completed courses, missing courses and fully covered locales. A published Fine-tuning pack alone does not mean the locale is available across the curriculum.
+
 The translation catalog supports 194 language codes, while the picker exposes only completed packs for the active course. It loads a complete, versioned translation from `content/translations/<language>.json` only when that language has been prepared. It makes no translation API calls at reading time and requires no API key. The original Hinglish lesson is always available.
 
-Ten complete machine-translated packs are currently available: Arabic, English, French, German, Hindi, Japanese, Portuguese, Russian, Simplified Chinese, and Spanish. Each preserves all 1,307 indexed blocks, 181 headings, original code examples, and citation markers. Missing or duplicated index markers were individually checked against their source paragraphs, and identified untranslated prose was corrected. The literal language and tokenization examples are retained where necessary. Hindi, Spanish, German, Japanese, Portuguese, and Russian use the English pack as a translation pivot. Source-reviewed corrections address mistranslated technical terms, negations, and safety guidance across the available packs. Structural checks passed; full human semantic review remains outstanding. The remaining 184 language codes are pending.
+The current published Fine-tuning language list is maintained in `content/translations/manifest.json`. Every complete pack must preserve all 1,307 indexed blocks, 181 headings, original code examples, and citation markers. Literal language and tokenization examples remain unchanged where necessary. Repository validation checks structure and source provenance; source-level semantic review is still required for translation quality. The separate course translation manifest tracks available packs for each other course.
 
 ## Generate further static packs
 
@@ -91,8 +93,10 @@ The following English-original courses complement the existing Harness, Fine-tun
 
 - AI Systems, Deployment and MLOps: 34 chapters and four labs.
 
+- AI Libraries: 36 chapters and four labs.
+
 ## Interactive flow diagrams
 
-The reader includes 53 responsive, chapter-specific flowcharts across all ten courses. The diagrams explain individual steps, decisions, feedback loops and real system boundaries. They use local SVG rendering, play/pause and manual step controls, an accessible text equivalent, and reduced-motion support. Small screens use readable stacked layouts. Diagram captions are English and supplemental; the original translated lesson blocks, references and lab code remain unchanged.
+The reader includes 59 responsive, chapter-specific flowcharts across all eleven courses. The diagrams explain individual steps, decisions, feedback loops and real system boundaries. They use local SVG rendering, play/pause and manual step controls, an accessible text equivalent, and reduced-motion support. Small screens use readable stacked layouts. Diagram captions are English and supplemental; the original translated lesson blocks, references and lab code remain unchanged.
 
 Run `python scripts/verify_integrated_flowcharts.py` with Playwright and Chromium installed to check the diagrams inside the reader.

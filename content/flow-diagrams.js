@@ -69,8 +69,8 @@
     return lines;
   }
   function makeLayout(spec, width) {
-    const margin = 12, gap = 36, padding = 11, header = 35;
-    const compact = width < spec.lanes.length * 154 + 32 || spec.lanes.length < 2;
+    const margin = 22, gap = 42, padding = 12, header = 40;
+    const compact = width < spec.lanes.length * 164 + 48 || spec.lanes.length < 2;
     const nodes = Object.create(null), lanes = [];
     const prepare = (node, w) => {
       const label = wrap(node.label, w - 24, 13, true);
@@ -81,23 +81,23 @@
       let y = margin;
       for (const [laneIndex, lane] of spec.lanes.entries()) {
         const x = margin, w = width - 2 * margin;
-        const cols = Math.max(1, Math.min(lane.nodes.length, Math.floor((w - 2 * padding + 12) / 134)));
-        const nw = (w - 2 * padding - (cols - 1) * 12) / cols;
+        const cols = Math.max(1, Math.min(lane.nodes.length, Math.floor((w - 2 * padding + 22) / 142)));
+        const nw = (w - 2 * padding - (cols - 1) * 22) / cols;
         const rows = [];
         for (let i = 0; i < lane.nodes.length; i += cols) rows.push(lane.nodes.slice(i, i + cols).map(n => prepare(n, nw)));
         let cursor = y + header;
         for (const row of rows) {
           const rowHeight = Math.max(...row.map(n => n.h));
-          const rowWidth = row.length * nw + (row.length - 1) * 12;
+          const rowWidth = row.length * nw + (row.length - 1) * 22;
           row.forEach((n, i) => {
             n.laneIndex=laneIndex;
-            n.x = x + (w - rowWidth) / 2 + i * (nw + 12);
+            n.x = x + (w - rowWidth) / 2 + i * (nw + 22);
             n.y = cursor + (rowHeight - n.h) / 2;
             nodes[n.node.id] = n;
           });
-          cursor += rowHeight + 16;
+          cursor += rowHeight + 24;
         }
-        const h = cursor - y - 16 + padding;
+        const h = cursor - y - 24 + padding;
         lanes.push({ x, y, w, h, label: lane.label });
         y += h + gap;
       }
@@ -106,7 +106,7 @@
     const w = (width - margin * 2 - gap * (spec.lanes.length - 1)) / spec.lanes.length;
     const prepared = spec.lanes.map(lane => {
       const items = lane.nodes.map(n => prepare(n, w - padding * 2));
-      return { lane, items, total: items.reduce((sum, n) => sum + n.h, 0) + (items.length - 1) * 16 };
+      return { lane, items, total: items.reduce((sum, n) => sum + n.h, 0) + (items.length - 1) * 24 };
     });
     const maxTotal = Math.max(...prepared.map(row => row.total));
     const h = header + maxTotal + padding;
@@ -119,134 +119,189 @@
         n.x = x + padding;
         n.y = cursor;
         nodes[n.node.id] = n;
-        cursor += n.h + 16;
+        cursor += n.h + 24;
       });
       lanes.push({ x, y, w, h, label: row.lane.label });
     });
-    return { nodes, lanes, width, height: h + margin * 2 + 30, compact };
+    return { nodes, lanes, width, height: h + margin * 2 + 18, compact };
   }
-  function routedPath(edge, layout, index) {
-    const source=layout.nodes[edge.from], target=layout.nodes[edge.to];
-    const boxes=Object.values(layout.nodes).map(n=>({x:n.x-3,y:n.y-3,w:n.w+6,h:n.h+6}));
-    for(const lane of layout.lanes){
-      const w=Math.min(lane.w-12,lane.label.length*5.8+6);
-      boxes.push({x:lane.x+(lane.w-w)/2,y:lane.y+5,w,h:lane.label.length*5.8>lane.w-14?23:13});
-    }
-    const inside=(x,y)=>boxes.some(b=>x>b.x+.05&&x<b.x+b.w-.05&&y>b.y+.05&&y<b.y+b.h-.05);
-    const clear=(x,y,X,Y)=>!boxes.some(b=>x===X
-      ?x>b.x+.05&&x<b.x+b.w-.05&&Math.max(y,Y)>b.y+.05&&Math.min(y,Y)<b.y+b.h-.05
-      :y>b.y+.05&&y<b.y+b.h-.05&&Math.max(x,X)>b.x+.05&&Math.min(x,X)<b.x+b.w-.05);
-    const ports=n=>{
-      const cx=n.x+n.w/2,cy=n.y+n.h/2;
-      return [
-        {x:n.x-5,y:cy,ax:n.x,ay:cy,dir:0},
-        {x:n.x+n.w+5,y:cy,ax:n.x+n.w,ay:cy,dir:1},
-        {x:cx,y:n.y-5,ax:cx,ay:n.y,dir:2},
-        {x:cx,y:n.y+n.h+5,ax:cx,ay:n.y+n.h,dir:3}
-      ].filter(p=>!inside(p.x,p.y));
-    };
-    const starts=ports(source), ends=ports(target);
-    const xs=new Set([6,layout.width-6]),ys=new Set([6,layout.height-6]);
-    for(const b of boxes){xs.add(b.x-1);xs.add(b.x+b.w+1);ys.add(b.y-1);ys.add(b.y+b.h+1);}
-    for(const p of [...starts,...ends]){xs.add(p.x);ys.add(p.y);}
-    const X=[...xs].filter(x=>x>=3&&x<=layout.width-3).sort((a,b)=>a-b);
-    const Y=[...ys].filter(y=>y>=3&&y<=layout.height-3).sort((a,b)=>a-b);
-    const width=X.length, pos=(x,y)=>Y.indexOf(y)*width+X.indexOf(x);
-    const coords=id=>[X[id%width],Y[Math.floor(id/width)]];
-    const total=width*Y.length;
-    const occupied=Array.from({length:total},(_,id)=>inside(...coords(id)));
-    const backward=target.laneIndex<source.laneIndex;
-    let desiredStart=layout.compact?(backward?2:3):(backward?0:1);
-    let desiredEnd=layout.compact?(backward?3:2):(backward?1:0);
-    const sameLane=source.laneIndex===target.laneIndex;
-    if(sameLane){
-      if(layout.compact&&Math.abs(source.y-target.y)<40){desiredStart=target.x>source.x?1:0;desiredEnd=desiredStart===1?0:1;}
-      else {desiredStart=target.y>source.y?3:2;desiredEnd=desiredStart===3?2:3;}
-    }
-    const directionPenalty=sameLane?30:95;
-    const startsById=new Map(),endsById=new Map();
-    for(const p of starts) startsById.set(pos(p.x,p.y),p);
-    for(const p of ends) endsById.set(pos(p.x,p.y),p);
-    const distance=new Map(), previous=new Map(), heap=[];
-    function push(item){
-      let i=heap.length;heap.push(item);
-      while(i){const parent=(i-1)>>1;if(heap[parent][0]<=item[0])break;heap[i]=heap[parent];i=parent;}
-      heap[i]=item;
-    }
-    function pop(){
-      const first=heap[0],last=heap.pop();
-      if(heap.length){let i=0;while(true){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=last[0])break;heap[i]=heap[c];i=c;}heap[i]=last;}
-      return first;
-    }
-    const portPenalty=p=>p.dir===desiredStart?0:directionPenalty;
-    for(const [id,p] of startsById){const state=id*3+(p.dir<2?0:1),cost=portPenalty(p);distance.set(state,cost);push([cost,state]);}
-    let best=null,bestCost=Infinity;
-    while(heap.length){
-      const [cost,state]=pop();
-      if(cost!==distance.get(state))continue;
-      if(cost>=bestCost)break;
-      const id=Math.floor(state/3),direction=state%3;
-      if(endsById.has(id)){
-        const port=endsById.get(id),nextCost=cost+(port.dir===desiredEnd?0:directionPenalty);
-        if(nextCost<bestCost){best=state;bestCost=nextCost;}
-      }
-      const col=id%width,row=Math.floor(id/width);
-      const [x,y]=coords(id);
-      const moves=[[col-1,row,0],[col+1,row,0],[col,row-1,1],[col,row+1,1]];
-      for(const [c,r,d] of moves){
-        if(c<0||r<0||c>=width||r>=Y.length)continue;
-        const dest=r*width+c;if(occupied[dest])continue;
-        const [nx,ny]=coords(dest);
-        if(!clear(x,y,nx,ny))continue;
-        const step=Math.abs(nx-x)+Math.abs(ny-y)+(d!==direction?12:0);
-        const next=dest*3+d,newCost=cost+step;
-        if(newCost<(distance.get(next)??Infinity)){distance.set(next,newCost);previous.set(next,state);push([newCost,next]);}
-      }
-    }
-    if(best===null)return null;
-    const terminal=endsById.get(Math.floor(best/3));
-    const points=[];
-    let state=best;
-    while(state!==undefined){points.unshift(coords(Math.floor(state/3)));if(!previous.has(state))break;state=previous.get(state);}
-    const origin=startsById.get(Math.floor(state/3));
-    if(!origin||!terminal)return null;
-    points.unshift([origin.ax,origin.ay]);
-    points.push([terminal.ax+(terminal.dir===0?-2:terminal.dir===1?2:0),terminal.ay+(terminal.dir===2?-2:terminal.dir===3?2:0)]);
-    const simple=[];
+  function labelGeometry(lane, compact) {
+    const maxWidth=compact?Math.max(48,Math.floor(lane.w*.42)):lane.w-18;
+    const lines=wrap(lane.label,maxWidth,10,true).slice(0,2);
+    const longest=Math.min(maxWidth,Math.max(0,...lines.map(line=>line.length*5.8)));
+    const x=compact?lane.x+12:lane.x+lane.w/2;
+    return {lines,x,y:lane.y+16,anchor:compact?"start":"middle",
+      box:{x:compact?x-2:x-longest/2-3,y:lane.y+4,w:longest+6,h:lines.length*12+3}};
+  }
+  function segmentList(points) {
+    return points.slice(1).map((b,i)=>({a:points[i],b,h:points[i][1]===b[1]}));
+  }
+  function simplify(points) {
+    const result=[];
     for(const point of points){
-      if(simple.length>1){const a=simple[simple.length-2],b=simple[simple.length-1];if((a[0]===b[0]&&b[0]===point[0])||(a[1]===b[1]&&b[1]===point[1]))simple.pop();}
-      simple.push(point);
+      const b=result[result.length-1],a=result[result.length-2];
+      if(b&&b[0]===point[0]&&b[1]===point[1])continue;
+      if(a&&b&&((a[0]===b[0]&&b[0]===point[0]&&(b[1]-a[1])*(point[1]-b[1])>=0)||
+        (a[1]===b[1]&&b[1]===point[1]&&(b[0]-a[0])*(point[0]-b[0])>=0)))result.pop();
+      result.push(point);
     }
-    let badge=[(simple[0][0]+simple[1][0])/2,(simple[0][1]+simple[1][1])/2],largest=0;
-    for(let i=1;i<simple.length;i++){const [x,y]=simple[i-1],[nx,ny]=simple[i],length=Math.abs(nx-x)+Math.abs(ny-y);
-      if(length>largest){largest=length;badge=[(x+nx)/2,(y+ny)/2];}}
-    return {d:simple.map(([x,y],i)=>(i?"L ":"M ")+x+" "+y).join(" "),x:badge[0],y:badge[1]};
+    return result;
   }
-  function pathFor(edge, layout, index) {
-    const a = layout.nodes[edge.from], b = layout.nodes[edge.to];
-    const acx = a.x + a.w / 2, bcx = b.x + b.w / 2;
-    const acy = a.y + a.h / 2, bcy = b.y + b.h / 2;
-    const left = 5 + (index % 3) * 3, bottom = layout.height - 8 - (index % 3) * 5;
-    if (layout.compact) {
-      if (b.laneIndex-a.laneIndex <= 1 && b.y > a.y && b.y - (a.y+a.h) >= 15) {
-        const ay = a.y + a.h, by = b.y - 2, mid = (ay+by)/2;
-        return { d: `M ${acx} ${ay} V ${mid} H ${bcx} V ${by}`, x: (acx+bcx)/2, y: mid-5 };
+  function routeDiagram(spec,layout) {
+    const prior=[],usedPorts=[];
+    const boxes=Object.values(layout.nodes).map(n=>({x:n.x-4,y:n.y-4,w:n.w+8,h:n.h+8}));
+    for(const lane of layout.lanes)boxes.push(labelGeometry(lane,layout.compact).box);
+    const inside=(x,y)=>boxes.some(b=>x>b.x+.01&&x<b.x+b.w-.01&&y>b.y+.01&&y<b.y+b.h-.01);
+    const clear=(x,y,X,Y)=>!boxes.some(b=>x===X
+      ?x>b.x+.01&&x<b.x+b.w-.01&&Math.max(y,Y)>b.y+.01&&Math.min(y,Y)<b.y+b.h-.01
+      :y>b.y+.01&&y<b.y+b.h-.01&&Math.max(x,X)>b.x+.01&&Math.min(x,X)<b.x+b.w-.01);
+    const round=v=>Math.round(v*100)/100;
+    const interval=(a,b)=>[Math.min(a,b),Math.max(a,b)];
+    function conflict(x,y,X,Y){
+      const horizontal=y===Y;
+      const [lo,hi]=horizontal?interval(x,X):interval(y,Y);
+      let penalty=0;
+      for(const seg of prior){
+        const [a,b]=[seg.a,seg.b];
+        if(horizontal===seg.h){
+          const axis=horizontal?y:x,other=seg.h?a[1]:a[0];
+          const sep=Math.abs(axis-other);
+          if(sep>=6)continue;
+          const [s,e]=seg.h?interval(a[0],b[0]):interval(a[1],b[1]);
+          const overlap=Math.min(hi,e)-Math.max(lo,s);
+          if(overlap>.01)penalty+=overlap*(sep<.1?12:4);
+        }else{
+          const cross=horizontal?a[0]:a[1],other=horizontal?y:x;
+          const [s,e]=seg.h?interval(a[0],b[0]):interval(a[1],b[1]);
+          if(cross>=lo-.01&&cross<=hi+.01&&other>s+.01&&other<e-.01)penalty+=((Math.abs(cross-lo)<.01||Math.abs(cross-hi)<.01)?65:130);
+        }
       }
-      if (Math.abs(acy - bcy) < 35 && a.x !== b.x) {
-        const forward = a.x < b.x, ax = forward ? a.x+a.w : a.x, bx = forward ? b.x-2 : b.x+b.w+2;
-        return { d: `M ${ax} ${acy} H ${(ax+bx)/2} V ${bcy} H ${bx}`, x: (ax+bx)/2, y: (acy+bcy)/2-5 };
+      return penalty;
+    }
+    function routeOne(edge,index){
+      const source=layout.nodes[edge.from],target=layout.nodes[edge.to];
+      const sameLane=source.laneIndex===target.laneIndex;
+      const back=target.laneIndex<source.laneIndex;
+      let wantA=layout.compact?(back?2:3):(back?0:1),wantB=layout.compact?(back?3:2):(back?1:0);
+      if(sameLane){
+        const across=layout.compact&&Math.abs((source.y+source.h/2)-(target.y+target.h/2))<42;
+        if(across){wantA=target.x>source.x?1:0;wantB=wantA===1?0:1;}
+        else {wantA=target.y>source.y?3:2;wantB=wantA===3?2:3;}
       }
-      return { d: `M ${a.x} ${acy} H ${left} V ${bcy} H ${b.x-2}`, x: Math.max(9,left), y: (acy+bcy)/2 };
+      const ports=(n,other)=>{
+        const options=[];
+        for(let side=0;side<4;side++){
+          const size=side<2?n.h:n.w;
+          const low=side<2?n.y:n.x,high=low+size,center=(low+high)/2;
+          const otherLow=side<2?other.y:other.x,otherHigh=otherLow+(side<2?other.h:other.w),otherCenter=(otherLow+otherHigh)/2;
+          const sharedLow=Math.max(low+14,otherLow+14),sharedHigh=Math.min(high-14,otherHigh-14);
+          const offsets=new Set([0,-9,9,-18,18,-36,36,-48,48,otherCenter-center]);
+          if(layout.compact&&side>=2){
+            for(const lane of [layout.lanes[n.laneIndex],layout.lanes[other.laneIndex]]){
+              const b=labelGeometry(lane,true).box;
+              offsets.add(b.x+b.w+8-center);
+            }
+          }
+          if(sharedLow<=sharedHigh)offsets.add((sharedLow+sharedHigh)/2-center);
+          for(const offset of offsets){
+            if(Math.abs(offset)>size/2-14)continue;
+            const cx=n.x+n.w/2+(side>=2?offset:0),cy=n.y+n.h/2+(side<2?offset:0);
+            const ax=round(side===0?n.x:side===1?n.x+n.w:cx),ay=round(side===2?n.y:side===3?n.y+n.h:cy);
+            const dx=side===0?-1:side===1?1:0,dy=side===2?-1:side===3?1:0;
+            const x=round(ax+dx*11),y=round(ay+dy*11);
+            if(x>3&&x<layout.width-3&&y>3&&y<layout.height-3&&!inside(x,y)){
+              options.push({x,y,ax,ay,dx,dy,side,offset,node:n.node.id});
+            }
+          }
+        }
+        return options;
+      };
+      const starts=ports(source,target),ends=ports(target,source);
+      const xs=new Set([6,14,round(layout.width-14),round(layout.width-6)]);
+      const ys=new Set([6,14,round(layout.height-14),round(layout.height-6)]);
+      const add=(set,v,min,max)=>{v=round(v);if(v>=min&&v<=max)set.add(v)};
+      for(const box of boxes){
+        for(const delta of [2,7]){add(xs,box.x-delta,3,layout.width-3);add(xs,box.x+box.w+delta,3,layout.width-3);
+          add(ys,box.y-delta,3,layout.height-3);add(ys,box.y+box.h+delta,3,layout.height-3);}
+      }
+      for(const p of [...starts,...ends]){xs.add(p.x);ys.add(p.y);}
+      for(let i=1;i<layout.lanes.length;i++){
+        const a=layout.lanes[i-1],b=layout.lanes[i];
+        if(layout.compact){const mid=(a.y+a.h+b.y)/2;for(const o of [-9,0,9])add(ys,mid+o,3,layout.height-3);}
+        else{const mid=(a.x+a.w+b.x)/2;for(const o of [-9,0,9])add(xs,mid+o,3,layout.width-3);}
+      }
+      for(const seg of prior){
+        if(seg.h){for(const o of [-8,8])add(ys,seg.a[1]+o,3,layout.height-3);}
+        else{for(const o of [-8,8])add(xs,seg.a[0]+o,3,layout.width-3);}
+      }
+      const X=[...xs].sort((a,b)=>a-b),Y=[...ys].sort((a,b)=>a-b),cols=X.length;
+      const pos=(x,y)=>Y.indexOf(y)*cols+X.indexOf(x);
+      const coords=id=>[X[id%cols],Y[Math.floor(id/cols)]];
+      const occupied=Array.from({length:cols*Y.length},(_,id)=>inside(...coords(id)));
+      const startsById=new Map(starts.map(p=>[pos(p.x,p.y),p])),endsById=new Map(ends.map(p=>[pos(p.x,p.y),p]));
+      const distance=new Map(),previous=new Map(),heap=[];
+      function push(item){let i=heap.length;heap.push(item);while(i){const par=(i-1)>>1;if(heap[par][0]<=item[0])break;heap[i]=heap[par];i=par;}heap[i]=item;}
+      function pop(){const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(true){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=last[0])break;heap[i]=heap[c];i=c;}heap[i]=last;}return first;}
+      function portCost(p,want){
+        let cost=(p.side===want?0:(!sameLane&&!back&&Math.abs(source.laneIndex-target.laneIndex)===1?100:32))+Math.abs(p.offset)*.9;
+        for(const q of usedPorts)if(q.node===p.node&&q.side===p.side&&Math.abs(q.offset-p.offset)<7)cost+=155;
+        return cost+conflict(p.ax,p.ay,p.x,p.y)*2;
+      }
+      for(const [id,p] of startsById){
+        const state=id*4+p.side;
+        const c=portCost(p,wantA);distance.set(state,c);push([c,state]);
+      }
+      let best=null,bestCost=Infinity;
+      const costCache=new Map();
+      while(heap.length){
+        const [cost,state]=pop();if(cost!==distance.get(state))continue;if(cost>=bestCost)break;
+        const id=Math.floor(state/4),direction=state%4;
+        if(endsById.has(id)){
+          const p=endsById.get(id),inward=p.side^1;
+          if(direction!==p.side){const c=cost+portCost(p,wantB)+(direction===inward?0:95);if(c<bestCost){best=state;bestCost=c;}}
+        }
+        const col=id%cols,row=Math.floor(id/cols),[x,y]=coords(id);
+        for(const [c,r,d] of [[col-1,row,0],[col+1,row,1],[col,row-1,2],[col,row+1,3]]){
+          if(c<0||r<0||c>=cols||r>=Y.length||d===(direction^1))continue;
+          const dest=r*cols+c;if(occupied[dest])continue;
+          const [nx,ny]=coords(dest),key=Math.min(id,dest)+":"+Math.max(id,dest);
+          let segmentCost=costCache.get(key);
+          if(segmentCost===undefined){
+            segmentCost=clear(x,y,nx,ny)?Math.abs(nx-x)+Math.abs(ny-y)+conflict(x,y,nx,ny):Infinity;
+            costCache.set(key,segmentCost);
+          }
+          if(!Number.isFinite(segmentCost))continue;
+          const newCost=cost+segmentCost+(d===direction?0:90),next=dest*4+d;
+          if(newCost<(distance.get(next)??Infinity)){distance.set(next,newCost);previous.set(next,state);push([newCost,next]);}
+        }
+      }
+      if(best===null)throw new Error("No clear connector from "+edge.from+" to "+edge.to);
+      const terminal=endsById.get(Math.floor(best/4)),points=[];
+      let state=best;
+      while(state!==undefined){points.unshift(coords(Math.floor(state/4)));if(!previous.has(state))break;state=previous.get(state);}
+      const origin=startsById.get(Math.floor(state/4));
+      usedPorts.push(origin,terminal);
+      points.unshift([origin.ax,origin.ay]);points.push([round(terminal.ax+terminal.dx*2),round(terminal.ay+terminal.dy*2)]);
+      const simple=simplify(points);
+      const segments=segmentList(simple);
+      prior.push(...segments);
+      let badge=[0,0],largest=0;
+      for(const seg of segments){
+        const length=Math.abs(seg.a[0]-seg.b[0])+Math.abs(seg.a[1]-seg.b[1]);
+        const x=(seg.a[0]+seg.b[0])/2,y=(seg.a[1]+seg.b[1])/2;
+        if(length>largest&&x>=10&&y>=10&&x<=layout.width-10&&y<=layout.height-10){largest=length;badge=[x,y];}
+      }
+      return {d:simple.map(([x,y],i)=>(i?"L ":"M ")+x+" "+y).join(" "),x:badge[0],y:badge[1],points:simple};
     }
-    if (b.x > a.x && b.x - (a.x+a.w) >= 15 && b.laneIndex-a.laneIndex === 1) {
-      const ax=a.x+a.w,bx=b.x-2,mid=(ax+bx)/2;
-      return { d:`M ${ax} ${acy} H ${mid} V ${bcy} H ${bx}`, x:mid, y:(acy+bcy)/2-5 };
-    }
-    if (Math.abs(acx-bcx)<15 && b.y>a.y) {
-      return { d:`M ${acx} ${a.y+a.h} V ${b.y-2}`, x:acx, y:(a.y+a.h+b.y)/2-4 };
-    }
-    const ax = a.x+a.w, bx=b.x-2, ag=ax+18, bg=bx-18;
-    return { d:`M ${ax} ${acy} H ${ag} V ${bottom} H ${bg} V ${bcy} H ${bx}`, x:(ag+bg)/2, y:bottom-5 };
+    const routes=[];
+    const schedule=spec.edges.map((edge,index)=>{
+      const a=layout.nodes[edge.from],b=layout.nodes[edge.to];
+      const delta=b.laneIndex-a.laneIndex;
+      const rank=edge.kind==="feedback"||delta<0?3:delta>1?2:edge.kind==="conditional"?1:0;
+      return {edge,index,rank};
+    }).sort((a,b)=>a.rank-b.rank||a.index-b.index);
+    for(const item of schedule)routes[item.index]=routeOne(item.edge,item.index);
+    return routes;
   }
   function render(courseId, chapterKey) {
     const bucket=registry[courseId];
@@ -303,22 +358,31 @@
       svg.setAttribute("height", layout.height);
       svg.style.height = layout.height+"px";
       const defs = svgElement("defs");
-      const tip = svgElement("marker", { id:marker, viewBox:"0 0 10 10", refX:9, refY:5, markerWidth:6, markerHeight:6, orient:"auto-start-reverse" });
+      const tip = svgElement("marker", { id:marker, viewBox:"0 0 10 10", refX:10, refY:5, markerWidth:8, markerHeight:8, markerUnits:"userSpaceOnUse", orient:"auto" });
       tip.append(svgElement("path",{d:"M 0 0 L 10 5 L 0 10 z",class:"kfd-arrowhead"}));
       defs.append(tip);
       svg.replaceChildren(svgElement("title",{id:prefix+"-svgtitle"},spec.title),
         svgElement("desc",{id:prefix+"-svgdesc"},spec.caption),defs);
       for (const lane of layout.lanes) {
         svg.append(svgElement("rect",{x:lane.x,y:lane.y,width:lane.w,height:lane.h,rx:10,class:"kfd-lane"}));
-        const laneLines = wrap(lane.label,lane.w-14,10,true).slice(0,2);
-        laneLines.forEach((line,i)=>svg.append(svgElement("text",{x:lane.x+lane.w/2,y:lane.y+15+i*12,"text-anchor":"middle",class:"kfd-lane-label"},line)));
+        const label=labelGeometry(lane,layout.compact);
+        label.lines.forEach((line,i)=>svg.append(svgElement("text",{x:label.x,y:label.y+i*12,"text-anchor":label.anchor,class:"kfd-lane-label"},line)));
       }
-      const badgeBounds=[];
+      const badgeBounds=[],routes=routeDiagram(spec,layout);
       paths = spec.edges.map((edge,i)=>{
-        const route=routedPath(edge,layout,i)||pathFor(edge,layout,i), group=svgElement("g", {class:"kfd-edge-group"});
-        const path=svgElement("path",{d:route.d,class:"kfd-edge kfd-"+(edge.kind||"normal"),"marker-end":"url(#"+marker+")"});
+        const route=routes[i], group=svgElement("g", {class:"kfd-edge-group"});
+        const currentSegments=segmentList(route.points);
+        const bridges=[];
+        for(const prior of routes.slice(0,i))for(const a of currentSegments)for(const b of segmentList(prior.points)){
+          if(a.h===b.h)continue;
+          const h=a.h?a:b,v=a.h?b:a,x=v.a[0],y=h.a[1];
+          if(x<=Math.min(h.a[0],h.b[0])+4||x>=Math.max(h.a[0],h.b[0])-4||y<=Math.min(v.a[1],v.b[1])+4||y>=Math.max(v.a[1],v.b[1])-4)continue;
+          bridges.push(a.h?"M "+(x-4)+" "+y+" L "+(x+4)+" "+y:"M "+x+" "+(y-4)+" L "+x+" "+(y+4));
+        }
+        if(bridges.length)group.append(svgElement("path",{d:bridges.join(" "),class:"kfd-crossing-gap","aria-hidden":"true"}));
+        const path=svgElement("path",{d:route.d,class:"kfd-edge kfd-"+(edge.kind||"normal"),"data-from":edge.from,"data-to":edge.to,"marker-end":"url(#"+marker+")"});
         group.append(path);
-        if(edge.label && !Object.values(layout.nodes).some(n=>route.x+9>n.x && route.x-9<n.x+n.w && route.y+9>n.y && route.y-9<n.y+n.h) && !badgeBounds.some(([x,y])=>Math.hypot(route.x-x,route.y-y)<19) && !layout.lanes.some(l=>Math.abs(route.x-(l.x+l.w/2))<Math.min(l.w/2,l.label.length*3+10)&&route.y+9>l.y+5&&route.y-9<l.y+30)){
+        if(edge.label && !routes.some(other=>other!==route&&segmentList(other.points).some(seg=>seg.h?Math.abs(seg.a[1]-route.y)<10&&route.x+9>Math.min(seg.a[0],seg.b[0])&&route.x-9<Math.max(seg.a[0],seg.b[0]):Math.abs(seg.a[0]-route.x)<10&&route.y+9>Math.min(seg.a[1],seg.b[1])&&route.y-9<Math.max(seg.a[1],seg.b[1]))) && !Object.values(layout.nodes).some(n=>route.x+9>n.x && route.x-9<n.x+n.w && route.y+9>n.y && route.y-9<n.y+n.h) && !badgeBounds.some(([x,y])=>Math.hypot(route.x-x,route.y-y)<19) && !layout.lanes.some(l=>{const b=labelGeometry(l,layout.compact).box;return route.x+9>b.x&&route.x-9<b.x+b.w&&route.y+9>b.y&&route.y-9<b.y+b.h;})){
           badgeBounds.push([route.x,route.y]);
           const badge=svgElement("g",{class:"kfd-edge-label", "aria-hidden":"true"});
           const n=i+1, tag=svgElement("circle",{cx:route.x,cy:route.y,r:8,class:"kfd-edge-badge"});
