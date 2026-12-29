@@ -37,7 +37,7 @@ Pass denotes observed repository/verification evidence; unverified is not a pass
 | 4 | Pass | Pass: course/index/README | Pass | Pass: 5 parts, 28 chapters, 28 labs and diagrams, two locale packs; actual Pyodide mobile-emulated execution and capstone; physical Colab/Pydroid/Termux/Replit devices and live vendor exports unverified. |
 | 5 | Pass | Fixed: root README index | Pass | Pass: README editorial measurements, original SVGs/packs unchanged, mobile-only Chapters and desktop rails; prior audit backfilled in #314. Header backdrop issue identified in Step 7, addressed separately below. |
 | 6 | Pass | Pass: root README index | Pass | Pass: supplemental catalog, alias routes, five parts, 28 chapters, related reading, manifests, static diagram index, verification. No established reciprocal canonical chapter-link pattern to extend. |
-| 7 | Pass | Pass: root README index | Consolidation #316 merged; header PR gated | Pass: full-bleed white paint, sticky geometry, 32px simulated safe-area inset, screenshot pairs, complete regression and navigation crawl; external/physical-device exceptions explicit. |
+| 7 | Pass | Pass: root README index | [#316](https://github.com/ReyanshDixit/Knowledge/pull/316) merged; [#317](https://github.com/ReyanshDixit/Knowledge/pull/317) records exact merge/check status | Pass: full-bleed white paint, sticky geometry, 32px simulated safe-area inset, screenshot pairs, complete regression and navigation crawl; external/physical-device exceptions explicit. |
 
 The old design artifacts were reachable through the integration report but not
 prominently linked directly from the root README. The contributor index now links
@@ -128,9 +128,9 @@ are explicitly open, not claimed as passed.
 | [verify_technical_depth_browser.py](../scripts/verify_technical_depth_browser.py) | PASS | PASS |
 | [verify_worked_examples.py](../scripts/verify_worked_examples.py) | PASS | PASS |
 | [verify_workshop_links.py](../scripts/verify_workshop_links.py) | PASS | PASS |
-| SEO static build and sitemap/links | PASS (13,236 pages) | PASS |
-| SEO browser and slug tests | PASS (2 viewports; 7 tests) | PASS |
-| Mobile-emulated actual runtime | PASS (3 labs) | PASS (28/28 labs and capstone) |
+| [SEO static build](../scripts/build_seo_site.py) and [sitemap/links](../scripts/verify_seo_site.py) | PASS (13,236 pages) | PASS |
+| [SEO browser](../scripts/verify_seo_browser.py) and [slug tests](../scripts/test_seo_slugs.py) | PASS (2 viewports; 7 tests) | PASS |
+| [Mobile-emulated actual runtime](../scripts/verify_langchain_mobile.py) | PASS (3 labs) | PASS (28/28 labs and capstone) |
 | [Pinned worker VM](../scripts/verify_browser_worker_engines.cjs) and capstone | Prior Step 6 PASS; unchanged engine | PASS (exact asset hashes and actual VM outputs; network-denied capstone 12/12, broken 11/12 blocked) |
 | [Header geometry, pixel and notch test](../scripts/verify_header_full_bleed.py) | Baseline defect confirmed | PASS at 320/393/768/1440, both appearance modes; safe area 32px |
 | Markdown/source link checks | PASS under conventions; 46 external exceptions | PASS under conventions; same external exceptions retained |
@@ -201,7 +201,6 @@ python scripts/verify_langchain_presentation.py
 
 ## PRs and rollback
 
-[Consolidation PR #316](https://github.com/ReyanshDixit/Knowledge/pull/316) squash-merged at 406f66b, both hosted checks passed, branch deleted. It adds this report, the external link evidence and the contributor index. The second
-PR addresses only the header, verification and evidence; exact PR and hosted check status are recorded in its verification.  Reverting the header PR restores
+[Consolidation PR #316](https://github.com/ReyanshDixit/Knowledge/pull/316) squash-merged at 406f66b, both hosted checks passed, branch deleted. It adds this report, the external link evidence and the contributor index. The second [PR #317](https://github.com/ReyanshDixit/Knowledge/pull/317) addresses only the header, verification and evidence; exact hosted check and merge status are recorded on the PR. Reverting the header PR restores
 the original reader chrome; reverting the consolidation PR removes only the
 new links/report. No canonical content or locale identity is changed.
