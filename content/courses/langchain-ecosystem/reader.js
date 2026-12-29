@@ -8,7 +8,21 @@
   };
   const pref=(()=>{try{return localStorage.getItem("knowledge.langchain.locale")}catch{return null}})();
   let locale=labels[q.get("lang")]?q.get("lang"):labels[pref]?pref:"en";
-  let active=Number(q.get("chapter")||location.hash.replace("#chapter-",""))||1,manifest,source,pack;
+  const progressKey="knowledge.reading-progress.v1",courseId="langchain-ecosystem";
+  const readProgress=()=>{try{const value=JSON.parse(localStorage.getItem(progressKey)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return {}}};
+  const prior=readProgress()[courseId]||{};
+  const explicit=q.has("chapter")||/^#chapter-\d+$/.test(location.hash);
+  const chapterProgress=Object.fromEntries(Object.entries(prior.chapters||{}).filter(([k,v])=>/^(?:[1-9]|1[0-9]|2[0-8])$/.test(k)&&Number.isFinite(v)).map(([k,v])=>[k,Math.min(1,Math.max(0,v))]));
+  let active=Number(q.get("chapter")||location.hash.replace("#chapter-",""))||(!explicit&&Number(prior.chapter))||1,manifest,source,pack;
+  let readingIntent=false,readingFrame=0;
+  const fraction=()=>Math.min(1,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));
+  const writeProgress=(recordScroll=false)=>{
+    if(!manifest||byId("chapter").hidden)return;
+    if(recordScroll)chapterProgress[active]=Math.max(chapterProgress[active]||0,fraction());
+    const data=readProgress(),percent=Math.min(100,Math.floor(Object.values(chapterProgress).reduce((a,b)=>a+b,0)/manifest.chapters.length*100));
+    data[courseId]={percent,chapter:active,y:Math.max(0,scrollY),chapters:chapterProgress};
+    try{localStorage.setItem(progressKey,JSON.stringify(data))}catch{}
+  };
   const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e};
   const safeSources=items=>items.map(([label,url])=>{const u=new URL(url);if(u.protocol!=="https:")throw Error("Invalid source");const li=node("li"),a=node("a",label);a.href=u.href;a.rel="noopener noreferrer";li.append(a);return li});
   async function loadJSON(path,hash){
@@ -23,7 +37,41 @@
   function renderList(){
     const s=byId("search").value.trim().toLocaleLowerCase();
     const list=manifest.chapters.filter(c=>(c.title.en+" "+c.title["hi-Latn"]).toLocaleLowerCase().includes(s));
-    byId("chapterLinks").replaceChildren(...list.map(c=>{const li=node("li"),button=node("button",c.number+". "+c.title[locale]);if(c.number===active)button.setAttribute("aria-current","page");button.onclick=()=>{byId("chapterList").close();render(c.number,true)};li.append(button);return li}));
+    byId("chapterLinks").replaceChildren(...list.map(c=>chapterButton(c, true)));
+  }
+  function chapterButton(c,mobile){
+    const li=node("li"),button=node("button",c.title[locale]);
+    button.type="button";
+    if(c.number===active)button.setAttribute("aria-current","page");
+    button.onclick=()=>{if(mobile)byId("chapterList").close();render(c.number,true)};
+    li.append(button);return li;
+  }
+  function revealActive(rail){
+    const selected=rail.querySelector('[aria-current]');
+    if(!selected||!rail.clientHeight)return;
+    const a=selected.getBoundingClientRect(),r=rail.getBoundingClientRect();
+    if(a.top<r.top)rail.scrollTop+=a.top-r.top;
+    else if(a.bottom>r.bottom)rail.scrollTop+=a.bottom-r.bottom;
+  }
+  const sectionIds=["title","chapterDiagram","labTitle","quickTitle","expectedTitle","references"];
+  function syncSections(){
+    const links=byId("desktopSectionLinks").querySelectorAll("a");
+    if(!links.length)return;
+    let selected=sectionIds[0];
+    for(const id of sectionIds){if(byId(id).getBoundingClientRect().top>96)break;selected=id}
+    for(const link of links){if(link.hash==="#"+selected)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current")}
+    revealActive(byId("desktopSections"));
+  }
+  function renderDesktop(){
+    const l=labels[locale],names=[manifest.chapters[active-1].title[locale],l.text,l.lab,l.quick,l.expected,l.reference];
+    byId("desktopChapterLinks").replaceChildren(...manifest.chapters.map(c=>chapterButton(c,false)));
+    byId("desktopSectionLinks").replaceChildren(...sectionIds.map((id,i)=>{
+      const li=node("li"),a=node("a",names[i]);a.href="#"+id;
+      a.onclick=event=>{event.preventDefault();readingIntent=true;byId(id).scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})};
+      li.append(a);return li;
+    }));
+    byId("desktopChapters").hidden=false;byId("desktopSections").hidden=false;
+    requestAnimationFrame(()=>{revealActive(byId("desktopChapterLinks"));syncSections()});
   }
   function localize(){
     const l=labels[locale];
@@ -36,10 +84,15 @@
   async function render(n,focus=false){
     if(n<1||n>manifest.chapters.length)return;
     const generation=++renderGeneration;
+    if(readingIntent)writeProgress(true);
+    readingIntent=false;
+    if(readingFrame){cancelAnimationFrame(readingFrame);readingFrame=0}
     active=n;localize();const chapter=manifest.chapters[n-1], data=locale==="en"?source:pack;
     const section=data.parts.flatMap(p=>p.sections)[n-1], lab=source.labs[n-1], localLab=data.labs[n-1];
     if(section.chapter_id!==chapter.id||localLab.id!==lab.id)throw Error("Course alignment mismatch");
-    byId("title").textContent=section.title;
+    const prefix=section.title.match(/^\d+\.\s*/);
+    if(prefix){const hidden=node("span",prefix[0]);hidden.className="sr-only";byId("title").replaceChildren(hidden,document.createTextNode(section.title.slice(prefix[0].length)))}
+    else byId("title").textContent=section.title;
     document.title=chapter.title[locale]+" | LangChain Ecosystem";
     byId("lesson").replaceChildren(...section.paragraphs.map(p=>node("p",p)));
     byId("diagramImageLink").href=chapter.diagram;byId("diagram").src=chapter.diagram;byId("diagram").alt=chapter.title[locale]+" — "+labels[locale].diagram;
@@ -59,7 +112,10 @@
     const params=new URLSearchParams({lang:locale,chapter:String(n)});history.replaceState(null,"","?"+params);
     try{localStorage.setItem("knowledge.langchain.locale",locale)}catch{}
     byId("chapter").hidden=false;byId("loading").hidden=true;
-    if(focus){byId("title").focus({preventScroll:true});window.scrollTo({top:0,behavior:"auto"})}
+    renderDesktop();
+    if(focus){byId("title").focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"})}
+    syncSections();writeProgress();
+
   }
   async function init(){
     localize();
@@ -68,13 +124,21 @@
     source=await loadJSON(manifest.source_path,manifest.source_sha256);
     pack=await loadJSON(manifest.translation_path["hi-Latn"],manifest.hashes[manifest.translation_path["hi-Latn"]]);
     if(pack.source_sha256!==manifest.source_sha256||pack.target!=="hi-Latn")throw Error("Stale language pack");
-    if(active<1||active>manifest.chapters.length)active=1;
+    if(!Number.isInteger(active)||active<1||active>manifest.chapters.length)active=1;
     byId("lang").onchange=()=>{locale=byId("lang").value;render(active)};
-    byId("contents").onclick=()=>{byId("search").value="";renderList();byId("chapterList").showModal()};
+    byId("contents").onclick=()=>{byId("search").value="";renderList();byId("chapterList").showModal();byId("contents").setAttribute("aria-expanded","true");byId("chapterLinks").querySelector('[aria-current]')?.scrollIntoView({block:"nearest"})};
+    byId("chapterList").addEventListener("close",()=>byId("contents").setAttribute("aria-expanded","false"));
+    window.addEventListener("resize",()=>{if(innerWidth>820&&byId("chapterList").open)byId("chapterList").close();revealActive(byId("desktopChapterLinks"));syncSections()},{passive:true});
+    for(const name of ["wheel","touchmove","keydown"]){window.addEventListener(name,event=>{if(!byId("chapterList").open&&(name!=="keydown"||["PageDown","PageUp","ArrowDown","ArrowUp","End","Home"," "].includes(event.key))&&!event.target.closest?.(".knowledge-shell"))readingIntent=true},{passive:true})}
+    window.addEventListener("scroll",()=>{if(readingFrame)return;readingFrame=requestAnimationFrame(()=>{readingFrame=0;syncSections();if(readingIntent&&!byId("chapterList").open)writeProgress(true)})},{passive:true});
+    window.addEventListener("pagehide",()=>writeProgress(readingIntent));
     byId("close").onclick=()=>byId("chapterList").close();
     byId("search").oninput=renderList;
     byId("prev").onclick=()=>render(active-1,true);byId("next").onclick=()=>render(active+1,true);
     await render(active);
+    if(!explicit&&Number(prior.chapter)===active&&Number(prior.y)>0){
+      requestAnimationFrame(()=>{window.scrollTo({top:Math.max(0,Number(prior.y)||0),behavior:"instant"});writeProgress()});
+    }
   }
   init().catch(()=>{byId("loading").textContent=labels[locale].error});
 })();
