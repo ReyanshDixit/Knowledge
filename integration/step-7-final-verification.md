@@ -283,6 +283,52 @@ unchanged.
   Existing source, structured pack and canonical catalog bytes are unchanged.
   The sole parent manifest content change is the new supplemental entry.
 
-The final candidate's full verification and hosted PR status are recorded after
-the remaining regression checks finish; no unchecked candidate is considered
-merged or released.
+### Consolidated verification results
+
+All 43 repository Python verification scripts and all six Node verification
+scripts completed successfully during this delivery. Unchanged canonical
+course checks started while the new supplement was being assembled; the
+affected supplemental, catalog, translation, reader, SEO, header and
+content-schema checks ran against the integrated candidate. The original
+worker VM test initially hit its 20-second local timeout while other
+checks ran; the unmodified test passed on retry with the exact pinned
+runtime assets. No timeout or check was weakened.
+
+| Check | Result |
+| --- | --- |
+| `verify_evaluation_engineering.py`, `verify_supplemental_integration.py`, `verify_catalog_courses.py`, `verify_langchain_course.py`, `verify_course_translations.py` | Pass: exact chapter-source/pack parity, 12 EVA and 28 LangChain chapters/labs, 77 EVA hashes, existing 278 structured translations. |
+| `verify_evaluation_engineering_browser.py`, `verify_langchain_integration_browser.py`, `verify_langchain_mobile.py` | Pass: EVA 12/12 and LangChain 28/28 navigation at 393/1440, aliases and adjacent links; 3 EVA and 28 LangChain actual Pyodide labs, LangChain capstone. |
+| EVA capstone actual Pyodide at 393px | Pass: exact native Python result with nonlocal network blocked; 60 held-out, known-bad blocked, baseline restoration. |
+| `verify_eva_header.py`, `verify_header_full_bleed.py`, `verify_langchain_presentation.py` | Pass: 61 + 106 header snapshots, 84 presentation checks, all 28 LC title searches/sidebar clicks at mobile and desktop. |
+| All other 30 Python `verify_*.py` scripts | Pass: original course hashes, workshops, programming, technical-depth browser checks, 65 original diagrams, reading and navigation. |
+| All six Node `verify_*.cjs` scripts | Pass: real model calculations and pinned worker engines, package graphs, UTF-8 output limit, network rejection. |
+| `build_langchain_course.py --check`, `build_supplemental_catalog.py --check` | Pass: LC unchanged; two supplemental entries, 40 chapters and diagrams. |
+| `translation_packs.py verify`, `translation_coverage.py` | Pass: 24 verified Fine-tuning packs; canonical 13-course denominator unchanged, EVA en/hi-Latn 12/12 separately registered. |
+| `build_seo_site.py`, `verify_seo_site.py`, `test_seo_slugs.py`, `verify_seo_browser.py` | Pass: 13,238 pages, 15 courses, 319 published course-language versions, sitemap and reciprocal hreflang, 12,915 canonical chapter URLs, seven slug tests, no-JS EVA/LC anchor and live reader links at 393/1440. |
+| Markdown lint | All changed and eligible repository Markdown passes. Full scan found one pre-existing MD047 trailing-newline violation in the protected `content/fine-tuning.md`; baseline file reproduces it. It is intentionally not repaired because source bytes must remain unchanged. |
+| Internal document links | Pass: 653 locally resolved document links before the final evidence-only report update, no missing targets. Generated index crawler verifies actual anchors. |
+| External links | 16/16 EVA primary URLs HTTP 200; 34 legacy destinations returned 403, 503 or 410. Existing exceptions are preserved and explicitly reported, not counted as successful links. |
+
+The original Fine-tuning translation source SHA-256 remains
+`a40ce7f5103dd9a8a1aa77ed7ca7de4d96af259edaecbd5f00bfde7ecc47398b`.
+The canonical JSON/JS/Markdown source and existing translation bytes
+were checked against main, with the parent manifest changing only by the
+new supplemental entry. Existing LangChain source and locale digests are
+unchanged.
+
+**Delivery PR:** [#318 — Add Evaluation Engineering course](https://github.com/ReyanshDixit/Knowledge/pull/318),
+branch `curriculum/step-7-evaluation-engineering`. The initial complete
+candidate head `cbae37998e86c97f5547f93e88addd4cb7eaeda5` passed both
+hosted checks: Knowledge SEO validation run
+[52468469213](https://github.com/ReyanshDixit/Knowledge/actions/runs/52468469213)
+and GitGuardian Security Checks. This final report update is documentation
+only and the PR must pass the hosted checks again at its exact final head
+before squash merge. The live PR is the authority for final merge state.
+PR #317 supplies the already merged header implementation and screenshot
+pair; no redundant second header PR was opened.
+
+**Unverified/deferred:** physical iPhone/Android Safari and native mobile
+Python app runs; independent human rubric agreement, live model judgment
+and deployed production evidence; immutable Fine-tuning newline and
+existing external source exceptions. No new paid API, secrets, personal
+records, hosted service or real-world actions were introduced.
