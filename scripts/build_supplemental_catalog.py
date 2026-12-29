@@ -61,6 +61,75 @@ RELATED = {
 }
 
 
+EVA_ID = "evaluation-engineering"
+EVA_ALIASES = {
+    1: ["evaluation engineering", "task contracts", "baseline", "evaluation metrics"],
+    2: ["golden dataset", "golden cases", "coverage", "provenance"],
+    3: ["data leakage", "held-out set", "frozen splits", "SHA-256"],
+    4: ["classification metrics", "macro-F1", "precision", "recall"],
+    5: ["retrieval evaluation", "recall@k", "MRR", "ranking"],
+    6: ["groundedness", "citation support", "abstention", "answer coverage"],
+    7: ["agent evaluation", "tool evaluation", "authorization", "idempotency"],
+    8: ["human grading", "rubric", "adjudication"],
+    9: ["judge calibration", "LLM-as-a-judge", "Cohen's kappa", "position bias"],
+    10: ["baseline comparison", "candidate evaluation", "paired comparison"],
+    11: ["trace diagnostics", "failure ledger", "evaluation observability"],
+    12: ["release gate", "regression gate", "rollback"],
+}
+EVA_PREREQUISITES = [
+    ("harness", "harness-chapter-2-3", "Harness: authorization"),
+    ("ai-agents", "ai-agents-chapter-3-4", "AI Agents: evaluation"),
+    ("rag-systems", "rag-systems-chapter-0-0", "RAG Systems: retrieval-augmented generation"),
+    ("fine-tuning", "fine-tuning-block-255", "Fine-tuning: baseline evaluation"),
+    ("ai-production", "ai-production-chapter-3-1", "AI Systems & MLOps: release gates"),
+]
+EVA_RELATED = {
+    1: [EVA_PREREQUISITES[3]], 5: [EVA_PREREQUISITES[2]], 6: [EVA_PREREQUISITES[2]],
+    7: EVA_PREREQUISITES[:2], 10: [EVA_PREREQUISITES[3]], 12: [EVA_PREREQUISITES[4]],
+}
+
+
+def build_eva_entry(root=ROOT):
+    folder_path = "content/courses/" + EVA_ID
+    folder = root / folder_path
+    meta = json.loads((folder / "manifest.json").read_text())
+    raw = (folder / meta["source_path"]).read_bytes()
+    original = json.loads(raw)
+    pack = json.loads((folder / meta["translation_path"]["hi-Latn"]).read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == meta["source_sha256"] == pack["source_sha256"]
+    assert meta["ready"] == ["en", "hi-Latn"]
+    chapters, parts = [], []
+    for pi, (part, translated) in enumerate(zip(original["parts"], pack["parts"], strict=True), 1):
+        identifiers = []
+        for section, localized in zip(part["sections"], translated["sections"], strict=True):
+            n = len(chapters) + 1
+            c = meta["chapters"][n - 1]
+            assert c["id"] == section["chapter_id"] == localized["chapter_id"] and c["number"] == n
+            key = f"{n:02}"
+            identifiers.append(c["id"])
+            chapters.append({
+                "id": c["id"], "number": n, "slug": c["slug"], "title": c["title"]["en"],
+                "titles": c["title"], "part": pi, "aliases": EVA_ALIASES[n],
+                "href": f"{folder_path}/reader.html?chapter={n}",
+                "diagram": {"renderer": "static-svg", "svg": f"{folder_path}/{c['diagram']}",
+                            "mermaid": f"{folder_path}/diagrams/{key}.mmd", "text": f"{folder_path}/diagrams/{key}.txt",
+                            "source": f"{folder_path}/{c['diagram_source']}", "motion": "static"},
+                "lab": f"{folder_path}/{c['lab']}", "related": [reference(x) for x in EVA_RELATED.get(n, [])],
+            })
+        parts.append({"number": pi, "titles": {"en": part["title"], "hi-Latn": translated["title"]}, "chapters": identifiers})
+    assert len(chapters) == len(meta["chapters"]) == len(original["labs"]) == 12
+    return {
+        "id": EVA_ID, "title": original["title"], "label": original["title"], "scope": "supplemental",
+        "description": "Evaluate AI systems from task contracts and golden datasets to classification, retrieval, grounded answers, agents, judge calibration, tracing and release gates through offline Python labs.",
+        "path": f"{folder_path}/{meta['source_path']}", "source_sha256": meta["source_sha256"],
+        "manifest": f"{folder_path}/manifest.json", "reader": f"{folder_path}/reader.html",
+        "status": "published", "ready": meta["ready"], "chapter_count": len(chapters),
+        "diagram_count": len(chapters), "lab_count": len(original["labs"]), "parts": parts,
+        "aliases": ["Evaluation Engineering", "EVA", "AI evaluation", "AI evals", "LLM evaluation", "golden dataset", "regression gate"],
+        "prerequisites": [reference(x) for x in EVA_PREREQUISITES], "chapters": chapters,
+    }
+
+
 def reference(item):
     cid, anchor, title = item
     return {"course": cid, "anchor": anchor, "title": title}
@@ -110,7 +179,10 @@ def build_entry(root=ROOT, metadata=None, source_data=None, translated_data=None
 
 def catalog_bytes(root=ROOT, metadata=None, source_data=None, translated_data=None):
     entry = build_entry(root, metadata, source_data, translated_data)
-    return (PREFIX + json.dumps([entry], ensure_ascii=False, indent=2) + ";\n").encode()
+    entries = [entry]
+    if (root / "content/courses/evaluation-engineering/manifest.json").is_file():
+        entries.append(build_eva_entry(root))
+    return (PREFIX + json.dumps(entries, ensure_ascii=False, indent=2) + ";\n").encode()
 
 
 def main():
@@ -123,7 +195,8 @@ def main():
         assert path.read_bytes() == data, "Stale supplemental catalog"
     else:
         path.write_bytes(data)
-    print("Supplemental catalog: 5 ordered parts, 28 chapter URLs, aliases, lab/diagram assets and prerequisites")
+    entries = json.loads(data.decode()[len(PREFIX):].rstrip().removesuffix(";"))
+    print("Supplemental catalog: " + ", ".join(f"{entry['id']} ({len(entry['parts'])} parts, {entry['chapter_count']} chapters)" for entry in entries))
 
 
 if __name__ == "__main__":

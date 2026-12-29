@@ -6,9 +6,10 @@
     en:{chapters:"Chapters",search:"Search chapters",close:"Close chapters",lab:"Practical lab",quick:"Mobile quick-start",expected:"Expected output",diagram:"Diagram source and text view",text:"Text diagram",reference:"References",previous:"Previous",next:"Next",download:"Download Python script",assessment:"Quiz, lab rubric and capstone",capstone:"Download capstone",mock:"The browser shell runs the offline mock. Optional native framework/SDK modes are not supported in the browser shell; follow the command in the quick-start on native Python.",error:"The course could not be loaded. Please reopen the page."},
     "hi-Latn":{chapters:"Chapters",search:"Chapters search karo",close:"Chapters band karo",lab:"Practical lab",quick:"Mobile quick-start",expected:"Expected output",diagram:"Diagram source aur text view",text:"Text diagram",reference:"References",previous:"Previous",next:"Next",download:"Python script download karo",assessment:"Quiz, lab rubric aur capstone",capstone:"Capstone download karo",mock:"Browser shell offline mock run karta hai. Optional native framework/SDK mode browser mein supported nahi hai; native Python par quick-start command use karo.",error:"Course load nahi hua. Page dobara kholo."}
   };
-  const pref=(()=>{try{return localStorage.getItem("knowledge.langchain.locale")}catch{return null}})();
+  const courseId=document.documentElement.dataset.course||"langchain-ecosystem",localeKey=courseId==="langchain-ecosystem"?"knowledge.langchain.locale":"knowledge."+courseId+".locale";
+  const pref=(()=>{try{return localStorage.getItem(localeKey)}catch{return null}})();
   let locale=labels[q.get("lang")]?q.get("lang"):labels[pref]?pref:"en";
-  const progressKey="knowledge.reading-progress.v1",courseId="langchain-ecosystem";
+  const progressKey="knowledge.reading-progress.v1";
   const readProgress=()=>{try{const value=JSON.parse(localStorage.getItem(progressKey)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch{return {}}};
   const prior=readProgress()[courseId]||{};
   const explicit=q.has("chapter")||/^#chapter-\d+$/.test(location.hash);
@@ -19,7 +20,7 @@
   const writeProgress=(recordScroll=false)=>{
     if(!manifest||byId("chapter").hidden)return;
     if(recordScroll)chapterProgress[active]=Math.max(chapterProgress[active]||0,fraction());
-    const data=readProgress(),percent=Math.min(100,Math.floor(Object.values(chapterProgress).reduce((a,b)=>a+b,0)/manifest.chapters.length*100));
+    const data=readProgress(),percent=Math.min(100,Math.floor(Object.entries(chapterProgress).filter(([key])=>Number(key)<=manifest.chapters.length).reduce((sum,[,value])=>sum+value,0)/manifest.chapters.length*100));
     data[courseId]={percent,chapter:active,y:Math.max(0,scrollY),chapters:chapterProgress};
     try{localStorage.setItem(progressKey,JSON.stringify(data))}catch{}
   };
@@ -98,6 +99,7 @@
     document.documentElement.lang=locale;
     byId("lang").value=locale;
     for(const [id,key] of Object.entries({contents:"chapters",chapterListTitle:"chapters",labTitle:"lab",quickTitle:"quick",expectedTitle:"expected",diagramSource:"diagram",diagramTextLabel:"text",references:"reference",prev:"previous",next:"next",download:"download",assessment:"assessment",capstone:"capstone",mockNotice:"mock"}))byId(id).textContent=l[key];
+    if(courseId==="evaluation-engineering")byId("assessment").href=locale==="hi-Latn"?"assessment-hi-Latn.md":"assessment.md";
     byId("search").placeholder=l.search;byId("search").setAttribute("aria-label",l.search);byId("close").setAttribute("aria-label",l.close);
   }
   let renderGeneration=0;
@@ -108,13 +110,14 @@
     readingIntent=false;
     if(readingFrame){cancelAnimationFrame(readingFrame);readingFrame=0}
     active=n;localize();const chapter=manifest.chapters[n-1], data=locale==="en"?source:pack;
+    byId("courseTitle").textContent=data.title;
     const section=data.parts.flatMap(p=>p.sections)[n-1], lab=source.labs[n-1], localLab=data.labs[n-1];
     byId("title").dataset.chapterId=chapter.id;
     if(section.chapter_id!==chapter.id||localLab.id!==lab.id)throw Error("Course alignment mismatch");
     const prefix=section.title.match(/^\d+\.\s*/);
     if(prefix){const hidden=node("span",prefix[0]);hidden.className="sr-only";byId("title").replaceChildren(hidden,document.createTextNode(section.title.slice(prefix[0].length)))}
     else byId("title").textContent=section.title;
-    document.title=chapter.title[locale]+" | LangChain Ecosystem";
+    document.title=chapter.title[locale]+" | "+data.title;
     byId("lesson").replaceChildren(...section.paragraphs.map(p=>node("p",p)));
     byId("diagramImageLink").href=chapter.diagram;byId("diagram").src=chapter.diagram;byId("diagram").alt=chapter.title[locale]+" — "+labels[locale].diagram;
     byId("diagramSource").href=chapter.diagram_source;
@@ -125,6 +128,7 @@
     byId("command").textContent="python "+lab.path+"\nColab: %run "+lab.path;
     byId("expected").textContent=lab.expected;
     byId("optional").textContent=lab.optional_command?localLab.explain.at(-1):"";
+    if(courseId!=="langchain-ecosystem")byId("mockNotice").textContent=locale==="en"?"The shell runs this deterministic synthetic exercise locally. No API key or provider call is required.":"Shell ye deterministic synthetic exercise local run karta hai. API key ya provider call ki zarurat nahi hai.";
     byId("download").href=lab.path;
     byId("sources").replaceChildren(...safeSources(section.sources));
     renderRelated();
@@ -132,7 +136,7 @@
     window.mountKnowledgeShell(shell,{language:"python",code:lab.code});
     byId("prev").disabled=n===1;byId("next").disabled=n===manifest.chapters.length;
     const params=new URLSearchParams({lang:locale,chapter:String(n)});history.replaceState(null,"","?"+params);
-    try{localStorage.setItem("knowledge.langchain.locale",locale)}catch{}
+    try{localStorage.setItem(localeKey,locale)}catch{}
     byId("chapter").hidden=false;byId("loading").hidden=true;
     renderDesktop();
     if(focus){byId("title").focus({preventScroll:true});window.scrollTo({top:0,behavior:"instant"})}
@@ -144,7 +148,7 @@
     manifest=await loadJSON("manifest.json");
     catalogEntry=(window.knowledgeSupplementalCourseCatalog||[]).find(entry=>entry.id===courseId);
     if(!catalogEntry||catalogEntry.source_sha256!==manifest.source_sha256||catalogEntry.chapters.length!==manifest.chapters.length||catalogEntry.chapters.some((chapter,i)=>chapter.id!==manifest.chapters[i].id))throw Error("Stale course catalog");
-    if(manifest.id!=="langchain-ecosystem"||manifest.chapters.length!==28||!manifest.ready.includes(locale))throw Error("Invalid course");
+    if(manifest.id!==courseId||manifest.chapters.length!==catalogEntry.chapter_count||!manifest.ready.includes(locale))throw Error("Invalid course");
     source=await loadJSON(manifest.source_path,manifest.source_sha256);
     pack=await loadJSON(manifest.translation_path["hi-Latn"],manifest.hashes[manifest.translation_path["hi-Latn"]]);
     if(pack.source_sha256!==manifest.source_sha256||pack.target!=="hi-Latn")throw Error("Stale language pack");

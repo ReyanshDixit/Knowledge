@@ -230,28 +230,28 @@ def build(root, output, base):
         title={"en":"LLM Fine-tuning: a complete guide","hi-Latn":"Fine-tuning: zero se complete guide"}.get(locale,ui_locales.get(locale,{}).get("fine-tuning","Fine-tuning")+" · "+LOCALE_NAMES.get(locale,locale))
         page(path,title,text_summary(intro),f'<p><a class="lesson-link" href="{esc(rel(path,"")+"?lang="+("original" if locale=="hi-Latn" else locale)+"#fine-tuning")}">Open interactive course</a></p><details><summary>Contents</summary><ul class="toc">{"".join(toc)}</ul></details>'+"".join(body),locale,("fine-tuning","overview"),[("Knowledge",""),("Topics","learn")],kind="TechArticle")
     courses["fine-tuning"]="LLM Fine-tuning"
-    supplemental=manifest.get("supplemental_courses",{}).get("langchain-ecosystem")
-    if supplemental:
+    for cid,supplemental in manifest.get("supplemental_courses",{}).items():
         meta=load_json(root/supplemental["manifest"])
         registry=parse_js(root/supplemental["catalog"],"window.knowledgeSupplementalCourseCatalog = ")
-        entry=next(item for item in registry if item["id"]=="langchain-ecosystem")
+        entry=next(item for item in registry if item["id"]==cid)
         if entry["source_sha256"]!=meta["source_sha256"] or entry["chapter_count"]!=len(meta["chapters"]):
             raise ValueError("Stale supplemental catalog")
         folder=(root/supplemental["manifest"]).parent
         source_bytes=(folder/meta["source_path"]).read_bytes()
         if hashlib.sha256(source_bytes).hexdigest()!=meta["source_sha256"] or meta["source_sha256"]!=supplemental["source_sha256"]:
-            raise ValueError("Stale LangChain supplement")
+            raise ValueError("Stale supplemental course: "+cid)
         original=json.loads(source_bytes)
         pack=load_json(folder/meta["translation_path"]["hi-Latn"])
         if pack["source_sha256"]!=meta["source_sha256"] or meta["ready"]!=["en","hi-Latn"]:
             raise ValueError("Stale supplemental language pack")
-        cid="langchain-ecosystem"
         courses[cid]=original["title"]
         for locale,course in (("en",original),("hi-Latn",pack)):
             route=f"learn/{locale}/{cid}"
-            reader=rel(route,"")+"content/courses/langchain-ecosystem/reader.html?lang="+locale
+            reader=rel(route,"")+entry["reader"]+"?lang="+locale
             title=course["title"]
             summary="Learn LangChain, LangGraph, LangSmith, Langfuse and OpenTelemetry through 28 original chapters and mobile-friendly Python labs." if locale=="en" else "LangChain, LangGraph, LangSmith, Langfuse aur OpenTelemetry ko 28 original chapters aur mobile Python labs ke saath samjho."
+            if cid!="langchain-ecosystem":
+                summary=entry["description"] if locale=="en" else "Evaluation Engineering ke 12 chapters, diagrams aur offline Python labs ke saath synthetic AI systems evaluate karna seekho."
             toc=[]
             for part in entry["parts"]:
                 links=[]
@@ -266,12 +266,12 @@ def build(root, output, base):
                 body.append(f'<h2>{esc(part["title"])}</h2>')
                 for section in part["sections"]:
                     number+=1
-                    body.append(f'<h3 id="langchain-{number:02}">{esc(section["title"])}</h3>')
+                    body.append(f'<h3 id="{esc(section["chapter_id"])}">{esc(section["title"])}</h3>')
                     body.extend(f'<p>{esc(paragraph)}</p>' for paragraph in section["paragraphs"])
                     body.append(f'<p><a href="{esc(reader+"&chapter="+str(number))}">{"Diagram and runnable lab" if locale=="en" else "Diagram aur runnable lab"}</a></p>')
                     body.append('<ul class="sources">'+''.join(f'<li><a href="{esc(url)}">{esc(label)}</a></li>' for label,url in section["sources"] if url_ok(url))+'</ul>')
-            if number!=28:
-                raise ValueError("Incomplete LangChain course")
+            if number!=entry["chapter_count"]:
+                raise ValueError("Incomplete supplemental course: "+cid)
             prereqs="".join(f'<li><a href="{esc(rel(route,"")+"#"+ref["anchor"])}">{esc(ref["title"])}</a></li>' for ref in entry["prerequisites"])
             body.append(f'<h2>{"Prerequisites and related reading" if locale=="en" else "Prerequisites aur related reading"}</h2><ul>{prereqs}</ul>')
             page(route,title,summary,"".join(body),locale,(cid,"overview"),[("Knowledge",""),("Topics","learn")],kind="CollectionPage")

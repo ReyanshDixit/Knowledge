@@ -41,6 +41,18 @@ try:
             page.goto(base+"learn/hi-Latn/langchain-ecosystem/")
             expect(page.locator("html")).to_have_attribute("lang","hi-Latn")
             assert page.locator('article ul.toc a[href*="reader.html?lang=hi-Latn&chapter="]').count()==28
+            page.goto(base+"learn/en/evaluation-engineering/")
+            expect(page.locator("article h1")).to_have_text("Evaluation Engineering for AI Systems")
+            assert page.locator('article ul.toc a[href^="#eva-"]').count()==12
+            assert page.locator('article ul.toc a[href*="reader.html?lang=en&chapter="]').count()==12
+            page.locator('article details summary').click()
+            page.locator('article ul.toc a[href="#eva-09"]').click()
+            assert page.evaluate("location.hash")=="#eva-09"
+            expect(page.locator("#eva-09")).to_contain_text("Calibrate a judge")
+            page.goto(base+"learn/hi-Latn/evaluation-engineering/")
+            expect(page.locator("html")).to_have_attribute("lang","hi-Latn")
+            assert page.locator('article ul.toc a[href*="reader.html?lang=hi-Latn&chapter="]').count()==12
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             page.goto(base+"privacy/")
             privacy_notice = page.locator("article").inner_text()
             assert "The hosting provider has not yet been selected" in privacy_notice
@@ -62,9 +74,14 @@ try:
             page.locator('article ul.toc a[href$="reader.html?lang=en&chapter=21"]').click()
             expect(page.locator("#title")).to_have_attribute("data-chapter-id","langchain-21")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.goto(base+"learn/en/evaluation-engineering/")
+            page.locator("article details summary").click()
+            page.locator('article ul.toc a[href$="reader.html?lang=en&chapter=9"]').click()
+            expect(page.locator("#title")).to_have_attribute("data-chapter-id","eva-09")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors,errors
             page.close()
-            print(f"{width}px: no-JS article, language links, Harness and LangChain index/anchor/deep links, policies and overflow checks passed",flush=True)
+            print(f"{width}px: no-JS article, language links, Harness, LangChain and EVA index/anchor/deep links, policies and overflow checks passed",flush=True)
         browser.close()
 finally:
     server.shutdown()

@@ -54,3 +54,46 @@ HTTP 403 is an access denial, not proof a source is gone. HTTP 503 is unavailabl
 | 410 | `https://www.tensorflow.org/guide/keras?authuser=90` | [ai-libraries.json](../content/courses/ai-libraries.json) |
 
 Verified alternative: [TensorFlow Keras guide](https://www.tensorflow.org/guide/keras) (HTTP 200). No replacement was made without explicit approval to alter canonical source provenance.
+
+## Evaluation Engineering follow-up
+
+A fresh HTTP GET replay of the baseline generated-page anchors and curriculum document links, normalized by removing URL fragments, covered 521 distinct destinations. All 16 EVA chapter primary reference URLs were checked separately and returned HTTP 200, including the NIST DOI redirect to its official PDF. The EVA sources were already included in the approved outline. Results: 487 HTTP 200, 31 HTTP 403, 1 HTTP 410, 2 HTTP 503.
+
+The previous source exception policy remains: access denials and transient failures are not proof of missing content; the existing immutable TensorFlow source returns HTTP 410 and remains an explicitly deferred canonical-source correction. No link in EVA failed.
+
+| HTTP status | Destination |
+| --- | --- |
+| 403 | `https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account` |
+| 403 | `https://cloud.google.com/discover/what-is-elt` |
+| 403 | `https://cloud.google.com/learn/what-is-a-data-warehouse` |
+| 403 | `https://cloud.google.com/learn/what-is-etl` |
+| 403 | `https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-resource-limits.html` |
+| 403 | `https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-types.html` |
+| 403 | `https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html` |
+| 403 | `https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html` |
+| 403 | `https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html` |
+| 403 | `https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/route-53-concepts.html` |
+| 403 | `https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html` |
+| 403 | `https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html` |
+| 403 | `https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-best-practices.html` |
+| 403 | `https://docs.aws.amazon.com/lambda/latest/dg/welcome.html` |
+| 403 | `https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html` |
+| 403 | `https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html` |
+| 403 | `https://docs.aws.amazon.com/whitepapers/latest/aws-overview/storage-services.html` |
+| 403 | `https://docs.cloud.google.com/billing/docs/how-to/budgets` |
+| 403 | `https://docs.cloud.google.com/compute/docs/overview?hl=en` |
+| 403 | `https://docs.cloud.google.com/compute/docs/regions-zones` |
+| 403 | `https://docs.cloud.google.com/free/docs/free-cloud-features` |
+| 403 | `https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-monitoring/overview` |
+| 403 | `https://docs.cloud.google.com/gemini/platform/build/rag-engine/rag-overview` |
+| 403 | `https://docs.cloud.google.com/gemini/platform/machine-learning` |
+| 403 | `https://docs.cloud.google.com/gemini/platform/machine-learning/training-overview?hl=en` |
+| 403 | `https://docs.cloud.google.com/gemini/platform/name-changes?hl=en` |
+| 403 | `https://docs.cloud.google.com/iam/docs/overview` |
+| 403 | `https://docs.cloud.google.com/iam/docs/service-account-overview` |
+| 403 | `https://docs.cloud.google.com/storage/docs/introduction` |
+| 403 | `https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm` |
+| 403 | `https://mitpress.mit.edu/9780262039246/reinforcement-learning/` |
+| 410 | `https://www.tensorflow.org/guide/keras?authuser=90` |
+| 503 | `https://nlp.stanford.edu/IR-book/html/htmledition/evaluation-of-ranked-retrieval-results-1.html` |
+| 503 | `https://nlp.stanford.edu/IR-book/html/htmledition/okapi-bm25-a-non-binary-model-1.html` |

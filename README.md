@@ -16,6 +16,7 @@ Open `http://127.0.0.1:8080/`. The dependency-free launcher checks GitHub main e
 - **AI Agents:** 54 chapters covering agent loops, planning, routing, multi-agent workflows, real-world integrations, security, testing, deployment, and an eight-week learning roadmap; three practical labs.
 - **Fine-tuning:** the original verbatim Hinglish lesson and its saved language packs.
 - [**LangChain Ecosystem**](content/courses/langchain-ecosystem/README.md): 5 parts, 28 chapters, English/Roman Hinglish, 28 static diagrams and 28 mobile Python labs; published supplemental course.
+- [**Evaluation Engineering for AI Systems**](content/courses/evaluation-engineering/README.md): 3 parts, 12 chapters, English/Roman Hinglish, 12 static diagrams, 12 mobile Python labs and an offline Acme Learning Shop capstone; published supplemental course.
 
 The two new courses contain original Hinglish explanations, linked primary-source reading references, and eight YouTube learning links each. All courses open from the animated left sidebar, which supports course and chapter search, concise English topic labels, and independent saved reading progress. Returning to the same browser restores the last active course and reading position automatically; progress is stored locally, not in a tracking service. A first-visit guide appears once per browser profile using local storage; no IP collection or tracking is used. Code examples use synthetic data; the Python labs run offline without a model or API key. English is the initial language preference, and the complete saved English Fine-tuning lesson opens by default; later selections persist locally and replace only the active lesson. Harness now has a complete source-reviewed English course pack (45 chapters, 180 paragraphs and four labs), and the original Hinglish remains selectable. AI Agents also has a complete source-reviewed English course pack (54 chapters, 216 paragraphs and three labs). All three courses now open in English by default, with original Hinglish available as an explicit choice. The course translation manifest and loader support future complete packs without changing original source, lab code, or source links. Only complete language packs available for the active course are listed; the home page reports coverage for the 13 canonical courses. New eligible packs appear automatically from their verified manifests. Unavailable locales are not presented to readers.
 
@@ -168,6 +169,17 @@ python3 scripts/translation_coverage.py
 ```
 
 The coverage command lists canonical and supplemental availability separately. LangChain has 28/28 English and Roman Hinglish lesson chapters; static diagram text and code identifiers remain English in both packs for technical consistency. The live SDK modes are optional and not required for reading. The [integration report](integration/langchain-ecosystem-integration-report.md) records the link graph, parity safeguards and checks.
+
+## Evaluation Engineering
+
+The [Evaluation Engineering course](content/courses/evaluation-engineering/README.md) follows the approved [12-chapter outline](design/evaluation-engineering-outline.md): from task contracts and data leakage to classification, retrieval, grounded answers, agent action boundaries, human grading and judge calibration, comparable experiments, tracing and release decisions. It uses synthetic examples, local standard-library Python labs and explicitly labeled synthetic outcomes, not live model performance claims. Search for EVA, golden dataset, macro-F1, groundedness or release gate, or choose the course from the topic drawer. The course has a separate supplemental manifest with English and Roman Hinglish; the canonical 13-course coverage remains unchanged.
+
+```bash
+python3 scripts/build_supplemental_catalog.py --check
+python3 scripts/verify_evaluation_engineering.py
+python3 scripts/verify_evaluation_engineering_browser.py
+python3 scripts/translation_coverage.py
+```
 
 ## Curriculum design and verification
 
