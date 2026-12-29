@@ -31,7 +31,10 @@ try:
             expect(page.locator("article h1")).to_have_text("LLM Harness")
             assert page.locator("article ul.toc a").count()==45
             page.goto(base+"privacy/")
-            assert "GitHub Pages" in page.locator("article").inner_text()
+            privacy_notice = page.locator("article").inner_text()
+            assert "The hosting provider has not yet been selected" in privacy_notice
+            assert "before public launch" in privacy_notice
+            assert "GitHub Pages" not in privacy_notice
             page.goto(base+"terms/")
             expect(page.locator("article h1")).to_have_text("Terms of use")
             page.close()
