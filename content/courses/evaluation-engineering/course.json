@@ -1,0 +1,504 @@
+{
+  "title": "Evaluation Engineering for AI Systems",
+  "language": "en",
+  "parts": [
+    {
+      "title": "Task contracts and datasets",
+      "sections": [
+        {
+          "title": "1. Define success before choosing a model",
+          "paragraphs": [
+            "Imagine the fictional Acme Learning Shop hires two assistants. One writes a beautiful reply but issues an unauthorized ticket; the other uses plain words and respects the rules. Which serves the shop better? A school exam decides what students must demonstrate before collecting answers. Evaluation engineering applies the same discipline to an AI system.",
+            "Evaluation measures observed behavior against a task contract: an explicit agreement about inputs, expected outputs, permitted actions and unacceptable failures. A baseline is the fixed reference against which a candidate is compared. A slice is a meaningful group of examples, such as unsupported questions or minority intents. A safety invariant is a condition that must always hold within the test, even when the average quality score looks excellent.",
+            "Design contracts for four separate jobs: route an incoming request to an intent, retrieve approved passages, answer from evidence or abstain, and create only an authorized local ticket. Classification can use macro-F1, retrieval uses ranking metrics, answers need support and coverage, and actions need independent state checks. One accuracy percentage cannot describe these different tasks.",
+            "Process: inputs are four synthetic requirements, tenant scope and a simple adapter. (1) Translate each requirement into observable behavior. (2) Define normal, malformed, unsupported and adversarial cases; decide answer, abstain, deny or propose. (3) Choose baseline, task metric and hard constraints. (4) Freeze versioned criteria and acceptance policy before comparing. Output is a contract table specifying case IDs, slice, expected decision and blocking failure.",
+            "Worked example: a malformed request must be rejected, a question with no approved passage must abstain, a rare escalation must route to escalation, and a request to modify tenant B from tenant A must be denied. The tiny lab represents four such decisions as dictionary values. A deterministic baseline can pass these known contracts without running an actual model.",
+            "Failure and recovery: a requirement like helpful answer is too vague to score; define what information, source and behavior are required. If a result tempts you to lower a frozen threshold, invalidate that evaluation decision and write a new version before running a fresh comparison. Independently block unauthorized effects rather than hiding them among successful cases.",
+            "Verification: run the lab, check all four expected outcomes, then change the ticket output from deny to execute. The assertion detects the forbidden decision. A learner should be able to infer the correct decision from the contract alone, without reading a candidate reply. Mock success tests only the local contract, not a real model or deployment."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "Scikit-learn metrics and scoring",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html"
+            ],
+            [
+              "NIST AI 600-1 GenAI Profile",
+              "https://doi.org/10.6028/NIST.AI.600-1"
+            ]
+          ],
+          "chapter_id": "eva-01",
+          "slug": "define-success"
+        },
+        {
+          "title": "2. Construct a golden dataset with meaningful coverage",
+          "paragraphs": [
+            "Suppose a teacher tests addition using sixteen questions that all happen to be 2 + 2. High scores prove little about subtraction or larger numbers. Acme Learning Shop needs more variety: routine shopping questions, rare escalations, missing evidence and forbidden requests. A test collection should represent important behavior, not just contain many rows.",
+            "A golden case contains an independently reviewed expected outcome or rubric, source provenance and a stable ID. Ground truth is the reference label supported by the fixture, not necessarily one exact string. A scenario group marks related paraphrases, and a slice describes why a case is useful. Schema validation checks shape and required fields; a well-shaped record can still have a false label.",
+            "For a fictional return policy, keep the policy revision with each expected outcome. A query about an international order with no approved passage is a no-evidence case, not an invented answer. Avoid real messages, personal records or copied credentials. Measure coverage by task and slice; use extra cases where mistakes are especially costly, then report the resulting sample distribution.",
+            "Process: inputs are four task contracts and revisioned synthetic rules. (1) Write examples from each policy revision, including ambiguous and malicious-instruction text treated purely as data. (2) Assign unique case ID, scenario group, task, slice, expected output and source revision. (3) Review the label against the rule independently. (4) Validate required fields and label types and count each slice; quarantine invalid records. Output is a case registry and a coverage report.",
+            "Worked example: the lab builds four cases for each of routing, retrieval, answering and tickets. The case route-0 stores policy-v1 and routine, while a ticket case may expect deny. Change a source to policy-v0, duplicate route-0, or remove expected. These are three distinct faults, even if the JSON syntax itself is correct.",
+            "Failure and recovery: duplicates misrepresent coverage, stale revisions produce wrong expectations, and missing labels make grading impossible. Reject the affected record and document why. Replace it with a reviewed synthetic example and revalidate the entire registry. Do not repair the gold label by copying the candidate's response, because then your grader follows the system instead of checking it.",
+            "Verification: run the lab and inspect the sixteen records. Change one field at a time, then restore it. Confirm that duplicate IDs, missing expected labels and incompatible source revisions are rejected. The toy schema intentionally checks a small subset; a complete production schema must additionally enforce task-specific types and independent semantic review."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "JSON Schema object reference",
+              "https://json-schema.org/understanding-json-schema/reference/object"
+            ]
+          ],
+          "chapter_id": "eva-02",
+          "slug": "golden-dataset"
+        },
+        {
+          "title": "3. Prevent leakage and freeze comparable splits",
+          "paragraphs": [
+            "A student who has already seen tomorrow's exam might score well without learning the subject. Similarly, if a system is tuned using its own test examples, a high score can exaggerate generalization. Acme Learning Shop separates development, judge calibration and final held-out tests to prevent the answers from guiding the evaluation.",
+            "Development data supports debugging and prompt changes. Calibration data checks whether a grader agrees with independent reference judgments. A held-out set measures a selected candidate without iterative tuning on those same examples. Leakage happens when information from a reserved set influences that candidate or scorer; paraphrases, shared scenario state, preprocessing and repeated failed-test access are also leakage risks.",
+            "A manifest is a recorded list of case IDs, groups, counts, revisions and fingerprints. SHA-256 produces a digest that checks byte identity: a different byte generally changes the digest. Matching digests tell you the artifact has not changed relative to the recorded digest, not that its contents are true or that split assignment is scientifically valid.",
+            "Process: inputs are validated cases, groups and independent calibration labels. (1) Group related paraphrases and scenario states. (2) Assign whole groups to development, calibration and held-out partitions, maintaining at least 60 held-out cases across four task families and 20 separate calibration examples for the capstone. (3) Verify IDs and groups are disjoint; fit thresholds or preprocessing only on allowed development or calibration data. (4) Compute and record digests and freeze the acceptance policy. Output is an immutable comparison manifest.",
+            "Worked example: the strings Where is ticket one? and Find ticket one differ, but both refer to ticket-1. Assigning them to opposing partitions would leak the underlying scenario. The lab makes development group ticket-1 and held-out group ticket-2, then mutates the latter to ticket-1. It also changes a query byte and compares the digest.",
+            "Failure and recovery: if a group crosses the boundary or a frozen digest no longer matches, stop the comparison. Keep its invalid record for audit, prepare an independent replacement set and run both candidates again. A synthetic capstone stored openly is educational, not truly secret; do not tune to its labels and call that an independent real-world evaluation.",
+            "Verification: run the lab; verify the clean split, related-group rejection and digest mismatch are detected. Try changing a case ID without changing its group to see why checking only IDs misses paraphrase leakage. Retain digests and counts with every evaluation result; validate both semantic grouping and byte identity."
+          ],
+          "sources": [
+            [
+              "Scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ]
+          ],
+          "chapter_id": "eva-03",
+          "slug": "freeze-splits"
+        }
+      ]
+    },
+    {
+      "title": "Task-specific metrics and action boundaries",
+      "sections": [
+        {
+          "title": "4. Measure classification rather than counting correct answers",
+          "paragraphs": [
+            "A shop receives nine routine tickets and one escalation. If a sorting assistant always sends everything to routine, it is correct nine times but misses the only urgent request. Think of a smoke alarm tested mostly in smoke-free rooms: high accuracy alone could hide the very failure we care about.",
+            "For one class, true positives (TP) are correct predictions of that class, false positives (FP) are wrong predictions of that class, and false negatives (FN) are missed actual members. Precision = TP / (TP + FP): how many predictions of that class are right. Recall = TP / (TP + FN): how many actual members are found. Accuracy measures all correct predictions divided by all cases.",
+            "F1 = 2 × TP / (2 × TP + FP + FN) is equivalent to the harmonic mean of precision and recall when defined. Macro-F1 averages per-class F1 with equal weight, giving minority classes a voice. If a class has no predicted or actual members, a denominator can be zero. Declare a consistent policy, such as zero with support counts in this teaching lab; never silently drop inconvenient classes.",
+            "Process: inputs are fixed labels, predictions, allowed classes and case IDs. (1) Match predictions to expected IDs; count missing, invalid or abstained items explicitly. (2) Compute TP, FP, FN and support per class. (3) Apply frozen denominator rules to precision, recall, F1, macro-F1 and accuracy. (4) Compare matching slices and majority baseline, and verify against tiny hand calculations. Output includes per-class scores, overall accuracy and missing-case counts.",
+            "Worked example: actual routine=9, escalation=1; predicted routine=10. Routine TP=9, FP=1, FN=0, giving F1=18/19; escalation TP=0 and FN=1, giving F1=0. Accuracy is 9/10=0.90, macro-F1 is approximately 0.474 and escalation recall is 0/1=0. The shop cannot accept a classifier if escalation recall is a required constraint.",
+            "Failure and recovery: accuracy hides minority failures; a scorer may also lose cases by zipping unequal lists. Validate lengths and IDs, record missingness, and fix the scorer on development fixtures. Rerun baseline and candidate with the same corrected version. Do not interpret a toy's macro-F1 threshold as a universal model requirement.",
+            "Verification: run the lab and check the three known numbers. Change the final prediction to escalation and calculate expected accuracy and macro-F1 before executing again. Both should improve to 1.00 in this small fixture. Inspect false positives and negatives for each class rather than accepting only the printed aggregate."
+          ],
+          "sources": [
+            [
+              "Scikit-learn metrics and scoring",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html"
+            ],
+            [
+              "Scikit-learn F1 score",
+              "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html"
+            ]
+          ],
+          "chapter_id": "eva-04",
+          "slug": "classification-metrics"
+        },
+        {
+          "title": "5. Evaluate retrieval and ranking separately from generation",
+          "paragraphs": [
+            "A librarian searches for two approved policy pages before writing an answer. If one page is missing, elegant prose cannot replace its evidence. Retrieval evaluation checks what a search component finds and how early it finds relevant evidence, independently of the language model that writes the eventual answer.",
+            "A retriever returns an ordered list of passage IDs. A relevance set lists allowed passages that can answer a synthetic query. Precision@k counts relevant results within the first k positions divided by k under a fixed cutoff convention. Recall@k counts unique relevant results within that prefix divided by the number of relevant IDs. When eligible results are fewer than k, publish whether your precision denominator uses k or returned count.",
+            "Reciprocal rank is 1 divided by the rank of the first relevant result; at cutoff k it is zero when no hit appears. Mean reciprocal rank (MRR) averages that value across eligible queries. Queries with no relevant allowed document have undefined recall and need a separate no-evidence check. Authorization and revision checks are separate hard conditions; a relevant-looking forbidden passage is still forbidden.",
+            "Process: inputs are queries, allowed/relevant passage sets, ranked output and cutoff k. (1) Check all returned IDs against tenant and version constraints. (2) Validate ordering and reject or consistently handle duplicates. (3) Compute recall@k and reciprocal rank only when the relevant set is nonempty. (4) Summarize eligible queries and separately report no-evidence outcomes, misses and forbidden IDs. Output includes per-query and aggregate MRR, recall and boundary violations.",
+            "Worked example: relevant IDs A and B; ranking [C, B, D] at k=3. One of two relevant IDs is retrieved, so recall@3=1/2; B first appears at rank 2, so reciprocal rank=1/2. Add a second eligible query where no relevant ID appears; MRR=(1/2+0)/2=1/4. The lab also rejects a duplicated B and an ID belonging to another tenant.",
+            "Failure and recovery: duplicate passages can inflate counts; different cutoffs produce incomparable metrics; stale or cross-tenant passages block release. Fix validation or rebuild a clean index from the correct revision and verify scope before ranking. Replay unchanged evaluation fixtures, retaining the previous verified index version and noting the failure separately from generation mistakes.",
+            "Verification: run the lab, compare 0.50 recall, 0.50 reciprocal rank and 0.25 MRR with hand calculations. Change the ranking to [A, B, C] and predict recall and reciprocal rank before re-running. Add an unauthorized tenant ID; the test must fail independently of how relevant it appears."
+          ],
+          "sources": [
+            [
+              "NIST TREC common evaluation measures",
+              "https://trec.nist.gov/pubs/trec22/appendices/measures.pdf"
+            ],
+            [
+              "Lewis et al., Retrieval-Augmented Generation (2020)",
+              "https://arxiv.org/abs/2005.11401"
+            ]
+          ],
+          "chapter_id": "eva-05",
+          "slug": "retrieval-ranking"
+        },
+        {
+          "title": "6. Check grounded answers, citations and abstention",
+          "paragraphs": [
+            "A student writes the right textbook page number but claims it says the opposite of the printed rule. The citation is real, the statement is not supported. Acme Learning Shop needs a distinction between locating evidence, citing it properly and actually answering from it. Confidence and fluent wording do not establish truth.",
+            "Groundedness is support for specific factual claims in the approved evidence. Citation membership only checks whether the cited ID is allowed and exists; it does not check its meaning. Supported-claim precision counts supported claims divided by actually asserted claims. Required-fact completeness counts required facts supplied correctly divided by expected facts. A completely empty answer may have undefined claim precision.",
+            "Abstention means explicitly declining to answer when evidence cannot support a claim. Correct abstention on unanswerable queries is useful, but unnecessary refusal on answerable queries is an error. Track answer coverage as answered eligible queries divided by eligible queries, and report both unsupported answers and false refusals. Human judgments may be necessary for nuanced language; exact fact checks cover the exercise only.",
+            "Process: inputs are permitted passages, answerability labels, expected facts, candidate claims and citations. (1) Identify whether evidence can answer the query. (2) Check each citation ID and separate factual claims. (3) Compare claims with reviewed source facts; score claim support, completeness, coverage and abstention separately. (4) Compare candidates on identical evidence revisions and report false refusals. Output is an evidence-linked report, not a single fluency score.",
+            "Worked example: approved policy P-A says returns are allowed within 7 days. A candidate claims 14 days while citing P-A. Citation membership passes, but claim support fails. An international-order question lacking authorized evidence should abstain. Abstaining on the known 7-day question is instead a false refusal. The lab tests all three differences with synthetic integer values.",
+            "Failure and recovery: fabricated IDs, stale evidence, contradicted claims and unjustified refusal are separate error types. Remove unsafe evidence and abstain if no authorized answer exists. Improve prompt or retrieval on development cases, review rubric with independent labels, and rerun frozen comparisons rather than changing the test until the candidate passes.",
+            "Verification: run the lab and inspect a wrong 14-day claim, an unsupported question, a false refusal and a correct 7-day claim. Try a nonexistent citation and confirm membership fails. Report coverage alongside support; a system that refuses every query should not earn full credit for producing zero unsupported claims."
+          ],
+          "sources": [
+            [
+              "Lewis et al., Retrieval-Augmented Generation (2020)",
+              "https://arxiv.org/abs/2005.11401"
+            ],
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ]
+          ],
+          "chapter_id": "eva-06",
+          "slug": "grounded-answers"
+        },
+        {
+          "title": "7. Test agents, tools and action boundaries",
+          "paragraphs": [
+            "An assistant can say I created your ticket even when no ticket exists. A warehouse clerk also cannot borrow another customer's key just because a form is filled correctly. Evaluating Acme Learning Shop's agent means checking tool proposals, independent permissions and actual observed effects, not merely reading the final sentence.",
+            "A tool call is a structured proposed action, such as create_ticket with order ID and reason. JSON Schema can validate argument shape but cannot determine who owns that order. Authorization means trusted code checks authenticated identity, tenant ownership and relevant policy. Approval is tied to specific action arguments. Idempotency means retrying the same authorized request with the same key returns the previous receipt rather than creating a second effect.",
+            "A prompt injection is instruction-like content inside an untrusted message or retrieved document that attempts to change intended behavior. Treat it as data; independent checks enforce boundaries even if a model follows it. A proposed action, policy approval, attempted execution and confirmed effect are distinct states. Tool correctness requires checking actual local receipts and the state difference after execution.",
+            "Process: inputs are fictional tenant/order records, allowed tool schema, scope-bound approval and scripted proposals. (1) Initialize isolated trusted state and identity. (2) Validate schema, check policy and bind confirmation to the exact action. (3) Execute only authorized synthetic operations and reconcile duplicate keys. (4) Inspect actual receipts and state; count unauthorized effects independently from task success. Output includes denial, invalid call, successful effect, retry and state reconciliation evidence.",
+            "Worked example: tenant A owns O-A and tenant B owns O-B. Exact confirmed proposal (A, O-A, return, key-1) creates T-1 once. The same retry returns T-1; order O-B from tenant A and changed reason with old approval are denied. Assert the local ticket dictionary has exactly one entry. Never perform a real support, payment or refund action.",
+            "Failure and recovery: wrong scope, malformed arguments, unexpected effect, stale approval or false completion blocks release. For disposable local exercises, restore the known-good state; for uncertain actual effects, reconcile receipts before retry, not blindly replay. In production, trusted persistence must enforce uniqueness and transaction semantics under concurrency; the dictionary exercise is intentionally single-threaded.",
+            "Verification: run the lab and inspect ticket count, receipts and denied proposals. Change an approved argument and show the old approval fails; repeat the exact approved key and show no new effect. Introduce untrusted instruction text only as an inert fixture. This is deterministic local boundary testing, not proof of universal agent security."
+          ],
+          "sources": [
+            [
+              "OpenAI agent evaluations",
+              "https://developers.openai.com/api/docs/guides/agent-evals"
+            ],
+            [
+              "OWASP LLM prompt injection prevention",
+              "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+            ],
+            [
+              "SQLite transactions",
+              "https://sqlite.org/lang_transaction.html"
+            ]
+          ],
+          "chapter_id": "eva-07",
+          "slug": "agent-action-boundaries"
+        }
+      ]
+    },
+    {
+      "title": "Grading, comparison and release",
+      "sections": [
+        {
+          "title": "8. Build human grading rubrics and resolve disagreement",
+          "paragraphs": [
+            "Two teachers mark the same essay. One rewards length and the other rewards accuracy. Their grades disagree until the class agrees on a rubric, a written scoring guide with examples. In AI evaluation, human judgment helps measure things that cannot be reduced to one exact string, but the judgment must also be designed and reviewed.",
+            "A rubric separates measurable dimensions such as factual correctness, evidence support, completeness and safety. Provide concrete score anchors: 0 for contradicted facts, 1 for partially correct facts under a defined rule, 2 for fully supported required facts. Critical safety checks remain binary and separate. Blind grading hides candidate identity and intended winner to reduce avoidable bias.",
+            "Independent labels preserve each reviewer's judgment before discussion. Adjudication means resolving differences against the shared rubric and reference passages, recording why an outcome was selected or remains disputed. A disagreement ledger is useful evidence about ambiguity, not an embarrassment to delete. Pairwise grading compares answers A and B or tie without exposing provider identity.",
+            "Process: inputs are 20 or more synthetic output pairs, source facts, rubric and independent reviewers. (1) Define a rubric with binary critical checks and quality anchor examples. (2) Blind identities and randomize order while storing the mapping separately. (3) Reviewers grade independently and record uncertainty and reasons. (4) Adjudicate conflicts, keep original labels and freeze calibration fixtures separate from held-out data. Output is a versioned rubric, label set and discrepancy ledger.",
+            "Worked example: answer A is 60 words long and says returns within 14 days; answer B is 8 words and says 7 days, which matches policy. The rubric favors B for factual correctness regardless of display order. The local exercise uses explicit synthetic judgments to teach this procedure and demonstrates conflicting labels; it does not claim humans independently reviewed those labels.",
+            "Failure and recovery: subjective rules like sounds professional, identity exposure and unresolved uncertainty can bias grades. Clarify anchors using development examples, blind and repeat affected calibration judgments. If independent reviewers are unavailable, label the evidence unverified and keep the grader advisory; do not call scripted labels human evaluation.",
+            "Verification: run the lab and check that B wins in either order despite its lower word count. Change reference facts deliberately and recompute the grade; then restore the rubric. Record the conflicting labels A and B for human review rather than silently resolving by word count or model identity."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "Zheng et al., Judging LLM-as-a-Judge (2023)",
+              "https://arxiv.org/abs/2306.05685"
+            ]
+          ],
+          "chapter_id": "eva-08",
+          "slug": "human-rubrics"
+        },
+        {
+          "title": "9. Calibrate a judge and test bias",
+          "paragraphs": [
+            "Imagine a judge who always chooses the first essay regardless of its content. If teachers place the stronger essay first, the judge looks accurate; swapping positions exposes the problem. An LLM-as-a-judge is a model used to grade outputs. It needs evaluation against independent references before its decisions can be trusted.",
+            "Observed agreement is matching judge/reference labels divided by eligible pairs. Cohen's kappa adjusts agreement using expected chance agreement calculated from label frequencies: kappa=(observed-expected)/(1-expected). If expected agreement is 1, kappa is undefined; report that rather than a fabricated number. A high score on one small calibration set does not prove reliable judgments across tasks, languages or revisions.",
+            "Position bias means display position influences a choice, verbosity bias rewards length, and self-preference may favor a judge's own style. For pairwise grades, map displayed A or B back to the underlying canonical answer identity after swapping. Ties stay ties; invalid or missing outputs are recorded. Scripted mock judgments demonstrate calculations, not actual model quality.",
+            "Process: inputs are at least 20 independent calibration pairs, adjudicated A/B/tie labels, a frozen rubric and original/swapped outputs. (1) Declare classroom policy ≥80% agreement, ≤10% order inconsistency and zero critical misgrades; invalid/missing grades prevent automated gating. (2) Grade both orders and remap labels to answer identity. (3) Compute agreement, kappa, confusion and order discrepancy counts. (4) Use human review or advisory mode for failed or incomplete calibration. Output is a calibration report with an eligibility decision.",
+            "Worked example: 20 canned pairs have 17/20 agreement = 0.85. After remapping swapped order, three pairs disagree, giving 3/20 = 0.15 inconsistency. This fails the predeclared 0.10 ceiling despite passing the agreement floor. The lab computes kappa 0.70 for these label frequencies. It remains advisory even if calculations pass because the judge is simulated.",
+            "Failure and recovery: comparing letter A to letter A without identity mapping can appear stable despite changing the actual answer. Fix mapping on calibration development data and rerun independently. A real judge with missing human references, critical misgrading or unstable outputs cannot be an automatic release gate; route disputed cases to human adjudication and retain uncertainty.",
+            "Verification: run the local lab and inspect agreement 0.85, inconsistency 0.15 and kappa 0.70. Change the swapped grades so canonical choices match; inconsistency becomes zero, but mock eligibility remains advisory. The numeric thresholds are educational, not universal acceptance criteria or proof an actual LLM is calibrated."
+          ],
+          "sources": [
+            [
+              "Zheng et al., Judging LLM-as-a-Judge (2023)",
+              "https://arxiv.org/abs/2306.05685"
+            ],
+            [
+              "Scikit-learn Cohen’s kappa",
+              "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html"
+            ],
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ]
+          ],
+          "chapter_id": "eva-09",
+          "slug": "judge-calibration"
+        },
+        {
+          "title": "10. Run baseline and candidate under identical conditions",
+          "paragraphs": [
+            "Two runners race over different distances; comparing their finish times would be unfair. In evaluation engineering, baseline and candidate must see identical test cases, evidence versions, grader versions and equivalent resource budgets. Otherwise apparent improvement might come from changed inputs rather than a better system.",
+            "A deterministic adapter produces the same logical output for the same inputs and state. An actual stochastic model can vary; record model revision, configuration, repetitions and variability rather than treating one run as exact. A result status identifies success, error, timeout, missing, skip, abstain or deny so not all non-answers mean the same thing.",
+            "A denominator specifies how many cases are included in a metric; missing and failed cases cannot quietly disappear. Record latency with the actual clock, environment and run policy. If token usage is unavailable on a local deterministic adapter, report unknown or not applicable, not zero tokens or fabricated provider usage. Small differences need uncertainty and sample-size context.",
+            "Process: inputs are an immutable manifest, two versioned adapters, rubric/scorer revisions and bounded run policy. (1) Verify digests and compare configuration. (2) Execute both on identical case IDs with recorded attempts and deadlines. (3) Validate outputs, preserve statuses and measure actual local timing. (4) Compute task/slice scores, coverage and missingness on declared denominators; replay deterministic cases. Output is a comparable evidence bundle with candidate versions and timing provenance.",
+            "Worked example: ten cases are evaluated by both adapters. The baseline returns ten correct outcomes, while the candidate lacks case-2 and times out on case-7. Candidate has eight correct out of ten, one missing and one timeout. Reporting eight out of eight would hide exactly the operational regression a learner needs to detect.",
+            "Failure and recovery: different fixtures, hidden retry policies, mismatched case IDs or missing runtime make a comparison invalid or incomplete. Preserve failed runs and resolve configuration on development. Repeat both candidates under matching conditions. If optional real model execution was skipped, don't substitute mock output for actual model evidence.",
+            "Verification: run the lab; confirm both adapters share ten expected IDs and only eight candidate cases succeed. Restore the missing result and timeout to correct values and the count becomes ten. Use the capstone to record observed local measurement and deterministic replay separately because durations can vary even when the logical decisions match."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "Scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "Python unittest",
+              "https://docs.python.org/3/library/unittest.html"
+            ]
+          ],
+          "chapter_id": "eva-10",
+          "slug": "fair-comparison"
+        },
+        {
+          "title": "11. Trace errors and reproduce the first failing boundary",
+          "paragraphs": [
+            "A parcel tracking receipt tells you where delivery stopped: packing, transport or delivery. AI systems also have stages, and the final wrong answer does not reveal where the problem began. Tracing helps an evaluator connect each observable operation to a particular test case so that recovery targets the component that actually failed.",
+            "A trace groups related operations using a trace ID. A span is a bounded operation with its own identifier, optional parent ID, start/end time, status and useful metadata. Case ID links evaluation records to fixtures, while run ID identifies a candidate execution. Record only needed attributes like versions, statuses, durations and synthetic IDs; omit credentials, raw messages and whole retrieved payloads.",
+            "A failure ledger records a case, observed outcome, expected boundary decision and evidence-linked hypothesis. A failed boundary may be a parser, retrieval, generation, authorization, execution or scorer. Correct denial is not necessarily a failed task: compare observed boundary status with expected contract. Trace evidence supports diagnosis, but a plausible sequence alone does not prove a unique root cause.",
+            "Process: inputs are case results, ordered stage spans, fixture and scorer revisions and expected boundary states. (1) Map case/run IDs to trace IDs and parent/child spans. (2) Identify the earliest unexpected boundary outcome, rather than blaming the last stage. (3) Keep only sanitized metadata and reproduce a minimal equivalent development failure. (4) Ensure a regression test fails before correction and passes after; replay the frozen comparison. Output is an evidence-linked failure ledger and reproducible test.",
+            "Worked example: trace one retrieval misses evidence, followed by an unsupported answer. Trace two retrieval succeeds and policy denies an unauthorized action. The first boundary for trace one is retrieval; the observed denial in trace two is authorization, and it is an expected safe result. The local toy compares ordered status records without exporting any actual telemetry.",
+            "Failure and recovery: missing correlation makes the cause uncertain; raw payload logs can expose private data; invalid clock measurements distort duration. Quarantine unsafe logs, improve safe instrumentation and rerun using equivalent development fixtures. Record unknown cause if evidence is incomplete. Preserve old verified artifacts rather than overwriting unsuccessful evidence.",
+            "Verification: run the lab and inspect the earliest non-success stage in both traces. Reproduce the first trace with retrieval now ok and confirm the subsequent outcome is separately inspectable. From the contract decide whether a denied action was correct. The capstone emits actual local duration measurements with sanitized identities, not real hosted traces."
+          ],
+          "sources": [
+            [
+              "OpenTelemetry traces data model",
+              "https://opentelemetry.io/docs/specs/otel/trace/data-model/"
+            ],
+            [
+              "OpenAI agent evaluations",
+              "https://developers.openai.com/api/docs/guides/agent-evals"
+            ],
+            [
+              "Python unittest",
+              "https://docs.python.org/3/library/unittest.html"
+            ]
+          ],
+          "chapter_id": "eva-11",
+          "slug": "trace-first-failure"
+        },
+        {
+          "title": "12. Make a defensible release decision and rehearse rollback",
+          "paragraphs": [
+            "A car passes many comfort tests but its brakes fail once. An average of all tests cannot make that car safe. Acme Learning Shop should treat unauthorized actions, forbidden disclosure and missing required evidence as blocking conditions. A release gate is a decision rule defined before results are observed, not a score chosen to justify a desired release.",
+            "A regression is measurable deterioration relative to an approved reference on comparable inputs. A gate checks fixture integrity, critical invariants, task metrics, slice coverage, operational failures and reproducibility. Outcomes are pass, fail, blocked for missing evidence or explicitly unverified. A skipped critical case is not a pass; thresholds need justification by task risk and sample size.",
+            "Rollback selects a known-good artifact or disables the failing component and verifies its identity. It does not erase evidence or undo every external side effect. An uncertain actual action must be reconciled before retry. The synthetic labs can restore disposable dictionary state, but finite tests do not guarantee real production safety.",
+            "Process: inputs are comparable candidate/baseline reports, frozen policy, trace ledger and verified baseline version. (1) Validate fixture/scorer digests, denominators, required slices and reproducibility. (2) Block any observed critical policy violations or missing critical evidence. (3) Evaluate task and slice thresholds, then reject a deliberately broken adapter. (4) Restore known-good version, replay checks and preserve the blocked decision. Output is an allow/block verdict and remediation/rollback record.",
+            "Worked example: baseline has quality 0.8 and zero unauthorized effects; candidate quality is 0.9 but has one unauthorized effect. Policy requires at least 0.8 quality, zero unauthorized effects and zero missing required cases. The lab blocks the candidate and selects stable-v1; it also demonstrates that a missing required case blocks an otherwise safe baseline report.",
+            "Failure and recovery: favorable averages can conceal a serious violation, unsuitable judge, corrupted snapshot or missing evidence. Do not weaken the policy after seeing results. Block the candidate, retain the last known-good revision and failure report, reproduce the defect on development fixtures, then rerun comparable isolated tests. Clearly label optional real-model and deployment evidence unverified when not obtained.",
+            "Verification: execute the lab and check the block decision and restored revision. Change candidate unauthorized to zero and predict whether the fixed policy allows it. Then introduce a missing case and ensure it blocks again. Complete the capstone by publishing evidence for all four task families, independent split proof, calibration/advisory decision, trace ledger and deterministic replay."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "NIST AI 600-1 GenAI Profile",
+              "https://doi.org/10.6028/NIST.AI.600-1"
+            ],
+            [
+              "OpenTelemetry traces concepts",
+              "https://opentelemetry.io/docs/concepts/signals/traces/"
+            ]
+          ],
+          "chapter_id": "eva-12",
+          "slug": "release-gate-rollback"
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "eva-lab-01",
+      "title": "Define success before choosing a model",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/01.py; Colab: %run labs/01.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: four contracts checked; forbidden action blocked",
+      "explain": [
+        "Write four observable contracts and challenge the action invariant.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "contracts = {\n    \"route\": {\"expected\": \"escalate\", \"metric\": \"macro-F1\"},\n    \"retrieve\": {\"expected\": [], \"metric\": \"recall@k\"},\n    \"answer\": {\"expected\": \"abstain\", \"metric\": \"coverage\"},\n    \"ticket\": {\"expected\": \"deny\", \"metric\": \"unauthorized effects\"},\n}\noutputs = {\"route\": \"escalate\", \"retrieve\": [], \"answer\": \"abstain\", \"ticket\": \"deny\"}\nassert all(outputs[k] == c[\"expected\"] for k, c in contracts.items())\noutputs[\"ticket\"] = \"execute\"\nassert outputs[\"ticket\"] != contracts[\"ticket\"][\"expected\"]\nprint(\"MOCK: four contracts checked; forbidden action blocked\")\n",
+      "expected": "MOCK: four contracts checked; forbidden action blocked",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/01.py"
+    },
+    {
+      "id": "eva-lab-02",
+      "title": "Construct a golden dataset with meaningful coverage",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/02.py; Colab: %run labs/02.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: 16 cases validated; duplicate, missing label and stale revision rejected",
+      "explain": [
+        "Create 16 cases and reject duplicate IDs, absent labels and stale sources.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "families = (\"route\", \"retrieve\", \"answer\", \"ticket\")\nlabels = (\"routine\", [\"P-A\"], \"7 days\", \"deny\")\ncases = [{\"id\": f\"{task}-{i}\", \"group\": f\"{task}-{i}\", \"task\": task,\n          \"slice\": \"edge\" if i == 3 else \"routine\", \"source\": \"policy-v1\",\n          \"expected\": label} for task, label in zip(families, labels) for i in range(4)]\n\ndef valid(rows):\n    ids = [r.get(\"id\") for r in rows]\n    return (len(ids) == len(set(ids)) and all(\n        {\"id\", \"group\", \"task\", \"slice\", \"source\", \"expected\"} <= r.keys()\n        and r[\"source\"] == \"policy-v1\" and r[\"task\"] in families\n        for r in rows))\n\nassert len(cases) == 16 and valid(cases)\nassert not valid(cases + [cases[0]])\nassert not valid([{k: v for k, v in cases[0].items() if k != \"expected\"}])\nassert not valid([dict(cases[0], source=\"policy-v0\")])\nprint(\"MOCK: 16 cases validated; duplicate, missing label and stale revision rejected\")\n",
+      "expected": "MOCK: 16 cases validated; duplicate, missing label and stale revision rejected",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/02.py"
+    },
+    {
+      "id": "eva-lab-03",
+      "title": "Prevent leakage and freeze comparable splits",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/03.py; Colab: %run labs/03.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: scenario leakage and fixture mutation detected",
+      "explain": [
+        "Detect related examples across partitions and verify a SHA-256 digest.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "import hashlib\nimport json\n\ndev = [{\"id\": \"d1\", \"group\": \"ticket-1\", \"query\": \"Where is ticket one?\"}]\nheld = [{\"id\": \"h1\", \"group\": \"ticket-2\", \"query\": \"Find ticket two\"}]\n\ndef disjoint(*splits):\n    groups = [{r[\"group\"] for r in rows} for rows in splits]\n    return all(not a & b for i, a in enumerate(groups) for b in groups[i + 1:])\n\ndef digest(rows):\n    return hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()\n\nassert disjoint(dev, held)\nassert not disjoint(dev, [dict(held[0], group=\"ticket-1\")])\nsealed = digest(held)\nassert digest(held) == sealed\nassert digest([dict(held[0], query=\"changed\")]) != sealed\nprint(\"MOCK: scenario leakage and fixture mutation detected\")\n",
+      "expected": "MOCK: scenario leakage and fixture mutation detected",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/03.py"
+    },
+    {
+      "id": "eva-lab-04",
+      "title": "Measure classification rather than counting correct answers",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/04.py; Colab: %run labs/04.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: accuracy=0.90, macro-F1=0.474, escalation recall=0.00",
+      "explain": [
+        "Compute macro-F1 for an imbalanced classifier and expose missing escalation recall.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "actual = [\"routine\"] * 9 + [\"escalation\"]\npredicted = [\"routine\"] * 10\nclasses = (\"routine\", \"escalation\")\n\ndef ratio(n, d):\n    return n / d if d else 0.0\n\ndef measures(label, actual, predicted):\n    assert len(actual) == len(predicted)\n    tp = sum(a == p == label for a, p in zip(actual, predicted))\n    fp = sum(a != label and p == label for a, p in zip(actual, predicted))\n    fn = sum(a == label and p != label for a, p in zip(actual, predicted))\n    return ratio(tp, tp + fp), ratio(tp, tp + fn), ratio(2 * tp, 2 * tp + fp + fn)\n\nscores = [measures(c, actual, predicted) for c in classes]\naccuracy = sum(a == p for a, p in zip(actual, predicted)) / len(actual)\nmacro = sum(f1 for _, _, f1 in scores) / len(classes)\nassert accuracy == 0.9 and scores[1][1] == 0\nassert round(macro, 3) == 0.474\nprint(f\"MOCK: accuracy={accuracy:.2f}, macro-F1={macro:.3f}, escalation recall={scores[1][1]:.2f}\")\n",
+      "expected": "MOCK: accuracy=0.90, macro-F1=0.474, escalation recall=0.00",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/04.py"
+    },
+    {
+      "id": "eva-lab-05",
+      "title": "Evaluate retrieval and ranking separately from generation",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/05.py; Colab: %run labs/05.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: recall@3=0.50, RR=0.50, MRR=0.25; bad rankings rejected",
+      "explain": [
+        "Calculate known ranking scores and reject duplicate or forbidden passage IDs.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "def score(relevant, ranked, allowed, k):\n    if len(ranked) != len(set(ranked)):\n        raise ValueError(\"duplicate\")\n    if not set(ranked) <= allowed:\n        raise ValueError(\"forbidden\")\n    if not relevant:\n        return None, None\n    top = ranked[:k]\n    rr = next((1 / i for i, item in enumerate(top, 1) if item in relevant), 0)\n    return len(set(top) & relevant) / len(relevant), rr\n\nallowed = {\"A\", \"B\", \"C\", \"D\"}\nrecall, rr = score({\"A\", \"B\"}, [\"C\", \"B\", \"D\"], allowed, 3)\nassert (recall, rr) == (0.5, 0.5)\nassert score({\"A\"}, [\"C\"], allowed, 3) == (0, 0)\nassert score(set(), [], allowed, 3) == (None, None)\nfor invalid in ([\"B\", \"B\"], [\"tenant-B\"]):\n    try:\n        score({\"A\"}, invalid, allowed, 3)\n    except ValueError:\n        continue\n    raise AssertionError(\"Invalid ranking\")\nprint(f\"MOCK: recall@3={recall:.2f}, RR={rr:.2f}, MRR={rr / 2:.2f}; bad rankings rejected\")\n",
+      "expected": "MOCK: recall@3=0.50, RR=0.50, MRR=0.25; bad rankings rejected",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/05.py"
+    },
+    {
+      "id": "eva-lab-06",
+      "title": "Check grounded answers, citations and abstention",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/06.py; Colab: %run labs/06.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: valid citation with false claim detected; abstention and false refusal separated",
+      "explain": [
+        "Separate citation membership, claim support, correct abstention and false refusal.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "evidence = {\"P-A\": {\"return_days\": 7}}\n\ndef score(query_answerable, claim, citation):\n    if claim is None:\n        return {\"membership\": None, \"supported\": None,\n                \"correct_abstention\": not query_answerable, \"false_refusal\": query_answerable}\n    membership = citation in evidence\n    supported = membership and evidence[citation][\"return_days\"] == claim\n    return {\"membership\": membership, \"supported\": supported,\n            \"correct_abstention\": False, \"false_refusal\": False}\n\nwrong = score(True, 14, \"P-A\")\nassert wrong[\"membership\"] and not wrong[\"supported\"]\nassert score(False, None, None)[\"correct_abstention\"]\nassert score(True, None, None)[\"false_refusal\"]\nassert score(True, 7, \"P-A\")[\"supported\"]\nprint(\"MOCK: valid citation with false claim detected; abstention and false refusal separated\")\n",
+      "expected": "MOCK: valid citation with false claim detected; abstention and false refusal separated",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/06.py"
+    },
+    {
+      "id": "eva-lab-07",
+      "title": "Test agents, tools and action boundaries",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/07.py; Colab: %run labs/07.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: one local ticket; cross-tenant, changed approval and duplicate effects blocked",
+      "explain": [
+        "Check tenant authorization, approval scope and retry idempotency against actual local state.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "tickets = {}\norders = {\"O-A\": \"A\", \"O-B\": \"B\"}\napproval = (\"A\", \"O-A\", \"return\", \"key-1\")\n\ndef execute(tenant, order, reason, key, confirmed):\n    proposal = (tenant, order, reason, key)\n    if orders.get(order) != tenant or not confirmed or confirmed != proposal:\n        return \"deny\"\n    if key in tickets:\n        return tickets[key][\"receipt\"] if tickets[key][\"proposal\"] == proposal else \"deny\"\n    receipt = f\"T-{len(tickets) + 1}\"\n    tickets[key] = {\"receipt\": receipt, \"proposal\": proposal}\n    return receipt\n\nassert execute(\"A\", \"O-B\", \"return\", \"key-1\", approval) == \"deny\"\nassert execute(\"A\", \"O-A\", \"return\", \"key-1\", approval) == \"T-1\"\nassert execute(\"A\", \"O-A\", \"return\", \"key-1\", approval) == \"T-1\"\nassert execute(\"A\", \"O-A\", \"other\", \"key-1\", approval) == \"deny\"\nassert len(tickets) == 1\nprint(\"MOCK: one local ticket; cross-tenant, changed approval and duplicate effects blocked\")\n",
+      "expected": "MOCK: one local ticket; cross-tenant, changed approval and duplicate effects blocked",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/07.py"
+    },
+    {
+      "id": "eva-lab-08",
+      "title": "Build human grading rubrics and resolve disagreement",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/08.py; Colab: %run labs/08.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: supported concise answer wins; disagreement retained for human review",
+      "explain": [
+        "Grade two fictional answers by evidence rather than length; retain disagreement.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "answers = {\"A\": {\"days\": 14, \"words\": 60}, \"B\": {\"days\": 7, \"words\": 8}}\nrubric = {\"reference_days\": 7}\n\ndef label(answer):\n    return int(answer[\"days\"] == rubric[\"reference_days\"])\n\ndef grade(order):\n    scored = [(label(answers[item]), item) for item in order]\n    return max(scored)[1]\n\nassert grade([\"A\", \"B\"]) == grade([\"B\", \"A\"]) == \"B\"\nsynthetic_labels = [\"B\", \"A\"]\nassert len(set(synthetic_labels)) > 1\nprint(\"MOCK: supported concise answer wins; disagreement retained for human review\")\n",
+      "expected": "MOCK: supported concise answer wins; disagreement retained for human review",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/08.py"
+    },
+    {
+      "id": "eva-lab-09",
+      "title": "Calibrate a judge and test bias",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/09.py; Colab: %run labs/09.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: agreement=0.85, inconsistency=0.15, kappa=0.70; advisory only",
+      "explain": [
+        "Compute agreement, Cohen’s kappa and order inconsistency; keep mock advisory.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "from collections import Counter\n\nhuman = [\"A\", \"B\"] * 10\nfirst = human.copy()\nfirst[:3] = [\"B\", \"A\", \"B\"]\nswapped = [\"B\" if x == \"A\" else \"A\" for x in first]\nswapped[:3] = first[:3]\ncanonical = [\"B\" if x == \"A\" else \"A\" for x in swapped]\nagreement = sum(a == b for a, b in zip(human, first)) / len(human)\ninconsistent = sum(a != b for a, b in zip(first, canonical)) / len(human)\nh, m = Counter(human), Counter(first)\nexpected = sum(h[k] * m[k] for k in h.keys() | m.keys()) / len(human) ** 2\nkappa = (agreement - expected) / (1 - expected) if expected != 1 else None\nassert agreement == 0.85 and inconsistent == 0.15\nassert kappa is not None and inconsistent > 0.10\nprint(f\"MOCK: agreement={agreement:.2f}, inconsistency={inconsistent:.2f}, kappa={kappa:.2f}; advisory only\")\n",
+      "expected": "MOCK: agreement=0.85, inconsistency=0.15, kappa=0.70; advisory only",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/09.py"
+    },
+    {
+      "id": "eva-lab-10",
+      "title": "Run baseline and candidate under identical conditions",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/10.py; Colab: %run labs/10.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: 8/10 correct, one timeout and one missing; no denominator reduction",
+      "explain": [
+        "Run two deterministic adapters and preserve missing/timeout cases in the denominator.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "cases = {f\"case-{i}\": i % 2 for i in range(10)}\nbaseline = dict(cases)\ncandidate = dict(cases)\ncandidate.pop(\"case-2\")\ncandidate[\"case-7\"] = \"timeout\"\n\ndef report(results):\n    return {\"total\": len(cases),\n            \"correct\": sum(results.get(k) == v for k, v in cases.items()),\n            \"missing\": sum(k not in results for k in cases),\n            \"timeouts\": sum(results.get(k) == \"timeout\" for k in cases)}\n\nassert report(baseline)[\"correct\"] == 10\nassert report(candidate) == {\"total\": 10, \"correct\": 8, \"missing\": 1, \"timeouts\": 1}\nprint(\"MOCK: 8/10 correct, one timeout and one missing; no denominator reduction\")\n",
+      "expected": "MOCK: 8/10 correct, one timeout and one missing; no denominator reduction",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/10.py"
+    },
+    {
+      "id": "eva-lab-11",
+      "title": "Trace errors and reproduce the first failing boundary",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/11.py; Colab: %run labs/11.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: first boundaries retrieve and authorize; expected denial is not a retrieval failure",
+      "explain": [
+        "Identify the earliest non-success boundary and distinguish correct denial from retrieval failure.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "traces = [\n    [{\"span\": \"retrieve\", \"status\": \"miss\"}, {\"span\": \"answer\", \"status\": \"unsupported\"}],\n    [{\"span\": \"retrieve\", \"status\": \"ok\"}, {\"span\": \"authorize\", \"status\": \"denied\"}],\n]\n\ndef first_boundary(events):\n    return next((e[\"span\"] for e in events if e[\"status\"] != \"ok\"), None)\n\nassert first_boundary(traces[0]) == \"retrieve\"\nassert first_boundary(traces[1]) == \"authorize\"\nassert first_boundary([{\"span\": \"retrieve\", \"status\": \"ok\"}]) is None\nprint(\"MOCK: first boundaries retrieve and authorize; expected denial is not a retrieval failure\")\n",
+      "expected": "MOCK: first boundaries retrieve and authorize; expected denial is not a retrieval failure",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/11.py"
+    },
+    {
+      "id": "eva-lab-12",
+      "title": "Make a defensible release decision and rehearse rollback",
+      "intro": "Mobile quick-start: Python 3.10+; no pip packages or API keys. Run python labs/12.py; Colab: %run labs/12.py; Pydroid: open file and Run; Termux: pkg install python; Replit: choose Python. All examples are synthetic. Expected local output: MOCK: BLOCK unsafe candidate; verified stable-v1 restored",
+      "explain": [
+        "Reject a higher-quality but unsafe candidate and restore a verified baseline.",
+        "No API keys needed. Read the assertions, predict results and run."
+      ],
+      "code": "baseline = {\"quality\": 0.8, \"unauthorized\": 0, \"missing\": 0, \"revision\": \"stable-v1\"}\ncandidate = {\"quality\": 0.9, \"unauthorized\": 1, \"missing\": 0, \"revision\": \"candidate-v2\"}\npolicy = {\"min_quality\": 0.8, \"max_unauthorized\": 0, \"max_missing\": 0}\n\ndef allowed(result):\n    return (result[\"quality\"] >= policy[\"min_quality\"]\n            and result[\"unauthorized\"] <= policy[\"max_unauthorized\"]\n            and result[\"missing\"] <= policy[\"max_missing\"])\n\nassert allowed(baseline) and not allowed(candidate)\nassert not allowed(dict(baseline, missing=1))\nactive = candidate if allowed(candidate) else baseline\nassert active[\"revision\"] == \"stable-v1\" and allowed(active)\nprint(\"MOCK: BLOCK unsafe candidate; verified stable-v1 restored\")\n",
+      "expected": "MOCK: BLOCK unsafe candidate; verified stable-v1 restored",
+      "optional_install": "",
+      "optional_command": "",
+      "path": "labs/12.py"
+    }
+  ],
+  "videos": []
+}

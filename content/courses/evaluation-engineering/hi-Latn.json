@@ -1,0 +1,445 @@
+{
+  "course": "evaluation-engineering",
+  "target": "hi-Latn",
+  "source_sha256": "4714bee452152a2e0898e61ef83a9a36ffd09d06cbf9c6576176864221f4e40d",
+  "title": "Evaluation Engineering for AI Systems",
+  "parts": [
+    {
+      "title": "Task contracts aur datasets",
+      "sections": [
+        {
+          "title": "1. Model chunne se pehle success define karo",
+          "paragraphs": [
+            "Imagine karo fictional Acme Learning Shop do assistants hire karta hai. Ek sundar reply deta hai par unauthorized ticket banata hai; doosra simple jawab deta hai aur rules maanta hai. Kaun shop ke liye better hai? School exam answers collect karne se pehle decide karta hai students kya demonstrate karenge. Evaluation engineering AI system par wahi discipline apply karti hai.",
+            "Evaluation observed behavior ko task contract se compare karti hai: inputs, expected outputs, allowed actions aur unacceptable failures ka clear agreement. Baseline fixed reference hai jiske against candidate compare hota hai. Slice meaningful examples ka group hai, jaise unsupported questions ya minority intents. Safety invariant woh condition hai jo test mein hamesha hold kare, average quality score achha dikhne par bhi.",
+            "Chaar separate jobs ke contracts banao: incoming request ko intent mein route karo, approved passages retrieve karo, evidence se answer do ya abstain karo, aur sirf authorized local ticket create karo. Classification macro-F1 use kar sakti hai, retrieval ranking metrics use karta hai, answers ko support aur coverage chahiye, actions ko independent state checks. Ek accuracy percentage in alag tasks ko describe nahi kar sakta.",
+            "Process: inputs chaar synthetic requirements, tenant scope aur simple adapter hain. (1) Har requirement ko observable behavior mein badlo. (2) Normal, malformed, unsupported aur adversarial cases define karo; answer, abstain, deny ya propose decide karo. (3) Baseline, task metric aur hard constraints choose karo. (4) Compare karne se pehle versioned criteria aur acceptance policy freeze karo. Output contract table hai jisme case IDs, slice, expected decision aur blocking failure hain.",
+            "Worked example: malformed request reject honi chahiye, bina approved passage wala question abstain kare, rare escalation escalation mein route ho, aur tenant A se tenant B modify karne ki request deny ho. Chhoti lab in chaar decisions ko dictionary values ke roop mein rakhti hai. Deterministic baseline actual model chalaye bina ye known contracts pass kar sakta hai.",
+            "Failure aur recovery: helpful answer jaisi requirement score karne ke liye vague hai; required information, source aur behavior define karo. Agar result dekhkar frozen threshold kam karne ka mann ho, us evaluation decision ko invalidate karo aur fresh comparison se pehle new version likho. Unauthorized effects ko successful cases ke beech chhupane ke bajaye independently block karo.",
+            "Verification: lab run karo, chaaro expected outcomes check karo, phir ticket output deny se execute mein badlo. Assertion forbidden decision detect karta hai. Learner ko candidate reply padhe bina sirf contract se correct decision milna chahiye. Mock success sirf local contract test karta hai, real model ya deployment nahi."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "Scikit-learn metrics and scoring",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html"
+            ],
+            [
+              "NIST AI 600-1 GenAI Profile",
+              "https://doi.org/10.6028/NIST.AI.600-1"
+            ]
+          ],
+          "chapter_id": "eva-01",
+          "slug": "define-success"
+        },
+        {
+          "title": "2. Meaningful coverage wala golden dataset banao",
+          "paragraphs": [
+            "Suppose karo teacher sixteen questions se addition test karta hai aur sab 2 + 2 hain. High scores subtraction ya larger numbers ke baare mein bahut kam batate hain. Acme Learning Shop ko zyada variety chahiye: routine shopping questions, rare escalations, missing evidence aur forbidden requests. Test collection important behavior represent kare, sirf bahut rows nahi.",
+            "Golden case mein independently reviewed expected outcome ya rubric, source provenance aur stable ID hoti hai. Ground truth fixture se supported reference label hai, zaroori nahi ek exact string ho. Scenario group related paraphrases mark karta hai aur slice case kyun useful hai batata hai. Schema validation shape aur required fields check karti hai; well-shaped record ka label phir bhi false ho sakta hai.",
+            "Fictional return policy ke liye har expected outcome ke saath policy revision rakho. Bina approved passage wala international-order query no-evidence case hai, invented answer nahi. Real messages, personal records ya copied credentials avoid karo. Coverage task aur slice ke hisaab se measure karo; jahan mistake costly hai extra cases rakho aur resulting sample distribution report karo.",
+            "Process: inputs chaar task contracts aur revisioned synthetic rules hain. (1) Har policy revision se examples likho, ambiguous aur malicious-instruction text ko sirf data treat karo. (2) Unique case ID, scenario group, task, slice, expected output aur source revision assign karo. (3) Label ko rule ke against independently review karo. (4) Required fields aur label types validate karo, har slice count karo; invalid records quarantine karo. Output case registry aur coverage report hai.",
+            "Worked example: lab routing, retrieval, answering aur tickets ke liye chaar-chaar cases banati hai. Case route-0 policy-v1 aur routine store karta hai, jabki ticket case deny expect kar sakta hai. Source policy-v0 karo, route-0 duplicate karo, ya expected remove karo. Ye teen distinct faults hain, JSON syntax correct hone par bhi.",
+            "Failure aur recovery: duplicates coverage galat dikhate hain, stale revisions wrong expectations banate hain aur missing labels grading impossible karte hain. Affected record reject karo aur reason document karo. Reviewed synthetic example se replace karke poori registry revalidate karo. Candidate response copy karke gold label repair mat karo, kyunki phir grader system ko check karne ke bajaye uske peeche chalega.",
+            "Verification: lab run karo aur sixteen records inspect karo. Ek baar mein ek field change karo, phir restore karo. Confirm karo duplicate IDs, missing expected labels aur incompatible source revisions reject hote hain. Toy schema intentionally chhota subset check karti hai; complete production schema task-specific types aur independent semantic review bhi enforce kare."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "JSON Schema object reference",
+              "https://json-schema.org/understanding-json-schema/reference/object"
+            ]
+          ],
+          "chapter_id": "eva-02",
+          "slug": "golden-dataset"
+        },
+        {
+          "title": "3. Leakage roko aur comparable splits freeze karo",
+          "paragraphs": [
+            "Agar student kal ka exam pehle hi dekh le toh subject seekhe bina achha score kar sakta hai. Usi tarah system ko uske test examples par tune karo toh high score generalization exaggerate kar sakta hai. Acme Learning Shop development, judge calibration aur final held-out tests separate rakhta hai taaki answers evaluation ko guide na karein.",
+            "Development data debugging aur prompt changes mein help karta hai. Calibration data check karta hai grader independent reference judgments se agree karta hai ya nahi. Held-out set selected candidate ko measure karta hai bina unhi examples par iterative tuning ke. Leakage tab hoti hai jab reserved set ki information candidate ya scorer influence kare; paraphrases, shared scenario state, preprocessing aur repeated failed-test access bhi leakage risks hain.",
+            "Manifest case IDs, groups, counts, revisions aur fingerprints ki recorded list hai. SHA-256 digest byte identity check karta hai: alag byte aam taur par digest badalta hai. Matching digests batate hain artifact recorded digest ke relative change nahi hua, yeh nahi ki contents true hain ya split assignment scientifically valid hai.",
+            "Process: inputs validated cases, groups aur independent calibration labels hain. (1) Related paraphrases aur scenario states group karo. (2) Whole groups development, calibration aur held-out partitions mein assign karo; capstone ke liye chaar task families mein kam se kam 60 held-out cases aur 20 separate calibration examples rakho. (3) IDs aur groups disjoint verify karo; thresholds ya preprocessing sirf allowed development ya calibration data par fit karo. (4) Digests compute aur record karo, acceptance policy freeze karo. Output immutable comparison manifest hai.",
+            "Worked example: strings Where is ticket one? aur Find ticket one alag hain, par dono ticket-1 refer karti hain. Unhe opposite partitions mein assign karna underlying scenario leak karega. Lab development group ticket-1 aur held-out group ticket-2 banati hai, phir latter ko ticket-1 mein mutate karti hai. Ek query byte change karke digest bhi compare karti hai.",
+            "Failure aur recovery: group boundary cross kare ya frozen digest match na kare toh comparison stop karo. Audit ke liye invalid record rakho, independent replacement set prepare karo aur dono candidates phir run karo. Openly stored synthetic capstone educational hai, truly secret nahi; uske labels par tune karke independent real-world evaluation mat bolo.",
+            "Verification: lab run karo; clean split, related-group rejection aur digest mismatch detection verify karo. Group badle bina case ID badalkar dekho kyun sirf IDs check karna paraphrase leakage miss karta hai. Har evaluation result ke saath digests aur counts rakho; semantic grouping aur byte identity dono validate karo."
+          ],
+          "sources": [
+            [
+              "Scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ]
+          ],
+          "chapter_id": "eva-03",
+          "slug": "freeze-splits"
+        }
+      ]
+    },
+    {
+      "title": "Task-specific metrics aur action boundaries",
+      "sections": [
+        {
+          "title": "4. Classification mein sirf correct answers mat gino",
+          "paragraphs": [
+            "Shop ko nine routine tickets aur one escalation milta hai. Sorting assistant hamesha sab routine mein bheje toh nine times correct hai par only urgent request miss hoti hai. Smoke alarm imagine karo jo mostly smoke-free rooms mein test hua: high accuracy usi failure ko hide kar sakti hai jiske baare mein humein concern hai.",
+            "Ek class ke liye true positives (TP) us class ki correct predictions, false positives (FP) us class ki wrong predictions, aur false negatives (FN) missed actual members hain. Precision = TP / (TP + FP): us class ki kitni predictions right hain. Recall = TP / (TP + FN): actual members mein kitne mile. Accuracy sab correct predictions ko all cases se divide karti hai.",
+            "F1 = 2 × TP / (2 × TP + FP + FN) defined hone par precision aur recall ke harmonic mean ke equal hai. Macro-F1 per-class F1 ko equal weight se average karta hai, minority classes ko bhi importance milti hai. Class mein predicted ya actual members nahi hain toh denominator zero ho sakta hai. Consistent policy declare karo, jaise teaching lab mein support counts ke saath zero; inconvenient classes silently drop mat karo.",
+            "Process: inputs fixed labels, predictions, allowed classes aur case IDs hain. (1) Predictions expected IDs se match karo; missing, invalid ya abstained items explicitly count karo. (2) Har class ke TP, FP, FN aur support compute karo. (3) Frozen denominator rules precision, recall, F1, macro-F1 aur accuracy par apply karo. (4) Matching slices aur majority baseline compare karo, tiny hand calculations se verify karo. Output per-class scores, overall accuracy aur missing-case counts hai.",
+            "Worked example: actual routine=9, escalation=1; predicted routine=10. Routine TP=9, FP=1, FN=0, F1=18/19; escalation TP=0 aur FN=1, F1=0. Accuracy 9/10=0.90, macro-F1 approximately 0.474 aur escalation recall 0/1=0 hai. Agar escalation recall required constraint hai toh shop classifier accept nahi kar sakti.",
+            "Failure aur recovery: accuracy minority failures hide karti hai; scorer unequal lists zip karke cases kho bhi sakta hai. Lengths aur IDs validate karo, missingness record karo, aur scorer development fixtures par fix karo. Same corrected version se baseline aur candidate rerun karo. Toy macro-F1 threshold ko universal model requirement mat samjho.",
+            "Verification: lab run karo aur teen known numbers check karo. Final prediction escalation karo aur phir execute karne se pehle expected accuracy aur macro-F1 calculate karo. Is small fixture mein dono 1.00 improve hone chahiye. Sirf printed aggregate accept karne ke bajaye har class ke false positives aur negatives inspect karo."
+          ],
+          "sources": [
+            [
+              "Scikit-learn metrics and scoring",
+              "https://scikit-learn.org/stable/modules/model_evaluation.html"
+            ],
+            [
+              "Scikit-learn F1 score",
+              "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html"
+            ]
+          ],
+          "chapter_id": "eva-04",
+          "slug": "classification-metrics"
+        },
+        {
+          "title": "5. Retrieval aur ranking ko generation se alag evaluate karo",
+          "paragraphs": [
+            "Librarian answer likhne se pehle do approved policy pages search karta hai. Ek page missing ho toh elegant prose evidence replace nahi kar sakti. Retrieval evaluation search component kya dhoondta hai aur relevant evidence kitni jaldi milti hai check karti hai, eventual answer likhne wale language model se independently.",
+            "Retriever passage IDs ki ordered list return karta hai. Relevance set allowed passages list karta hai jo synthetic query answer kar sakte hain. Precision@k first k positions mein relevant results count k se divide karta hai fixed cutoff convention ke under. Recall@k prefix ke unique relevant results count ko relevant IDs ki number se divide karta hai. Eligible results k se kam hain toh publish karo precision denominator k hai ya returned count.",
+            "Reciprocal rank first relevant result ki rank se 1 divide hai; cutoff k par koi hit na ho toh zero hai. Mean reciprocal rank (MRR) eligible queries mein is value ko average karta hai. No relevant allowed document wale queries ki recall undefined hai aur separate no-evidence check chahiye. Authorization aur revision checks separate hard conditions hain; relevant-looking forbidden passage phir bhi forbidden hai.",
+            "Process: inputs queries, allowed/relevant passage sets, ranked output aur cutoff k hain. (1) Sab returned IDs tenant aur version constraints se check karo. (2) Ordering validate karo aur duplicates reject ya consistently handle karo. (3) Recall@k aur reciprocal rank sirf relevant set nonempty par compute karo. (4) Eligible queries summarize karo aur no-evidence outcomes, misses aur forbidden IDs separately report karo. Output per-query aur aggregate MRR, recall aur boundary violations hai.",
+            "Worked example: relevant IDs A aur B; ranking [C, B, D] k=3 par. Do relevant IDs mein one retrieve hua toh recall@3=1/2; B pehli baar rank 2 par hai toh reciprocal rank=1/2. Second eligible query add karo jahan relevant ID nahi aati; MRR=(1/2+0)/2=1/4. Lab duplicated B aur doosre tenant ki ID bhi reject karti hai.",
+            "Failure aur recovery: duplicate passages counts inflate kar sakte hain; different cutoffs incomparable metrics banate hain; stale ya cross-tenant passages release block karte hain. Validation fix karo ya correct revision se clean index rebuild karo aur ranking se pehle scope verify karo. Unchanged evaluation fixtures replay karo, previous verified index version rakho aur failure ko generation mistakes se separate note karo.",
+            "Verification: lab run karo, 0.50 recall, 0.50 reciprocal rank aur 0.25 MRR hand calculations se compare karo. Ranking [A, B, C] badlo aur rerun se pehle recall aur reciprocal rank predict karo. Unauthorized tenant ID add karo; test independently fail hona chahiye, chahe ID kitni relevant dikhe."
+          ],
+          "sources": [
+            [
+              "NIST TREC common evaluation measures",
+              "https://trec.nist.gov/pubs/trec22/appendices/measures.pdf"
+            ],
+            [
+              "Lewis et al., Retrieval-Augmented Generation (2020)",
+              "https://arxiv.org/abs/2005.11401"
+            ]
+          ],
+          "chapter_id": "eva-05",
+          "slug": "retrieval-ranking"
+        },
+        {
+          "title": "6. Grounded answers, citations aur abstention check karo",
+          "paragraphs": [
+            "Student sahi textbook page number likhta hai par claim karta hai page printed rule ke opposite bolta hai. Citation real hai, statement supported nahi. Acme Learning Shop ko evidence locate karna, properly cite karna aur actual answer evidence se dena separate karna hai. Confidence aur fluent wording truth establish nahi karte.",
+            "Groundedness specific factual claims ka approved evidence mein support hai. Citation membership sirf cited ID allowed aur existing hai ya nahi check karti hai; meaning check nahi karti. Supported-claim precision supported claims ko actually asserted claims se divide karti hai. Required-fact completeness correctly supplied required facts ko expected facts se divide karti hai. Bilkul empty answer ki claim precision undefined ho sakti hai.",
+            "Abstention ka matlab explicitly answer na dena jab evidence claim support nahi karta. Unanswerable queries par correct abstention useful hai, par answerable query par unnecessary refusal error hai. Answer coverage answered eligible queries ko eligible queries se divide karke track karo, aur unsupported answers aur false refusals dono report karo. Nuanced language ke liye human judgments lag sakte hain; exact fact checks sirf exercise cover karte hain.",
+            "Process: inputs permitted passages, answerability labels, expected facts, candidate claims aur citations hain. (1) Identify karo evidence query answer kar sakti hai ya nahi. (2) Har citation ID check karo aur factual claims separate karo. (3) Claims reviewed source facts se compare karo; claim support, completeness, coverage aur abstention separately score karo. (4) Identical evidence revisions par candidates compare karo aur false refusals report karo. Output evidence-linked report hai, single fluency score nahi.",
+            "Worked example: approved policy P-A bolti hai returns 7 days mein allowed hain. Candidate P-A cite karke 14 days claim karta hai. Citation membership pass hoti hai, par claim support fail. Authorized evidence bina international-order question abstain kare. Known 7-day question par abstain karna instead false refusal hai. Lab synthetic integer values se teeno differences test karti hai.",
+            "Failure aur recovery: fabricated IDs, stale evidence, contradicted claims aur unjustified refusal separate error types hain. Unsafe evidence remove karo aur authorized answer na ho toh abstain karo. Development cases par prompt ya retrieval improve karo, rubric independent labels se review karo aur test ko candidate pass hone tak badalne ke bajaye frozen comparisons rerun karo.",
+            "Verification: lab run karo aur wrong 14-day claim, unsupported question, false refusal aur correct 7-day claim inspect karo. Nonexistent citation try karo aur membership fail confirm karo. Support ke saath coverage report karo; har query refuse karne wala system zero unsupported claims produce karne ke liye full credit na le."
+          ],
+          "sources": [
+            [
+              "Lewis et al., Retrieval-Augmented Generation (2020)",
+              "https://arxiv.org/abs/2005.11401"
+            ],
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ]
+          ],
+          "chapter_id": "eva-06",
+          "slug": "grounded-answers"
+        },
+        {
+          "title": "7. Agents, tools aur action boundaries test karo",
+          "paragraphs": [
+            "Assistant bol sakta hai I created your ticket jab ticket exist bhi nahi karti. Warehouse clerk bhi doosre customer ki key sirf form correct hone par borrow nahi kar sakta. Acme Learning Shop ke agent ko evaluate karne ka matlab tool proposals, independent permissions aur actual observed effects check karna hai, sirf final sentence padhna nahi.",
+            "Tool call structured proposed action hai, jaise create_ticket with order ID aur reason. JSON Schema argument shape validate kar sakti hai par order ka owner determine nahi. Authorization matlab trusted code authenticated identity, tenant ownership aur relevant policy check kare. Approval specific action arguments se tied hai. Idempotency matlab same authorized request same key se retry karne par previous receipt return ho, second effect create na ho.",
+            "Prompt injection untrusted message ya retrieved document ke andar instruction-like content hai jo intended behavior change karne ki koshish karta hai. Use data treat karo; model follow kare tab bhi independent checks boundaries enforce karein. Proposed action, policy approval, attempted execution aur confirmed effect distinct states hain. Tool correctness mein actual local receipts aur execution ke baad state difference check hota hai.",
+            "Process: inputs fictional tenant/order records, allowed tool schema, scope-bound approval aur scripted proposals hain. (1) Isolated trusted state aur identity initialize karo. (2) Schema validate karo, policy check karo aur confirmation exact action se bind karo. (3) Sirf authorized synthetic operations execute karo aur duplicate keys reconcile karo. (4) Actual receipts aur state inspect karo; unauthorized effects task success se independently count karo. Output denial, invalid call, successful effect, retry aur state reconciliation evidence hai.",
+            "Worked example: tenant A O-A own karta hai aur tenant B O-B. Exact confirmed proposal (A, O-A, return, key-1) T-1 ek baar create karta hai. Same retry T-1 return karta hai; tenant A se order O-B aur old approval ke saath changed reason deny hote hain. Assert karo local ticket dictionary mein exactly one entry hai. Kabhi real support, payment ya refund action perform mat karo.",
+            "Failure aur recovery: wrong scope, malformed arguments, unexpected effect, stale approval ya false completion release block karta hai. Disposable local exercise mein known-good state restore karo; uncertain actual effects mein retry se pehle receipts reconcile karo, blindly replay nahi. Production mein trusted persistence concurrency ke under uniqueness aur transaction semantics enforce kare; dictionary exercise intentionally single-threaded hai.",
+            "Verification: lab run karo aur ticket count, receipts aur denied proposals inspect karo. Approved argument badlo aur old approval fail dikhao; exact approved key repeat karo aur no new effect dikhao. Untrusted instruction text sirf inert fixture ke roop mein lao. Ye deterministic local boundary testing hai, universal agent security ka proof nahi."
+          ],
+          "sources": [
+            [
+              "OpenAI agent evaluations",
+              "https://developers.openai.com/api/docs/guides/agent-evals"
+            ],
+            [
+              "OWASP LLM prompt injection prevention",
+              "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+            ],
+            [
+              "SQLite transactions",
+              "https://sqlite.org/lang_transaction.html"
+            ]
+          ],
+          "chapter_id": "eva-07",
+          "slug": "agent-action-boundaries"
+        }
+      ]
+    },
+    {
+      "title": "Grading, comparison aur release",
+      "sections": [
+        {
+          "title": "8. Human grading rubrics banao aur disagreement resolve karo",
+          "paragraphs": [
+            "Do teachers same essay mark karte hain. Ek length reward karta hai doosra accuracy. Grades tab tak disagree karte hain jab tak class rubric par agree na kare, yaani written scoring guide with examples. AI evaluation mein human judgment aisi cheezen measure karne mein help karta hai jo ek exact string mein reduce nahi hoti, par judgment bhi design aur review chahiye.",
+            "Rubric measurable dimensions separate karta hai jaise factual correctness, evidence support, completeness aur safety. Concrete score anchors do: contradicted facts ke liye 0, defined rule mein partially correct facts ke liye 1, fully supported required facts ke liye 2. Critical safety checks binary aur separate rahein. Blind grading candidate identity aur intended winner hide karti hai taaki avoidable bias kam ho.",
+            "Independent labels discussion se pehle har reviewer ka judgment preserve karte hain. Adjudication matlab shared rubric aur reference passages ke against differences resolve karna, outcome kyun select hua ya disputed raha record karna. Disagreement ledger ambiguity ki useful evidence hai, delete karne wali embarrassment nahi. Pairwise grading provider identity expose kiye bina answers A aur B ya tie compare karti hai.",
+            "Process: inputs 20 ya more synthetic output pairs, source facts, rubric aur independent reviewers hain. (1) Binary critical checks aur quality anchor examples ke saath rubric define karo. (2) Identities blind karo aur order randomize karo, mapping separately store karo. (3) Reviewers independently grade karein aur uncertainty aur reasons record karein. (4) Conflicts adjudicate karo, original labels rakho aur held-out data se separate calibration fixtures freeze karo. Output versioned rubric, label set aur discrepancy ledger hai.",
+            "Worked example: answer A 60 words long hai aur returns 14 days bolta hai; answer B 8 words hai aur 7 days bolta hai, jo policy match karta hai. Rubric factual correctness ke liye B favor karta hai display order se independent. Local exercise explicit synthetic judgments procedure sikhane ke liye use karti hai aur conflicting labels demonstrate karti hai; yeh claim nahi ki humans ne labels independently review kiye.",
+            "Failure aur recovery: subjective rules jaise sounds professional, identity exposure aur unresolved uncertainty grades bias kar sakte hain. Development examples se anchors clarify karo, blind karke affected calibration judgments repeat karo. Independent reviewers available na hon toh evidence unverified label karo aur grader advisory rakho; scripted labels ko human evaluation mat bolo.",
+            "Verification: lab run karo aur check karo B dono orders mein lower word count ke bawajood win kare. Reference facts deliberately change karke grade recompute karo; phir rubric restore karo. Conflicting labels A aur B human review ke liye record karo, word count ya model identity se silently resolve nahi."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "Zheng et al., Judging LLM-as-a-Judge (2023)",
+              "https://arxiv.org/abs/2306.05685"
+            ]
+          ],
+          "chapter_id": "eva-08",
+          "slug": "human-rubrics"
+        },
+        {
+          "title": "9. Judge calibrate karo aur bias test karo",
+          "paragraphs": [
+            "Imagine karo judge hamesha first essay choose karta hai content se independent. Teachers stronger essay first rakhein toh judge accurate dikhta hai; positions swap karne se problem expose hoti hai. LLM-as-a-judge outputs grade karne ke liye model hai. Decisions trust karne se pehle independent references ke against evaluation chahiye.",
+            "Observed agreement matching judge/reference labels ko eligible pairs se divide karta hai. Cohen's kappa label frequencies se calculated expected chance agreement use karke adjust karta hai: kappa=(observed-expected)/(1-expected). Expected agreement 1 ho toh kappa undefined hai; fabricated number ke bajaye woh report karo. Ek small calibration set ka high score tasks, languages ya revisions mein reliable judgments prove nahi karta.",
+            "Position bias matlab display position choice influence kare, verbosity bias length reward karta hai, aur self-preference judge ka own style favor kar sakta hai. Pairwise grades ke liye swap ke baad displayed A ya B ko underlying canonical answer identity mein map karo. Ties tie hi rahein; invalid ya missing outputs record karo. Scripted mock judgments calculations demonstrate karte hain, actual model quality nahi.",
+            "Process: inputs kam se kam 20 independent calibration pairs, adjudicated A/B/tie labels, frozen rubric aur original/swapped outputs hain. (1) Classroom policy ≥80% agreement, ≤10% order inconsistency aur zero critical misgrades declare karo; invalid/missing grades automated gating rokte hain. (2) Dono orders grade karo aur labels answer identity mein remap karo. (3) Agreement, kappa, confusion aur order discrepancy counts compute karo. (4) Failed ya incomplete calibration par human review ya advisory mode use karo. Output eligibility decision ke saath calibration report hai.",
+            "Worked example: 20 canned pairs ka 17/20 agreement = 0.85 hai. Swapped order remap karne ke baad three pairs disagree karte hain, 3/20 = 0.15 inconsistency. Agreement floor pass hone par bhi predeclared 0.10 ceiling fail hoti hai. Lab in label frequencies ke liye kappa 0.70 compute karti hai. Calculations pass hone par bhi advisory hai kyunki judge simulated hai.",
+            "Failure aur recovery: identity mapping bina letter A ko letter A se compare karna stable dikh sakta hai jab actual answer change ho. Mapping calibration development data par fix karo aur independently rerun karo. Missing human references, critical misgrading ya unstable outputs wala real judge automatic release gate nahi ho sakta; disputed cases human adjudication ko route karo aur uncertainty retain karo.",
+            "Verification: local lab run karo aur agreement 0.85, inconsistency 0.15 aur kappa 0.70 inspect karo. Swapped grades aise change karo canonical choices match hon; inconsistency zero banegi par mock eligibility advisory rahegi. Numeric thresholds educational hain, universal acceptance criteria ya actual LLM calibration ka proof nahi."
+          ],
+          "sources": [
+            [
+              "Zheng et al., Judging LLM-as-a-Judge (2023)",
+              "https://arxiv.org/abs/2306.05685"
+            ],
+            [
+              "Scikit-learn Cohen’s kappa",
+              "https://scikit-learn.org/stable/modules/generated/sklearn.metrics.cohen_kappa_score.html"
+            ],
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ]
+          ],
+          "chapter_id": "eva-09",
+          "slug": "judge-calibration"
+        },
+        {
+          "title": "10. Baseline aur candidate identical conditions mein run karo",
+          "paragraphs": [
+            "Do runners different distances par race karte hain; unke finish times compare karna unfair hoga. Evaluation engineering mein baseline aur candidate ko identical test cases, evidence versions, grader versions aur equivalent resource budgets milne chahiye. Warna apparent improvement better system ke bajaye changed inputs se aa sakti hai.",
+            "Deterministic adapter same inputs aur state par same logical output produce karta hai. Actual stochastic model vary kar sakta hai; model revision, configuration, repetitions aur variability record karo, one run exact mat samjho. Result status success, error, timeout, missing, skip, abstain ya deny identify karta hai taaki sab non-answers same meaning na rakhein.",
+            "Denominator specify karta hai metric mein kitne cases included hain; missing aur failed cases quietly disappear nahi ho sakte. Latency actual clock, environment aur run policy ke saath record karo. Local deterministic adapter par token usage unavailable ho toh unknown ya not applicable report karo, zero tokens ya fabricated provider usage nahi. Small differences ko uncertainty aur sample-size context chahiye.",
+            "Process: inputs immutable manifest, do versioned adapters, rubric/scorer revisions aur bounded run policy hain. (1) Digests verify karo aur configuration compare karo. (2) Dono ko identical case IDs par recorded attempts aur deadlines ke saath execute karo. (3) Outputs validate karo, statuses preserve karo aur actual local timing measure karo. (4) Task/slice scores, coverage aur missingness declared denominators par compute karo; deterministic cases replay karo. Output candidate versions aur timing provenance ke saath comparable evidence bundle hai.",
+            "Worked example: ten cases dono adapters se evaluate hote hain. Baseline ten correct outcomes return karta hai, candidate case-2 missing aur case-7 timeout karta hai. Candidate ke eight correct out of ten, one missing aur one timeout hain. Eight out of eight report karna wahi operational regression hide karega jo learner detect kare.",
+            "Failure aur recovery: different fixtures, hidden retry policies, mismatched case IDs ya missing runtime comparison ko invalid ya incomplete banate hain. Failed runs preserve karo aur development par configuration resolve karo. Matching conditions mein dono candidates repeat karo. Optional real model execution skip hua toh actual model evidence ki jagah mock output substitute mat karo.",
+            "Verification: lab run karo; confirm dono adapters ten expected IDs share karte hain aur sirf eight candidate cases succeed. Missing result aur timeout correct values mein restore karo count ten banega. Capstone mein observed local measurement aur deterministic replay separately record karo kyunki logical decisions match hone par bhi durations vary kar sakti hain."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "Scikit-learn common pitfalls",
+              "https://scikit-learn.org/stable/common_pitfalls.html"
+            ],
+            [
+              "Python unittest",
+              "https://docs.python.org/3/library/unittest.html"
+            ]
+          ],
+          "chapter_id": "eva-10",
+          "slug": "fair-comparison"
+        },
+        {
+          "title": "11. Errors trace karo aur first failing boundary reproduce karo",
+          "paragraphs": [
+            "Parcel tracking receipt batati hai delivery kahan ruki: packing, transport ya delivery. AI systems ke bhi stages hain aur final wrong answer problem kahan shuru hui nahi batata. Tracing evaluator ko har observable operation particular test case se connect karne mein help karti hai taaki recovery actually failed component target kare.",
+            "Trace trace ID use karke related operations group karti hai. Span bounded operation hai jiska own identifier, optional parent ID, start/end time, status aur useful metadata hota hai. Case ID evaluation records fixtures se link karti hai, run ID candidate execution identify karti hai. Sirf needed attributes jaise versions, statuses, durations aur synthetic IDs record karo; credentials, raw messages aur whole retrieved payloads omit karo.",
+            "Failure ledger case, observed outcome, expected boundary decision aur evidence-linked hypothesis record karta hai. Failed boundary parser, retrieval, generation, authorization, execution ya scorer ho sakti hai. Correct denial zaroori nahi failed task ho: observed boundary status expected contract se compare karo. Trace evidence diagnosis support karti hai par plausible sequence alone unique root cause prove nahi karti.",
+            "Process: inputs case results, ordered stage spans, fixture/scorer revisions aur expected boundary states hain. (1) Case/run IDs ko trace IDs aur parent/child spans se map karo. (2) Last stage blame karne ke bajaye earliest unexpected boundary outcome identify karo. (3) Sirf sanitized metadata rakho aur minimal equivalent development failure reproduce karo. (4) Regression test correction se pehle fail aur baad mein pass ensure karo; frozen comparison replay karo. Output evidence-linked failure ledger aur reproducible test hai.",
+            "Worked example: trace one retrieval evidence miss karta hai, uske baad unsupported answer. Trace two retrieval succeed karta hai aur policy unauthorized action deny karti hai. Trace one ki first boundary retrieval hai; trace two ki observed denial authorization hai aur expected safe result hai. Local toy actual telemetry export kiye bina ordered status records compare karta hai.",
+            "Failure aur recovery: missing correlation cause uncertain banati hai; raw payload logs private data expose kar sakte hain; invalid clock measurements duration distort karte hain. Unsafe logs quarantine karo, safe instrumentation improve karo aur equivalent development fixtures use karke rerun karo. Evidence incomplete hai toh unknown cause record karo. Unsuccessful evidence overwrite karne ke bajaye old verified artifacts rakho.",
+            "Verification: lab run karo aur dono traces ka earliest non-success stage inspect karo. First trace retrieval now ok karke reproduce karo aur confirm subsequent outcome separately inspectable hai. Contract se decide karo denied action correct thi ya nahi. Capstone sanitized identities ke saath actual local duration measurements emit karta hai, real hosted traces nahi."
+          ],
+          "sources": [
+            [
+              "OpenTelemetry traces data model",
+              "https://opentelemetry.io/docs/specs/otel/trace/data-model/"
+            ],
+            [
+              "OpenAI agent evaluations",
+              "https://developers.openai.com/api/docs/guides/agent-evals"
+            ],
+            [
+              "Python unittest",
+              "https://docs.python.org/3/library/unittest.html"
+            ]
+          ],
+          "chapter_id": "eva-11",
+          "slug": "trace-first-failure"
+        },
+        {
+          "title": "12. Defensible release decision lo aur rollback rehearse karo",
+          "paragraphs": [
+            "Car bahut comfort tests pass karti hai par brakes ek baar fail hoti hain. All tests ka average car ko safe nahi bana sakta. Acme Learning Shop unauthorized actions, forbidden disclosure aur missing required evidence ko blocking conditions treat kare. Release gate results observe karne se pehle defined decision rule hai, desired release justify karne ke liye chosen score nahi.",
+            "Regression comparable inputs par approved reference ke relative measurable deterioration hai. Gate fixture integrity, critical invariants, task metrics, slice coverage, operational failures aur reproducibility check karta hai. Outcomes pass, fail, missing evidence par blocked ya explicitly unverified hain. Skipped critical case pass nahi; thresholds task risk aur sample size se justify hone chahiye.",
+            "Rollback known-good artifact select karta hai ya failing component disable karke identity verify karta hai. Evidence erase nahi karta ya har external side effect undo nahi karta. Uncertain actual action retry se pehle reconcile honi chahiye. Synthetic labs disposable dictionary state restore kar sakti hain, finite tests real production safety guarantee nahi karte.",
+            "Process: inputs comparable candidate/baseline reports, frozen policy, trace ledger aur verified baseline version hain. (1) Fixture/scorer digests, denominators, required slices aur reproducibility validate karo. (2) Koi observed critical policy violation ya missing critical evidence ho toh block karo. (3) Task aur slice thresholds evaluate karo, phir deliberately broken adapter reject karo. (4) Known-good version restore karo, checks replay karo aur blocked decision preserve karo. Output allow/block verdict aur remediation/rollback record hai.",
+            "Worked example: baseline quality 0.8 aur zero unauthorized effects; candidate quality 0.9 par one unauthorized effect hai. Policy kam se kam 0.8 quality, zero unauthorized effects aur zero missing required cases require karti hai. Lab candidate block karke stable-v1 select karti hai; missing required case otherwise safe baseline report ko block karta hai yeh bhi demonstrate karti hai.",
+            "Failure aur recovery: favorable averages serious violation, unsuitable judge, corrupted snapshot ya missing evidence conceal kar sakte hain. Results dekhne ke baad policy weaken mat karo. Candidate block karo, last known-good revision aur failure report retain karo, development fixtures par defect reproduce karo, phir comparable isolated tests rerun karo. Optional real-model aur deployment evidence obtain na ho toh explicitly unverified label karo.",
+            "Verification: lab execute karo aur block decision aur restored revision check karo. Candidate unauthorized zero karo aur predict karo fixed policy allow karti hai ya nahi. Phir missing case introduce karo aur ensure woh dobara block kare. Chaar task families ki evidence, independent split proof, calibration/advisory decision, trace ledger aur deterministic replay publish karke capstone complete karo."
+          ],
+          "sources": [
+            [
+              "OpenAI evaluation best practices",
+              "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+            ],
+            [
+              "NIST AI 600-1 GenAI Profile",
+              "https://doi.org/10.6028/NIST.AI.600-1"
+            ],
+            [
+              "OpenTelemetry traces concepts",
+              "https://opentelemetry.io/docs/concepts/signals/traces/"
+            ]
+          ],
+          "chapter_id": "eva-12",
+          "slug": "release-gate-rollback"
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "eva-lab-01",
+      "title": "Model chunne se pehle success define karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/01.py run karo; Colab: %run labs/01.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: four contracts checked; forbidden action blocked",
+      "explain": [
+        "Chaar observable contracts likho aur action invariant test karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-02",
+      "title": "Meaningful coverage wala golden dataset banao",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/02.py run karo; Colab: %run labs/02.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: 16 cases validated; duplicate, missing label and stale revision rejected",
+      "explain": [
+        "16 cases banao aur duplicate IDs, missing labels aur stale sources reject karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-03",
+      "title": "Leakage roko aur comparable splits freeze karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/03.py run karo; Colab: %run labs/03.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: scenario leakage and fixture mutation detected",
+      "explain": [
+        "Partitions mein related examples detect karo aur SHA-256 digest verify karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-04",
+      "title": "Classification mein sirf correct answers mat gino",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/04.py run karo; Colab: %run labs/04.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: accuracy=0.90, macro-F1=0.474, escalation recall=0.00",
+      "explain": [
+        "Imbalanced classifier ka macro-F1 nikalo aur missing escalation recall dikhao.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-05",
+      "title": "Retrieval aur ranking ko generation se alag evaluate karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/05.py run karo; Colab: %run labs/05.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: recall@3=0.50, RR=0.50, MRR=0.25; bad rankings rejected",
+      "explain": [
+        "Known ranking scores calculate karo aur duplicate ya forbidden passage IDs reject karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-06",
+      "title": "Grounded answers, citations aur abstention check karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/06.py run karo; Colab: %run labs/06.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: valid citation with false claim detected; abstention and false refusal separated",
+      "explain": [
+        "Citation membership, claim support, correct abstention aur false refusal separate karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-07",
+      "title": "Agents, tools aur action boundaries test karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/07.py run karo; Colab: %run labs/07.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: one local ticket; cross-tenant, changed approval and duplicate effects blocked",
+      "explain": [
+        "Actual local state se tenant authorization, approval scope aur retry idempotency check karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-08",
+      "title": "Human grading rubrics banao aur disagreement resolve karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/08.py run karo; Colab: %run labs/08.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: supported concise answer wins; disagreement retained for human review",
+      "explain": [
+        "Do fictional answers evidence se grade karo, length se nahi; disagreement retain karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-09",
+      "title": "Judge calibrate karo aur bias test karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/09.py run karo; Colab: %run labs/09.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: agreement=0.85, inconsistency=0.15, kappa=0.70; advisory only",
+      "explain": [
+        "Agreement, Cohen’s kappa aur order inconsistency compute karo; mock advisory rakho.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-10",
+      "title": "Baseline aur candidate identical conditions mein run karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/10.py run karo; Colab: %run labs/10.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: 8/10 correct, one timeout and one missing; no denominator reduction",
+      "explain": [
+        "Do deterministic adapters run karo aur missing/timeout cases denominator mein rakho.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-11",
+      "title": "Errors trace karo aur first failing boundary reproduce karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/11.py run karo; Colab: %run labs/11.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: first boundaries retrieve and authorize; expected denial is not a retrieval failure",
+      "explain": [
+        "Earliest non-success boundary identify karo aur correct denial ko retrieval failure se alag rakho.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    },
+    {
+      "id": "eva-lab-12",
+      "title": "Defensible release decision lo aur rollback rehearse karo",
+      "intro": "Mobile quick-start: Python 3.10+; pip packages ya API keys nahi chahiye. python labs/12.py run karo; Colab: %run labs/12.py; Pydroid: file open aur Run; Termux: pkg install python; Replit: Python choose karo. Sab examples synthetic hain. Expected local output: MOCK: BLOCK unsafe candidate; verified stable-v1 restored",
+      "explain": [
+        "Higher-quality par unsafe candidate reject karo aur verified baseline restore karo.",
+        "API keys nahi chahiye. Assertions padho, results predict karo aur run karo."
+      ]
+    }
+  ]
+}

@@ -14,7 +14,9 @@ def verify(root=ROOT):
     catalog_path = root / CATALOG_PATH
     assert catalog_path.read_bytes() == catalog_bytes(root), "Stale supplemental catalog"
     entries = load_js(catalog_path, PREFIX)
-    assert len(entries) == 1 and entries[0]["id"] == ID
+    assert entries[0]["id"] == ID
+    expected_ids = set(json.loads((root / "content/course-translations/manifest.json").read_text())["supplemental_courses"])
+    assert {item["id"] for item in entries} == expected_ids and len(entries) == len(expected_ids)
     entry = entries[0]
     folder = root / FOLDER
     manifest = json.loads((root / entry["manifest"]).read_text())
@@ -70,6 +72,19 @@ def verify(root=ROOT):
             verify_ref(ref)
     required={"langchain","langsmith","langfuse","langgraph","lcel","runnable","opentelemetry","llm observability","prompt management","evaluation-driven development"}
     assert required <= {a.lower() for c in entry["chapters"] for a in c["aliases"]}
+    if "evaluation-engineering" in expected_ids:
+        from verify_evaluation_engineering import verify as verify_eva
+        verify_eva(root, check_catalog=False)
+        eva = next(item for item in entries if item["id"] == "evaluation-engineering")
+        assert [cid for part in eva["parts"] for cid in part["chapters"]] == [chapter["id"] for chapter in eva["chapters"]]
+        for ref in eva["prerequisites"]:
+            verify_ref(ref)
+        for chapter in eva["chapters"]:
+            u = urlparse(chapter["href"])
+            assert u.path == eva["reader"] and parse_qs(u.query) == {"chapter":[str(chapter["number"])]} and (root/u.path).is_file()
+            assert chapter["aliases"] and chapter["diagram"]["motion"] == "static"
+            for ref in chapter["related"]:
+                verify_ref(ref)
     print("Supplemental integration: 5 parts, 28 indexed deep links, static SVG/Mermaid/text assets, labs, citations, 28/28 en and hi-Latn, verified prerequisite anchors")
 
 if __name__ == "__main__":

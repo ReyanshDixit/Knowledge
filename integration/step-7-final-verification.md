@@ -204,3 +204,131 @@ python scripts/verify_langchain_presentation.py
 [Consolidation PR #316](https://github.com/ReyanshDixit/Knowledge/pull/316) squash-merged at 406f66b, both hosted checks passed, branch deleted. It adds this report, the external link evidence and the contributor index. The second [PR #317](https://github.com/ReyanshDixit/Knowledge/pull/317) addresses only the header, verification and evidence; exact hosted check and merge status are recorded on the PR. Reverting the header PR restores
 the original reader chrome; reverting the consolidation PR removes only the
 new links/report. No canonical content or locale identity is changed.
+
+## Evaluation Engineering follow-up
+
+The expanded Step 7 also implements the approved EVA outline. The preceding report
+records the initial consolidation and header repair; the following is the fresh
+scan and additive course-delivery audit. No prior artifact was missing. Main
+before this addition was `5c573d073ab7a5f166876ecba0e840ac405531aa`; the fresh
+checkout was clean and up to date, and the GitHub open PR collection was empty.
+
+| Prior deliverable | Verified main artifact | Merged PR |
+| --- | --- | --- |
+| Gap matrix | `audit/gap-matrix.md` | [#308](https://github.com/ReyanshDixit/Knowledge/pull/308) |
+| Curriculum proposal | `design/curriculum-proposal.md` | [#309](https://github.com/ReyanshDixit/Knowledge/pull/309) |
+| EVA outline | `design/evaluation-engineering-outline.md` | [#310](https://github.com/ReyanshDixit/Knowledge/pull/310) |
+| LangChain course | 28 chapters, 5 parts | [#311](https://github.com/ReyanshDixit/Knowledge/pull/311) |
+| Presentation audit | `audit/presentation-consistency-langchain.md` | [#312–314](https://github.com/ReyanshDixit/Knowledge/pull/314) |
+| Integration | `integration/langchain-ecosystem-integration-report.md` | [#315](https://github.com/ReyanshDixit/Knowledge/pull/315) |
+| Header and initial verification | Report, shared CSS, 10 screenshots | [#316](https://github.com/ReyanshDixit/Knowledge/pull/316), [#317](https://github.com/ReyanshDixit/Knowledge/pull/317) |
+
+The new [Evaluation Engineering course](../content/courses/evaluation-engineering/README.md)
+implements the 12 exact outline titles across three ordered parts. Each chapter
+has seven aligned original paragraphs (English and Roman Hinglish), an everyday
+analogy, process inputs/outputs and failure/recovery, a synthetic worked example,
+references, a static SVG with Mermaid/ASCII equivalents, and an editable
+standard-library-only Python mock lab. The [English assessment](../content/courses/evaluation-engineering/assessment.md)
+and [Hinglish assessment](../content/courses/evaluation-engineering/assessment-hi-Latn.md)
+include the quiz, rubric and Acme Learning Shop capstone. The
+[reference capstone](../content/courses/evaluation-engineering/labs/capstone.py)
+uses 60 frozen held-out cases across four task families, four development cases,
+20 separate scripted calibration pairs, actual local measurements, a blocked
+unauthorized synthetic action, blocked missing cases and deterministic baseline
+restoration. Scripted judge evidence is advisory; it is not independent human
+or live-model validation.
+
+Catalog, search and navigation use a separate `evaluation-engineering`
+supplemental entry; canonical coverage stays 13 courses and existing locale packs
+are unchanged. The shared reader reuses the existing header CSS and maintains
+separate saved progress and locale keys. The SEO builder generates two additional
+crawlable bilingual course indexes. The 12 deep links, aliases, diagram assets,
+labs, and related prerequisite anchors are registered. Existing LangChain
+lesson text and translations are byte-identical.
+
+The exact old header cause was a translucent white top region over a blurred
+background, compounded by the dialog backdrop painting over the top and absent
+safe-area padding. PR #317 already fixed it on main. A fresh baseline replay of
+106 screenshots and 84 LangChain chapter presentation comparisons passed;
+all five replayed after-screenshots match the committed images byte for byte.
+No second header patch or duplicate PR is justified. The new EVA reader
+inherits the same full-bleed style. Its [new screenshot evidence](step-7-eva-header/README.md)
+records 61/61 Chromium checks, at widths 320/393/768/1440, light and dark
+preference, top and scrolled, browse/search/chapter drawers and direct reader
+links, plus actual CDP simulated top inset of 32 CSS pixels. Top pixels were
+white RGB255, controls had adequate contrast, no overflow or overlap, and
+header height stayed 56/64px or 88px with the simulated inset.
+[Original before/after evidence](step-7-header-before-after/README.md) remains
+unchanged.
+
+### EVA and regression evidence
+
+- All 12 standard-library scripts ran successfully in isolated local Python with
+  network access blocked and matched fixed expected outputs; both language
+  packs, 77 hashed artifacts, diagrams and exact source-to-pack schema verified.
+- Capstone known-bad adapter blocked; the healthy candidates passed; missing
+  rows and an entire missing task family block rather than crash or pass.
+- Actual pinned Pyodide at 393 CSS pixels ran labs 1, 4 and 9 in the editable
+  reader with exact output. All 12 chapter aliases, all 12 chapters, diagrams,
+  English/Hinglish parity and 22 adjacent links per tested width passed at
+  393 and 1440. Physical mobile execution remains unverified.
+- All 16 EVA primary source URLs returned HTTP 200. Full baseline external
+  replay normalized by removing fragments found 487 HTTP 200, 31 HTTP 403,
+  two HTTP 503, one HTTP 410. Existing exceptions remain documented in the
+  [external link report](step-7-external-links.md). No canonical source was
+  modified solely to repair an external link.
+- The Fine-tuning Markdown and JavaScript SHA-256 digests remain
+  `ce1365a810c527f03c0b962e23c53043bfd377879061f06e59b931f7e42e4e59` and
+  `354c7178f65a92c27608d8aaa5deb9f734f7cd1dfea0186df94d715d88c7846b`.
+  Existing source, structured pack and canonical catalog bytes are unchanged.
+  The sole parent manifest content change is the new supplemental entry.
+
+### Consolidated verification results
+
+All 43 repository Python verification scripts and all six Node verification
+scripts completed successfully during this delivery. Unchanged canonical
+course checks started while the new supplement was being assembled; the
+affected supplemental, catalog, translation, reader, SEO, header and
+content-schema checks ran against the integrated candidate. The original
+worker VM test initially hit its 20-second local timeout while other
+checks ran; the unmodified test passed on retry with the exact pinned
+runtime assets. No timeout or check was weakened.
+
+| Check | Result |
+| --- | --- |
+| `verify_evaluation_engineering.py`, `verify_supplemental_integration.py`, `verify_catalog_courses.py`, `verify_langchain_course.py`, `verify_course_translations.py` | Pass: exact chapter-source/pack parity, 12 EVA and 28 LangChain chapters/labs, 77 EVA hashes, existing 278 structured translations. |
+| `verify_evaluation_engineering_browser.py`, `verify_langchain_integration_browser.py`, `verify_langchain_mobile.py` | Pass: EVA 12/12 and LangChain 28/28 navigation at 393/1440, aliases and adjacent links; 3 EVA and 28 LangChain actual Pyodide labs, LangChain capstone. |
+| EVA capstone actual Pyodide at 393px | Pass: exact native Python result with nonlocal network blocked; 60 held-out, known-bad blocked, baseline restoration. |
+| `verify_eva_header.py`, `verify_header_full_bleed.py`, `verify_langchain_presentation.py` | Pass: 61 + 106 header snapshots, 84 presentation checks, all 28 LC title searches/sidebar clicks at mobile and desktop. |
+| All other 30 Python `verify_*.py` scripts | Pass: original course hashes, workshops, programming, technical-depth browser checks, 65 original diagrams, reading and navigation. |
+| All six Node `verify_*.cjs` scripts | Pass: real model calculations and pinned worker engines, package graphs, UTF-8 output limit, network rejection. |
+| `build_langchain_course.py --check`, `build_supplemental_catalog.py --check` | Pass: LC unchanged; two supplemental entries, 40 chapters and diagrams. |
+| `translation_packs.py verify`, `translation_coverage.py` | Pass: 24 verified Fine-tuning packs; canonical 13-course denominator unchanged, EVA en/hi-Latn 12/12 separately registered. |
+| `build_seo_site.py`, `verify_seo_site.py`, `test_seo_slugs.py`, `verify_seo_browser.py` | Pass: 13,238 pages, 15 courses, 319 published course-language versions, sitemap and reciprocal hreflang, 12,915 canonical chapter URLs, seven slug tests, no-JS EVA/LC anchor and live reader links at 393/1440. |
+| Markdown lint | All changed and eligible repository Markdown passes. Full scan found one pre-existing MD047 trailing-newline violation in the protected `content/fine-tuning.md`; baseline file reproduces it. It is intentionally not repaired because source bytes must remain unchanged. |
+| Internal document links | Pass: 653 locally resolved document links before the final evidence-only report update, no missing targets. Generated index crawler verifies actual anchors. |
+| External links | 16/16 EVA primary URLs HTTP 200; 34 legacy destinations returned 403, 503 or 410. Existing exceptions are preserved and explicitly reported, not counted as successful links. |
+
+The original Fine-tuning translation source SHA-256 remains
+`a40ce7f5103dd9a8a1aa77ed7ca7de4d96af259edaecbd5f00bfde7ecc47398b`.
+The canonical JSON/JS/Markdown source and existing translation bytes
+were checked against main, with the parent manifest changing only by the
+new supplemental entry. Existing LangChain source and locale digests are
+unchanged.
+
+**Delivery PR:** [#318 — Add Evaluation Engineering course](https://github.com/ReyanshDixit/Knowledge/pull/318),
+branch `curriculum/step-7-evaluation-engineering`. The initial complete
+candidate head `cbae37998e86c97f5547f93e88addd4cb7eaeda5` passed both
+hosted checks: Knowledge SEO validation run
+[52468469213](https://github.com/ReyanshDixit/Knowledge/actions/runs/52468469213)
+and GitGuardian Security Checks. This final report update is documentation
+only and the PR must pass the hosted checks again at its exact final head
+before squash merge. The live PR is the authority for final merge state.
+PR #317 supplies the already merged header implementation and screenshot
+pair; no redundant second header PR was opened.
+
+**Unverified/deferred:** physical iPhone/Android Safari and native mobile
+Python app runs; independent human rubric agreement, live model judgment
+and deployed production evidence; immutable Fine-tuning newline and
+existing external source exceptions. No new paid API, secrets, personal
+records, hosted service or real-world actions were introduced.

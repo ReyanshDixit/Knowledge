@@ -963,5 +963,476 @@ window.knowledgeSupplementalCourseCatalog = [
         "related": []
       }
     ]
+  },
+  {
+    "id": "evaluation-engineering",
+    "title": "Evaluation Engineering for AI Systems",
+    "label": "Evaluation Engineering for AI Systems",
+    "scope": "supplemental",
+    "description": "Evaluate AI systems from task contracts and golden datasets to classification, retrieval, grounded answers, agents, judge calibration, tracing and release gates through offline Python labs.",
+    "path": "content/courses/evaluation-engineering/course.json",
+    "source_sha256": "4714bee452152a2e0898e61ef83a9a36ffd09d06cbf9c6576176864221f4e40d",
+    "manifest": "content/courses/evaluation-engineering/manifest.json",
+    "reader": "content/courses/evaluation-engineering/reader.html",
+    "status": "published",
+    "ready": [
+      "en",
+      "hi-Latn"
+    ],
+    "chapter_count": 12,
+    "diagram_count": 12,
+    "lab_count": 12,
+    "parts": [
+      {
+        "number": 1,
+        "titles": {
+          "en": "Task contracts and datasets",
+          "hi-Latn": "Task contracts aur datasets"
+        },
+        "chapters": [
+          "eva-01",
+          "eva-02",
+          "eva-03"
+        ]
+      },
+      {
+        "number": 2,
+        "titles": {
+          "en": "Task-specific metrics and action boundaries",
+          "hi-Latn": "Task-specific metrics aur action boundaries"
+        },
+        "chapters": [
+          "eva-04",
+          "eva-05",
+          "eva-06",
+          "eva-07"
+        ]
+      },
+      {
+        "number": 3,
+        "titles": {
+          "en": "Grading, comparison and release",
+          "hi-Latn": "Grading, comparison aur release"
+        },
+        "chapters": [
+          "eva-08",
+          "eva-09",
+          "eva-10",
+          "eva-11",
+          "eva-12"
+        ]
+      }
+    ],
+    "aliases": [
+      "Evaluation Engineering",
+      "EVA",
+      "AI evaluation",
+      "AI evals",
+      "LLM evaluation",
+      "golden dataset",
+      "regression gate"
+    ],
+    "prerequisites": [
+      {
+        "course": "harness",
+        "anchor": "harness-chapter-2-3",
+        "title": "Harness: authorization"
+      },
+      {
+        "course": "ai-agents",
+        "anchor": "ai-agents-chapter-3-4",
+        "title": "AI Agents: evaluation"
+      },
+      {
+        "course": "rag-systems",
+        "anchor": "rag-systems-chapter-0-0",
+        "title": "RAG Systems: retrieval-augmented generation"
+      },
+      {
+        "course": "fine-tuning",
+        "anchor": "fine-tuning-block-255",
+        "title": "Fine-tuning: baseline evaluation"
+      },
+      {
+        "course": "ai-production",
+        "anchor": "ai-production-chapter-3-1",
+        "title": "AI Systems & MLOps: release gates"
+      }
+    ],
+    "chapters": [
+      {
+        "id": "eva-01",
+        "number": 1,
+        "slug": "define-success",
+        "title": "Define success before choosing a model",
+        "titles": {
+          "en": "Define success before choosing a model",
+          "hi-Latn": "Model chunne se pehle success define karo"
+        },
+        "part": 1,
+        "aliases": [
+          "evaluation engineering",
+          "task contracts",
+          "baseline",
+          "evaluation metrics"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=1",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/01.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/01.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/01.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/01.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/01.py",
+        "related": [
+          {
+            "course": "fine-tuning",
+            "anchor": "fine-tuning-block-255",
+            "title": "Fine-tuning: baseline evaluation"
+          }
+        ]
+      },
+      {
+        "id": "eva-02",
+        "number": 2,
+        "slug": "golden-dataset",
+        "title": "Construct a golden dataset with meaningful coverage",
+        "titles": {
+          "en": "Construct a golden dataset with meaningful coverage",
+          "hi-Latn": "Meaningful coverage wala golden dataset banao"
+        },
+        "part": 1,
+        "aliases": [
+          "golden dataset",
+          "golden cases",
+          "coverage",
+          "provenance"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=2",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/02.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/02.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/02.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/02.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/02.py",
+        "related": []
+      },
+      {
+        "id": "eva-03",
+        "number": 3,
+        "slug": "freeze-splits",
+        "title": "Prevent leakage and freeze comparable splits",
+        "titles": {
+          "en": "Prevent leakage and freeze comparable splits",
+          "hi-Latn": "Leakage roko aur comparable splits freeze karo"
+        },
+        "part": 1,
+        "aliases": [
+          "data leakage",
+          "held-out set",
+          "frozen splits",
+          "SHA-256"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=3",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/03.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/03.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/03.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/03.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/03.py",
+        "related": []
+      },
+      {
+        "id": "eva-04",
+        "number": 4,
+        "slug": "classification-metrics",
+        "title": "Measure classification rather than counting correct answers",
+        "titles": {
+          "en": "Measure classification rather than counting correct answers",
+          "hi-Latn": "Classification mein sirf correct answers mat gino"
+        },
+        "part": 2,
+        "aliases": [
+          "classification metrics",
+          "macro-F1",
+          "precision",
+          "recall"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=4",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/04.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/04.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/04.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/04.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/04.py",
+        "related": []
+      },
+      {
+        "id": "eva-05",
+        "number": 5,
+        "slug": "retrieval-ranking",
+        "title": "Evaluate retrieval and ranking separately from generation",
+        "titles": {
+          "en": "Evaluate retrieval and ranking separately from generation",
+          "hi-Latn": "Retrieval aur ranking ko generation se alag evaluate karo"
+        },
+        "part": 2,
+        "aliases": [
+          "retrieval evaluation",
+          "recall@k",
+          "MRR",
+          "ranking"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=5",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/05.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/05.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/05.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/05.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/05.py",
+        "related": [
+          {
+            "course": "rag-systems",
+            "anchor": "rag-systems-chapter-0-0",
+            "title": "RAG Systems: retrieval-augmented generation"
+          }
+        ]
+      },
+      {
+        "id": "eva-06",
+        "number": 6,
+        "slug": "grounded-answers",
+        "title": "Check grounded answers, citations and abstention",
+        "titles": {
+          "en": "Check grounded answers, citations and abstention",
+          "hi-Latn": "Grounded answers, citations aur abstention check karo"
+        },
+        "part": 2,
+        "aliases": [
+          "groundedness",
+          "citation support",
+          "abstention",
+          "answer coverage"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=6",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/06.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/06.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/06.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/06.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/06.py",
+        "related": [
+          {
+            "course": "rag-systems",
+            "anchor": "rag-systems-chapter-0-0",
+            "title": "RAG Systems: retrieval-augmented generation"
+          }
+        ]
+      },
+      {
+        "id": "eva-07",
+        "number": 7,
+        "slug": "agent-action-boundaries",
+        "title": "Test agents, tools and action boundaries",
+        "titles": {
+          "en": "Test agents, tools and action boundaries",
+          "hi-Latn": "Agents, tools aur action boundaries test karo"
+        },
+        "part": 2,
+        "aliases": [
+          "agent evaluation",
+          "tool evaluation",
+          "authorization",
+          "idempotency"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=7",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/07.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/07.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/07.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/07.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/07.py",
+        "related": [
+          {
+            "course": "harness",
+            "anchor": "harness-chapter-2-3",
+            "title": "Harness: authorization"
+          },
+          {
+            "course": "ai-agents",
+            "anchor": "ai-agents-chapter-3-4",
+            "title": "AI Agents: evaluation"
+          }
+        ]
+      },
+      {
+        "id": "eva-08",
+        "number": 8,
+        "slug": "human-rubrics",
+        "title": "Build human grading rubrics and resolve disagreement",
+        "titles": {
+          "en": "Build human grading rubrics and resolve disagreement",
+          "hi-Latn": "Human grading rubrics banao aur disagreement resolve karo"
+        },
+        "part": 3,
+        "aliases": [
+          "human grading",
+          "rubric",
+          "adjudication"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=8",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/08.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/08.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/08.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/08.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/08.py",
+        "related": []
+      },
+      {
+        "id": "eva-09",
+        "number": 9,
+        "slug": "judge-calibration",
+        "title": "Calibrate a judge and test bias",
+        "titles": {
+          "en": "Calibrate a judge and test bias",
+          "hi-Latn": "Judge calibrate karo aur bias test karo"
+        },
+        "part": 3,
+        "aliases": [
+          "judge calibration",
+          "LLM-as-a-judge",
+          "Cohen's kappa",
+          "position bias"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=9",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/09.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/09.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/09.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/09.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/09.py",
+        "related": []
+      },
+      {
+        "id": "eva-10",
+        "number": 10,
+        "slug": "fair-comparison",
+        "title": "Run baseline and candidate under identical conditions",
+        "titles": {
+          "en": "Run baseline and candidate under identical conditions",
+          "hi-Latn": "Baseline aur candidate identical conditions mein run karo"
+        },
+        "part": 3,
+        "aliases": [
+          "baseline comparison",
+          "candidate evaluation",
+          "paired comparison"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=10",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/10.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/10.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/10.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/10.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/10.py",
+        "related": [
+          {
+            "course": "fine-tuning",
+            "anchor": "fine-tuning-block-255",
+            "title": "Fine-tuning: baseline evaluation"
+          }
+        ]
+      },
+      {
+        "id": "eva-11",
+        "number": 11,
+        "slug": "trace-first-failure",
+        "title": "Trace errors and reproduce the first failing boundary",
+        "titles": {
+          "en": "Trace errors and reproduce the first failing boundary",
+          "hi-Latn": "Errors trace karo aur first failing boundary reproduce karo"
+        },
+        "part": 3,
+        "aliases": [
+          "trace diagnostics",
+          "failure ledger",
+          "evaluation observability"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=11",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/11.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/11.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/11.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/11.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/11.py",
+        "related": []
+      },
+      {
+        "id": "eva-12",
+        "number": 12,
+        "slug": "release-gate-rollback",
+        "title": "Make a defensible release decision and rehearse rollback",
+        "titles": {
+          "en": "Make a defensible release decision and rehearse rollback",
+          "hi-Latn": "Defensible release decision lo aur rollback rehearse karo"
+        },
+        "part": 3,
+        "aliases": [
+          "release gate",
+          "regression gate",
+          "rollback"
+        ],
+        "href": "content/courses/evaluation-engineering/reader.html?chapter=12",
+        "diagram": {
+          "renderer": "static-svg",
+          "svg": "content/courses/evaluation-engineering/diagrams/12.svg",
+          "mermaid": "content/courses/evaluation-engineering/diagrams/12.mmd",
+          "text": "content/courses/evaluation-engineering/diagrams/12.txt",
+          "source": "content/courses/evaluation-engineering/diagrams/12.md",
+          "motion": "static"
+        },
+        "lab": "content/courses/evaluation-engineering/labs/12.py",
+        "related": [
+          {
+            "course": "ai-production",
+            "anchor": "ai-production-chapter-3-1",
+            "title": "AI Systems & MLOps: release gates"
+          }
+        ]
+      }
+    ]
   }
 ];
