@@ -394,3 +394,124 @@ squash merge is allowed only on green checks at the exact PR head.
 Rollback is a normal revert of this narrowly scoped PR; it restores
 the previous report index and selector without removing EVA, LangChain
 or the independently merged header repair.
+
+## Revised fresh verification results
+
+The new settled-tree replay ran all 43 Python verification scripts,
+all six Node verification scripts and all eight executable builder,
+coverage and slug-test scripts (57 total). CPython 3.12.16,
+Node 24.24.0 and Chromium 158.0.8127.0 were used. Runtime assets
+were fetched from their pinned public URLs and checked against their
+SHA-256 digests. All final script exits were zero.
+
+The first `verify_programming_shell_ui.py` run encountered a CDN fetch
+failure (browser output: `Loading verified local runtime… Failed to fetch`)
+while concurrent browser tests were running. The unmodified direct-CDN
+retry completed at both 393px and 1440px with real Python stdin and reset.
+A second independent replay used the same assertions and hash-verified
+pinned interpreter bytes; it also passed both widths. No script, timeout,
+runtime pin, network guard, or product behavior was weakened.
+
+| Executable check | Final result |
+| --- | --- |
+| `build_course_catalog.py` | Pass (exit 0) |
+| `build_langchain_course.py` | Pass (exit 0) |
+| `build_seo_site.py` | Pass (exit 0) |
+| `build_supplemental_catalog.py` | Pass (exit 0) |
+| `build_visuals.py` | Pass (exit 0) |
+| `test_seo_slugs.py` | Pass (exit 0) |
+| `translation_coverage.py` | Pass (exit 0) |
+| `translation_packs.py` | Pass (exit 0) |
+| `verify_additional_language_examples.py` | Pass (exit 0) |
+| `verify_agents_harness_workshops.py` | Pass (exit 0) |
+| `verify_browser_worker_engines.cjs` | Pass (exit 0) |
+| `verify_catalog_browser.py` | Pass (exit 0) |
+| `verify_catalog_courses.py` | Pass (exit 0) |
+| `verify_chapter_navigation.py` | Pass (exit 0) |
+| `verify_cloud_production_workshops.py` | Pass (exit 0) |
+| `verify_course_translations.py` | Pass (exit 0) |
+| `verify_courses.py` | Pass (exit 0) |
+| `verify_docs_ui.py` | Pass (exit 0) |
+| `verify_english_course_browser.py` | Pass (exit 0) |
+| `verify_eva_header.py` | Pass (exit 0) |
+| `verify_evaluation_engineering.py` | Pass (exit 0) |
+| `verify_evaluation_engineering_browser.py` | Pass (exit 0) |
+| `verify_fine_tuning_lab_model.cjs` | Pass (exit 0) |
+| `verify_fine_tuning_workshop_browser.py` | Pass (exit 0) |
+| `verify_flow_routing.py` | Pass (exit 0) |
+| `verify_foundation_llm_lab_browser.py` | Pass (exit 0) |
+| `verify_foundation_llm_lab_model.cjs` | Pass (exit 0) |
+| `verify_header_full_bleed.py` | Pass (exit 0) |
+| `verify_home_navigation.py` | Pass (exit 0) |
+| `verify_integrated_flowcharts.py` | Pass (exit 0) |
+| `verify_langchain_course.py` | Pass (exit 0) |
+| `verify_langchain_integration_browser.py` | Pass (exit 0) |
+| `verify_langchain_mobile.py` | Pass (exit 0) |
+| `verify_langchain_presentation.py` | Pass (exit 0) |
+| `verify_language_coverage.py` | Pass (exit 0) |
+| `verify_learning_presentation.py` | Pass (exit 0) |
+| `verify_libraries_programming_workshops.cjs` | Pass (exit 0) |
+| `verify_libraries_programming_workshops.py` | Pass (exit 0) |
+| `verify_ml_dl_lab_browser.py` | Pass (exit 0) |
+| `verify_ml_dl_lab_model.cjs` | Pass (exit 0) |
+| `verify_programming_course.py` | Pass (exit 0) |
+| `verify_programming_course_browser.py` | Pass (exit 0) |
+| `verify_programming_runner.py` | Pass (exit 0) |
+| `verify_programming_shell.py` | Pass (exit 0) |
+| `verify_programming_shell_ui.py` | Pass (direct retry and pinned offline replay) |
+| `verify_programming_walkthroughs.py` | Pass (exit 0) |
+| `verify_programming_workshop_templates.py` | Pass (exit 0) |
+| `verify_rag_data_workshops.cjs` | Pass (exit 0) |
+| `verify_rag_data_workshops.py` | Pass (exit 0) |
+| `verify_reading_ui.py` | Pass (exit 0) |
+| `verify_seo_browser.py` | Pass (exit 0) |
+| `verify_seo_site.py` | Pass (exit 0) |
+| `verify_supplemental_integration.py` | Pass (exit 0) |
+| `verify_technical_depth.py` | Pass (exit 0) |
+| `verify_technical_depth_browser.py` | Pass (exit 0) |
+| `verify_worked_examples.py` | Pass (exit 0) |
+| `verify_workshop_links.py` | Pass (exit 0) |
+
+The two catalog/visual builders and `translation_packs.py verify` were
+executed in a disposable checkout. The latter reserializes its existing
+manifest; that change was discarded and never staged. The two
+supplemental builders used `--check`. The SEO builder used
+`--output` in a temporary destination with `https://knowledge.example/`
+as the placeholder domain. No deployment was attempted.
+
+| Additional acceptance check | Final result |
+| --- | --- |
+| Outline and chapter blocks | Pass: 12/12 exact titles, six required components, 84 aligned English/Roman Hinglish paragraphs, 77 artifact hashes, 12 isolated offline labs and capstone. |
+| EVA mobile and navigation | Pass: 393 and 1440px, 12 aliases, 12 chapters and 22 previous/next transitions each; 3 actual Pyodide labs at 393px. |
+| LangChain parity and mobile | Pass: 28/28 actual mock labs, 84 chapter/width presentation combinations, all sidebar/search links, offline capstone. |
+| Header geometry and visual evidence | Pass: 106 shared header captures, 61 EVA captures, 80 comparison captures; 12/12 view-width combinations, RGB255 top, 15.91:1 minimum contrast, 32px inset, 0 overflow at 320px. |
+| Internal links and deep links | Pass: 777 relative Markdown paths, zero missing; generated HTML canonical sitemap/hreflang and anchors verified, 13,238 pages, 15 courses. |
+| Translation manifests, schema and content hashes | Pass: 278 structured packs, 24 Fine-tuning packs, separate supplements, canonical denominator 13. Both catalogs, manifests, source files, chapter JSON and shared header are byte-identical to inspected main. |
+| Markdown lint | Eligible files pass. Full scan reports only pre-existing MD047 single trailing newline in immutable `content/fine-tuning.md`; no canonical rewrite allowed. |
+| External HTTP links | 551 distinct public destinations across base and added document links: 516 HTTP 200, 32 HTTP 403, two HTTP 503, one HTTP 410. All 16 EVA chapter URLs and new calibration source return HTTP 200. The new observed 403 on the unchanged EC2 instance quota reference is an access denial, not a new link regression. Other 34 exceptions remain those in the previous external-link report. |
+| Physical mobile device/native app | Unverified: actual browser-based Python with touch/mobile emulation passed, but no physical Pydroid, Termux or Replit mobile-device session was available. |
+| Real evaluator and deployment | Unverified/out of scope: synthetic judges are not independent human calibration, and no live production model or custom domain was tested. |
+
+The additional course README review boxes are paired English and Roman
+Hinglish and do not change any chapter or translation pack. The original
+canonical Fine-tuning source SHA-256 and raw source hashes remain exactly
+as recorded above. The only changes in this delivery are the EVA review
+notes, this report, the verbatim command transcript and before/after
+evidence. All source and UI functionality is the same as `2bcf420`.
+
+### PR delivery
+
+| PR | Work | Status |
+| --- | --- | --- |
+| [#317](https://github.com/ReyanshDixit/Knowledge/pull/317) | Shared full-bleed header | Merged |
+| [#318](https://github.com/ReyanshDixit/Knowledge/pull/318) | EVA course, registration and verification | Merged |
+| [#319](https://github.com/ReyanshDixit/Knowledge/pull/319) | Full verification and scoped navigation-test correction | Merged |
+| [#320](https://github.com/ReyanshDixit/Knowledge/pull/320) | Revised comparison verification and screenshots | Local checks pass; live PR records exact hosted checks and squash-merge state |
+
+Branch: `curriculum/step-8-integration-verify`. No new Part A or Part B
+branch is needed because their implementation is already merged.
+Only squash-merge #320 after both hosted checks pass at its final head;
+delete the branch and confirm this exact report and evidence on main.
+The PR description will record the resulting merge SHA and branch deletion.
+Normal revert of #320 removes the revised evidence only, retaining the
+course, original header fix and original verification.
