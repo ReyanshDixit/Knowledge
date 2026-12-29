@@ -1,0 +1,55 @@
+{
+  "number": 26,
+  "slug": "production-deployment",
+  "title": {
+    "en": "Production deployment and recovery",
+    "hi-Latn": "Production deployment aur recovery"
+  },
+  "paragraphs": {
+    "en": [
+      "Problem: a graph works in a notebook with a single request but an application must handle concurrent sessions, worker crashes, retries and slow tools. A notebook success does not demonstrate availability, correct access isolation or durable state. Production engineering turns the graph into a versioned service with explicit operational boundaries and recovery.",
+      "Concept: separate an authenticated API boundary from execution, durable checkpoint storage, task scheduling and observability. A thread identifies graph state across related invocations; a run is a single execution. A compiled graph describes processing, not a complete web application or security boundary. A worker may restart, so retries need intentional limits and side-effect idempotency. Distinguish readiness from liveness and resource health from quality.",
+      "Inputs and outputs: deployment needs reviewed code, pinned dependencies and graph/model/prompt/evaluator versions, defined environment variables, a checkpoint schema and authorized tool policies. Output a reproducible release artifact, API/thread/run contracts, known-good revision, predeclared latency/error/quality gates and rollback instructions. Secrets must arrive through secure environment configuration or a secret manager rather than in a committed .env file.",
+      "Current framework mapping: LangSmith Agent Server accepts application structure including a langgraph.json specifying graph export(s), dependencies and relevant environment variables. A precompiled graph can be exported once, while a factory is appropriate for explicit per-run customization. The documented server architecture uses API handling, run execution/queues and persistent storage. This is optional infrastructure, not required for the mobile lab. A self-hosted service still needs authentication, tenant-aware state and operational ownership.",
+      "Process: validate artifacts and test the local graph; exercise persistence/resume with an isolated thread and authorization to that thread; impose request, context, concurrency, timeout and tool budgets; publish to an isolated staging environment only after regression tests; compare a bounded rollout against the same baseline metrics; stop promotion on failure and restore the last verified revision while preserving checkpoint compatibility and receipts. Observe cancellation and retries instead of promising exactly-once execution.",
+      "Worked example: a synthetic one-slot queue accepts run-1, denies the duplicate while queued, and reports busy to run-2 until capacity frees. Repeating completion for run-1 returns the stored receipt instead of applying a second effect. A candidate version v2 is unhealthy, so v1 remains active. Real systems require a transactional durable queue/receipt design and atomic ownership enforcement; this dictionary/deque mock only teaches the control flow.",
+      "Failure and verification: missing graph export or dependency means no release; incompatible checkpoint schema requires a tested migration or backward-compatible rollback; repeated writes require a durable idempotency key; overloaded workers need backpressure rather than infinite retries; missing telemetry cannot be treated as good health. The offline lab validates queue bounds, receipt deduplication and a blocked candidate. Separate staging load testing, recovery and authorization evidence are necessary before claiming production readiness."
+    ],
+    "hi-Latn": [
+      "Problem: graph notebook mein ek request ke saath kaam karta hai lekin application ko concurrent sessions, worker crashes, retries aur slow tools handle karne hain. Notebook success availability, correct access isolation ya durable state demonstrate nahi karta. Production engineering graph ko versioned service mein badalta hai jisme explicit operational boundaries aur recovery hain.",
+      "Concept: authenticated API boundary ko execution, durable checkpoint storage, task scheduling aur observability se separate karo. Thread related invocations ke beech graph state identify karta hai; run ek execution hai. Compiled graph processing describe karta hai, complete web application ya security boundary nahi. Worker restart ho sakta hai, isliye retries ko intentional limits aur side-effect idempotency chahiye. Readiness ko liveness se aur resource health ko quality se distinguish karo.",
+      "Inputs aur outputs: deployment ko reviewed code, pinned dependencies aur graph/model/prompt/evaluator versions, defined environment variables, checkpoint schema aur authorized tool policies chahiye. Output ek reproducible release artifact, API/thread/run contracts, known-good revision, predeclared latency/error/quality gates aur rollback instructions hai. Secrets committed .env file mein nahi, secure environment configuration ya secret manager se aane chahiye.",
+      "Current framework mapping: LangSmith Agent Server application structure accept karta hai jisme langgraph.json graph export(s), dependencies aur relevant environment variables specify karta hai. Precompiled graph ko ek baar export kiya ja sakta hai, jabki explicit per-run customization ke liye factory appropriate hai. Documented server architecture API handling, run execution/queues aur persistent storage use karta hai. Yeh optional infrastructure hai, mobile lab ke liye required nahi. Self-hosted service ko bhi authentication, tenant-aware state aur operational ownership chahiye.",
+      "Process: artifacts validate karo aur local graph test karo; isolated thread aur us thread ki authorization ke saath persistence/resume exercise karo; request, context, concurrency, timeout aur tool budgets impose karo; regression tests ke baad hi isolated staging environment tak publish karo; bounded rollout ko same baseline metrics se compare karo; failure par promotion stop aur last verified revision restore karo, checkpoint compatibility aur receipts preserve karte hue. Exactly-once execution promise mat karo, cancellation aur retries observe karo.",
+      "Worked example: synthetic one-slot queue run-1 accept karta hai, queued duplicate deny karta hai, aur capacity free hone tak run-2 ko busy report karta hai. Run-1 completion repeat karne par second effect apply karne ke bajaye stored receipt milta hai. Candidate version v2 unhealthy hai, to v1 active rehta hai. Real systems ko transactional durable queue/receipt design aur atomic ownership enforcement chahiye; yeh dictionary/deque mock sirf control flow sikhata hai.",
+      "Failure aur verification: missing graph export ya dependency ka matlab no release; incompatible checkpoint schema ko tested migration ya backward-compatible rollback chahiye; repeated writes ko durable idempotency key chahiye; overloaded workers ko infinite retries ki jagah backpressure chahiye; missing telemetry ko good health nahi samjho. Offline lab queue bounds, receipt deduplication aur blocked candidate validate karta hai. Production readiness claim karne se pehle separate staging load testing, recovery aur authorization evidence zaroori hai."
+    ]
+  },
+  "sources": [
+    [
+      "LangSmith Agent Server",
+      "https://docs.langchain.com/langsmith/agent-server"
+    ],
+    [
+      "LangSmith Application structure",
+      "https://docs.langchain.com/langsmith/application-structure"
+    ],
+    [
+      "LangGraph Persistence",
+      "https://docs.langchain.com/oss/python/langgraph/persistence"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  C[Authorized client] --> A[API boundary and admission]\n  A --> Q[Bounded task queue]\n  Q --> W[Worker with graph artifact]\n  W --> S[Checkpoint and receipt store]\n  W --> P[Policy-checked tool]\n  W --> T[Sanitized metrics and traces]\n  T --> G{Release gate}\n  G -->|Fail| V[Previous verified revision]",
+    "ascii": "client -> auth/admission -> bounded queue -> graph worker\n                                          |-> checkpoint/receipt store\n                                          |-> policy-checked tools\n                                          +-> traces -> release gate -> rollback"
+  },
+  "lab": {
+    "expected": "MOCK: in-memory deployment control flow\nqueue full: backpressure; duplicate: one receipt\nretry after completion: accepted\ncandidate unhealthy: keep known-good v1",
+    "goal": {
+      "en": "Simulate a bounded queue, retry receipt and failed promotion without running a server, and explain which properties require durable real infrastructure.",
+      "hi-Latn": "Server run kiye bina bounded queue, retry receipt aur failed promotion simulate karo, aur explain karo ki kaunsi properties ko real durable infrastructure chahiye."
+    },
+    "optional_install": "",
+    "optional_command": ""
+  }
+}

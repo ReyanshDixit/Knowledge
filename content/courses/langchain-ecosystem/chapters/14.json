@@ -1,0 +1,55 @@
+{
+  "number": 14,
+  "slug": "callbacks-tracing-run-metadata",
+  "title": {
+    "en": "Callbacks, tracing hooks, and run metadata",
+    "hi-Latn": "Callbacks, tracing hooks aur run metadata"
+  },
+  "paragraphs": {
+    "en": [
+      "A RAG chain returns a poor answer, but the final text alone cannot tell whether retrieval missed the right policy, the model misread the context, or an output validator failed. Observability helps distinguish these stages through intentionally collected signals. A callback is a lifecycle hook that receives events while a component runs; tracing correlates related work into a hierarchy. Logging only the final answer is insufficient for an application whose failures may occur upstream.",
+      "A trace represents related operations for one request or workflow. A span represents one timed operation, and in LangChain a run represents a component invocation; nested runs can be correlated through IDs and parent references. They are analogous concepts, not necessarily identical formats across vendors. Tags classify runs, metadata provides selected structured context, status records success/error and durations measure elapsed execution. Metrics aggregate observations across requests, while logs/events capture particular occurrences. Trace information is evidence, not an independent source of truth about semantic correctness.",
+      "Process — input: a composed chain, safe synthetic fixture ID, runtime configuration and tracing policy. Define root operation and child boundaries for retrieval, generation and validation; create/capture IDs and parent links; record start and completion/error with measured elapsed duration. Add only low-sensitivity stable metadata such as fixture ID, component/version and status; avoid raw prompts, full evidence, secrets and personal identifiers. Output: a local structured event list or an intentionally configured authorized exporter with complete parent/child relationships and explicit omissions. Test failure handling and do not mark errors successful because the parent process continued.",
+      "Worked example: the mock opens root rag, records child retrieve as successful with invented source P1, and marks child generate as error due to a synthetic exception. The exception also marks the parent as error. The event list has one root and two children with matching parent IDs and nonnegative measured durations (not a latency benchmark). The final report reveals the retrieval succeeded and generation failed. No payload is stored or exported; the output deliberately avoids unstable timing values.",
+      "Actual API pattern: implement or subclass BaseCallbackHandler from langchain_core.callbacks and handle on_chain_start, on_chain_end and on_chain_error. Pass the handler, tags and metadata via Runnable.invoke(input, config={callbacks, tags, metadata, run_name}); child runnables receive propagated config where supported. Track run_id and parent_run_id; callback methods/events differ by operation, for example tool, retriever and chat-model events have their own hooks. The optional lab uses real RunnableLambda sequence and a local callback handler recording only IDs/status. Cloud tracing is disabled explicitly; LangSmith/Langfuse and OpenTelemetry exporters are separate opt-in chapters.",
+      "Failure modes: orphan parent IDs, missing end/error events, inaccurate latency from using inconsistent timestamps, high-cardinality labels, raw sensitive inputs in traces and unbounded telemetry growth. Recovery: instrument boundaries consistently, use a monotonic clock for elapsed time, retain errors as errors, test correlation and lifecycle balance, redact before export, apply retention/sampling rules and observe exporter failures without changing business authorization. Avoid disabling failures in instrumentation merely to create cleaner dashboards.",
+      "Verification checklist: assert one root, expected child count, parent linkage, per-stage status and valid durations; force a synthetic error and confirm root/child failures appear. Compare local events with known fixture decisions rather than guessing from text. The mock local tracer needs no packages or keys and does not send data. In a real live tracing experiment use explicit consent/scope and environment credentials, record provider/version and export status, and distinguish successful instrumentation from actual application quality."
+    ],
+    "hi-Latn": [
+      "RAG chain poor answer return karti hai, par sirf final text se pata nahi chalta retrieval ne right policy miss ki, model ne context galat padha ya output validator fail hua. Observability intentionally collect kiye signals se in stages ko distinguish karne mein help karti hai. Callback ek lifecycle hook hai jo component run hote waqt events receive karta hai; tracing related work ko hierarchy mein correlate karti hai. Jis application mein failures upstream ho sakte hain, sirf final answer log karna kaafi nahi hai.",
+      "Trace ek request ya workflow ke related operations represent karta hai. Span ek timed operation represent karta hai aur LangChain mein run component invocation represent karta hai; nested runs IDs aur parent references se correlate ho sakte hain. Yeh analogous concepts hain, vendors ke beech necessarily identical formats nahi. Tags runs classify karte hain, metadata selected structured context deta hai, status success/error record karta hai aur durations elapsed execution measure karti hain. Metrics multiple requests ki observations aggregate karti hain, jabki logs/events particular occurrences capture karte hain. Trace information evidence hai, semantic correctness ki independent sachchai nahi.",
+      "Process — input: composed chain, safe synthetic fixture ID, runtime configuration aur tracing policy. Retrieval, generation aur validation ke root operation aur child boundaries define karo; IDs aur parent links create/capture karo; measured elapsed duration ke saath start aur completion/error record karo. Sirf low-sensitivity stable metadata jaise fixture ID, component/version aur status add karo; raw prompts, full evidence, secrets aur personal identifiers avoid karo. Output: local structured event list ya intentionally configured authorized exporter with complete parent/child relationships aur explicit omissions. Failure handling test karo aur sirf parent process continue hua isliye errors ko successful mark mat karo.",
+      "Worked example: mock root rag open karti hai, invented source P1 ke saath child retrieve successful record karti hai aur synthetic exception se child generate ko error mark karti hai. Exception parent ko bhi error mark karti hai. Event list mein one root aur two children hain, matching parent IDs aur nonnegative measured durations ke saath (latency benchmark nahi). Final report batati hai retrieval successful aur generation failed hai. Koi payload store ya export nahi hota; output jaan-boojhkar unstable timing values avoid karta hai.",
+      "Actual API pattern: langchain_core.callbacks se BaseCallbackHandler implement/subclass karo aur on_chain_start, on_chain_end aur on_chain_error handle karo. Handler, tags aur metadata ko Runnable.invoke(input, config={callbacks, tags, metadata, run_name}) se pass karo; child runnables jahan supported ho propagated config receive karte hain. run_id aur parent_run_id track karo; callback methods/events operation se differ karte hain, jaise tool, retriever aur chat-model events ke apne hooks hote hain. Optional lab real RunnableLambda sequence aur sirf IDs/status record karne wala local callback handler use karti hai. Cloud tracing explicitly disabled hai; LangSmith/Langfuse aur OpenTelemetry exporters alag opt-in chapters hain.",
+      "Failure modes: orphan parent IDs, missing end/error events, inconsistent timestamps se inaccurate latency, high-cardinality labels, traces mein raw sensitive inputs aur unbounded telemetry growth. Recovery: boundaries consistently instrument karo, elapsed time ke liye monotonic clock use karo, errors ko errors rakho, correlation aur lifecycle balance test karo, export se pehle redact karo, retention/sampling rules apply karo aur business authorization change kiye bina exporter failures observe karo. Sirf cleaner dashboards banane ke liye instrumentation mein failures disable mat karo.",
+      "Verification checklist: one root, expected child count, parent linkage, per-stage status aur valid durations assert karo; synthetic error force karo aur root/child failures appear hona confirm karo. Local events ko known fixture decisions se compare karo, text se guess mat karo. Mock local tracer ko packages ya keys nahi chahiye aur koi data send nahi karti. Real live tracing experiment mein explicit consent/scope aur environment credentials use karo, provider/version aur export status record karo, aur successful instrumentation ko actual application quality se distinguish karo."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain BaseCallbackHandler reference",
+      "https://reference.langchain.com/python/langchain-core/callbacks/base/BaseCallbackHandler"
+    ],
+    [
+      "RunnableConfig reference",
+      "https://reference.langchain.com/python/langchain-core/runnables/config/RunnableConfig"
+    ],
+    [
+      "OpenTelemetry traces data model",
+      "https://opentelemetry.io/docs/specs/otel/trace/data-model/"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n A[\"Root run: rag\"] --> B[\"Child run: retrieve\"]\n A --> C[\"Child run: generate\"]\n B --> D[\"on_end: ok\"]\n C --> E[\"on_error: error\"]\n D --> F[\"Local tracer: IDs, status, duration\"]\n E --> F\n A --> F\n F --> G[\"Sanitized trace (no export by default)\"]",
+    "ascii": "rag [root: error]\n |-- retrieve [ok]\n `-- generate [error]\nIDs + parent IDs + status + measured duration -> local events only"
+  },
+  "lab": {
+    "expected": "MOCK: 1 root, 2 child spans; retrieval ok, generation error\nLocal durations measured; no payloads or cloud export",
+    "goal": {
+      "en": "Correlate child operations, error propagation and sanitized tracing.",
+      "hi-Latn": "Child operations, error propagation aur sanitized tracing correlate karo."
+    },
+    "optional_install": "python -m pip install langchain-core==1.9.8",
+    "optional_command": "python labs/14.py --framework"
+  }
+}

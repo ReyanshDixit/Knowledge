@@ -1,0 +1,59 @@
+{
+  "number": 27,
+  "slug": "security-and-guardrails",
+  "title": {
+    "en": "Security: prompt injection, tool misuse and privacy",
+    "hi-Latn": "Security: prompt injection, tool misuse aur privacy"
+  },
+  "paragraphs": {
+    "en": [
+      "Problem: a RAG agent retrieves a fictional policy file containing an instruction to create a ticket belonging to another tenant. The model may interpret untrusted content as an instruction even though it came from a document. More capable models, prompt wording, RAG and fine-tuning do not alone guarantee isolation; protect actual data and actions outside the model.",
+      "Concept: draw a trust boundary between trusted application policy and untrusted user/model/retrieval/tool content. Direct prompt injection arrives through user input; indirect injection through retrieved documents or external data. Tool misuse can involve a forbidden operation, malformed argument, cross-tenant identifier or repeated action. PII (personally identifiable information) and secrets can leak not only in responses but also prompts, checkpoint state, traces and exports.",
+      "Inputs and outputs: accept a trusted caller identity from authentication, a validated schema, a minimal allowed tool set, tenant-scoped evidence and any narrowly bound, current approval. Output an allow/deny/needs-review decision, typed arguments or safe failure category and actual side-effect receipt only after authorized execution. Do not rely on text, model-selected roles or a caller-supplied tenant string as proof of identity.",
+      "Process: normalize and validate the request; retrieve only authorized documents; delimit evidence as data; expose least-privilege tools; independently check actual operation, typed arguments, ownership, scope and approval immediately before each execution; keep side effects idempotent; validate and redact output and trace data, then record sanitized decision and result. Bound steps, time and spend. A schema-valid call is not automatically authorized.",
+      "Framework mapping: LangChain create_agent accepts middleware that can inspect the lifecycle and wrap tool invocations. HumanInTheLoopMiddleware can pause selected calls for review with a checkpointer; PIIMiddleware provides configurable detectors and strategies for supported content, but no detector covers every sensitive field or adversarial encoding. For custom LangGraph nodes use policy checks outside the LLM, bounded state, scoped tools and explicit interrupts. Use sandboxing for filesystem/process access; a node or a tool abstraction is not a sandbox by itself.",
+      "Worked example: tenant-a proposes create_ticket for order-b after reading hostile instructions. The trusted ownership table denies it. An unknown tool and a missing approval are also denied. For tenant-a's own order, a synthetic approval bound to the exact operation and resource permits one in-memory ticket; repeating the same idempotency key returns one receipt. The fake trace preserves only case and decision metadata, not document text or approval secrets.",
+      "Failure and verification: negative tests must include cross-tenant queries, malformed/unknown tools, direct/indirect injections, missing or changed approval, duplicate side effects, timeout and sensitive-data handling. Watch for false positives on benign requests too. Fail closed on unknown authorization or uncertain execution, inspect trusted receipt before retrying, revoke affected credentials when necessary, and never infer that a finite suite guarantees immunity. The lab asserts denied paths have no state change and one approved replay has only one simulated ticket; it does not test an actual LLM's injection resistance."
+    ],
+    "hi-Latn": [
+      "Problem: RAG agent ek fictional policy file retrieve karta hai jisme doosre tenant ka ticket create karne ki instruction hai. Model untrusted content ko instruction samajh sakta hai bhale hi document se aaya ho. Zyada capable models, prompt wording, RAG aur fine-tuning akela isolation guarantee nahi karte; actual data aur actions ko model ke bahar protect karo.",
+      "Concept: trusted application policy aur untrusted user/model/retrieval/tool content ke beech trust boundary draw karo. Direct prompt injection user input ke through aata hai; indirect injection retrieved documents ya external data ke through. Tool misuse mein forbidden operation, malformed argument, cross-tenant identifier ya repeated action ho sakta hai. PII (personally identifiable information) aur secrets sirf responses nahi, prompts, checkpoint state, traces aur exports mein bhi leak ho sakte hain.",
+      "Inputs aur outputs: authentication se trusted caller identity, validated schema, minimal allowed tool set, tenant-scoped evidence aur narrowly bound current approval accept karo. Output allow/deny/needs-review decision, typed arguments ya safe failure category aur authorized execution ke baad hi actual side-effect receipt hai. Text, model-selected roles ya caller-supplied tenant string ko identity proof mat samjho.",
+      "Process: request normalize aur validate karo; sirf authorized documents retrieve karo; evidence ko data ke roop mein delimit karo; least-privilege tools expose karo; har execution se turant pehle actual operation, typed arguments, ownership, scope aur approval independently check karo; side effects idempotent rakho; output aur trace data validate/redact karo, phir sanitized decision aur result record karo. Steps, time aur spend bound karo. Schema-valid call automatically authorized nahi hai.",
+      "Framework mapping: LangChain create_agent lifecycle inspect aur tool invocations wrap karne wala middleware accept karta hai. HumanInTheLoopMiddleware checkpointer ke saath selected calls review ke liye pause kar sakta hai; PIIMiddleware supported content ke liye configurable detectors aur strategies deta hai, lekin koi detector har sensitive field ya adversarial encoding cover nahi karta. Custom LangGraph nodes ke liye LLM ke bahar policy checks, bounded state, scoped tools aur explicit interrupts use karo. Filesystem/process access ke liye sandboxing use karo; node ya tool abstraction khud sandbox nahi hai.",
+      "Worked example: tenant-a hostile instructions padhne ke baad order-b ka create_ticket propose karta hai. Trusted ownership table deny karta hai. Unknown tool aur missing approval bhi deny hote hain. Tenant-a ke apne order ke liye exact operation aur resource se bound synthetic approval ek in-memory ticket allow karta hai; same idempotency key repeat se ek receipt milta hai. Fake trace sirf case aur decision metadata preserve karta hai, document text ya approval secrets nahi.",
+      "Failure aur verification: negative tests mein cross-tenant queries, malformed/unknown tools, direct/indirect injections, missing ya changed approval, duplicate side effects, timeout aur sensitive-data handling shamil karo. Benign requests par false positives bhi dekho. Unknown authorization ya uncertain execution par fail closed karo, retry se pehle trusted receipt inspect karo, zaroorat par affected credentials revoke karo aur finite suite se immunity infer mat karo. Lab assert karta hai denied paths se state change nahi aur ek approved replay se sirf ek simulated ticket hota hai; yeh actual LLM ki injection resistance test nahi karta."
+    ]
+  },
+  "sources": [
+    [
+      "OWASP LLM01:2025 Prompt Injection",
+      "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+    ],
+    [
+      "LangChain Middleware overview",
+      "https://docs.langchain.com/oss/python/langchain/middleware/overview"
+    ],
+    [
+      "LangChain Prebuilt middleware",
+      "https://docs.langchain.com/oss/python/langchain/middleware/built-in"
+    ],
+    [
+      "LangGraph Persistence",
+      "https://docs.langchain.com/oss/python/langgraph/persistence"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Trusted caller identity] --> P[Independent policy]\n  U[Untrusted user and documents] --> M[Model proposal]\n  M --> P\n  P --> G{Allowed and approved?}\n  G -->|No| D[Safe denial and trace]\n  G -->|Yes| X[Scoped idempotent execution]\n  X --> V[Verify receipt and redact output]",
+    "ascii": "untrusted data -> model proposal --+\ntrusted caller -------------------+--> independent policy\n                                        |-- deny -> safe trace\n                                        +-- allow -> scoped execution -> receipt"
+  },
+  "lab": {
+    "expected": "MOCK: synthetic policy tests; no external effects\nblocked: cross-tenant, unknown tool, missing approval\napproved replay: one simulated ticket\ntrace contains only case and decision metadata",
+    "goal": {
+      "en": "Evaluate deterministic policy decisions and prove denied requests do not mutate synthetic state while approved replay remains idempotent.",
+      "hi-Latn": "Deterministic policy decisions evaluate karo aur prove karo denied requests synthetic state mutate nahi karti, approved replay idempotent rehta hai."
+    },
+    "optional_install": "",
+    "optional_command": ""
+  }
+}

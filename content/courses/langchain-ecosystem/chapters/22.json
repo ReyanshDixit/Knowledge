@@ -1,0 +1,63 @@
+{
+  "number": 22,
+  "slug": "opentelemetry",
+  "title": {
+    "en": "OpenTelemetry: framework-agnostic tracing",
+    "hi-Latn": "OpenTelemetry: framework-agnostic tracing"
+  },
+  "paragraphs": {
+    "en": [
+      "Problem: a support service combines LangGraph, a database adapter and a small non-LangChain API, but each component reports a different request identifier. Without correlation, engineers cannot see which operation caused a timeout. OpenTelemetry (OTel) provides a common instrumentation and data model for traces, metrics and logs across frameworks. It is neither an LLM provider nor a trace-storage backend.",
+      "What it is: a trace has one trace ID and consists of spans with their own span IDs, name, time interval, parent context, attributes, events and status. Root spans represent the overall operation; nested spans represent bounded units of work. A Resource identifies the service or deployment; instrumentation scope identifies the library. Context propagation carries tracing context across process boundaries, often via W3C traceparent, and a trust boundary may require generating new trace context. A log is an event record and metrics are aggregate measurements; correlation does not make them interchangeable.",
+      "Process: receive a synthetic request and trusted context. Initialize a TracerProvider, create named spans around operations and make the parent active while starting children. Attach allowlisted service/version, operation and outcome metadata, not raw prompts. Record exception/status deliberately, finish spans, then hand them to a span processor/exporter. Output: valid trace hierarchy, explicit failure status and safe metadata; OTLP is a standardized telemetry transport, not a storage engine.",
+      "Worked example: root request occupies ticks 0 to 50; nested retrieval occupies 5 to 20 and answer occupies 22 to 45. Both children share the root trace ID, but summing child durations is not the same as total request time because overhead exists, and overlapping spans can double-count wall time. If the answer span fails, record the failure and decide whether the root recovered or also returned an error. Synthetic times are fixed teaching values, not measured latency.",
+      "Real SDK local path: install opentelemetry-sdk, create a local TracerProvider with an explicit ALWAYS_ON sampling choice for this small teaching fixture, add a SimpleSpanProcessor with ConsoleSpanExporter, obtain a tracer and nest start_as_current_span contexts. The optional --sdk command prints local console spans; it does not contact a collector or hosted backend. In production a bounded BatchSpanProcessor plus OTLP exporter can send to an authorized collector/backend, subject to sampling, retention and accepted GenAI semantic conventions. Verify supported convention versions and distinguish telemetry data loss from request failure.",
+      "Failure and recovery: a missing parent ID may mean context was not propagated; a lost span may be due to sampling or asynchronous queue eviction; mixed endpoints may route traces differently. Validate complete trace relationships in a local fixture, report incomplete evidence explicitly, set bounded processor queues and flush/shutdown on controlled exit. Do not treat 'no errors observed' as 'no errors occurred' when spans were dropped. Do not let tracing authorize tools, and keep baggage free of secrets or PII.",
+      "Verification: the default script checks root/child identity, timing containment and a missing-parent example rejected by the validator. Its MOCK output is from a simple Python data structure, not the SDK. The optional --sdk path uses an actual local ConsoleSpanExporter with synthetic metadata; compare parent span IDs in console output and never enable remote exporting for the exercise. A missing package or incompatible mobile wheel means use the offline mock path."
+    ],
+    "hi-Latn": [
+      "Problem: support service LangGraph, database adapter aur small non-LangChain API combine karti hai, lekin har component different request identifier report karta hai. Correlation ke bina engineer dekh nahi sakta kis operation ne timeout cause kiya. OpenTelemetry (OTel) frameworks ke across traces, metrics aur logs ke liye common instrumentation aur data model deta hai. Yeh LLM provider ya trace-storage backend nahi hai.",
+      "What it is: trace ki ek trace ID hoti hai aur spans hote hain jinke apne span IDs, name, time interval, parent context, attributes, events aur status hote hain. Root span overall operation represent karta hai; nested spans bounded work units ko. Resource service ya deployment identify karta hai; instrumentation scope library identify karta hai. Context propagation processes ki boundaries ke across tracing context carry karta hai, aksar W3C traceparent se, aur trust boundary ko new trace context generate karna pad sakta hai. Log event record hai aur metrics aggregate measurements hain; correlation unko interchangeable nahi banata.",
+      "Process: synthetic request aur trusted context receive karo. TracerProvider initialize karo, operations ke around named spans banao aur children start karte waqt parent active rakho. Allowlisted service/version, operation aur outcome metadata attach karo, raw prompts nahi. Exception/status deliberately record karo, spans finish karo, phir span processor/exporter ko do. Output: valid trace hierarchy, explicit failure status aur safe metadata; OTLP standardized telemetry transport hai, storage engine nahi.",
+      "Worked example: root request ticks 0 se 50 tak hai; nested retrieval 5 se 20 aur answer 22 se 45 tak hai. Dono children root trace ID share karte hain, lekin child durations ka sum total request time se same nahi kyunki overhead hai, aur overlapping spans wall time double-count kar sakte hain. Answer span fail ho to failure record karo aur decide karo root recovered ya error bhi return kiya. Synthetic times fixed teaching values hain, measured latency nahi.",
+      "Real SDK local path: opentelemetry-sdk install karo, is small teaching fixture ke liye explicit ALWAYS_ON sampling choice ke saath local TracerProvider banao, ConsoleSpanExporter ke saath SimpleSpanProcessor add karo, tracer lo aur start_as_current_span contexts nest karo. Optional --sdk command local console spans print karta hai; collector ya hosted backend contact nahi karta. Production mein bounded BatchSpanProcessor aur OTLP exporter authorized collector/backend ko bhej sakte hain, sampling, retention aur accepted GenAI semantic conventions ke according. Supported convention versions verify karo aur telemetry data loss ko request failure se separate karo.",
+      "Failure aur recovery: missing parent ID context propagation miss hone ka sign ho sakta hai; lost span sampling ya asynchronous queue eviction ki wajah se ho sakta hai; mixed endpoints traces alag route kar sakte hain. Local fixture mein complete trace relationships validate karo, incomplete evidence explicitly report karo, bounded processor queues set karo aur controlled exit par flush/shutdown karo. Dropped spans ke case mein 'no errors observed' ko 'no errors occurred' mat samjho. Tracing ko tools authorize karne mat do aur baggage mein secrets ya PII mat rakho.",
+      "Verification: default script root/child identity, timing containment aur validator se missing-parent example rejection check karta hai. Iska MOCK output simple Python data structure se hai, SDK se nahi. Optional --sdk path synthetic metadata ke saath actual local ConsoleSpanExporter use karta hai; console output mein parent span IDs compare karo aur exercise ke liye remote exporting enable mat karo. Missing package ya incompatible mobile wheel ho to offline mock path use karo."
+    ]
+  },
+  "sources": [
+    [
+      "OpenTelemetry traces concepts",
+      "https://opentelemetry.io/docs/concepts/signals/traces/"
+    ],
+    [
+      "OTel traces data model",
+      "https://opentelemetry.io/docs/specs/otel/trace/data-model/"
+    ],
+    [
+      "OTel context propagation",
+      "https://opentelemetry.io/docs/concepts/context-propagation/"
+    ],
+    [
+      "OTel Python instrumentation",
+      "https://opentelemetry.io/docs/languages/python/instrumentation/"
+    ],
+    [
+      "OTel exporters",
+      "https://opentelemetry.io/docs/languages/python/exporters/"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Synthetic request] --> B[TracerProvider]\n  B --> C[Root span: trace ID]\n  C --> D[Child span: retrieval]\n  C --> E[Child span: answer]\n  D --> F[Span processor]\n  E --> F\n  C --> F\n  F --> G[Console exporter: local]\n  F -. approved production option .-> H[OTLP exporter and collector]",
+    "ascii": "Request -> TracerProvider\n             T1 root span\n               |-- retrieval\n               `-- answer\n                   |\n              span processor\n                   |\n              local console\n     (optional authorized OTLP backend)"
+  },
+  "lab": {
+    "expected": "MOCK OpenTelemetry: trace=1 spans=3 root_ms=50 child_sum_ms=38 orphan=rejected",
+    "goal": {
+      "en": "Check trace-parent invariants and reject a missing parent; optionally emit actual console-only OTel spans.",
+      "hi-Latn": "Trace-parent invariants check karo aur missing parent reject karo; optionally actual console-only OTel spans emit karo."
+    },
+    "optional_install": "python -m pip install opentelemetry-sdk==1.46.2",
+    "optional_command": "python labs/22.py --sdk"
+  }
+}

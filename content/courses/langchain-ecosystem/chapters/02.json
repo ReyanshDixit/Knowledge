@@ -1,0 +1,55 @@
+{
+  "number": 2,
+  "slug": "llm-api-provider-abstraction",
+  "title": {
+    "en": "LLM API basics and the provider abstraction",
+    "hi-Latn": "LLM API basics aur provider abstraction"
+  },
+  "paragraphs": {
+    "en": [
+      "Orbit Notes now receives two types of questions: inventory queries and short descriptions of synthetic products. Calling an LLM endpoint usually involves sending a structured request with input messages and model configuration, then interpreting a response. Different providers can name parameters differently, return different metadata, support different features and impose different rate or context limits.",
+      "An API is a contract between a caller and a service. A chat-model adapter can normalize the common parts: messages, a requested model, inference options, the returned assistant message and errors. LangChain offers unified interfaces through provider integrations and init_chat_model in langchain.chat_models. Unified interfaces do not mean all providers support identical roles, tool-call schemas, structured output, token accounting or streaming semantics.",
+      "Keep provider credentials outside source, prompts and telemetry. In an optional actual provider application, obtain a user-authorized credential from the process environment (for example OPENAI_API_KEY) and select a supported model using the provider documentation. Do not print the key or embed it in a notebook output. The required lab does not contact any provider; even its framework path uses a fake local model.",
+      "Process: input is a synthetic request containing one user message and a selected adapter. (1) Check that the role and requested feature are allowed. (2) Construct a common message request. (3) Pass it to the adapter with a deadline defined by its transport. (4) Normalize the result to text, status and optional usage; distinguish missing usage from zero. Output is a provider-neutral envelope plus explicit failure information.",
+      "Worked example: provider A mock returns content and token usage; provider B mock returns a different native structure and no usage. Adapters produce the same shape, but B has unknown usage, not zero tokens. The actual LangChain optional example invokes FakeListChatModel with HumanMessage and reads the returned AIMessage content; its predetermined output tests the interface without measuring LLM quality.",
+      "Failure and recovery: validate capabilities before calling, handle rate limits with bounded backoff only when a retry is safe, and honor deadlines. A provider timeout is ambiguous: the request may have reached the service. Never blindly retry a side-effectful tool, assume an incompatible feature is accepted, or report missing token usage as a measurement.",
+      "Verification: deliberately vary the native response shape, check that both adapters return the same fields and that absent usage remains unknown. Force an unsupported-feature case and fail before any model call; confirm that traces and output contain no credential data."
+    ],
+    "hi-Latn": [
+      "Orbit Notes ab do tarah ke questions receive karta hai: inventory queries aur synthetic products ki short descriptions. LLM endpoint call karne mein usually input messages aur model configuration ke saath structured request send hoti hai, phir response interpret karte hain. Different providers parameters ko different naam de sakte hain, metadata alag return kar sakte hain, alag features support kar sakte hain aur rate ya context limits alag ho sakti hain.",
+      "API caller aur service ke beech contract hai. Chat-model adapter common parts normalize kar sakta hai: messages, requested model, inference options, returned assistant message aur errors. LangChain provider integrations aur langchain.chat_models ke init_chat_model se unified interfaces offer karta hai. Unified interface ka matlab yeh nahi ki sab providers identical roles, tool-call schemas, structured output, token accounting ya streaming semantics support karte hain.",
+      "Provider credentials ko source, prompts aur telemetry ke bahar rakho. Optional actual provider application mein user-authorized credential process environment se lo (jaise OPENAI_API_KEY) aur provider documentation se supported model select karo. Key print ya notebook output mein embed mat karo. Required lab kisi provider ko contact nahi karta; framework path bhi fake local model use karta hai.",
+      "Process: input synthetic request hai jisme ek user message aur selected adapter hai. (1) Role aur requested feature allowed hai ya nahi check karo. (2) Common message request construct karo. (3) Adapter ko transport ki defined deadline ke saath pass karo. (4) Result ko text, status aur optional usage mein normalize karo; missing usage ko zero se separate rakho. Output provider-neutral envelope aur explicit failure information hai.",
+      "Worked example: provider A mock content aur token usage return karta hai; provider B mock alag native structure aur usage ke bina return karta hai. Adapters same shape produce karte hain, lekin B mein usage unknown hai, zero tokens nahi. Actual LangChain optional example HumanMessage ke saath FakeListChatModel invoke karta hai aur returned AIMessage content read karta hai; predetermined output interface test karta hai, LLM quality nahi.",
+      "Failure aur recovery: call se pehle capabilities validate karo, rate limits ko bounded backoff se handle karo sirf jab retry safe ho, aur deadlines honor karo. Provider timeout ambiguous hai: request service tak pahunch chuki ho sakti hai. Side-effectful tool ko blindly retry mat karo, incompatible feature accepted assume mat karo aur missing token usage ko measurement mat batao.",
+      "Verification: native response shape deliberately vary karo, check karo dono adapters same fields return karein aur absent usage unknown rahe. Unsupported-feature case force karo aur kisi model call se pehle fail karo; confirm karo traces aur output mein credential data nahi hai."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain models",
+      "https://docs.langchain.com/oss/python/langchain/models"
+    ],
+    [
+      "Chat model integrations",
+      "https://docs.langchain.com/oss/python/integrations/chat"
+    ],
+    [
+      "FakeListChatModel reference",
+      "https://reference.langchain.com/python/langchain-core/language_models/fake_chat_models/FakeListChatModel"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Common messages] --> B{Capabilities match}\n  B -->|No| X[Controlled error]\n  B -->|Yes| C[Provider adapter]\n  C --> D[Native result]\n  D --> E[Normalize text status usage]\n  E --> F[Application]",
+    "ascii": "Messages -> capability check -> adapter -> native result\n                  |                            |\n                reject                    normalize -> app"
+  },
+  "lab": {
+    "expected": "MOCK: adapter-a text=Notebook N-14 usage=12\nMOCK: adapter-b text=Notebook N-14 usage=unknown\nMOCK: unsupported capability rejected",
+    "goal": {
+      "en": "Normalize synthetic provider responses and preserve missing usage.",
+      "hi-Latn": "Synthetic provider responses normalize karo aur missing usage preserve karo."
+    },
+    "optional_install": "python -m pip install \"langchain-core==1.9.8\"",
+    "optional_command": "python labs/02.py --framework"
+  }
+}

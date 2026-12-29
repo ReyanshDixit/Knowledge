@@ -1,0 +1,55 @@
+{
+  "number": 16,
+  "slug": "langgraph-checkpoints-human-review",
+  "title": {
+    "en": "State machines, checkpointing and human review",
+    "hi-Latn": "State machines, checkpointing aur human review"
+  },
+  "paragraphs": {
+    "en": [
+      "Suppose a support system creates a preview for synthetic ticket T-17, then must wait for a person to approve or reject it. If the process exits between the request and the decision, a normal Python local variable disappears. A graph state machine must retain the working state and the exact point at which it is waiting; simply adding a message that says 'approved' cannot substitute for an authenticated approval.",
+      "A checkpointer stores graph execution state associated with a thread. LangGraph saves checkpoints at graph execution boundaries and can report a snapshot of state, pending nodes, and execution metadata. Compile with `graph = builder.compile(checkpointer=InMemorySaver())`; supply `config = {'configurable': {'thread_id': 'demo-approve'}}`. InMemorySaver holds data for the life of that process only; a production application that needs restart persistence must use a suitable durable checkpoint backend, with access controls, retention and transactional considerations. A store for facts shared among multiple threads is separate from thread-scoped checkpoint history.",
+      "Use `from langgraph.types import interrupt, Command` to pause in a node at a specific review point. Pass a JSON-serializable review payload to `interrupt(...)`; the graph returns an interrupt request to the caller. The caller obtains a decision through a trusted channel and invokes the same graph/thread with `Command(resume=decision)`. The interrupted node executes again from its beginning on resumption, then interrupt returns the provided value. Avoid uncontrolled side effects before the interrupt; prevent duplicate effects using idempotency and verified receipts. Do not swallow the special interrupt control signal with broad exception handling.",
+      "Process input: synthetic ticket T-17 and a thread identifier. Start at a review node that interrupts with the ticket and allowed choices. Read the checkpoint to verify the persisted ticket; resume with the selected decision. A finish node records either 'preview approved' or 'preview rejected'. Process output: final state with ticket, decision and a preview result, not a real support ticket or external action. The optional real lab uses two separate thread identifiers to demonstrate both outcomes without sharing decisions between them.",
+      "Time travel means resuming execution from a past checkpoint, not undoing external reality. To inspect earlier snapshots use `graph.get_state_history(config)` and select a checkpoint configuration. Replay with `graph.invoke(None, previous_config)` re-executes nodes after the selected point. To branch for experimentation, `graph.update_state(previous_config, values)` returns configuration for a modified checkpoint that can be invoked. Subsequent tool/model calls may produce new outcomes; the checkpoint does not roll back an email, payment or database change in another service.",
+      "Failures to anticipate: an unknown or wrong thread_id, expired approval, conflicting checkpoint versions, repeated resume request or crash during a side effect. Keep thread ownership and approval binding outside model text. Validate that the authenticated decision corresponds to the specific pending action and its exact arguments; deny stale or mismatched requests. Restore the correct checkpoint only after checking ownership, and never re-issue a side effect until independent state or an idempotency receipt establishes it is safe. The offline lab uses in-memory copies to demonstrate branches, not durable storage, time travel APIs or a human identity system.",
+      "Verify three things separately: the graph really pauses before completion; the correct thread resumes to the expected state; the reject path produces no effect. The default mock keeps the pending snapshot independent from two branch copies; the optional LangGraph mode actually interrupts and resumes two threads and reads their checkpoint history. Neither mode claims persistence across restart or protection against production concurrency. For production, enforce authenticated review, storage lifecycle, expiry, replay safety and recovery tests."
+    ],
+    "hi-Latn": [
+      "Maan lo support system synthetic ticket T-17 ka preview banata hai, phir kisi person ke approve ya reject karne ka wait karna zaroori hai. Agar request aur decision ke beech process exit ho jaaye, normal Python local variable gayab ho jaata hai. Graph state machine ko working state aur waiting ka exact point retain karna hota hai; sirf 'approved' likha message authenticated approval ka substitute nahi hai.",
+      "Checkpointer ek thread se related graph execution state store karta hai. LangGraph graph execution boundaries par checkpoints save karta hai aur state ka snapshot, pending nodes aur execution metadata dikha sakta hai. `graph = builder.compile(checkpointer=InMemorySaver())` se compile karo; `config = {'configurable': {'thread_id': 'demo-approve'}}` pass karo. InMemorySaver data sirf process ki life tak rakhta hai; restart persistence chahne wali production application ko suitable durable checkpoint backend chahiye, access controls, retention aur transactions par dhyan ke saath. Multiple threads ke beech share hone wale facts ka store thread-scoped checkpoint history se alag hai.",
+      "Specific review point par node pause karne ke liye `from langgraph.types import interrupt, Command` use karo. `interrupt(...)` ko JSON-serializable review payload do; graph caller ko interrupt request return karta hai. Caller trusted channel se decision leta hai aur same graph/thread ko `Command(resume=decision)` se invoke karta hai. Resume par interrupted node shuru se execute hota hai, phir interrupt provided value return karta hai. Interrupt se pehle uncontrolled side effects avoid karo; idempotency aur verified receipts se duplicate effects roko. Broad exception handling se special interrupt control signal ko daba mat do.",
+      "Process input: synthetic ticket T-17 aur ek thread identifier. Review node se start karo jo ticket aur allowed choices ke saath interrupt karta hai. Checkpoint padhkar persisted ticket verify karo; selected decision ke saath resume karo. Finish node 'preview approved' ya 'preview rejected' record karta hai. Process output: ticket, decision aur preview result wali final state, real support ticket ya external action nahi. Optional real lab mein dono outcomes dikhane ke liye do alag thread identifiers hain, taaki unke decisions share na hon.",
+      "Time travel ka matlab past checkpoint se execution resume karna hai, external reality ko undo karna nahi. Pehle ke snapshots inspect karne ke liye `graph.get_state_history(config)` use karo aur ek checkpoint configuration select karo. `graph.invoke(None, previous_config)` se replay selected point ke baad wale nodes dobara execute karta hai. Experiment ka branch banane ke liye `graph.update_state(previous_config, values)` modified checkpoint ki configuration return karta hai jise invoke kar sakte ho. Agle tool/model calls naye outcomes de sakte hain; checkpoint kisi doosri service mein email, payment ya database change rollback nahi karta.",
+      "Possible failures: unknown ya wrong thread_id, expired approval, conflicting checkpoint versions, repeated resume request ya side effect ke dauran crash. Thread ownership aur approval binding model text ke bahar rakho. Validate karo ki authenticated decision specific pending action aur uske exact arguments se match karta hai; stale ya mismatched requests deny karo. Ownership check karne ke baad hi correct checkpoint restore karo, aur independent state ya idempotency receipt safe hone ka proof de tabhi side effect dobara issue karo. Offline lab branches samjhane ke liye in-memory copies use karta hai, durable storage, time travel APIs ya human identity system nahi.",
+      "Teen cheezein alag verify karo: graph completion se pehle sach mein pause ho; correct thread expected state tak resume ho; reject path koi effect na kare. Default mock pending snapshot ko do branch copies se independent rakhta hai; optional LangGraph mode sach mein do threads interrupt aur resume karta hai aur unki checkpoint history padhta hai. Koi bhi mode restart ke across persistence ya production concurrency protection ka claim nahi karta. Production mein authenticated review, storage lifecycle, expiry, replay safety aur recovery tests enforce karo."
+    ]
+  },
+  "sources": [
+    [
+      "LangGraph interrupts",
+      "https://docs.langchain.com/oss/python/langgraph/interrupts"
+    ],
+    [
+      "LangGraph persistence",
+      "https://docs.langchain.com/oss/python/langgraph/persistence"
+    ],
+    [
+      "LangGraph time travel",
+      "https://docs.langchain.com/oss/python/langgraph/use-time-travel"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[START] --> B[Review node]\n  B --> C[Interrupt and checkpoint]\n  C --> D{Trusted decision}\n  D -->|approve| E[Resume approved thread]\n  D -->|reject| F[Resume rejected thread]\n  E --> G[Preview approved]\n  F --> H[Preview rejected]\n  G --> I[END]\n  H --> I",
+    "ascii": "START -> review -> checkpoint + interrupt -> wait\n                          |                    |\n                          |          Command(resume=decision)\n                          |                    v\n                          +----------> finish -> END\n                                  approve or reject (preview only)"
+  },
+  "lab": {
+    "expected": "MOCK checkpoint and review\napprove: preview approved\nreject: preview rejected\nExternal effects: 0",
+    "goal": {
+      "en": "Compare two review outcomes from a saved synthetic state, then optionally run actual LangGraph interrupts and checkpoint reads.",
+      "hi-Latn": "Saved synthetic state se do review outcomes compare karo, phir optionally actual LangGraph interrupts aur checkpoint reads run karo."
+    },
+    "optional_install": "python -m pip install langgraph==1.3.6",
+    "optional_command": "python labs/16.py --langgraph"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "number": 5,
+  "slug": "chat-completion-runnables",
+  "title": {
+    "en": "Chat models, completion models and the Runnable interface",
+    "hi-Latn": "Chat models, completion models aur Runnable interface"
+  },
+  "paragraphs": {
+    "en": [
+      "An inventory assistant receives a question, while a text-completion model may instead receive a prefix to continue. Both can generate language, but their public input/output contracts differ. Knowing the contract matters because downstream code must not assume that every model call returns an ordinary string.",
+      "A chat model takes messages or compatible prompt inputs and normally yields an AIMessage object that may include plain or structured content, tool calls and response metadata. Traditional text-completion models take a text prompt and typically return text. Modern provider APIs may expose additional capabilities, but they are not interchangeable without an adapter and explicit tests. A LangChain Runnable is a generic unit of work with an input/output contract.",
+      "The Runnable interface exposes invoke for one input, batch for multiple inputs, and stream for output chunks where implemented; async variants include ainvoke, abatch and astream. A stage may implement a more efficient batch or streaming behavior, but the generic interface does not guarantee provider batching or token-level stream support. Optional config carries settings such as tags, metadata and concurrency limits.",
+      "Process: input is a synthetic message or item identifier and a selected Runnable. (1) Validate the input shape. (2) Choose invoke for a single result, batch for a fixed collection or streaming when the output consumer handles chunks. (3) Normalize the output without losing metadata needed by the next stage. (4) Check behavior and handle errors explicitly. Output is one result, a list of results or an iterator, according to the declared method.",
+      "Worked example: a deterministic formatter Runnable transforms product N-14 into a short description. Its batch path runs the same function for N-14 and N-20. In the optional framework path, RunnableLambda wraps the formatter and invoke and batch verify real interface behavior. A fake chat model could be added later to return an AIMessage, which would need a parser or explicit content extraction.",
+      "Failure and recovery: calling a nonexistent provider feature, assuming every batch is one remote request or treating every stream chunk as the final answer causes incorrect behavior. Use capability documentation, bounded concurrency and cancellation, and test each task's actual output contract. Do not infer a completion from partial streaming.",
+      "Verification: call both single-input and batch interfaces using identical fixture values and compare outputs with expectations. A stage rejects a malformed type or unknown ID. Treat deterministic mock and framework tests as mechanism tests, not evidence of model intelligence or speed."
+    ],
+    "hi-Latn": [
+      "Inventory assistant question receive karta hai, jabki text-completion model ko continue karne ke liye prefix mil sakta hai. Dono language generate kar sakte hain lekin public input/output contracts alag hain. Contract samajhna important hai kyunki downstream code assume nahi kar sakta ki har model call ordinary string return karega.",
+      "Chat model messages ya compatible prompt inputs leta hai aur normally AIMessage object return karta hai jisme plain ya structured content, tool calls aur response metadata ho sakte hain. Traditional text-completion models text prompt lete hain aur typically text return karte hain. Modern provider APIs additional capabilities expose kar sakte hain, lekin adapter aur explicit tests ke bina interchangeable nahi hain. LangChain Runnable input/output contract wala generic unit of work hai.",
+      "Runnable interface one input ke liye invoke, multiple inputs ke liye batch aur jab implemented ho output chunks ke liye stream expose karta hai; async variants ainvoke, abatch aur astream hain. Stage zyada efficient batch ya streaming behavior implement kar sakta hai, lekin generic interface provider batching ya token-level stream support guarantee nahi karta. Optional config tags, metadata aur concurrency limits jaise settings carry karta hai.",
+      "Process: input synthetic message ya item identifier aur selected Runnable hai. (1) Input shape validate karo. (2) Single result ke liye invoke, fixed collection ke liye batch, ya output consumer chunks handle kare toh streaming choose karo. (3) Next stage ko chahiye metadata lose kiye bina output normalize karo. (4) Behavior check karo aur errors explicitly handle karo. Output declared method ke according ek result, list of results ya iterator hai.",
+      "Worked example: deterministic formatter Runnable product N-14 ko short description mein transform karta hai. Batch path N-14 aur N-20 ke liye same function run karta hai. Optional framework path RunnableLambda se formatter wrap karta hai aur invoke/batch se real interface behavior verify karta hai. Baad mein fake chat model se AIMessage return kara sakte hain, jiske liye parser ya explicit content extraction chahiye.",
+      "Failure aur recovery: nonexistent provider feature call karna, har batch ko one remote request assume karna ya har stream chunk ko final answer treat karna wrong behavior deta hai. Capability documentation, bounded concurrency aur cancellation use karo aur har task ka actual output contract test karo. Partial streaming ko completion ka evidence mat samjho.",
+      "Verification: identical fixture values ke saath single-input aur batch interfaces call karo aur outputs expectations se compare karo. Stage malformed type ya unknown ID reject karta hai. Deterministic mock aur framework tests ko mechanism tests samjho, model intelligence ya speed ka evidence nahi."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain models",
+      "https://docs.langchain.com/oss/python/langchain/models"
+    ],
+    [
+      "Runnable reference",
+      "https://reference.langchain.com/python/langchain-core/runnables/base/Runnable"
+    ],
+    [
+      "RunnableLambda reference",
+      "https://reference.langchain.com/python/langchain-core/runnables/base/RunnableLambda"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Input contract] --> B{Execution method}\n  B -->|Single| C[invoke]\n  B -->|Collection| D[batch]\n  B -->|Chunks| E[stream if supported]\n  C --> F[Result]\n  D --> G[Result list]\n  E --> H[Iterator]",
+    "ascii": "Input -> Runnable -- invoke -> one result\n                 |-- batch  -> results\n                 `-- stream -> chunks"
+  },
+  "lab": {
+    "expected": "MOCK: invoke=Notebook N-14\nMOCK: batch=Notebook N-14,Notebook N-20\nMOCK: malformed input rejected",
+    "goal": {
+      "en": "Check one invocation and two-item batch against deterministic expected values.",
+      "hi-Latn": "One invocation aur two-item batch ko deterministic expected values ke against check karo."
+    },
+    "optional_install": "python -m pip install \"langchain-core==1.9.8\"",
+    "optional_command": "python labs/05.py --framework"
+  }
+}

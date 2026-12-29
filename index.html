@@ -213,7 +213,7 @@ body.guide-active #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181818}
 #mobile-menu .topic-menu-list a{padding:9px 10px;min-height:44px;border-radius:9px;color:#333}
 #mobile-menu .topic-menu-list a:hover{background:#f4f4f4}
 #mobile-menu .topic-menu-list a[aria-current="location"]{color:#333;background:#ededed;font-weight:600}
-.menu-course-title{min-width:0;flex:1}
+.menu-course-title{min-width:0;flex:1}#supplemental-menu-list{margin-top:4px}
 .menu-course-meta{display:flex;align-items:center;gap:7px;flex-shrink:0;color:#696969;font:500 12px/18px var(--font)}
 .menu-course-meta progress{width:43px;height:4px;border:0;appearance:none;background:#e6e6e6;border-radius:4px;overflow:hidden}
 .menu-course-meta progress::-webkit-progress-bar{background:#e6e6e6}
@@ -301,7 +301,7 @@ body.guide-active .nav #menu-button{background:#f0f0f0;box-shadow:0 0 0 2px #181
  <div class="sidebar-content"><button class="sidebar-home" id="sidebar-home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>Home</button><button class="sidebar-language" id="sidebar-language" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11M8.5 2.8V5M5.2 5c.9 4.2 3.5 7 7.1 9M12 5c-.9 4.2-3.5 7-7.1 9M12.5 21l4.2-10 4.3 10M14.1 17h5.3"/></svg>Language</button>
  <div class="menu-heading"><span class="menu-title" id="menu-title">Topics</span></div>
  <div class="menu-tabbar" role="tablist" aria-label="Navigation views"><button class="menu-tab" id="menu-courses" role="tab" aria-selected="true" aria-controls="menu-panel" type="button">Topics</button><button class="menu-tab" id="menu-topics" role="tab" aria-selected="false" aria-controls="menu-panel" type="button">Chapters</button></div>
- <div id="menu-panel" role="tabpanel" aria-labelledby="menu-courses"><ul id="topic-menu-list" class="topic-menu-list docs-nav-list"></ul></div></div>
+ <div id="menu-panel" role="tabpanel" aria-labelledby="menu-courses"><ul id="topic-menu-list" class="topic-menu-list docs-nav-list"></ul><ul id="supplemental-menu-list" class="topic-menu-list" hidden><li><a class="menu-course" href="content/courses/langchain-ecosystem/reader.html"><span class="menu-course-title">LangChain Ecosystem</span></a></li></ul></div></div>
 </dialog>
 <dialog id="search-dialog" aria-label="Search topics"><div class="dialog-head"><div class="search-field"><input class="search-input" id="search-input" type="search" aria-label="Search topics" placeholder="Search" autocomplete="off"><button class="search-clear" type="button" id="clear-search" aria-label="Clear search" hidden>×</button></div><button class="icon-button" id="close-search" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ul class="results" id="results" aria-live="polite"></ul></dialog>
 <dialog id="language-dialog" aria-labelledby="language-heading"><div class="language-head"><h2 id="language-heading">Language</h2><button class="icon-button" id="close-language" aria-label="Close languages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="search-field"><input class="search-input" id="language-search" type="search" aria-label="Search languages" placeholder="Search languages" autocomplete="off"><button class="search-clear" type="button" id="clear-language-search" aria-label="Clear language search" hidden>×</button></div><p id="language-status" class="language-status" role="status" aria-live="polite"></p><ul id="language-list" class="language-list"></ul></dialog>
@@ -790,7 +790,8 @@ function renderMenuTab(){
    if(activeTopic===topic.id)a.setAttribute("aria-current","location");
    a.addEventListener("click",event=>{event.preventDefault();closeMenu();navigateTo(topic.id,topic.id)});li.append(a);return li}));
  }
- if(!menuList.childElementCount){const empty=courseElement("li",ui("noMatches"));empty.className="menu-no-results";menuList.append(empty)}
+ const extension=document.getElementById("supplemental-menu-list");extension.hidden=menuMode!=="courses"||!["langchain ecosystem","langgraph","langsmith","langfuse","lcel","opentelemetry"].some(name=>name.includes(query));
+ if(!menuList.childElementCount&&extension.hidden){const empty=courseElement("li",ui("noMatches"));empty.className="menu-no-results";menuList.append(empty)}
 }
 function closeMenu(){if(mobile.open)mobile.close();menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label",ui("openMenu"))}
 function openMenu(mode="courses"){if(progressEnabled&&readingIntent)saveReadingProgress();hideGuide();menuMode=mode;menuInput.value="";renderMenuTab();if(!mobile.open)mobile.showModal();menu.setAttribute("aria-expanded","true");menu.setAttribute("aria-label",ui("closeMenu"))}
@@ -818,7 +819,8 @@ function renderResults(){
   const target=id+"-chapter-"+pi+"-"+si,label=window.knowledgeNavigationLabels[target]||section.title;if((section.title+" "+label).toLocaleLowerCase().includes(query))entries.push({id,target,title:course.title+" · "+label});
  }
  if(query)for(const entry of catalog.values())for(const chapter of entry.chapters){const track=entry.id==="programming-languages"?["Python","Rust","Go","TypeScript / JavaScript","SQL","Bash"][Number(chapter.id.split("-").at(-2))]:"";const name=(track?track+" · ":"")+chapter.title;if(name.toLocaleLowerCase().includes(query))entries.push({id:entry.id,target:chapter.id,title:entry.label+" · "+name})}
- results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href="#"+entry.target;a.textContent=entry.title;a.addEventListener("click",event=>{event.preventDefault();search.close();navigateTo(entry.id,entry.target)});li.append(a);return li}));
+ if(["langchain ecosystem","langgraph","langsmith","langfuse","lcel","opentelemetry"].some(name=>name.includes(query)))entries.push({title:"LangChain Ecosystem",url:"content/courses/langchain-ecosystem/reader.html"});
+ results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href=entry.url||"#"+entry.target;a.textContent=entry.title;if(!entry.url)a.addEventListener("click",event=>{event.preventDefault();search.close();navigateTo(entry.id,entry.target)});li.append(a);return li}));
 }
 document.querySelector("#search-button").addEventListener("click",()=>{hideGuide();closeMenu();input.value="";renderResults();search.showModal();input.focus()});
 document.querySelector("#close-search").addEventListener("click",()=>search.close());

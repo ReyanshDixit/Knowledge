@@ -148,3 +148,9 @@ python3 scripts/verify_catalog_courses.py
 python3 scripts/verify_programming_runner.py
 python3 scripts/verify_programming_shell.py
 ```
+
+## LangChain Ecosystem
+
+The [LangChain Ecosystem course](content/courses/langchain-ecosystem/README.md) adds 28 original chapters in English and Roman Hinglish, with LCEL, Runnable, RAG, LangGraph, LangSmith, Langfuse, OpenTelemetry, secure production workflows and migration guidance. Open it from the topic drawer or search for LangChain in the interactive reader. Each chapter includes a diagram and an editable mobile-browser Python mock lab; optional native framework / SDK commands are identified separately. The [assessment and reference capstone](eval/langchain-ecosystem-assessment.md) provide a repeatable synthetic project and regression gate.
+
+This supplemental course has its own source hash and reviewed language availability. It does not change the existing 13-course canonical language coverage. Validate its generated content and default offline labs with `python scripts/verify_langchain_course.py`.

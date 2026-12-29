@@ -1,0 +1,55 @@
+{
+  "number": 6,
+  "slug": "structured-output-parsers",
+  "title": {
+    "en": "Output parsers and structured output",
+    "hi-Latn": "Output parsers aur structured output"
+  },
+  "paragraphs": {
+    "en": [
+      "A storefront assistant replies, 'The item is probably available.' The next program expects a typed record containing product_id and units, not a sentence. Parsing is the conversion of text or message content into a usable representation. Structured output constrains the expected shape, making subsequent validation and processing easier.",
+      "LangChain core includes StrOutputParser to extract text content, JsonOutputParser to parse JSON and PydanticOutputParser for schema-backed objects. Parsing valid JSON alone does not prove the required fields exist or that their types and values meet the business contract. A string like '5' and an integer 5 are not interchangeable if the schema requires an integer.",
+      "Where a provider supports it, a chat model can offer with_structured_output using an appropriate schema; actual support is provider and model dependent. For v1 agents, create_agent response_format may use a schema type or an explicit ProviderStrategy or ToolStrategy; the result is the structured_response state field. This is distinct from asking for JSON in a prompt. A fake chat model may not implement structured-output methods; use deterministic parser fixtures rather than pretending it does.",
+      "Process: input is a synthetic candidate response and a declared product record contract. (1) Parse the response as JSON. (2) Require an object with exactly the permitted fields. (3) Enforce string product ID and a nonnegative integer units, explicitly rejecting Boolean values. (4) Compare with known inventory evidence or flag uncertainty before action. Output is a validated record or controlled failure.",
+      "Worked example: {\"product_id\":\"N-14\",\"units\":5} parses and passes validation; {\"product_id\":\"N-14\",\"units\":\"5\"} is syntactically valid JSON but violates the strict type. In optional framework mode use JsonOutputParser then the same explicit business validation. This is a local parser test, not a claim that a deployed model generates valid records.",
+      "Failure and recovery: malformed JSON, missing fields, extra fields or schema-valid hallucinated stock are distinct failures. Reject invalid objects and avoid unbounded repair loops; if supported, retry an idempotent model request within budget with correction feedback. Preserve the failure in evaluation and never use parsed data as authorization to create a real order.",
+      "Verification: test correct JSON, malformed JSON, wrong types, negative units and an extra field. A valid-looking incorrect quantity must fail the independent evidence check. Report parser validity separately from factual accuracy."
+    ],
+    "hi-Latn": [
+      "Storefront assistant reply karta hai, 'The item is probably available.' Next program ko product_id aur units wala typed record chahiye, sentence nahi. Parsing text ya message content ko usable representation mein convert karta hai. Structured output expected shape constrain karta hai, jisse subsequent validation aur processing easy hoti hai.",
+      "LangChain core mein text content extract karne ke liye StrOutputParser, JSON parse karne ke liye JsonOutputParser aur schema-backed objects ke liye PydanticOutputParser hain. Sirf valid JSON parse hone se required fields exist hone ya unke types/values business contract satisfy karne ka proof nahi milta. String '5' aur integer 5 interchangeable nahi hain jab schema integer require karta hai.",
+      "Jab provider support kare toh chat model appropriate schema ke saath with_structured_output offer kar sakta hai; actual support provider aur model dependent hai. v1 agents ke liye create_agent ka response_format schema type ya explicit ProviderStrategy ya ToolStrategy use kar sakta hai; result state ke structured_response field mein hai. Yeh prompt mein JSON maangne se different hai. Fake chat model structured-output methods implement nahi kar sakta; pretend karne ke bajaye deterministic parser fixtures use karo.",
+      "Process: input synthetic candidate response aur declared product record contract hai. (1) Response JSON ke roop mein parse karo. (2) Exactly permitted fields wala object require karo. (3) String product ID aur nonnegative integer units enforce karo, Boolean values explicitly reject karo. (4) Action se pehle known inventory evidence se compare karo ya uncertainty flag karo. Output validated record ya controlled failure hai.",
+      "Worked example: {\"product_id\":\"N-14\",\"units\":5} parse hokar validation pass karta hai; {\"product_id\":\"N-14\",\"units\":\"5\"} syntactically valid JSON hai lekin strict type violate karta hai. Optional framework mode mein JsonOutputParser phir same explicit business validation use karo. Yeh local parser test hai, deployed model valid records generate karta hai iska claim nahi.",
+      "Failure aur recovery: malformed JSON, missing fields, extra fields ya schema-valid hallucinated stock distinct failures hain. Invalid objects reject karo aur unbounded repair loops avoid karo; support ho toh budget ke andar idempotent model request correction feedback ke saath retry karo. Evaluation mein failure preserve karo aur parsed data ko real order create karne ki authorization mat samjho.",
+      "Verification: correct JSON, malformed JSON, wrong types, negative units aur extra field test karo. Valid-looking incorrect quantity independent evidence check fail kare. Parser validity ko factual accuracy se separately report karo."
+    ]
+  },
+  "sources": [
+    [
+      "Output parsers reference",
+      "https://reference.langchain.com/python/langchain-core/output_parsers"
+    ],
+    [
+      "Structured output",
+      "https://docs.langchain.com/oss/python/langchain/structured-output"
+    ],
+    [
+      "LangChain models",
+      "https://docs.langchain.com/oss/python/langchain/models"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Candidate output] --> B{Valid JSON}\n  B -->|No| X[Reject]\n  B -->|Yes| C{Schema and types valid}\n  C -->|No| X\n  C -->|Yes| D{Matches trusted evidence}\n  D -->|No| X\n  D -->|Yes| E[Validated record]",
+    "ascii": "Text -> JSON parse -> schema -> evidence match -> record\n          |           |            |\n        reject      reject       reject"
+  },
+  "lab": {
+    "expected": "MOCK: accepted N-14 units=5\nMOCK: 6 invalid or unsupported records rejected",
+    "goal": {
+      "en": "Distinguish syntactic parsing from strict field and evidence validation.",
+      "hi-Latn": "Syntactic parsing ko strict field aur evidence validation se distinguish karo."
+    },
+    "optional_install": "python -m pip install \"langchain-core==1.9.8\"",
+    "optional_command": "python labs/06.py --framework"
+  }
+}

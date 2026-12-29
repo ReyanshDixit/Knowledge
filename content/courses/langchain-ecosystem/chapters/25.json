@@ -1,0 +1,59 @@
+{
+  "number": 25,
+  "slug": "cost-latency-and-token-tracking",
+  "title": {
+    "en": "Cost, latency and token tracking",
+    "hi-Latn": "Cost, latency aur token tracking"
+  },
+  "paragraphs": {
+    "en": [
+      "Problem: a support agent makes a retrieval call followed by two model generations. A user sees a short answer but the agent consumes context twice. If the team measures only response length, it cannot explain why latency or spend grows after a change. Treat every model/tool operation as a measurable child of a logical request rather than guessing from visible words.",
+      "Concept: input tokens are token units reported for the prompt/context, output tokens are generated units; providers may expose separate cached, reasoning, image or audio usage. A token is not a word and counts vary with tokenizer and provider. Use authoritative response usage when available; mark a local tokenizer measurement as estimated, and never invent usage for a model that did not return it. Missing values are unknown, not zero.",
+      "Cost model: for a simple illustrative tariff per million tokens, estimated model USD cost = (input_tokens × input_price + output_tokens × output_price) / 1,000,000. Actual billing might include different token categories, tiers, requests, tools or discounts. Record the model/provider, effective price revision, unit, currency, and whether cost was supplied or estimated. Sum distinct leaf operations once; if a parent already aggregates child usage, do not sum parent and children together.",
+      "Inputs and outputs: take bounded run IDs, per-model usage records, a dated synthetic price table, root start/end timestamps and optional first-token timestamp. Output total recorded usage, estimated or supplied cost, end-to-end wall latency, time-to-first-token when present, p50/p95 by workload slice and missingness. For concurrent children, the root's wall duration is not their duration sum; use a monotonic clock for local elapsed time. Define percentile method and sample size, especially for tiny datasets.",
+      "Process: assign one correlation ID, attach sanitized model and environment metadata, measure start/end and first token separately, collect usage after the final streaming event, deduplicate span IDs, then compute a tagged aggregate and compare the same request classes against baseline. LangSmith supports provider token metadata and custom costs; for LangChain integrations inspect AIMessage.usage_metadata when supplied. Langfuse supports generation/embedding usage details and inferred pricing or provided costs. Reconcile with provider billing rather than treating either dashboard as an invoice.",
+      "Worked example: fictional rates are USD 2 and USD 6 per million input/output tokens respectively. Two generations consume 800+200 input and 100+50 output tokens, giving USD 0.0029 by the illustrative formula. Five synthetic root durations are 80, 90, 100, 120 and 160 ms; the nearest-rank p95 is 160 ms. These numbers are not measurements of a real model, provider tariff, or user-facing throughput.",
+      "Failure and verification: count duplicate child spans, unsupported or stale prices, absent usage and partial streaming separately. Unknown cost must stay unknown; mixed currencies require explicit conversion or separation. Use per-request budgets and timeouts, not an average-only alert; never report a synthetic chart as production telemetry. The lab uses Decimal arithmetic and verifies the aggregate, p95, unique child IDs and unknown usage behavior."
+    ],
+    "hi-Latn": [
+      "Problem: support agent retrieval call karta hai, phir do model generations. User ko short answer dikh raha hai lekin agent context do baar consume karta hai. Team agar sirf response length measure kare to change ke baad latency ya spend kyon badhta hai samajh nahi sakti. Visible words se guess karne ke bajaye har model/tool operation ko ek logical request ka measurable child samjho.",
+      "Concept: input tokens prompt/context ke liye report hue token units hain, output tokens generated units hain; provider separate cached, reasoning, image ya audio usage expose kar sakte hain. Token word nahi hai aur tokenizer/provider ke saath count badalta hai. Jab available ho authoritative response usage use karo; local tokenizer measurement ko estimate mark karo, aur model ne usage na diya ho to invent mat karo. Missing values unknown hain, zero nahi.",
+      "Cost model: ek simple illustrative tariff per million tokens par estimated model USD cost = (input_tokens × input_price + output_tokens × output_price) / 1,000,000. Actual billing mein different token categories, tiers, requests, tools ya discounts ho sakte hain. Model/provider, effective price revision, unit, currency aur cost supplied thi ya estimated, record karo. Distinct leaf operations ko ek hi baar sum karo; parent pehle se children ka usage aggregate karta ho to parent aur children ko saath sum mat karo.",
+      "Inputs aur outputs: bounded run IDs, per-model usage records, dated synthetic price table, root start/end timestamps aur optional first-token timestamp lo. Total recorded usage, estimated ya supplied cost, end-to-end wall latency, available ho to time-to-first-token, workload slice ke hisaab se p50/p95 aur missingness output karo. Concurrent children ke liye root ki wall duration unki duration sum nahi hai; local elapsed time ke liye monotonic clock use karo. Percentile method aur sample size define karo, especially tiny datasets ke liye.",
+      "Process: ek correlation ID assign karo, sanitized model aur environment metadata attach karo, start/end aur first token separately measure karo, final streaming event ke baad usage collect karo, span IDs deduplicate karo, phir tagged aggregate calculate karke same request classes baseline se compare karo. LangSmith provider token metadata aur custom costs support karta hai; LangChain integrations ke liye AIMessage.usage_metadata jab supplied ho inspect karo. Langfuse generation/embedding usage details aur inferred pricing ya provided costs support karta hai. Dono dashboards ko invoice samajhne ke bajaye provider billing se reconcile karo.",
+      "Worked example: fictional rates input/output ke per million tokens par respectively USD 2 aur USD 6 hain. Do generations 800+200 input aur 100+50 output tokens consume karte hain, illustrative formula se USD 0.0029 milta hai. Paanch synthetic root durations 80, 90, 100, 120 aur 160 ms hain; nearest-rank p95 160 ms hai. Yeh real model measurements, provider tariff ya user-facing throughput nahi hain.",
+      "Failure aur verification: duplicate child spans, unsupported ya stale prices, absent usage aur partial streaming ko separately count karo. Unknown cost unknown hi rakho; mixed currencies ko explicit conversion ya separation chahiye. Average-only alert nahi, per-request budgets aur timeouts use karo; synthetic chart ko production telemetry bata kar report mat karo. Lab Decimal arithmetic use karke aggregate, p95, unique child IDs aur unknown usage behavior verify karta hai."
+    ]
+  },
+  "sources": [
+    [
+      "LangSmith Cost tracking",
+      "https://docs.langchain.com/langsmith/cost-tracking"
+    ],
+    [
+      "Langfuse Model Usage & Cost Tracking",
+      "https://langfuse.com/docs/observability/features/token-and-cost-tracking"
+    ],
+    [
+      "LangSmith metadata and tags",
+      "https://docs.langchain.com/langsmith/add-metadata-tags"
+    ],
+    [
+      "LangChain Messages and usage metadata",
+      "https://docs.langchain.com/oss/python/langchain/messages"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  R[Root request wall time] --> A[Retrieval operation]\n  R --> M1[Model call 1]\n  R --> M2[Model call 2]\n  M1 --> U[Distinct usage records]\n  M2 --> U\n  U --> P[Versioned tariff and USD estimate]\n  R --> L[Latency distribution]\n  P --> G[Budget and quality gate]\n  L --> G",
+    "ascii": "root request (wall time)\n|-- retrieval\n|-- model 1 -- usage --+\n+-- model 2 -- usage --+--> unique leaf usage --> cost estimate\nroot duration series ---------------------------> p50/p95"
+  },
+  "lab": {
+    "expected": "MOCK: synthetic usage, prices and latency\ninput tokens: 1000; output tokens: 150\nestimated model cost (USD): 0.0029\nnearest-rank p95 (sample n=5): 160 ms\nmissing usage: UNKNOWN; never zero by default",
+    "goal": {
+      "en": "Calculate cost from two synthetic child runs and a versioned illustrative rate, then calculate nearest-rank p95 without confusing estimates with billing.",
+      "hi-Latn": "Do synthetic child runs aur versioned illustrative rate se cost calculate karo, phir estimates ko billing samjhe bina nearest-rank p95 calculate karo."
+    },
+    "optional_install": "",
+    "optional_command": ""
+  }
+}
