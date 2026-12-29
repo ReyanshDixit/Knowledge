@@ -190,3 +190,4 @@ python3 scripts/translation_coverage.py
 - [LangChain presentation audit](audit/presentation-consistency-langchain.md)
 - [LangChain integration report](integration/langchain-ecosystem-integration-report.md)
 - [Final consolidation and verification report](integration/step-7-final-verification.md)
+- [Evaluation Engineering and header final verification](integration/step-8-final-verification.md)
