@@ -106,7 +106,8 @@ def langchain(page,width,url):
     else:
         page.locator("#menu-button").click()
         page.locator("#menu-courses").click()
-    expect(page.locator("#supplemental-menu-list .menu-course-meta")).to_have_text("3%")
+    expect(page.locator('#supplemental-menu-list a[data-course-id="langchain-ecosystem"] .menu-course-meta')).to_have_text("3%")
+    expect(page.locator('#supplemental-menu-list a[data-course-id="evaluation-engineering"] .menu-course-meta')).to_have_text("0%")
 
 def main():
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT)))
