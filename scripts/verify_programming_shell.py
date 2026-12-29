@@ -58,11 +58,11 @@ def main():
                 execute('python','import requests','Unavailable import',['pandas'],False)
                 python_isolation='from pathlib import Path\nfrom js import fetch\nprint(Path("/Users").exists())\ntry:\n    await fetch("https://example.com/")\nexcept Exception:\n    print("network-rejected")'
                 execute('python',python_isolation,'False\nnetwork-rejected')
-                page.evaluate('window.mountKnowledgeShell(document.querySelector("#slot"),{language:"python",code:"print(1)",requires:["requests"]})')
+                page.evaluate('void window.mountKnowledgeShell(document.querySelector("#slot"),{language:"python",code:"print(1)",requires:["requests"]})')
                 assert 'Unsupported lesson package declaration' in page.locator('.ks-output').inner_text()
                 page.get_by_role('button',name='Run',exact=True).click(timeout=5000)
                 assert page.locator('.knowledge-shell iframe').count()==0
-                page.evaluate('window.mountKnowledgeShell(document.querySelector("#slot"),{language:"python",code:"print(1)"})')
+                page.evaluate('void window.mountKnowledgeShell(document.querySelector("#slot"),{language:"python",code:"print(1)"})')
                 assert page.locator('.ks-input').get_attribute('maxlength')=='8192'
                 assert page.locator('.ks-stdin-input').get_attribute('maxlength')=='4096'
                 page.evaluate('document.querySelector(".ks-input").value="é".repeat(4500)')
