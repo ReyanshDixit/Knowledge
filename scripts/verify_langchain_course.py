@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from build_langchain_course import ROOT, COURSE, compile_course, parent_manifest, digest
+from verify_supplemental_integration import verify as verify_supplement_integration
 
 OFFLINE_DRIVER = """
 import runpy, socket, sys
@@ -85,6 +86,7 @@ def verify():
     parent = json.loads((ROOT/"content/course-translations/manifest.json").read_bytes())
     assert len(parent["courses"]) == 12 and all(len(set(v["ready"]) | {"en"}) == 24 for v in parent["courses"].values()), "Canonical coverage changed"
     assert parent["supplemental_courses"]["langchain-ecosystem"]["source_sha256"] == meta["source_sha256"]
+    verify_supplement_integration(ROOT)
     print("28 isolated offline mock labs + capstone; 28 diagrams; EN/Hinglish structural parity; canonical coverage unchanged.")
 
 

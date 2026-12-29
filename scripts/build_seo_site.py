@@ -233,6 +233,10 @@ def build(root, output, base):
     supplemental=manifest.get("supplemental_courses",{}).get("langchain-ecosystem")
     if supplemental:
         meta=load_json(root/supplemental["manifest"])
+        registry=parse_js(root/supplemental["catalog"],"window.knowledgeSupplementalCourseCatalog = ")
+        entry=next(item for item in registry if item["id"]=="langchain-ecosystem")
+        if entry["source_sha256"]!=meta["source_sha256"] or entry["chapter_count"]!=len(meta["chapters"]):
+            raise ValueError("Stale supplemental catalog")
         folder=(root/supplemental["manifest"]).parent
         source_bytes=(folder/meta["source_path"]).read_bytes()
         if hashlib.sha256(source_bytes).hexdigest()!=meta["source_sha256"] or meta["source_sha256"]!=supplemental["source_sha256"]:
@@ -248,7 +252,15 @@ def build(root, output, base):
             reader=rel(route,"")+"content/courses/langchain-ecosystem/reader.html?lang="+locale
             title=course["title"]
             summary="Learn LangChain, LangGraph, LangSmith, Langfuse and OpenTelemetry through 28 original chapters and mobile-friendly Python labs." if locale=="en" else "LangChain, LangGraph, LangSmith, Langfuse aur OpenTelemetry ko 28 original chapters aur mobile Python labs ke saath samjho."
-            body=[f'<p><a class="lesson-link" href="{esc(reader)}">{"Open course" if locale=="en" else "Course kholo"}</a></p>']
+            toc=[]
+            for part in entry["parts"]:
+                links=[]
+                for cid_in_part in part["chapters"]:
+                    chapter=next(c for c in entry["chapters"] if c["id"]==cid_in_part)
+                    links.append(f'<li><a href="#{esc(chapter["id"])}">{esc(chapter["titles"][locale])}</a> · <a href="{esc(reader+"&chapter="+str(chapter["number"]))}">{"Open lesson" if locale=="en" else "Lesson kholo"}</a></li>')
+                toc.append(f'<li>{esc(part["titles"][locale])}<ul>{"".join(links)}</ul></li>')
+            body=[f'<p><a class="lesson-link" href="{esc(reader)}">{"Open course" if locale=="en" else "Course kholo"}</a></p>',
+                  f'<details><summary>{"Contents" if locale=="en" else "Chapters"}</summary><ul class="toc">{"".join(toc)}</ul></details>']
             number=0
             for part in course["parts"]:
                 body.append(f'<h2>{esc(part["title"])}</h2>')
@@ -260,6 +272,8 @@ def build(root, output, base):
                     body.append('<ul class="sources">'+''.join(f'<li><a href="{esc(url)}">{esc(label)}</a></li>' for label,url in section["sources"] if url_ok(url))+'</ul>')
             if number!=28:
                 raise ValueError("Incomplete LangChain course")
+            prereqs="".join(f'<li><a href="{esc(rel(route,"")+"#"+ref["anchor"])}">{esc(ref["title"])}</a></li>' for ref in entry["prerequisites"])
+            body.append(f'<h2>{"Prerequisites and related reading" if locale=="en" else "Prerequisites aur related reading"}</h2><ul>{prereqs}</ul>')
             page(route,title,summary,"".join(body),locale,(cid,"overview"),[("Knowledge",""),("Topics","learn")],kind="CollectionPage")
     cards=[]
     for cid,title in sorted(courses.items()):

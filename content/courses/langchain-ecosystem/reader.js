@@ -13,7 +13,7 @@
   const prior=readProgress()[courseId]||{};
   const explicit=q.has("chapter")||/^#chapter-\d+$/.test(location.hash);
   const chapterProgress=Object.fromEntries(Object.entries(prior.chapters||{}).filter(([k,v])=>/^(?:[1-9]|1[0-9]|2[0-8])$/.test(k)&&Number.isFinite(v)).map(([k,v])=>[k,Math.min(1,Math.max(0,v))]));
-  let active=Number(q.get("chapter")||location.hash.replace("#chapter-",""))||(!explicit&&Number(prior.chapter))||1,manifest,source,pack;
+  let active=Number(q.get("chapter")||location.hash.replace("#chapter-",""))||(!explicit&&Number(prior.chapter))||1,manifest,source,pack,catalogEntry;
   let readingIntent=false,readingFrame=0;
   const fraction=()=>Math.min(1,Math.max(0,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));
   const writeProgress=(recordScroll=false)=>{
@@ -36,15 +36,34 @@
   }
   function renderList(){
     const s=byId("search").value.trim().toLocaleLowerCase();
-    const list=manifest.chapters.filter(c=>(c.title.en+" "+c.title["hi-Latn"]).toLocaleLowerCase().includes(s));
-    byId("chapterLinks").replaceChildren(...list.map(c=>chapterButton(c, true)));
+    const allowed=new Set(catalogEntry.chapters.filter(c=>[c.title,...Object.values(c.titles),...c.aliases].some(name=>name.toLocaleLowerCase().includes(s))).map(c=>c.id));
+    byId("chapterLinks").replaceChildren(...chapterGroups(true,allowed));
   }
   function chapterButton(c,mobile){
     const li=node("li"),button=node("button",c.title[locale]);
     button.type="button";
+    button.dataset.chapterId=c.id;
     if(c.number===active)button.setAttribute("aria-current","page");
     button.onclick=()=>{if(mobile)byId("chapterList").close();render(c.number,true)};
     li.append(button);return li;
+  }
+  function chapterGroups(mobile,allowed=null){
+    const nodes=[];
+    for(const part of catalogEntry.parts){
+      const chapters=manifest.chapters.filter(c=>part.chapters.includes(c.id)&&(!allowed||allowed.has(c.id)));
+      if(!chapters.length)continue;
+      const group=node("li",part.titles[locale]);group.className="chapter-part";group.dataset.part=String(part.number);nodes.push(group,...chapters.map(c=>chapterButton(c,mobile)));
+    }
+    return nodes;
+  }
+  function renderRelated(){
+    const entry=catalogEntry.chapters[active-1];
+    const refs=active===1?catalogEntry.prerequisites:[...entry.related,...catalogEntry.prerequisites.filter(p=>!entry.related.some(r=>r.course===p.course))];
+    byId("relatedTitle").textContent=locale==="en"?"Prerequisites and related reading":"Prerequisites aur related reading";
+    byId("relatedLinks").replaceChildren(...refs.map(ref=>{
+      const li=node("li"),a=node("a",ref.title);
+      a.href="../../../index.html#"+ref.anchor;a.dataset.course=ref.course;li.append(a);return li;
+    }));
   }
   function revealActive(rail){
     const selected=rail.querySelector('[aria-current]');
@@ -64,7 +83,7 @@
   }
   function renderDesktop(){
     const l=labels[locale],names=[manifest.chapters[active-1].title[locale],l.text,l.lab,l.quick,l.expected,l.reference];
-    byId("desktopChapterLinks").replaceChildren(...manifest.chapters.map(c=>chapterButton(c,false)));
+    byId("desktopChapterLinks").replaceChildren(...chapterGroups(false));
     byId("desktopSectionLinks").replaceChildren(...sectionIds.map((id,i)=>{
       const li=node("li"),a=node("a",names[i]);a.href="#"+id;
       a.onclick=event=>{event.preventDefault();readingIntent=true;byId(id).scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})};
@@ -89,6 +108,7 @@
     if(readingFrame){cancelAnimationFrame(readingFrame);readingFrame=0}
     active=n;localize();const chapter=manifest.chapters[n-1], data=locale==="en"?source:pack;
     const section=data.parts.flatMap(p=>p.sections)[n-1], lab=source.labs[n-1], localLab=data.labs[n-1];
+    byId("title").dataset.chapterId=chapter.id;
     if(section.chapter_id!==chapter.id||localLab.id!==lab.id)throw Error("Course alignment mismatch");
     const prefix=section.title.match(/^\d+\.\s*/);
     if(prefix){const hidden=node("span",prefix[0]);hidden.className="sr-only";byId("title").replaceChildren(hidden,document.createTextNode(section.title.slice(prefix[0].length)))}
@@ -106,6 +126,7 @@
     byId("optional").textContent=lab.optional_command?localLab.explain.at(-1):"";
     byId("download").href=lab.path;
     byId("sources").replaceChildren(...safeSources(section.sources));
+    renderRelated();
     const shell=byId("shell");shell.disposeShell?.();shell.replaceChildren();
     window.mountKnowledgeShell(shell,{language:"python",code:lab.code});
     byId("prev").disabled=n===1;byId("next").disabled=n===manifest.chapters.length;
@@ -120,6 +141,8 @@
   async function init(){
     localize();
     manifest=await loadJSON("manifest.json");
+    catalogEntry=(window.knowledgeSupplementalCourseCatalog||[]).find(entry=>entry.id===courseId);
+    if(!catalogEntry||catalogEntry.source_sha256!==manifest.source_sha256||catalogEntry.chapters.length!==manifest.chapters.length||catalogEntry.chapters.some((chapter,i)=>chapter.id!==manifest.chapters[i].id))throw Error("Stale course catalog");
     if(manifest.id!=="langchain-ecosystem"||manifest.chapters.length!==28||!manifest.ready.includes(locale))throw Error("Invalid course");
     source=await loadJSON(manifest.source_path,manifest.source_sha256);
     pack=await loadJSON(manifest.translation_path["hi-Latn"],manifest.hashes[manifest.translation_path["hi-Latn"]]);

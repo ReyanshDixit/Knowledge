@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import re
+from build_supplemental_catalog import CATALOG_PATH, catalog_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 COURSE = ROOT / "content/courses/langchain-ecosystem"
@@ -135,6 +136,11 @@ def parent_manifest(root, metadata):
     original.setdefault("supplemental_courses", {})[ID] = {
         "source_sha256": metadata["source_sha256"], "ready": metadata["ready"],
         "manifest": "content/courses/langchain-ecosystem/manifest.json",
+        "catalog": CATALOG_PATH,
+        "chapter_count": len(metadata["chapters"]),
+        "coverage": {locale: {"complete_chapters": len(metadata["chapters"]), "total_chapters": len(metadata["chapters"])} for locale in metadata["ready"]},
+        "packs": {"en": "content/courses/langchain-ecosystem/" + metadata["source_path"],
+                  **{locale: "content/courses/langchain-ecosystem/" + path for locale, path in metadata["translation_path"].items()}},
     }
     return path, serialized(original)
 
@@ -146,6 +152,7 @@ def main():
     artifacts, metadata = compile_course()
     path, data = parent_manifest(ROOT, metadata)
     artifacts[path] = data
+    artifacts[ROOT / CATALOG_PATH] = catalog_bytes(ROOT, metadata, artifacts[COURSE / "course.json"], artifacts[COURSE / "hi-Latn.json"])
     for path, data in artifacts.items():
         if a.check:
             assert path.is_file() and path.read_bytes() == data, "Stale generated file: " + str(path)

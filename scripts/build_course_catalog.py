@@ -17,3 +17,7 @@ for id,label in ORDER.items():
     manifest["courses"][id]={"source_sha256":digest,"ready":old.get("ready",[]) if old.get("source_sha256")==digest else []}
 (ROOT/"content/course-catalog.js").write_text("window.knowledgeCourseCatalog = "+json.dumps(catalog,ensure_ascii=False,indent=2)+";\n")
 manifest_path.write_text(json.dumps(manifest,indent=2)+"\n")
+
+from build_supplemental_catalog import CATALOG_PATH, catalog_bytes
+if manifest.get("supplemental_courses", {}).get("langchain-ecosystem"):
+    (ROOT / CATALOG_PATH).write_bytes(catalog_bytes(ROOT))

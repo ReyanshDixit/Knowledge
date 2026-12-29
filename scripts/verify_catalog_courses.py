@@ -16,3 +16,6 @@ for entry in CAT:
     for lab in d["labs"]: subprocess.run([sys.executable,"-I","-c",lab["code"]],check=True,timeout=30,capture_output=True)
     assert all(urlparse(url).scheme=="https" and urlparse(url).hostname in {"www.youtube.com","youtube.com","youtu.be"} for _,url in d["videos"])
     print(entry["id"],len(chapters),"chapters;",sum(len(s["paragraphs"]) for s in chapters),"paragraphs;",len(d["labs"]),"labs passed")
+
+from verify_supplemental_integration import verify as verify_supplements
+verify_supplements(ROOT)

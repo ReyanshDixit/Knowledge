@@ -484,7 +484,7 @@
     requestAnimationFrame(draw);
     return figure;
   }
-  window.knowledgeFlowDiagrams = { register, render, validate, getSpec:(course,key)=>registry[course]?.[key]||null };
+  window.knowledgeFlowDiagrams = { register, render, validate, getSpec:(course,key)=>registry[course]?.[key]||null, staticEntries:course=>(window.knowledgeSupplementalCourseCatalog||[]).filter(entry=>!course||entry.id===course).flatMap(entry=>entry.chapters.map(chapter=>({course:entry.id,id:chapter.id,...chapter.diagram}))) };
   register(window.knowledgeFlowDiagramSpecs || {});
   const n=(id,label,detail,tone="process")=>({id,label,detail,tone});
   const l=(label,...nodes)=>({label,nodes});

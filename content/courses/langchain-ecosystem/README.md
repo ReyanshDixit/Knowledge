@@ -32,7 +32,50 @@ These are supported setup paths for standard-library Python, not a promise that 
 - Observability and evaluation (19–23): LangSmith, Langfuse, evaluator design, OpenTelemetry and vendor choice.
 - Production (24–28): prompt versioning, regression gates, measured versus estimated performance, deployment, security and migration.
 
-For chapter diagrams, see `diagrams/NN.md` (Mermaid rendered on GitHub and terminal-friendly ASCII), `diagrams/NN.mmd` / `NN.txt` (sources) and the rendered SVG images used by the reader. The course index, full titles, stable IDs and scoped locales are listed in [manifest.json](manifest.json). The architecture and scope rationale are in the [curriculum outline](../../../design/langchain-ecosystem-outline.md).
+### Foundations
+
+- [Why orchestration frameworks exist](reader.html?chapter=1)
+- [LLM API basics and the provider abstraction](reader.html?chapter=2)
+- [LangChain package layout and v1 changes](reader.html?chapter=3)
+- [Messages, prompts and prompt templates](reader.html?chapter=4)
+- [Chat models, completion models and the Runnable interface](reader.html?chapter=5)
+- [Output parsers and structured output](reader.html?chapter=6)
+- [LCEL fundamentals](reader.html?chapter=7)
+- [Chaining, branching, parallelism and streaming](reader.html?chapter=8)
+
+### Building blocks and tracing basics
+
+- [Embeddings, vector stores, and retrievers](reader.html?chapter=9)
+- [Document loaders and text splitters](reader.html?chapter=10)
+- [A RAG chain end to end](reader.html?chapter=11)
+- [Tools, function calling, and tool-using chains](reader.html?chapter=12)
+- [Memory and conversation state](reader.html?chapter=13)
+- [Callbacks, tracing hooks, and run metadata](reader.html?chapter=14)
+
+### Agents and state graphs
+
+- [LangGraph fundamentals: state, nodes and edges](reader.html?chapter=15)
+- [State machines, checkpointing and human review](reader.html?chapter=16)
+- [Multi-agent patterns: routing and bounded workers](reader.html?chapter=17)
+- [Graph tool calling: sandboxing and permissions](reader.html?chapter=18)
+
+### Observability and evaluation
+
+- [LangSmith: projects, runs, traces and datasets](reader.html?chapter=19)
+- [LangSmith evaluators, experiments and judge calibration](reader.html?chapter=20)
+- [Langfuse: traces, prompts, evals and self-hosting](reader.html?chapter=21)
+- [OpenTelemetry: framework-agnostic tracing](reader.html?chapter=22)
+- [Choosing LangSmith, Langfuse or a portable alternative](reader.html?chapter=23)
+
+### Advanced engineering and production
+
+- [Evaluation-driven development and prompt versioning](reader.html?chapter=24)
+- [Cost, latency and token tracking](reader.html?chapter=25)
+- [Production deployment and recovery](reader.html?chapter=26)
+- [Security: prompt injection, tool misuse and privacy](reader.html?chapter=27)
+- [Migration to LangChain v1 and LangGraph v1](reader.html?chapter=28)
+
+For chapter diagrams, see `diagrams/NN.md` (Mermaid rendered on GitHub and terminal-friendly ASCII), `diagrams/NN.mmd` / `NN.txt` (sources) and the rendered SVG images used by the reader. The course index, full titles, stable IDs and scoped locales are listed in [manifest.json](manifest.json) and the [supplemental catalog](../../supplemental-course-catalog.js). The architecture and scope rationale are in the [curriculum outline](../../../design/langchain-ecosystem-outline.md).
 
 ## Assessment and reference project
 

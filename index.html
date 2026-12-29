@@ -318,7 +318,7 @@ body.guide-active .nav #menu-button{box-shadow:none}
  <div class="sidebar-content"><button class="sidebar-home" id="sidebar-home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg>Home</button><button class="sidebar-language" id="sidebar-language" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h11M8.5 2.8V5M5.2 5c.9 4.2 3.5 7 7.1 9M12 5c-.9 4.2-3.5 7-7.1 9M12.5 21l4.2-10 4.3 10M14.1 17h5.3"/></svg>Language</button>
  <div class="menu-heading"><span class="menu-title" id="menu-title">Topics</span></div>
  <div class="menu-tabbar" role="tablist" aria-label="Navigation views"><button class="menu-tab" id="menu-courses" role="tab" aria-selected="true" aria-controls="menu-panel" type="button">Topics</button><button class="menu-tab" id="menu-topics" role="tab" aria-selected="false" aria-controls="menu-panel" type="button">Chapters</button></div>
- <div id="menu-panel" role="tabpanel" aria-labelledby="menu-courses"><ul id="topic-menu-list" class="topic-menu-list docs-nav-list"></ul><ul id="supplemental-menu-list" class="topic-menu-list" hidden><li><a class="menu-course" href="content/courses/langchain-ecosystem/reader.html"><span class="menu-course-title">LangChain Ecosystem</span><span class="menu-course-meta">0%</span></a></li></ul></div></div>
+ <div id="menu-panel" role="tabpanel" aria-labelledby="menu-courses"><ul id="topic-menu-list" class="topic-menu-list docs-nav-list"></ul><ul id="supplemental-menu-list" class="topic-menu-list" hidden></ul></div></div>
 </dialog>
 <dialog id="search-dialog" aria-label="Search topics"><div class="dialog-head"><div class="search-field"><input class="search-input" id="search-input" type="search" aria-label="Search topics" placeholder="Search" autocomplete="off"><button class="search-clear" type="button" id="clear-search" aria-label="Clear search" hidden>×</button></div><button class="icon-button" id="close-search" aria-label="Close search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><ul class="results" id="results" aria-live="polite"></ul></dialog>
 <dialog id="language-dialog" aria-labelledby="language-heading"><div class="language-head"><h2 id="language-heading">Language</h2><button class="icon-button" id="close-language" aria-label="Close languages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="search-field"><input class="search-input" id="language-search" type="search" aria-label="Search languages" placeholder="Search languages" autocomplete="off"><button class="search-clear" type="button" id="clear-language-search" aria-label="Clear language search" hidden>×</button></div><p id="language-status" class="language-status" role="status" aria-live="polite"></p><ul id="language-list" class="language-list"></ul></dialog>
@@ -331,6 +331,7 @@ body.guide-active .nav #menu-button{box-shadow:none}
 <script src="content/ai-agents.js"></script>
 <script src="content/navigation-labels.js"></script>
 <script src="content/course-catalog.js"></script>
+<script src="content/supplemental-course-catalog.js"></script>
 <script src="content/flow-diagram-specs.js"></script>
 <script src="content/flow-diagrams.js"></script>
 <script src="content/worked-examples.js"></script>
@@ -346,6 +347,10 @@ body.guide-active .nav #menu-button{box-shadow:none}
 const menu=document.querySelector("#menu-button"),mobile=document.querySelector("#mobile-menu");
 const search=document.querySelector("#search-dialog"),input=document.querySelector("#search-input"),results=document.querySelector("#results");
 const catalog=new Map((window.knowledgeCourseCatalog||[]).map(entry=>[entry.id,entry]));
+const supplementalCatalog=window.knowledgeSupplementalCourseCatalog||[];
+const searchKey=value=>String(value).toLocaleLowerCase().trim();
+const supplementalChapterMatches=(entry,query)=>entry.chapters.filter(chapter=>[chapter.title,...Object.values(chapter.titles),...chapter.aliases].some(name=>searchKey(name).includes(query))).sort((a,b)=>Number(b.aliases.some(name=>searchKey(name)===query))-Number(a.aliases.some(name=>searchKey(name)===query))||a.number-b.number);
+const supplementalCourseMatches=(entry,query)=>[entry.label,entry.description,...entry.aliases].some(name=>searchKey(name).includes(query))||supplementalChapterMatches(entry,query).length>0;
 for(const entry of catalog.values()){
  const heading=document.createElement("h2"),button=document.createElement("button"),panel=document.createElement("article");
  heading.id=entry.id;heading.tabIndex=-1;button.id=entry.id+"-button";button.className="topic-button";button.textContent=entry.label;button.setAttribute("aria-expanded","false");button.setAttribute("aria-controls",entry.id+"-lesson");heading.append(button);document.querySelector(".topics").append(heading);
@@ -813,8 +818,13 @@ function renderMenuTab(){
    a.addEventListener("click",event=>{event.preventDefault();closeMenu();navigateTo(topic.id,topic.id)});li.append(a);return li}));
  }
  const extension=document.getElementById("supplemental-menu-list");
- const progress=extension.querySelector(".menu-course-meta");if(progress){const value=savedProgress("langchain-ecosystem").percent;progress.textContent=value+"%";progress.setAttribute("aria-label",value+"% reading progress")}
- extension.hidden=menuMode!=="courses"||!["langchain ecosystem","langgraph","langsmith","langfuse","lcel","opentelemetry"].some(name=>name.includes(query));
+ const matches=menuMode==="courses"?supplementalCatalog.filter(entry=>supplementalCourseMatches(entry,query)):[];
+ extension.replaceChildren(...matches.map(entry=>{
+  const li=courseElement("li"),a=courseElement("a"),label=courseElement("span",entry.label),meta=courseElement("span",savedProgress(entry.id).percent+"%");
+  a.href=entry.reader;a.className="menu-course";a.dataset.courseId=entry.id;label.className="menu-course-title";meta.className="menu-course-meta";
+  meta.setAttribute("aria-label",meta.textContent+" reading progress");a.append(label,meta);li.append(a);return li;
+ }));
+ extension.hidden=!matches.length;
  if(!menuList.childElementCount&&extension.hidden){const empty=courseElement("li",ui("noMatches"));empty.className="menu-no-results";menuList.append(empty)}
 }
 function closeMenu(){if(mobile.open)mobile.close();menu.setAttribute("aria-expanded","false");document.getElementById("chapters-button").setAttribute("aria-expanded","false");menu.setAttribute("aria-label",ui("openMenu"))}
@@ -844,8 +854,11 @@ function renderResults(){
   const target=id+"-chapter-"+pi+"-"+si,label=window.knowledgeNavigationLabels[target]||section.title;if((section.title+" "+label).toLocaleLowerCase().includes(query))entries.push({id,target,title:course.title+" · "+label});
  }
  if(query)for(const entry of catalog.values())for(const chapter of entry.chapters){const track=entry.id==="programming-languages"?["Python","Rust","Go","TypeScript / JavaScript","SQL","Bash"][Number(chapter.id.split("-").at(-2))]:"";const name=(track?track+" · ":"")+chapter.title;if(name.toLocaleLowerCase().includes(query))entries.push({id:entry.id,target:chapter.id,title:entry.label+" · "+name})}
- if(["langchain ecosystem","langgraph","langsmith","langfuse","lcel","opentelemetry"].some(name=>name.includes(query)))entries.push({title:"LangChain Ecosystem",url:"content/courses/langchain-ecosystem/reader.html?chapter=1"});
- results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href=entry.url||"#"+entry.target;a.textContent=entry.title;if(!entry.url)a.addEventListener("click",event=>{event.preventDefault();search.close();navigateTo(entry.id,entry.target)});li.append(a);return li}));
+ for(const entry of supplementalCatalog){
+  if(!query||[entry.label,entry.id].some(name=>searchKey(name).includes(query)))entries.push({title:entry.label,url:entry.reader+"?chapter=1",supplemental:entry.id});
+  if(query)for(const chapter of supplementalChapterMatches(entry,query))entries.push({title:entry.label+" · "+chapter.title,url:chapter.href,supplemental:entry.id,chapterId:chapter.id});
+ }
+ results.replaceChildren(...entries.map(entry=>{const li=document.createElement("li"),a=document.createElement("a");a.href=entry.url||"#"+entry.target;a.textContent=entry.title;if(entry.supplemental)a.dataset.courseId=entry.supplemental;if(entry.chapterId)a.dataset.chapterId=entry.chapterId;if(!entry.url)a.addEventListener("click",event=>{event.preventDefault();search.close();navigateTo(entry.id,entry.target)});li.append(a);return li}));
 }
 document.querySelector("#search-button").addEventListener("click",()=>{hideGuide();closeMenu();input.value="";renderResults();search.showModal();input.focus()});
 document.querySelector("#close-search").addEventListener("click",()=>search.close());
