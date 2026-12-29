@@ -2,7 +2,7 @@
 
 ## Decision: NO SHIP
 
-Baseline: 4d0eb398807a9650fe4ce2d6e33359913889737d. Previous reports are historical evidence, not substitutes for fresh verification. Promotion requires independent verifier and critic sign-off. The subagent tool is unavailable; neither sign-off can honestly be emitted. No production deployment, tag or merge is authorized by this incomplete gate. The first version marker is 0.1.0-rc.1 (no prior tag).
+Baseline: 4d0eb398807a9650fe4ce2d6e33359913889737d. Previous reports are historical evidence, not substitutes for fresh verification. Promotion requires independent verifier and critic sign-off. The subagent tool is unavailable; neither sign-off can honestly be emitted. No production deployment or tag is authorized by this incomplete gate. The owner account merged PR #321 at its initial head at 09:23:08 UTC (main e453c58); the final evidence follows in PR #322. This was not a release-gate sign-off. The first version marker is 0.1.0-rc.1 (no prior tag).
 
 ## Fresh rescan
 
@@ -37,7 +37,7 @@ Baseline: 4d0eb398807a9650fe4ce2d6e33359913889737d. Previous reports are histori
 | 6 | [integration/langchain-ecosystem-integration-report.md](../integration/langchain-ecosystem-integration-report.md) | Yes | #315 | Pass (artifact and merge) |
 | 7 | [integration/step-7-final-verification.md](../integration/step-7-final-verification.md) | Yes | #316–318 | Pass (artifact and merge) |
 | 8 | [integration/step-8-final-verification.md](../integration/step-8-final-verification.md) | Yes | #319–320 | Pass (artifact and merge) |
-| 9 | Release report, version candidate, runbook and screenshots | No; candidate only | [#321](https://github.com/ReyanshDixit/Knowledge/pull/321) draft | Unverified promotion |
+| 9 | Release report, version candidate, runbook and screenshots | Initial evidence on main; final evidence pending | [#321](https://github.com/ReyanshDixit/Knowledge/pull/321) merged at initial head; [#322](https://github.com/ReyanshDixit/Knowledge/pull/322) draft | Unverified promotion |
 
 ## Baseline comparison
 
