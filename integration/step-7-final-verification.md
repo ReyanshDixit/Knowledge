@@ -37,7 +37,7 @@ Pass denotes observed repository/verification evidence; unverified is not a pass
 | 4 | Pass | Pass: course/index/README | Pass | Pass: 5 parts, 28 chapters, 28 labs and diagrams, two locale packs; actual Pyodide mobile-emulated execution and capstone; physical Colab/Pydroid/Termux/Replit devices and live vendor exports unverified. |
 | 5 | Pass | Fixed: root README index | Pass | Pass: README editorial measurements, original SVGs/packs unchanged, mobile-only Chapters and desktop rails; prior audit backfilled in #314. Header backdrop issue identified in Step 7, addressed separately below. |
 | 6 | Pass | Pass: root README index | Pass | Pass: supplemental catalog, alias routes, five parts, 28 chapters, related reading, manifests, static diagram index, verification. No established reciprocal canonical chapter-link pattern to extend. |
-| 7 | In this report | Pass: root README index | Pending until gates pass | Header PR separately verifies full-bleed white paint, sticky geometry and safe-area inset. |
+| 7 | Pass | Pass: root README index | Consolidation #316 merged; header PR gated | Pass: full-bleed white paint, sticky geometry, 32px simulated safe-area inset, screenshot pairs, complete regression and navigation crawl; external/physical-device exceptions explicit. |
 
 The old design artifacts were reachable through the integration report but not
 prominently linked directly from the root README. The contributor index now links
@@ -88,52 +88,69 @@ are explicitly open, not claimed as passed.
 
 | Check | Fresh baseline | Header candidate |
 | --- | --- | --- |
-| [verify_additional_language_examples.py](../scripts/verify_additional_language_examples.py) | PASS | Pending header candidate |
-| [verify_agents_harness_workshops.py](../scripts/verify_agents_harness_workshops.py) | PASS | Pending header candidate |
-| [verify_catalog_browser.py](../scripts/verify_catalog_browser.py) | PASS | Pending header candidate |
-| [verify_catalog_courses.py](../scripts/verify_catalog_courses.py) | PASS | Pending header candidate |
-| [verify_chapter_navigation.py](../scripts/verify_chapter_navigation.py) | PASS | Pending header candidate |
-| [verify_cloud_production_workshops.py](../scripts/verify_cloud_production_workshops.py) | PASS | Pending header candidate |
-| [verify_course_translations.py](../scripts/verify_course_translations.py) | PASS | Pending header candidate |
-| [verify_courses.py](../scripts/verify_courses.py) | PASS | Pending header candidate |
-| [verify_docs_ui.py](../scripts/verify_docs_ui.py) | PASS | Pending header candidate |
-| [verify_english_course_browser.py](../scripts/verify_english_course_browser.py) | PASS | Pending header candidate |
-| [verify_fine_tuning_lab_model.cjs](../scripts/verify_fine_tuning_lab_model.cjs) | PASS | Pending header candidate |
-| [verify_fine_tuning_workshop_browser.py](../scripts/verify_fine_tuning_workshop_browser.py) | PASS | Pending header candidate |
-| [verify_flow_routing.py](../scripts/verify_flow_routing.py) | PASS | Pending header candidate |
-| [verify_foundation_llm_lab_browser.py](../scripts/verify_foundation_llm_lab_browser.py) | PASS | Pending header candidate |
-| [verify_foundation_llm_lab_model.cjs](../scripts/verify_foundation_llm_lab_model.cjs) | PASS | Pending header candidate |
-| [verify_home_navigation.py](../scripts/verify_home_navigation.py) | PASS | Pending header candidate |
-| [verify_integrated_flowcharts.py](../scripts/verify_integrated_flowcharts.py) | PASS | Pending header candidate |
-| [verify_langchain_course.py](../scripts/verify_langchain_course.py) | PASS | Pending header candidate |
-| [verify_langchain_integration_browser.py](../scripts/verify_langchain_integration_browser.py) | PASS | Pending header candidate |
-| [verify_language_coverage.py](../scripts/verify_language_coverage.py) | PASS | Pending header candidate |
-| [verify_learning_presentation.py](../scripts/verify_learning_presentation.py) | PASS | Pending header candidate |
-| [verify_libraries_programming_workshops.cjs](../scripts/verify_libraries_programming_workshops.cjs) | PASS | Pending header candidate |
-| [verify_libraries_programming_workshops.py](../scripts/verify_libraries_programming_workshops.py) | PASS | Pending header candidate |
-| [verify_ml_dl_lab_browser.py](../scripts/verify_ml_dl_lab_browser.py) | PASS | Pending header candidate |
-| [verify_ml_dl_lab_model.cjs](../scripts/verify_ml_dl_lab_model.cjs) | PASS | Pending header candidate |
-| [verify_programming_course.py](../scripts/verify_programming_course.py) | PASS | Pending header candidate |
-| [verify_programming_course_browser.py](../scripts/verify_programming_course_browser.py) | PASS | Pending header candidate |
-| [verify_programming_runner.py](../scripts/verify_programming_runner.py) | PASS | Pending header candidate |
-| [verify_programming_shell.py](../scripts/verify_programming_shell.py) | PASS | Pending header candidate |
-| [verify_programming_shell_ui.py](../scripts/verify_programming_shell_ui.py) | PASS | Pending header candidate |
-| [verify_programming_walkthroughs.py](../scripts/verify_programming_walkthroughs.py) | PASS | Pending header candidate |
-| [verify_programming_workshop_templates.py](../scripts/verify_programming_workshop_templates.py) | PASS | Pending header candidate |
-| [verify_rag_data_workshops.cjs](../scripts/verify_rag_data_workshops.cjs) | PASS | Pending header candidate |
-| [verify_rag_data_workshops.py](../scripts/verify_rag_data_workshops.py) | PASS | Pending header candidate |
-| [verify_reading_ui.py](../scripts/verify_reading_ui.py) | PASS | Pending header candidate |
-| [verify_supplemental_integration.py](../scripts/verify_supplemental_integration.py) | PASS | Pending header candidate |
-| [verify_technical_depth.py](../scripts/verify_technical_depth.py) | PASS | Pending header candidate |
-| [verify_technical_depth_browser.py](../scripts/verify_technical_depth_browser.py) | PASS | Pending header candidate |
-| [verify_worked_examples.py](../scripts/verify_worked_examples.py) | PASS | Pending header candidate |
-| [verify_workshop_links.py](../scripts/verify_workshop_links.py) | PASS | Pending header candidate |
-| SEO static build and sitemap/links | PASS (13,236 pages) | Pending |
-| SEO browser and slug tests | PASS (2 viewports; 7 tests) | Pending |
-| Mobile-emulated actual runtime | PASS (3 labs) | Pending |
-| Pinned worker VM and capstone | Prior Step 6 PASS; unchanged engine | Pending |
-| Header geometry, pixel and notch test | Baseline defect confirmed | Pending |
-| Markdown/source link checks | PASS under conventions; 46 external exceptions | Pending |
+| [verify_additional_language_examples.py](../scripts/verify_additional_language_examples.py) | PASS | PASS |
+| [verify_agents_harness_workshops.py](../scripts/verify_agents_harness_workshops.py) | PASS | PASS |
+| [verify_catalog_browser.py](../scripts/verify_catalog_browser.py) | PASS | PASS |
+| [verify_catalog_courses.py](../scripts/verify_catalog_courses.py) | PASS | PASS |
+| [verify_chapter_navigation.py](../scripts/verify_chapter_navigation.py) | PASS | PASS |
+| [verify_cloud_production_workshops.py](../scripts/verify_cloud_production_workshops.py) | PASS | PASS |
+| [verify_course_translations.py](../scripts/verify_course_translations.py) | PASS | PASS |
+| [verify_courses.py](../scripts/verify_courses.py) | PASS | PASS |
+| [verify_docs_ui.py](../scripts/verify_docs_ui.py) | PASS | PASS |
+| [verify_english_course_browser.py](../scripts/verify_english_course_browser.py) | PASS | PASS |
+| [verify_fine_tuning_lab_model.cjs](../scripts/verify_fine_tuning_lab_model.cjs) | PASS | PASS |
+| [verify_fine_tuning_workshop_browser.py](../scripts/verify_fine_tuning_workshop_browser.py) | PASS | PASS |
+| [verify_flow_routing.py](../scripts/verify_flow_routing.py) | PASS | PASS |
+| [verify_foundation_llm_lab_browser.py](../scripts/verify_foundation_llm_lab_browser.py) | PASS | PASS |
+| [verify_foundation_llm_lab_model.cjs](../scripts/verify_foundation_llm_lab_model.cjs) | PASS | PASS |
+| [verify_home_navigation.py](../scripts/verify_home_navigation.py) | PASS | PASS |
+| [verify_integrated_flowcharts.py](../scripts/verify_integrated_flowcharts.py) | PASS | PASS |
+| [verify_langchain_course.py](../scripts/verify_langchain_course.py) | PASS | PASS |
+| [verify_langchain_integration_browser.py](../scripts/verify_langchain_integration_browser.py) | PASS | PASS |
+| [verify_language_coverage.py](../scripts/verify_language_coverage.py) | PASS | PASS |
+| [verify_learning_presentation.py](../scripts/verify_learning_presentation.py) | PASS | PASS |
+| [verify_libraries_programming_workshops.cjs](../scripts/verify_libraries_programming_workshops.cjs) | PASS | PASS |
+| [verify_libraries_programming_workshops.py](../scripts/verify_libraries_programming_workshops.py) | PASS | PASS |
+| [verify_ml_dl_lab_browser.py](../scripts/verify_ml_dl_lab_browser.py) | PASS | PASS |
+| [verify_ml_dl_lab_model.cjs](../scripts/verify_ml_dl_lab_model.cjs) | PASS | PASS |
+| [verify_programming_course.py](../scripts/verify_programming_course.py) | PASS | PASS |
+| [verify_programming_course_browser.py](../scripts/verify_programming_course_browser.py) | PASS | PASS |
+| [verify_programming_runner.py](../scripts/verify_programming_runner.py) | PASS | PASS |
+| [verify_programming_shell.py](../scripts/verify_programming_shell.py) | PASS | PASS |
+| [verify_programming_shell_ui.py](../scripts/verify_programming_shell_ui.py) | PASS | PASS |
+| [verify_programming_walkthroughs.py](../scripts/verify_programming_walkthroughs.py) | PASS | PASS |
+| [verify_programming_workshop_templates.py](../scripts/verify_programming_workshop_templates.py) | PASS | PASS |
+| [verify_rag_data_workshops.cjs](../scripts/verify_rag_data_workshops.cjs) | PASS | PASS |
+| [verify_rag_data_workshops.py](../scripts/verify_rag_data_workshops.py) | PASS | PASS |
+| [verify_reading_ui.py](../scripts/verify_reading_ui.py) | PASS | PASS |
+| [verify_supplemental_integration.py](../scripts/verify_supplemental_integration.py) | PASS | PASS |
+| [verify_technical_depth.py](../scripts/verify_technical_depth.py) | PASS | PASS |
+| [verify_technical_depth_browser.py](../scripts/verify_technical_depth_browser.py) | PASS | PASS |
+| [verify_worked_examples.py](../scripts/verify_worked_examples.py) | PASS | PASS |
+| [verify_workshop_links.py](../scripts/verify_workshop_links.py) | PASS | PASS |
+| SEO static build and sitemap/links | PASS (13,236 pages) | PASS |
+| SEO browser and slug tests | PASS (2 viewports; 7 tests) | PASS |
+| Mobile-emulated actual runtime | PASS (3 labs) | PASS (28/28 labs and capstone) |
+| [Pinned worker VM](../scripts/verify_browser_worker_engines.cjs) and capstone | Prior Step 6 PASS; unchanged engine | PASS (exact asset hashes and actual VM outputs; network-denied capstone 12/12, broken 11/12 blocked) |
+| [Header geometry, pixel and notch test](../scripts/verify_header_full_bleed.py) | Baseline defect confirmed | PASS at 320/393/768/1440, both appearance modes; safe area 32px |
+| Markdown/source link checks | PASS under conventions; 46 external exceptions | PASS under conventions; same external exceptions retained |
+| [Presentation and chapter crawl](../scripts/verify_langchain_presentation.py) | Step 5/6 evidence | PASS (84 viewport/chapter pairs; every search and sidebar chapter at 393/1440) |
+
+Final header candidate: **40/40 Python verification scripts and 6/6 Node
+verification scripts passed**, plus deterministic build/catalog/translation
+verification and seven SEO slug tests. The new header verifier and presentation
+crawler are included in the 40 Python count. All 28 LangChain titles were
+searched and clicked individually; all 28 sidebar entries and direct catalog
+links resolved. The existing integration verifier also exercised all 54
+adjacent transitions per viewport. The rendered course has 28 accessible
+static diagrams; the 65 dynamic canonical flowcharts still pass at all four
+widths. The SEO static index/anchor check remained green.
+
+The shared header source, interactive shells and SEO template are the only
+site presentation changes. The Fine-tuning manifest source SHA-256 remains
+a40ce7f5103dd9a8a1aa77ed7ca7de4d96af259edaecbd5f00bfde7ecc47398b.
+All original source, translation, chapter, lab, and diagram files are unchanged.
+The 13-course canonical coverage and 24 selected locales remain identical.
 
 ## Header defect and change boundary
 
@@ -143,11 +160,31 @@ occupied the header band. The standalone LangChain shell had a different
 header and no safe-area top padding. Generated index pages had a transparent,
 bordered, non-sticky header. These are UI issues, not curriculum defects.
 
-Header changes are confined to a shared CSS file, both interactive header
-shells, their safe-area-aware navigation offsets, the generated index/article
-template and a browser verifier. Before/after screenshot evidence is captured
-from Chromium; the safe-area test uses the actual CSS env value through a CDP
-32px inset override, not a physical iPhone.
+Header changes are confined to [shared header CSS](../content/knowledge-header.css),
+the [main reader](../index.html), [LangChain reader](../content/courses/langchain-ecosystem/reader.html)
+and [section tracking](../content/courses/langchain-ecosystem/reader.js), the
+[SEO template](../scripts/build_seo_site.py), and two browser verifiers.
+Both readers and generated indexes use viewport-fit=cover. The header is
+solid white, full width, sticky at y=0, without top border/radius/shadow.
+Drawer and modal backdrops are clipped below the white band; dialogs stay
+below the header and chapter offsets include the actual safe-area top.
+
+[Before/after screenshots](step-7-header-before-after/README.md) show the
+same views at 393/768/1440 and a 32px simulated notch, plus full mobile search.
+Before search top paint was RGB(170,170,170); after is RGB(255,255,255).
+The mobile band is 56px (88px with simulated inset), desktop 64px.
+Both preference modes and 320/393/768/1440px passed pixel, contrast,
+header geometry, no overlap, and no horizontal overflow assertions.
+The actual CSS environment variable was set by Chromium CDP; this is not
+physical iOS Safari validation.
+
+Reproduce the header check using a fresh static build, Chromium and Pillow:
+
+```bash
+python scripts/build_seo_site.py --output /tmp/knowledge-header-check --base-url https://knowledge.example/
+python scripts/verify_header_full_bleed.py --site /tmp/knowledge-header-check --output /tmp/knowledge-header-evidence
+python scripts/verify_langchain_presentation.py
+```
 
 ## Unverified and deferred scope
 
@@ -164,7 +201,7 @@ from Chromium; the safe-area test uses the actual CSS env value through a CDP
 
 ## PRs and rollback
 
-The consolidation PR adds this report, the external link evidence and the contributor index. The second
-PR addresses only the header and evidence. Reverting the header PR restores
+[Consolidation PR #316](https://github.com/ReyanshDixit/Knowledge/pull/316) squash-merged at 406f66b, both hosted checks passed, branch deleted. It adds this report, the external link evidence and the contributor index. The second
+PR addresses only the header, verification and evidence; exact PR and hosted check status are recorded in its verification.  Reverting the header PR restores
 the original reader chrome; reverting the consolidation PR removes only the
 new links/report. No canonical content or locale identity is changed.

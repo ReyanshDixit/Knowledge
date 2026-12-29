@@ -77,7 +77,8 @@
     const links=byId("desktopSectionLinks").querySelectorAll("a");
     if(!links.length)return;
     let selected=sectionIds[0];
-    for(const id of sectionIds){if(byId(id).getBoundingClientRect().top>96)break;selected=id}
+    const inset=Math.max(0,document.querySelector(".knowledge-header").getBoundingClientRect().height-(innerWidth<=820?56:64));
+    for(const id of sectionIds){if(byId(id).getBoundingClientRect().top>96+inset)break;selected=id}
     for(const link of links){if(link.hash==="#"+selected)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current")}
     revealActive(byId("desktopSections"));
   }
