@@ -80,15 +80,28 @@ are added from LangChain only, not injected into canonical lesson prose.
 - Integration Chromium at 393 and 1440px: 10 alias searches, ordered 5 parts,
   28 diagrams, 27 next and 27 previous transitions per viewport, bilingual
   navigation, all five prerequisite links and no horizontal page overflow.
-- The broader regression, mobile lab check and hosted gates are recorded
-  in the integration PR verification section. Physical-device tests and
-  live provider exports are not required or claimed.
+- Browser mobile-emulated Chromium with the pinned Pyodide worker: 28/28
+  exact mock outputs; 320/1440px deep links and bilingual reader also passed.
+  Capstone with locally verified pinned Pyodide assets and all nonlocal
+  network blocked: baseline 12/12, deliberately unsupported answer 11/12
+  and regression gate blocked. Native SDK exports were not exercised.
+- Canonical course translation verifier: 278 packs; Fine-tuning: 24 packs,
+  unchanged canonical coverage denominator (13) and original source hashes.
+- SEO: 13,236 pages, sitemap/canonical/hreflang and crawlable links verified;
+  seven slug tests; no-JS LangChain index anchors and exact interactive
+  chapter 21 at 393/1440px verified.
+- Markdown lint and changed local documentation links passed; 71 external
+  links returned HTTP 200. Worker VM test passed exact pinned JS/TS/SQL/Python
+  runtime outputs and package hashes.
+- The [integration PR verification](https://github.com/ReyanshDixit/Knowledge/pull/315)
+  records the complete existing verification suite and exact-head hosted gates.
+  Physical-device tests and live provider exports are not claimed.
 
 ## PR record
 
 Parity backfill: [#314](https://github.com/ReyanshDixit/Knowledge/pull/314), merged.
 
-Integration PR: to be recorded after creation. One narrowly coupled PR keeps
+Integration PR: [#315](https://github.com/ReyanshDixit/Knowledge/pull/315). The PR records its exact check and merge status. One narrowly coupled PR keeps
 the generated registry, consumer wiring, manifest and validation atomic.
 No canonical translation or hash invariant is overridden. Revert the integration
 PR to remove the metadata/navigation additions; the original LangChain course
