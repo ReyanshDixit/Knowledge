@@ -61,4 +61,7 @@ def main():
             pack=json.loads((ROOT/"content/course-translations"/course/f"{target}.json").read_text())
             verify(ROOT,course,target,pack)
         if not entry["ready"]:print(f"{course}: no reviewed translated packs published yet; original course available.")
+    if manifest.get("supplemental_courses",{}).get("langchain-ecosystem"):
+        from verify_supplemental_integration import verify as verify_supplements
+        verify_supplements(ROOT)
 if __name__=="__main__":main()

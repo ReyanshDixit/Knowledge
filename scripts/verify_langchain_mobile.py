@@ -110,9 +110,10 @@ def main():
             page.goto(url)
             page.locator("#search-button").click()
             page.locator("#search-input").fill("Langfuse")
-            expect(page.locator('#results a[href*="langchain-ecosystem/reader.html"]')).to_be_visible()
-            page.locator('#results a[href*="langchain-ecosystem/reader.html"]').click()
-            expect(page.locator("#title")).to_have_text(sections[0]["title"])
+            result = page.locator('#results a[data-chapter-id="langchain-21"]')
+            expect(result).to_be_visible()
+            result.click()
+            expect(page.locator("#title")).to_have_text(sections[20]["title"])
             assert not errors,errors
             page.close()
             for width in [320,1440]:

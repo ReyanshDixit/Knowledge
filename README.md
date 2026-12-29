@@ -15,8 +15,9 @@ Open `http://127.0.0.1:8080/`. The dependency-free launcher checks GitHub main e
 - **Harness:** 45 chapters covering AI and LLM foundations, model integration, context, RAG, tool calling, MCP, security, telemetry, evaluation, and production architecture; four practical labs.
 - **AI Agents:** 54 chapters covering agent loops, planning, routing, multi-agent workflows, real-world integrations, security, testing, deployment, and an eight-week learning roadmap; three practical labs.
 - **Fine-tuning:** the original verbatim Hinglish lesson and its saved language packs.
+- [**LangChain Ecosystem**](content/courses/langchain-ecosystem/README.md): 5 parts, 28 chapters, English/Roman Hinglish, 28 static diagrams and 28 mobile Python labs; published supplemental course.
 
-The two new courses contain original Hinglish explanations, linked primary-source reading references, and eight YouTube learning links each. All courses open from the animated left sidebar, which supports course and chapter search, concise English topic labels, and independent saved reading progress. Returning to the same browser restores the last active course and reading position automatically; progress is stored locally, not in a tracking service. A first-visit guide appears once per browser profile using local storage; no IP collection or tracking is used. Code examples use synthetic data; the Python labs run offline without a model or API key. English is the initial language preference, and the complete saved English Fine-tuning lesson opens by default; later selections persist locally and replace only the active lesson. Harness now has a complete source-reviewed English course pack (45 chapters, 180 paragraphs and four labs), and the original Hinglish remains selectable. AI Agents also has a complete source-reviewed English course pack (54 chapters, 216 paragraphs and three labs). All three courses now open in English by default, with original Hinglish available as an explicit choice. The course translation manifest and loader support future complete packs without changing original source, lab code, or source links. Only complete language packs available for the active course are listed; the home page shows languages shared by all courses. New eligible packs appear automatically from their verified manifests. Unavailable locales are not presented to readers.
+The two new courses contain original Hinglish explanations, linked primary-source reading references, and eight YouTube learning links each. All courses open from the animated left sidebar, which supports course and chapter search, concise English topic labels, and independent saved reading progress. Returning to the same browser restores the last active course and reading position automatically; progress is stored locally, not in a tracking service. A first-visit guide appears once per browser profile using local storage; no IP collection or tracking is used. Code examples use synthetic data; the Python labs run offline without a model or API key. English is the initial language preference, and the complete saved English Fine-tuning lesson opens by default; later selections persist locally and replace only the active lesson. Harness now has a complete source-reviewed English course pack (45 chapters, 180 paragraphs and four labs), and the original Hinglish remains selectable. AI Agents also has a complete source-reviewed English course pack (54 chapters, 216 paragraphs and three labs). All three courses now open in English by default, with original Hinglish available as an explicit choice. The course translation manifest and loader support future complete packs without changing original source, lab code, or source links. Only complete language packs available for the active course are listed; the home page reports coverage for the 13 canonical courses. New eligible packs appear automatically from their verified manifests. Unavailable locales are not presented to readers.
 
 Verify the new content and runnable labs with:
 
@@ -26,7 +27,7 @@ python3 scripts/verify_courses.py
 
 ## Saved translations
 
-Complete each locale across every current course before moving to the next locale. The homepage language picker exposes only locales available across the entire curriculum; each course still exposes its own verified packs. Use `python scripts/translation_coverage.py` to report the number of completed courses, missing courses and fully covered locales. A published Fine-tuning pack alone does not mean the locale is available across the curriculum.
+Complete each locale across every current course before moving to the next locale. The homepage language picker reports coverage across the 13 canonical courses; each course still exposes its own verified packs. Supplemental course availability is reported separately. Use `python scripts/translation_coverage.py` to report the number of completed courses, missing courses and fully covered locales. A published Fine-tuning pack alone does not mean the locale is available across the curriculum.
 
 The translation catalog supports 194 language codes, while the picker exposes only completed packs for the active course. It loads a complete, versioned translation from `content/translations/<language>.json` only when that language has been prepared. It makes no translation API calls at reading time and requires no API key. The original Hinglish lesson is always available.
 
@@ -153,4 +154,17 @@ python3 scripts/verify_programming_shell.py
 
 The [LangChain Ecosystem course](content/courses/langchain-ecosystem/README.md) adds 28 original chapters in English and Roman Hinglish, with LCEL, Runnable, RAG, LangGraph, LangSmith, Langfuse, OpenTelemetry, secure production workflows and migration guidance. Open it from the topic drawer or search for LangChain in the interactive reader. Each chapter includes a diagram and an editable mobile-browser Python mock lab; optional native framework / SDK commands are identified separately. The [assessment and reference capstone](eval/langchain-ecosystem-assessment.md) provide a repeatable synthetic project and regression gate.
 
-This supplemental course has its own source hash and reviewed language availability. It does not change the existing 13-course canonical language coverage. Validate its generated content and default offline labs with `python scripts/verify_langchain_course.py`.
+This supplemental course has its own source hash and reviewed language availability. It does not change the existing 13-course canonical language coverage. The [supplemental course catalog](content/supplemental-course-catalog.js) registers its five ordered parts, chapter deep links, aliases, prerequisites, static diagram assets and lab paths without inserting the supplement into the canonical course loader.
+
+Regenerate and verify the catalog after approved metadata changes:
+
+```bash
+python3 scripts/build_langchain_course.py
+python3 scripts/build_supplemental_catalog.py --check
+python3 scripts/verify_catalog_courses.py
+python3 scripts/verify_langchain_course.py
+python3 scripts/verify_langchain_integration_browser.py
+python3 scripts/translation_coverage.py
+```
+
+The coverage command lists canonical and supplemental availability separately. LangChain has 28/28 English and Roman Hinglish lesson chapters; static diagram text and code identifiers remain English in both packs for technical consistency. The live SDK modes are optional and not required for reading. The [integration report](integration/langchain-ecosystem-integration-report.md) records the link graph, parity safeguards and checks.

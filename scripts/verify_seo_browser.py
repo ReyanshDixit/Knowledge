@@ -30,6 +30,17 @@ try:
             page.goto(base+"learn/en/harness/")
             expect(page.locator("article h1")).to_have_text("LLM Harness")
             assert page.locator("article ul.toc a").count()==45
+            page.goto(base+"learn/en/langchain-ecosystem/")
+            expect(page.locator("article h1")).to_have_text("LangChain Ecosystem")
+            assert page.locator('article ul.toc a[href^="#langchain-"]').count()==28
+            assert page.locator('article ul.toc a[href*="reader.html?lang=en&chapter="]').count()==28
+            page.locator('article details summary').click()
+            page.locator('article ul.toc a[href="#langchain-21"]').click()
+            expect(page.locator("#langchain-21")).to_contain_text("Langfuse")
+            assert page.evaluate("location.hash")== "#langchain-21"
+            page.goto(base+"learn/hi-Latn/langchain-ecosystem/")
+            expect(page.locator("html")).to_have_attribute("lang","hi-Latn")
+            assert page.locator('article ul.toc a[href*="reader.html?lang=hi-Latn&chapter="]').count()==28
             page.goto(base+"privacy/")
             privacy_notice = page.locator("article").inner_text()
             assert "The hosting provider has not yet been selected" in privacy_notice
@@ -46,9 +57,14 @@ try:
             expect(panel).to_have_attribute("lang","ur",timeout=20000)
             expect(panel).to_have_attribute("dir","rtl")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.goto(base+"learn/en/langchain-ecosystem/")
+            page.locator("article details summary").click()
+            page.locator('article ul.toc a[href$="reader.html?lang=en&chapter=21"]').click()
+            expect(page.locator("#title")).to_have_attribute("data-chapter-id","langchain-21")
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors,errors
             page.close()
-            print(f"{width}px: no-JS article, language links, harness, policies, interactive deep link and overflow checks passed",flush=True)
+            print(f"{width}px: no-JS article, language links, Harness and LangChain index/anchor/deep links, policies and overflow checks passed",flush=True)
         browser.close()
 finally:
     server.shutdown()
