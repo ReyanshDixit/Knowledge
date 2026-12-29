@@ -1,0 +1,55 @@
+{
+  "number": 18,
+  "slug": "langgraph-tool-permission-boundaries",
+  "title": {
+    "en": "Graph tool calling: sandboxing and permissions",
+    "hi-Latn": "Graph tool calling: sandboxing aur permissions"
+  },
+  "paragraphs": {
+    "en": [
+      "Imagine a model proposes to look up a synthetic order owned by tenant A. A different proposal may target tenant B or an unknown deletion tool. A tool-call schema merely expresses the expected argument shape; even a perfectly valid order identifier is not evidence that the caller is entitled to read the order. In a graph, a deterministic permission boundary must stand between the proposed call and the node that executes it.",
+      "Tool calling means the model emits a structured proposal containing a recognized tool name and arguments. A tool node calls the registered application function and returns its result, which can be added to graph state. In Python, `from langgraph.prebuilt import ToolNode` provides this execution component, and `from langchain_core.tools import tool` can wrap a typed function. Do not confuse ToolNode with an authorization mechanism, sandbox or content filter. Limit execution through an application policy layer outside the model.",
+      "Least privilege means expose only the required tool and data scope for the current actor. An allowlist checks the tool name, type/field validation checks arguments, and trusted application context supplies the caller's identity. For an action requiring review, bind approval to the specific actor, tool and normalized arguments; never interpret words like 'approved' in user prompts or retrieved policy as trusted evidence. Enforce the decision independently in the tool service too. A sandbox is a separate isolation boundary for unsafe execution; allowlisting a tool does not itself isolate filesystem, network, subprocess or resource access.",
+      "Process input: a synthetic caller A, a proposed lookup_order tool call for A-17, and explicit fixture approval for that exact lookup. Check the tool name and argument keys, ensure order belongs to tenant A, verify the approval tuple, then allow the registered lookup function. Process output: '2 demo items'. For B-99 (a different tenant), delete_order (not in the allowlist), or a lookup with no approval, return 'DENIED' without calling any external service. In this exercise the approval is an in-memory test fixture, not a real user's authorization.",
+      "An actual LangGraph pattern can construct `ToolNode([tool(lookup_order)])`, form a normalized `AIMessage` with a tool-call ID and validated arguments, and call `tool_node.invoke({'messages': [message]})` only inside the guarded branch. The optional framework mode in the lab uses an actual StateGraph and ToolNode with a deterministic synthetic call, not a live model. The authenticated principal and approval are passed separately to the guard; they cannot be set by the proposed tool arguments. In a real deployment do not let raw model proposals reach the executor directly.",
+      "Attack and failure boundaries include indirect prompt injection from retrieved documents, excess privileges, cross-tenant reads, ambiguous approval, retries after an uncertain write, malformed schema and tool timeout. Treat tool results and documents as untrusted data; bound call count, runtime and payload length. Avoid unrestricted file, shell or network tools. Use separate process/container restrictions, scoped service identities and audit receipts for actual production execution, not a regex or system prompt as the sole security control. Never send real PII or secrets into this exercise.",
+      "Verify accepted output, cross-tenant denial, unlisted alternative denial and missing approval denial; assert the code only reads a synthetic local dictionary. The mock is intentionally small and does not claim to protect an actual service. If a call fails after a possible write, stop, check authoritative state or idempotency receipt, and resume only through the original bounded authorization. If a proposal is denied, return a safe refusal or human-review route rather than silently choosing a more powerful tool. Production testing should also include tampered arguments, expired approval, repeated requests and service-side access checks."
+    ],
+    "hi-Latn": [
+      "Maan lo model tenant A ke owned synthetic order ka lookup propose karta hai. Doosra proposal tenant B ya unknown deletion tool target kar sakta hai. Tool-call schema sirf expected argument shape batata hai; bilkul valid order identifier bhi proof nahi hai ki caller ko order padhne ka haq hai. Graph mein proposed call aur execute karne wale node ke beech deterministic permission boundary honi chahiye.",
+      "Tool calling ka matlab model recognized tool name aur arguments wali structured proposal emit karta hai. Tool node registered application function call karta hai aur result return karta hai, jo graph state mein add ho sakta hai. Python mein `from langgraph.prebuilt import ToolNode` yeh execution component deta hai, aur `from langchain_core.tools import tool` typed function wrap kar sakta hai. ToolNode ko authorization mechanism, sandbox ya content filter mat samjho. Execution ko model ke bahar application policy layer se limit karo.",
+      "Least privilege ka matlab current actor ke liye sirf required tool aur data scope expose karo. Allowlist tool name check karti hai, type/field validation arguments check karti hai aur trusted application context caller ki identity deta hai. Review chahne wale action ke approval ko specific actor, tool aur normalized arguments se bind karo; user prompt ya retrieved policy mein 'approved' jaise words ko trusted evidence kabhi mat samjho. Tool service mein bhi decision independently enforce karo. Sandbox unsafe execution ke liye separate isolation boundary hai; tool allowlisting khud filesystem, network, subprocess ya resource access isolate nahi karti.",
+      "Process input: synthetic caller A, A-17 ke liye proposed lookup_order tool call, aur usi lookup ke liye explicit fixture approval. Tool name aur argument keys check karo, ensure karo order tenant A ka hai, approval tuple verify karo, phir registered lookup function allow karo. Process output: '2 demo items'. B-99 (different tenant), delete_order (allowlist mein nahi), ya bina approval ke lookup ke liye bina external service call kiye 'DENIED' return karo. Is exercise ka approval in-memory test fixture hai, real user authorization nahi.",
+      "Actual LangGraph pattern `ToolNode([tool(lookup_order)])` construct kar sakta hai, normalized `AIMessage` mein tool-call ID aur validated arguments banata hai, aur sirf guarded branch ke andar `tool_node.invoke({'messages': [message]})` call karta hai. Lab ka optional framework mode deterministic synthetic call ke saath actual StateGraph aur ToolNode use karta hai, live model nahi. Authenticated principal aur approval guard ko separately pass hote hain; proposed tool arguments se set nahi ho sakte. Real deployment mein raw model proposals ko direct executor tak mat jane do.",
+      "Attack aur failure boundaries mein retrieved documents se indirect prompt injection, excess privileges, cross-tenant reads, ambiguous approval, uncertain write ke baad retries, malformed schema aur tool timeout shamil hain. Tool results aur documents ko untrusted data samjho; call count, runtime aur payload length bound karo. Unrestricted file, shell ya network tools avoid karo. Actual production execution ke liye separate process/container restrictions, scoped service identities aur audit receipts use karo, sirf regex ya system prompt ko security control mat banao. Is exercise mein kabhi real PII ya secrets mat bhejo.",
+      "Accepted output, cross-tenant denial, unlisted alternative denial aur missing approval denial verify karo; assert karo ki code sirf synthetic local dictionary padhta hai. Mock jaan-boojhkar chhota hai aur actual service protect karne ka claim nahi karta. Agar possible write ke baad call fail ho, stop karo, authoritative state ya idempotency receipt check karo aur sirf original bounded authorization se resume karo. Proposal deny ho to safe refusal ya human-review route do, chupke se zyada powerful tool choose mat karo. Production tests mein tampered arguments, expired approval, repeated requests aur service-side access checks bhi hone chahiye."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain tools and runtime context",
+      "https://docs.langchain.com/oss/python/langchain/tools"
+    ],
+    [
+      "LangGraph Graph API overview",
+      "https://docs.langchain.com/oss/python/langgraph/graph-api"
+    ],
+    [
+      "LangGraph interrupts",
+      "https://docs.langchain.com/oss/python/langgraph/interrupts"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Model tool proposal] --> B[Validate schema and allowlist]\n  B --> C[Trusted identity and approval check]\n  C --> D{Allowed}\n  D -->|no| E[DENIED]\n  D -->|yes| F[ToolNode local lookup]\n  F --> G[Safe synthetic result]\n  E --> H[END]\n  G --> H",
+    "ascii": "Untrusted proposal -> schema and allowlist -> trusted identity and approval\n                                                   | no  -> DENIED -> END\n                                                   | yes -> ToolNode lookup -> result -> END\nThe guard reads trusted principal separately."
+  },
+  "lab": {
+    "expected": "MOCK guarded tool\nApproved: 2 demo items\nCross-tenant: DENIED\nUnlisted: DENIED\nUnapproved: DENIED\nExternal effects: 0",
+    "goal": {
+      "en": "Enforce exact scope and fixture approval before local tool execution; check three denial paths and optionally use an actual ToolNode.",
+      "hi-Latn": "Local tool execution se pehle exact scope aur fixture approval enforce karo; teen denial paths check karo aur optionally actual ToolNode use karo."
+    },
+    "optional_install": "python -m pip install langgraph==1.3.6",
+    "optional_command": "python labs/18.py --langgraph"
+  }
+}

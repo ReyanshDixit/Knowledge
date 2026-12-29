@@ -1,0 +1,55 @@
+{
+  "number": 15,
+  "slug": "langgraph-state-nodes-edges",
+  "title": {
+    "en": "LangGraph fundamentals: state, nodes and edges",
+    "hi-Latn": "LangGraph fundamentals: state, nodes aur edges"
+  },
+  "paragraphs": {
+    "en": [
+      "Imagine a small support workflow that receives a request, identifies whether it concerns delivery or requires manual review, and chooses only the appropriate next step. A fixed chain works when every request takes the same route. The moment the route depends on a result, or a later step needs earlier data, writing nested conditionals inside prompts becomes difficult to test. LangGraph makes that application-level control flow explicit rather than expecting a model to remember which stage it is in.",
+      "State is the application's working record, for example a Python TypedDict with request, route, and answer fields. A node is a callable that reads available state and returns a partial state update; it can be a deterministic Python function, a retriever, a model call or a separate bounded subgraph. An edge describes where execution goes next. START and END identify entry and completion. Ordinary edges always schedule a target; conditional edges select a target using a routing function. The Graph API is an orchestration abstraction, not a model and not a database.",
+      "The state schema and update rules matter. By default a state field is replaced when updated. If multiple nodes write a collection that needs to accumulate, define a reducer explicitly, for example Annotated[list[str], operator.add] for list concatenation. Parallel writes without a suitable reducer may produce conflicting-update errors. Use runtime context or configuration for trusted dependencies such as authenticated user identity, instead of allowing model-generated text to redefine them through state.",
+      "Process input: the synthetic message 'delivery estimate'. Define State, add a classify node and two terminal nodes named delivery and review; add an edge from START to classify; then use add_conditional_edges('classify', route, {'delivery': 'delivery', 'review': 'review'}). Connect both destination nodes to END. Compile the StateGraph and invoke it with {'request': 'delivery estimate'}. The classify node writes route='delivery', and the delivery node sets answer='Synthetic delivery: 2 days'. Process output: the final state with the original request, selected route and answer. For an unknown request, route='review' and the answer requests manual review.",
+      "The real Python API uses `from langgraph.graph import StateGraph, START, END`, `builder = StateGraph(State)`, `builder.add_node(...)`, `builder.add_edge(...)`, `builder.add_conditional_edges(...)`, and `graph = builder.compile()`. The compiled graph accepts `graph.invoke(initial_state)` and can expose incremental state through `graph.stream(...)`. These names are demonstrated in the optional local framework mode; the default lab simulates the same decisions using standard-library functions, not LangGraph execution.",
+      "A common failure is returning a route value that is absent from the allowed mapping, or sending an incomplete state update that the next node assumes is present. Reject invalid inputs at the boundary, keep routing deterministic when possible, and route uncertain requests to manual review rather than guessing. When a graph can cycle, add a business stop condition and an independent recursion_limit; do not rely on an LLM to stop voluntarily. Recovery means correcting the route or restoring a known-good graph configuration before re-running a safe request.",
+      "Begin with the smallest graph that solves the task. Verify that both routes reach END, that each node writes only its intended fields, and that the manual-review branch does not silently fabricate an answer. The lab assertions establish behaviour on two synthetic cases. A deployment needs more tests for invalid inputs, resource limits, authorization and failures; passing this lab does not establish production readiness."
+    ],
+    "hi-Latn": [
+      "Socho ek chhota support workflow request leta hai, pehchanta hai ki sawal delivery ka hai ya manual review chahiye, aur sirf sahi agle step par jaata hai. Jab har request ka raasta same ho tab fixed chain kaam karti hai. Lekin jab route kisi result par depend karta hai, ya baad ke step ko pehle ka data chahiye, tab prompts ke andar nested conditionals likhna test karna mushkil ho jaata hai. LangGraph application ka control flow explicit banata hai, model se yeh yaad rakhne ki umeed nahi karta ki woh kis stage mein hai.",
+      "State application ka working record hai, jaise ek Python TypedDict jisme request, route aur answer fields hain. Node ek callable hai jo available state padhta hai aur partial state update return karta hai; yeh deterministic Python function, retriever, model call ya ek alag bounded subgraph ho sakta hai. Edge batata hai execution aage kahan jayega. START aur END entry aur completion dikhate hain. Ordinary edge hamesha ek target schedule karta hai; conditional edge routing function se target choose karta hai. Graph API orchestration ki abstraction hai, khud model ya database nahi.",
+      "State schema aur update rules zaroori hain. Default mein update hone par state field replace hoti hai. Agar multiple nodes ek collection mein values jodte hain, to reducer explicit define karo, jaise list concatenation ke liye Annotated[list[str], operator.add]. Sahi reducer ke bina parallel writes conflicting-update error de sakti hain. Authenticated user identity jaisi trusted dependencies runtime context ya configuration mein rakho; model-generated text ko state ke through inhe dobara define mat karne do.",
+      "Process input: synthetic message 'delivery estimate'. State define karo, classify node aur delivery aur review naam ke do terminal nodes add karo; START se classify tak edge add karo; phir add_conditional_edges('classify', route, {'delivery': 'delivery', 'review': 'review'}) use karo. Dono destination nodes ko END se jodo. StateGraph compile karo aur {'request': 'delivery estimate'} se invoke karo. Classify node route='delivery' likhta hai, aur delivery node answer='Synthetic delivery: 2 days' set karta hai. Process output: original request, selected route aur answer wali final state. Unknown request ke liye route='review' aur answer manual review maangta hai.",
+      "Real Python API mein `from langgraph.graph import StateGraph, START, END`, `builder = StateGraph(State)`, `builder.add_node(...)`, `builder.add_edge(...)`, `builder.add_conditional_edges(...)` aur `graph = builder.compile()` use hote hain. Compiled graph `graph.invoke(initial_state)` leta hai aur `graph.stream(...)` se incremental state dikha sakta hai. Optional local framework mode mein yeh naam demonstrate hote hain; default lab standard-library functions se wahi decisions simulate karta hai, LangGraph execution nahi.",
+      "Common failure hai aisa route return karna jo allowed mapping mein nahi hai, ya incomplete state update dena jise agla node present maan leta hai. Boundary par invalid input reject karo, jahan possible ho routing deterministic rakho, aur uncertain requests ko guess karne ke bajay manual review bhejo. Agar graph cycle kar sakta hai, business stop condition aur independent recursion_limit add karo; LLM ke apne aap rukne par bharosa mat karo. Recovery ka matlab safe request dobara run karne se pehle route sahi karna ya known-good graph configuration restore karna hai.",
+      "Sabse chhote graph se start karo jo task solve kar sake. Verify karo ki dono routes END tak pahunchein, har node sirf intended fields likhe, aur manual-review branch chupke se answer fabricate na kare. Lab assertions do synthetic cases par behaviour dikhate hain. Deployment ke liye invalid inputs, resource limits, authorization aur failures ke aur tests chahiye; is lab ka pass hona production readiness ka proof nahi."
+    ]
+  },
+  "sources": [
+    [
+      "LangGraph Graph API overview",
+      "https://docs.langchain.com/oss/python/langgraph/graph-api"
+    ],
+    [
+      "Graph API build checklist",
+      "https://docs.langchain.com/oss/python/langgraph/use-graph-api"
+    ],
+    [
+      "LangGraph overview",
+      "https://docs.langchain.com/oss/python/langgraph/overview"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[START] --> B[Classify request]\n  B --> C{Route}\n  C -->|delivery| D[Delivery node]\n  C -->|review| E[Manual review node]\n  D --> F[END]\n  E --> F",
+    "ascii": "START -> classify -> route?\n                     | delivery -> delivery node -> END\n                     | review   -> review node   -> END\nState carries request, route, answer."
+  },
+  "lab": {
+    "expected": "MOCK state graph\ndelivery: Synthetic delivery: 2 days\nreview: Manual review needed",
+    "goal": {
+      "en": "Route two synthetic requests through a state dictionary and assert both final answers, optionally run the same nodes in LangGraph.",
+      "hi-Latn": "Do synthetic requests ko state dictionary se route karo aur dono final answers assert karo; optionally wahi nodes LangGraph mein run karo."
+    },
+    "optional_install": "python -m pip install langgraph==1.3.6",
+    "optional_command": "python labs/15.py --langgraph"
+  }
+}

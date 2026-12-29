@@ -1,0 +1,55 @@
+{
+  "number": 12,
+  "slug": "tools-function-calling-chains",
+  "title": {
+    "en": "Tools, function calling, and tool-using chains",
+    "hi-Latn": "Tools, function calling aur tool-using chains"
+  },
+  "paragraphs": {
+    "en": [
+      "Imagine a support assistant that needs a fictional order's current status. The model cannot read application state unless the surrounding system exposes a suitable interface. A tool is a callable operation described by a name, instructions and an input schema; tool calling lets a compatible chat model propose a structured call. Unlike ordinary text generation, a tool can return fresh state or cause a side effect. The application, not the model, determines whether executing a proposed call is permitted.",
+      "In LangChain, tools can be declared from typed Python functions using the tool decorator; they expose argument schema and description. A compatible chat model can be configured with bind_tools, and an AIMessage may include normalized tool_calls with name, args and ID. A bound model can still omit or propose incorrect calls. A ToolMessage carries an execution result associated with the original tool_call_id so a subsequent model invocation can use it. A deterministic workflow with an explicit tool step may be preferable to an agent loop when control is important.",
+      "Process — input: trusted caller identity, allowed tool table and a structured call proposal from an untrusted model. Parse against a strict schema, reject unknown tool names or arguments, check caller scope and resource ownership, require explicit approval for applicable effects, and enforce request deadlines. Execute only the approved operation and independently inspect outcome or receipt. Return a ToolMessage tied to call ID with bounded safe output. Continue only under the application loop budget; unsupported or unauthorized calls return a controlled denial rather than executing.",
+      "Worked example: the lab invents O-101 for alpha with status packed, and O-202 for beta with status delivered. The allowed operation is read-only order_status. A synthetic alpha call with O-101 passes and returns packed; O-202 is denied, cancel_order is unknown/forbidden, and order_id 101 as a number fails its string contract. The mock verifies the exact call ID and statuses. No actual order exists, no action changes external state, and no model produced these scripted proposals.",
+      "Actual API pattern: import tool from langchain_core.tools (or the v1 langchain.tools facade), define a typed function with a useful docstring, and, for compatible providers, call model.bind_tools([tool]). Inspect the returned AIMessage.tool_calls; validate authorization outside the model before tool.invoke(args), and associate the result using ToolMessage(content=..., tool_call_id=...). The optional lab uses a genuine LangChain @tool and ToolMessage with scripted proposals, so it demonstrates schema/execution integration without pretending to use a real tool-selecting LLM or API key.",
+      "Failure modes: malformed JSON or schema, unknown tool, incorrect resource, tool result carrying untrusted instructions, timeout, retry after uncertain side effect, and duplicate execution. Schema validity alone is not permission. Deny before execution on invalid scope; if execution outcome is uncertain reconcile persisted state before retrying a mutation. Key confirmed actions by idempotency key and exact approved arguments, enforce bounded attempts, and log a sanitized status/receipt rather than raw data or inferred success. Do not expose shell, SQL or network operations merely because a framework permits tools.",
+      "Verification checklist: test one allowed call, wrong-tenant ID, unknown tool, malformed arguments and mismatched result call ID. Inspect the local state or exact tool result independently of fluent model text. For a mutation add confirmation, duplicate/replay and timeout scenarios; the required lab is read-only and demonstrates no payment or real interaction. Keep provider credentials in environment variables only in an explicit live-mode experiment, never in code or trace payloads."
+    ],
+    "hi-Latn": [
+      "Socho support assistant ko fictional order ka current status chahiye. Model application state tab tak read nahi kar sakta jab tak surrounding system suitable interface expose na kare. Tool ek callable operation hai jiska name, instructions aur input schema describe hota hai; tool calling compatible chat model ko structured call propose karne deta hai. Ordinary text generation ke unlike tool fresh state return kar sakta hai ya side effect kar sakta hai. Proposed call execute karna permitted hai ya nahi application decide karti hai, model nahi.",
+      "LangChain mein typed Python functions ko tool decorator se tools declare kiya ja sakta hai; woh argument schema aur description expose karte hain. Compatible chat model bind_tools se configure ho sakta hai aur AIMessage mein name, args aur ID wale normalized tool_calls aa sakte hain. Bound model call omit kar sakta hai ya incorrect call propose kar sakta hai. ToolMessage execution result ko original tool_call_id se associate karta hai taaki subsequent model invocation use kar sake. Jahan control important hai explicit tool step wala deterministic workflow agent loop se better ho sakta hai.",
+      "Process — input: trusted caller identity, allowed tool table aur untrusted model ka structured call proposal. Strict schema se parse karo, unknown tool names ya arguments reject karo, caller scope aur resource ownership check karo, applicable effects ke liye explicit approval maango aur request deadlines enforce karo. Sirf approved operation execute karo aur outcome ya receipt independently inspect karo. Bounded safe output ke saath call ID se linked ToolMessage return karo. Application loop budget ke andar hi continue karo; unsupported ya unauthorized calls execute karne ke bajaye controlled denial return karo.",
+      "Worked example: lab alpha ke liye O-101 aur status packed, beta ke liye O-202 aur status delivered invent karti hai. Allowed operation read-only order_status hai. O-101 wali synthetic alpha call pass hoti hai aur packed return karti hai; O-202 denied hai, cancel_order unknown/forbidden hai aur order_id 101 number hone se string contract fail hota hai. Mock exact call ID aur statuses verify karti hai. Koi actual order exist nahi karta, koi action external state change nahi karta, aur in scripted proposals ko kisi model ne produce nahi kiya.",
+      "Actual API pattern: langchain_core.tools (ya v1 langchain.tools facade) se tool import karo, useful docstring wala typed function define karo aur compatible providers ke liye model.bind_tools([tool]) call karo. Returned AIMessage.tool_calls inspect karo; tool.invoke(args) se pehle model ke bahar authorization validate karo aur result ToolMessage(content=..., tool_call_id=...) se associate karo. Optional lab genuine LangChain @tool aur ToolMessage ko scripted proposals ke saath use karti hai, isliye real tool-selecting LLM ya API key use karne ka claim kiye bina schema/execution integration demonstrate karti hai.",
+      "Failure modes: malformed JSON ya schema, unknown tool, incorrect resource, untrusted instructions wala tool result, timeout, uncertain side effect ke baad retry aur duplicate execution. Sirf schema validity permission nahi hai. Invalid scope par execution se pehle deny karo; mutation retry se pehle uncertain execution outcome ko persisted state mein reconcile karo. Confirmed actions ko idempotency key aur exact approved arguments se key karo, bounded attempts enforce karo aur raw data ya inferred success ke bajaye sanitized status/receipt log karo. Sirf framework tools allow karta hai isliye shell, SQL ya network operations expose mat karo.",
+      "Verification checklist: ek allowed call, wrong-tenant ID, unknown tool, malformed arguments aur mismatched result call ID test karo. Fluent model text se independently local state ya exact tool result inspect karo. Mutation ke liye confirmation, duplicate/replay aur timeout scenarios add karo; required lab read-only hai aur koi payment ya real interaction demonstrate nahi karti. Explicit live-mode experiment mein provider credentials sirf environment variables mein rakho, code ya trace payloads mein kabhi nahi."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain tools documentation",
+      "https://docs.langchain.com/oss/python/langchain/tools"
+    ],
+    [
+      "LangChain models documentation",
+      "https://docs.langchain.com/oss/python/langchain/models"
+    ],
+    [
+      "OpenAI agent workflow evaluation",
+      "https://developers.openai.com/api/docs/guides/agent-evals"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n A[\"Model-proposed name, args, ID\"] --> B[\"Schema and allowlist check\"]\n B --> C{\"Trusted scope allows action?\"}\n C -->|No| D[\"Controlled denial\"]\n C -->|Yes| E[\"Bounded tool execution\"]\n E --> F[\"Verify observed result\"]\n F --> G[\"ToolMessage with matching call ID\"]\n D --> G",
+    "ascii": "Untrusted tool proposal -> validate schema/name -> authorize scope -> execute + verify -> ToolMessage\n                                             `-> deny ---------------------------> ToolMessage"
+  },
+  "lab": {
+    "expected": "MOCK: allowed status packed; cross-tenant, unknown tool, malformed arguments denied",
+    "goal": {
+      "en": "Validate a synthetic tool-call proposal before any tool execution.",
+      "hi-Latn": "Kisi tool execution se pehle synthetic tool-call proposal validate karo."
+    },
+    "optional_install": "python -m pip install langchain-core==1.9.8",
+    "optional_command": "python labs/12.py --framework"
+  }
+}

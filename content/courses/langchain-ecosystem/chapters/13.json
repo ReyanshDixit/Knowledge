@@ -1,0 +1,55 @@
+{
+  "number": 13,
+  "slug": "memory-conversation-state",
+  "title": {
+    "en": "Memory and conversation state",
+    "hi-Latn": "Memory aur conversation state"
+  },
+  "paragraphs": {
+    "en": [
+      "A fictional support conversation begins with a return query and continues with a follow-up: What about the receipt? A model call without state may not know which question the user is referring to. Conversation memory stores selected prior messages or structured state so a later invocation can reconstruct relevant context. Memory is not unlimited model context, and persistent state, current prompt context and cross-thread long-term preferences are separate concepts.",
+      "Short-term memory typically belongs to one conversation thread and can include messages, selected document IDs and workflow progress. In LangChain v1, a create_agent workflow runs with graph state and a LangGraph checkpointer can persist that state between invocations; a trusted thread_id distinguishes checkpoint histories. An ordinary local message list is a simpler abstraction, not a durable checkpointer. Cross-thread long-term stores require separate policies for access, consent, retention and deletion, and must not be automatically merged into every prompt.",
+      "Process — input: trusted tenant/thread identity, new message, approved state store and a configured context limit. Resolve the conversation key independently of model-supplied text; retrieve only that authorized state; preserve required role ordering and recent relevant messages, then construct the next model input within the actual tokenizer budget. If trimming or summarizing history, label summary provenance and keep critical constraints outside mutable memory. Append the verified result once, persist state with a consistent revision, and return response plus new state reference. Remove or expire memory according to the applicable policy.",
+      "Worked example: the mock stores separate histories keyed by (tenant, thread), each retaining at most two user-assistant turns. Alpha thread T1 begins Hello, continues Return window? and asks Receipt?; the oldest turn drops out so Return window? and Receipt? remain. Beta also uses T1 but has its own Delivery? turn. Deleting alpha's state does not affect beta. These are invented strings, no real personal chats and no model-based summarization. Two turns is a toy retention policy, not a measured token limit.",
+      "Actual API pattern: use LangGraph InMemorySaver for a teaching checkpointer, pass it as checkpointer to create_agent from langchain.agents, and invoke the agent with messages and config containing configurable.thread_id. Derive a unique thread key bound to trusted tenant scope; InMemorySaver does not itself authenticate access and is lost when the process ends. For finer control, compile a StateGraph(MessagesState) with InMemorySaver and use the same thread configuration. The optional lab demonstrates real graph checkpointing with deterministic replies, not a model-powered agent, and verifies that alpha resumes while beta has separate state.",
+      "Failure modes: reusing the same unscoped thread ID across tenants can leak history; appending on retry can duplicate messages; unbounded history can exceed context and increase latency. Summaries can lose negations or carry injected instructions; memory can retain sensitive values unnecessarily. Recover by enforcing ownership, checking state version and deduplicating by request/message ID, making a bounded context view from trusted state, and deleting invalid state rather than feeding it back. Durable production systems need transactional persistence, access checks and retention tests.",
+      "Verification checklist: run multi-turn follow-up, a new thread with the same human-visible ID under a different tenant, context trimming and deletion. Check no forbidden prior message appears, inspect actual token count when a tokenizer is available, and retry one request without a duplicate append. Distinguish a cache or in-memory fixture from durable checkpoints; on a mobile restart the required local mock intentionally begins from empty memory."
+    ],
+    "hi-Latn": [
+      "Fictional support conversation return query se start hoti hai aur follow-up aata hai: What about the receipt? Bina state ke model call shayad na jaane user kis question ki baat kar raha hai. Conversation memory selected prior messages ya structured state store karti hai taaki later invocation relevant context reconstruct kar sake. Memory unlimited model context nahi hai, aur persistent state, current prompt context aur cross-thread long-term preferences alag concepts hain.",
+      "Short-term memory aam taur par ek conversation thread se belong karti hai aur messages, selected document IDs aur workflow progress rakh sakti hai. LangChain v1 mein create_agent workflow graph state ke saath run hota hai aur LangGraph checkpointer invocations ke beech state persist kar sakta hai; trusted thread_id checkpoint histories distinguish karta hai. Ordinary local message list simpler abstraction hai, durable checkpointer nahi. Cross-thread long-term stores ke liye access, consent, retention aur deletion ki alag policy chahiye, aur unhe har prompt mein automatically merge nahi karna chahiye.",
+      "Process — input: trusted tenant/thread identity, new message, approved state store aur configured context limit. Model-supplied text se independently conversation key resolve karo; sirf authorized state retrieve karo; required role ordering aur recent relevant messages preserve karo, phir actual tokenizer budget mein next model input banao. History trim ya summarize karne par summary provenance label karo aur critical constraints mutable memory se bahar rakho. Verified result ek baar append karo, consistent revision ke saath state persist karo aur response plus new state reference return karo. Applicable policy ke hisaab se memory remove ya expire karo.",
+      "Worked example: mock histories ko (tenant, thread) se key karti hai, har history maximum do user-assistant turns retain karti hai. Alpha thread T1 Hello se shuru hota hai, Return window? poochta hai aur Receipt? poochta hai; oldest turn drop hota hai aur Return window? aur Receipt? rehte hain. Beta bhi T1 use karta hai par uska alag Delivery? turn hai. Alpha state delete karne se beta affect nahi hota. Yeh invented strings hain, koi real personal chats aur model-based summarization nahi. Do turns toy retention policy hai, measured token limit nahi.",
+      "Actual API pattern: teaching checkpointer ke liye LangGraph InMemorySaver use karo, langchain.agents se create_agent ko checkpointer ke roop mein do, aur agent ko messages aur configurable.thread_id wale config ke saath invoke karo. Trusted tenant scope se bound unique thread key derive karo; InMemorySaver khud access authenticate nahi karta aur process end hone par kho jaata hai. Finer control ke liye StateGraph(MessagesState) ko InMemorySaver ke saath compile karo aur same thread configuration use karo. Optional lab deterministic replies ke saath real graph checkpointing demonstrate karti hai, model-powered agent nahi, aur verify karti hai ki alpha resume karta hai jabki beta ki state separate hai.",
+      "Failure modes: unscoped thread ID multiple tenants mein reuse karne se history leak ho sakti hai; retry par append duplicate messages bana sakta hai; unbounded history context exceed karke latency badha sakti hai. Summaries negations kho sakti hain ya injected instructions carry kar sakti hain; memory sensitive values unnecessarily retain kar sakti hai. Ownership enforce karo, state version check karo aur request/message ID se deduplicate karo, trusted state se bounded context view banao aur invalid state ko prompt mein wapas dene ke bajaye delete karo. Durable production systems ko transactional persistence, access checks aur retention tests chahiye.",
+      "Verification checklist: multi-turn follow-up, alag tenant ke same human-visible thread ID wala new thread, context trimming aur deletion run karo. Check karo koi forbidden prior message appear na ho, tokenizer available ho toh actual token count inspect karo, aur ek request retry karke duplicate append mat hone do. Cache ya in-memory fixture ko durable checkpoints se distinguish karo; mobile restart par required local mock intentionally empty memory se shuru hoti hai."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain short-term memory",
+      "https://docs.langchain.com/oss/python/langchain/short-term-memory"
+    ],
+    [
+      "LangGraph persistence",
+      "https://docs.langchain.com/oss/python/langgraph/persistence"
+    ],
+    [
+      "Memory overview",
+      "https://docs.langchain.com/oss/python/concepts/memory"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n A[\"New message and trusted identity\"] --> B[\"Tenant + thread key\"]\n B --> C[\"Read authorized state\"]\n C --> D[\"Bounded relevant context\"]\n D --> E[\"Process request\"]\n E --> F[\"Append verified result once\"]\n F --> G[\"Versioned state\"]\n G --> C\n B --> H[\"Delete or expire by policy\"]",
+    "ascii": "Trusted tenant/thread -> state read -> bounded context -> answer -> update once\n                        ^                                    |\n                        `------------- persisted state -------'\nSeparate tenant/thread keys; delete by authorized policy"
+  },
+  "lab": {
+    "expected": "MOCK: 2-turn window; tenant-thread isolation verified\nThread deletion: alpha cleared; beta unchanged",
+    "goal": {
+      "en": "Demonstrate bounded separate conversation histories and deletion.",
+      "hi-Latn": "Bounded separate conversation histories aur deletion demonstrate karo."
+    },
+    "optional_install": "python -m pip install langchain-core==1.9.8 langgraph==1.3.6",
+    "optional_command": "python labs/13.py --framework"
+  }
+}

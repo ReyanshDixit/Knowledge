@@ -1,0 +1,55 @@
+{
+  "number": 9,
+  "slug": "embeddings-vector-stores-retrievers",
+  "title": {
+    "en": "Embeddings, vector stores, and retrievers",
+    "hi-Latn": "Embeddings, vector stores aur retrievers"
+  },
+  "paragraphs": {
+    "en": [
+      "Imagine a tiny support library that contains return and delivery policies. A user asks about getting money back but does not use the exact title of a return document. Searching literal words can miss relevant information. An embedding model produces a fixed-length vector of numbers from a text input; a search component compares query and document vectors to select candidate evidence. The goal is to retrieve relevant approved documents, not to let a similarity score decide whether a claim is true.",
+      "In LangChain, an Embeddings implementation exposes embed_documents for a list of document strings and embed_query for a query string. A Document carries page_content, metadata and an optional ID. A VectorStore indexes documents with vectors and offers similarity search; a retriever provides a simpler query-to-list-of-Document interface. Retrievers may also search databases, keywords or APIs and are not synonymous with vector databases. Cosine similarity compares vector direction; the meaning, scale and ordering of returned scores depend on the store and distance function.",
+      "Process — indexing input: a versioned, authorized list of small Document records and an embedding-model identity. Record source, revision, tenant and chunk ID; embed documents with one pinned model configuration and consistent dimensionality; insert them into an in-memory index. Query input: query text and trusted authorization scope. Filter the permissible corpus using application-side access controls; embed the query compatibly, rank the allowed records, apply a bounded k and evidence criterion, and return ordered document IDs plus metadata. A metadata tenant filter is useful only if its values and enforcement are trustworthy; a caller-provided tenant string is not authentication.",
+      "Worked example: the lab builds four-dimensional word-count vectors in the fixed order return, refund, delivery, tracking. The invented alpha return policy P1 counts (1,2,0,0), alpha delivery P2 counts (0,0,1,1), and beta policy P3 counts (1,1,0,0). For query return refund, the vector is (1,1,0,0): P1 has cosine 3/sqrt(10), about 0.949; P2 scores 0. P3 would score 1 but is excluded for alpha before ranking. Therefore P1 wins without leaking beta evidence. These are deterministic lexical count vectors, not learned semantic embeddings or real model quality.",
+      "Actual API pattern: import Document from langchain_core.documents, Embeddings from langchain_core.embeddings and InMemoryVectorStore from langchain_core.vectorstores. Instantiate InMemoryVectorStore with an Embeddings implementation, call add_documents, then as_retriever(search_kwargs containing k and a compatible filter) and retriever.invoke(query). The optional lab uses a real LangChain store with a toy Embeddings subclass and verifies the tenant-filtered result without any model API. InMemoryVectorStore uses NumPy; the required mock uses only the standard library because NumPy installation can differ by mobile platform.",
+      "Failure modes: indexing with one model and searching with another can change dimensionality or degrade relevance; zero vectors and missing evidence call for abstention rather than arbitrary top results. A stale revision or missing access filter can return a wrong or forbidden document, even at high similarity. Recover by quarantining the invalid index, rebuilding under a pinned compatible embedding/version and checking forbidden IDs independently before promotion. Do not treat top-k as an authorization boundary or similarity as calibrated probability.",
+      "Verification checklist: independently compute the small cosine values, assert the expected alpha result P1, ensure a no-match query returns nothing, and verify that alpha never receives beta's document. Compare retrieval recall at k on a fixed eligible set before changing embeddings or index settings. For larger workloads use a measured index and explicit tenant isolation; FAISS or Chroma may require additional native/runtime dependencies, so they are optional infrastructure choices, not mandatory for the tiny mobile lab."
+    ],
+    "hi-Latn": [
+      "Socho ek chhoti support library hai jisme return aur delivery policies hain. User paisa wapas paane ke baare mein poochta hai par return document ka exact title use nahi karta. Literal words ki search relevant information miss kar sakti hai. Embedding model text input se fixed-length numbers ka vector banata hai; search component query aur document vectors compare karke candidate evidence select karta hai. Goal relevant approved documents retrieve karna hai, similarity score se claim ki sachchai decide karwana nahi.",
+      "LangChain mein Embeddings implementation document strings ki list ke liye embed_documents aur query string ke liye embed_query expose karta hai. Document mein page_content, metadata aur optional ID hota hai. VectorStore documents ko vectors ke saath index karta hai aur similarity search deta hai; retriever query se list-of-Document tak simpler interface deta hai. Retriever database, keywords ya APIs bhi search kar sakta hai; woh vector database ka doosra naam nahi hai. Cosine similarity vectors ki direction compare karti hai; returned scores ka meaning, scale aur ordering store aur distance function par depend karte hain.",
+      "Process — indexing input: chhote versioned authorized Document records ki list aur embedding-model identity. Source, revision, tenant aur chunk ID record karo; ek pinned model configuration aur consistent dimensionality se documents embed karo; in-memory index mein insert karo. Query input: query text aur trusted authorization scope. Application-side access controls se permissible corpus filter karo; query ko compatible tareeke se embed karo, allowed records rank karo, bounded k aur evidence criterion apply karo, aur ordered document IDs plus metadata return karo. Metadata tenant filter tabhi useful hai jab values aur enforcement trustworthy hon; caller ki bheji tenant string authentication nahi hai.",
+      "Worked example: lab fixed order return, refund, delivery, tracking mein four-dimensional word-count vectors banati hai. Invented alpha return policy P1 ki counts (1,2,0,0), alpha delivery P2 ki (0,0,1,1), aur beta policy P3 ki (1,1,0,0) hain. Query return refund ka vector (1,1,0,0) hai: P1 ka cosine 3/sqrt(10), lagbhag 0.949 hai; P2 ka 0. P3 ka score 1 hota par alpha ke liye ranking se pehle exclude hota hai. Isliye beta evidence leak kiye bina P1 jeetta hai. Yeh deterministic lexical count vectors hain, learned semantic embeddings ya real model quality nahi.",
+      "Actual API pattern: langchain_core.documents se Document, langchain_core.embeddings se Embeddings aur langchain_core.vectorstores se InMemoryVectorStore import karo. Embeddings implementation ke saath InMemoryVectorStore instantiate karo, add_documents call karo, phir as_retriever(search_kwargs mein k aur compatible filter) aur retriever.invoke(query). Optional lab real LangChain store aur toy Embeddings subclass use karti hai aur bina model API ke tenant-filtered result verify karti hai. InMemoryVectorStore NumPy use karta hai; required mock sirf standard library use karti hai kyunki NumPy installation mobile platforms par alag ho sakta hai.",
+      "Failure modes: ek model se index karke doosre se search karne par dimensionality badal sakti hai ya relevance gir sakti hai; zero vectors aur missing evidence par random top result nahi, abstention chahiye. Stale revision ya missing access filter high similarity par bhi wrong ya forbidden document return kar sakta hai. Invalid index quarantine karo, pinned compatible embedding/version se rebuild karo aur promotion se pehle forbidden IDs independently check karo. Top-k ko authorization boundary ya similarity ko calibrated probability mat samjho.",
+      "Verification checklist: chhote cosine values independently calculate karo, expected alpha result P1 assert karo, no-match query par kuch na aaye yeh check karo, aur verify karo ki alpha ko beta document kabhi na mile. Embeddings ya index settings badalne se pehle fixed eligible set par retrieval recall at k compare karo. Bade workloads mein measured index aur explicit tenant isolation use karo; FAISS ya Chroma ko additional native/runtime dependencies chahiye ho sakti hain, isliye woh optional infrastructure choices hain, tiny mobile lab ke liye mandatory nahi."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain embedding integrations",
+      "https://docs.langchain.com/oss/python/integrations/embeddings"
+    ],
+    [
+      "LangChain retriever integrations",
+      "https://docs.langchain.com/oss/python/integrations/retrievers"
+    ],
+    [
+      "InMemoryVectorStore reference",
+      "https://reference.langchain.com/python/langchain-core/vectorstores/in_memory/InMemoryVectorStore"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n A[\"Authorized versioned documents\"] --> B[\"Embed using model configuration\"]\n B --> C[\"In-memory index\"]\n D[\"Query and trusted scope\"] --> E[\"Filter permitted candidates\"]\n C --> E\n E --> F[\"Compatible query vector and cosine rank\"]\n F --> G{\"Evidence found?\"}\n G -->|Yes| H[\"Top-k document IDs and metadata\"]\n G -->|No| I[\"Abstain\"]",
+    "ascii": "Authorized docs -> embed -> index\nQuery + trusted scope -> permitted index -> rank -> evidence IDs\n                                             `-> no evidence -> abstain"
+  },
+  "lab": {
+    "expected": "MOCK: lexical count vectors, cosine similarity; P1\nUnknown query: abstain; cross-tenant result: excluded",
+    "goal": {
+      "en": "Compute cosine retrieval and reject forbidden/no-match documents.",
+      "hi-Latn": "Cosine retrieval calculate karo aur forbidden/no-match documents reject karo."
+    },
+    "optional_install": "python -m pip install langchain-core==1.9.8 numpy",
+    "optional_command": "python labs/09.py --framework"
+  }
+}

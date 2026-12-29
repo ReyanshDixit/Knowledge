@@ -1,0 +1,55 @@
+{
+  "number": 17,
+  "slug": "langgraph-multi-agent-patterns",
+  "title": {
+    "en": "Multi-agent patterns: routing and bounded workers",
+    "hi-Latn": "Multi-agent patterns: routing aur bounded workers"
+  },
+  "paragraphs": {
+    "en": [
+      "A small product assistant may need stock information from one specialist and return-policy information from another. One agent with two well-defined tools might already be enough. Multiple agents make sense when specialists need different context or permissions, or the task can be split into independent subproblems. Adding agents just because it sounds advanced creates extra latency, cost and coordination failure paths. Start with a deterministic router and justify each extra worker.",
+      "Three patterns are useful. A router classifies a request and sends it to the relevant specialist or fans out to several specialists. A supervisor coordinates workers, then decides whether another result is needed or whether to finish. Handoffs change which worker owns the interaction or which tools and context are visible according to explicit state. Worker nodes can be deterministic functions or bounded model-driven agents; calling two ordinary Python functions is not evidence that two independent LLM agents reasoned.",
+      "Each worker should have a narrow input contract, separately scoped capabilities and an output contract. A parent collects structured evidence rather than granting every worker access to the whole conversation or private datasets. When work is concurrent, use independent branches and a reducer for shared accumulated results. Stable ordering for display can be imposed after the join; execution order is not a dependable evidence order. A worker response must remain untrusted until validated.",
+      "Process input: tasks=['stock', 'policy'] for a fictional product. Validate the task identifiers and cap workers at two for this exercise. Route one task to the inventory worker and one to the policy worker. Inventory returns 'stock: 3 demo items'; policy returns 'policy: 7 days'. Collect both strings, sort them for reproducibility, then finish. Process output: two validated synthetic evidence records; a request for three tasks is rejected by the explicit budget guard.",
+      "The real graph API can send dynamic work using `from langgraph.types import Send`. A conditional edge may return `[Send('worker', {'task': name}) for name in state['tasks']]`, where each worker receives its own task payload and returns an update into a list field annotated with a reducer. `Command` can combine a state update with control-flow routing for handoffs. Use a compiled `StateGraph` with terminal edges and explicit `recursion_limit`. The optional framework lab implements a dynamic fan-out with deterministic workers. Its default mock runs them sequentially and does not claim parallel execution.",
+      "An orchestration loop can become runaway if a supervisor keeps re-delegating the same failed task or workers hand control back and forth. Cap the number of worker calls, recursion, time, retries, tokens and cost; track completion and repeated failures. A business budget should count delegation explicitly even if the framework has a recursion limit, because recursion alone is not a bound on every tool call or on financial cost. On worker failure, return a structured incomplete result or route to human review rather than invent missing evidence.",
+      "Verify that two known tasks yield two records, no task outside the allowlist is run, and an over-budget request is blocked before execution. In production also test joins, reducers, conflicting worker outputs, partial failures, cross-tenant context isolation and termination. Compare a single-worker baseline to a multi-agent version on quality, latency and cost before deciding the added complexity is justified."
+    ],
+    "hi-Latn": [
+      "Ek chhote product assistant ko stock ki information ek specialist se aur return-policy information doosre se chahiye ho sakti hai. Do well-defined tools ke saath ek agent hi kaafi ho sakta hai. Multiple agents tab useful hain jab specialists ko alag context ya permissions chahiye, ya task independent subproblems mein bat sakta ho. Sirf advanced lagne ke liye agents add karne se extra latency, cost aur coordination failure paths aate hain. Deterministic router se start karo aur har extra worker ka reason justify karo.",
+      "Teen patterns useful hain. Router request classify karke relevant specialist ko bhejta hai ya several specialists mein fan-out karta hai. Supervisor workers coordinate karta hai, phir decide karta hai ki koi aur result chahiye ya finish karna hai. Handoffs explicit state ke according interaction ka owner ya visible tools aur context badalte hain. Worker nodes deterministic functions ya bounded model-driven agents ho sakte hain; do ordinary Python functions call karna do independent LLM agents ki reasoning ka evidence nahi.",
+      "Har worker ka narrow input contract, separately scoped capabilities aur output contract hona chahiye. Parent structured evidence collect kare, har worker ko poori conversation ya private datasets ka access na de. Concurrent work mein independent branches aur shared accumulated results ke liye reducer use karo. Join ke baad display ke liye stable ordering impose kar sakte ho; execution order reliable evidence order nahi. Worker response validate hone tak untrusted hai.",
+      "Process input: fictional product ke liye tasks=['stock', 'policy']. Task identifiers validate karo aur exercise mein workers ko do par cap karo. Ek task inventory worker aur ek policy worker ko route karo. Inventory 'stock: 3 demo items' return karta hai; policy 'policy: 7 days' return karta hai. Dono strings collect karo, reproducibility ke liye sort karo, phir finish karo. Process output: do validated synthetic evidence records; teen tasks ki request explicit budget guard se reject hoti hai.",
+      "Real graph API `from langgraph.types import Send` se dynamic work bhej sakta hai. Conditional edge `[Send('worker', {'task': name}) for name in state['tasks']]` return kar sakta hai, jahan har worker apna task payload leta hai aur reducer-annotated list field mein update return karta hai. `Command` state update aur control-flow routing ko handoffs ke liye combine kar sakta hai. Terminal edges aur explicit `recursion_limit` wala compiled `StateGraph` use karo. Optional framework lab deterministic workers ke saath dynamic fan-out implement karta hai. Default mock unhein sequentially run karta hai aur parallel execution ka claim nahi karta.",
+      "Coordination loop runaway ho sakta hai agar supervisor same failed task baar-baar delegate kare ya workers control ek doosre ko wapas dete rahein. Worker calls, recursion, time, retries, tokens aur cost cap karo; completion aur repeated failures track karo. Framework mein recursion limit ho tab bhi business budget delegation explicitly count kare, kyunki recursion akela har tool call ya financial cost ka bound nahi. Worker failure par structured incomplete result do ya human review bhejo, missing evidence invent mat karo.",
+      "Verify karo ki do known tasks do records dein, allowlist ke bahar ka task run na ho, aur over-budget request execution se pehle block ho. Production mein joins, reducers, conflicting worker outputs, partial failures, cross-tenant context isolation aur termination bhi test karo. Added complexity justify karne se pehle single-worker baseline aur multi-agent version ko quality, latency aur cost par compare karo."
+    ]
+  },
+  "sources": [
+    [
+      "LangChain multi-agent patterns",
+      "https://docs.langchain.com/oss/python/langchain/multi-agent"
+    ],
+    [
+      "LangGraph workflows and agents",
+      "https://docs.langchain.com/oss/python/langgraph/workflows-agents"
+    ],
+    [
+      "LangGraph Graph API overview",
+      "https://docs.langchain.com/oss/python/langgraph/graph-api"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  A[Request tasks] --> B{Allowed and within budget}\n  B -->|no| X[Reject]\n  B -->|yes| C[Fan-out router]\n  C --> D[Inventory worker]\n  C --> E[Policy worker]\n  D --> F[Reducer and validate]\n  E --> F\n  F --> G[END]",
+    "ascii": "tasks -> allowlist and budget -> fan-out\n                                  | -> stock worker  --|\n                                  | -> policy worker --| -> merge and validate -> END\n         invalid or >2 -> reject"
+  },
+  "lab": {
+    "expected": "MOCK bounded workers\npolicy: 7 days | stock: 3 demo items\nOver-budget request blocked",
+    "goal": {
+      "en": "Collect synthetic worker outputs, reject over-budget input, and optionally run graph fan-out with Send and an explicit reducer.",
+      "hi-Latn": "Synthetic worker outputs collect karo, over-budget input reject karo aur optionally Send aur explicit reducer se graph fan-out run karo."
+    },
+    "optional_install": "python -m pip install langgraph==1.3.6",
+    "optional_command": "python labs/17.py --langgraph"
+  }
+}

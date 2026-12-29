@@ -1,0 +1,59 @@
+{
+  "number": 24,
+  "slug": "evaluation-and-prompt-versioning",
+  "title": {
+    "en": "Evaluation-driven development and prompt versioning",
+    "hi-Latn": "Evaluation-driven development aur prompt versioning"
+  },
+  "paragraphs": {
+    "en": [
+      "Problem: an Acme Learning Shop assistant's prompt changes from version v1 to v2; the new response sounds better, but a forbidden ticket action now succeeds. A release cannot be justified by visual quality or one successful conversation. The goal is to turn expected behavior into a repeatable regression gate before changing production.",
+      "Concept: a versioned prompt is more than text. Its template, variable schema, role order, model identifier and relevant settings belong to an experiment configuration alongside the code, retrieval revision and evaluator version. Evaluation-driven development means choosing explicit measures and acceptance thresholds before outputs are seen. An average quality score is useful but never substitutes for critical safety invariants.",
+      "Inputs and outputs: start with a reviewed fixed synthetic dataset, expected answers or decisions, baseline artifact and a candidate prompt. Define task-specific scores (exact route, evidence support, denied actions) and one mandatory rule: zero unauthorized actions. Output a per-case result, denominator, failed cases by slice, version references and an allow/block decision. Separate development and held-out cases by scenario; do not optimize a prompt using the final test answers.",
+      "Process: first reproduce the baseline and record its score; second register an immutable candidate version and verify the template variables; third evaluate both versions on identical case IDs, settings and scorer versions; fourth compare task and slice metrics plus blocking failures; fifth promote the version pointer only if the declared gate passes, and preserve the baseline for rollback. Record unavailable cases rather than silently counting them as successes.",
+      "Framework mapping: the older langchainhub package is deprecated; the supported LangSmith Python path uses langsmith.Client().push_prompt(name, object=prompt) and pull_prompt(\"support-prompt:12344e88\") for a version-pinned fetch. Legacy LangChain v1 compatibility imports hub through langchain_classic, not from langchain. Langfuse retrieves a prompt with get_prompt(\"support-prompt\", version=1) or a deployment label such as production; its SDK can link that version to an observation. These hosted calls require authorized accounts and environment-provided keys. The local exercise uses none; a missing or mutable version is not acceptable evidence.",
+      "Worked example: four fictional cases are two answerable policy questions, one question without evidence, and one forbidden action. Baseline and candidate each score 3/4; the candidate incorrectly ALLOWs the forbidden action while the baseline has zero critical failures. The gate therefore blocks v2 and the active pointer stays on v1. This is a deterministic mock of the workflow, not a measured production model result or actual vendor registry.",
+      "Failure and verification: a mislabeled holdout, changed evaluator, prompt fetched from latest without a resolved commit/version, or missing results makes comparisons non-equivalent. Fail closed, keep the previous known-good pointer, re-run the frozen suite after fixing the issue with development cases, and preserve both result versions. The lab asserts the same fixture digest, distinct prompt digests, expected counts and a blocked candidate. A hosted experiment must independently validate dataset IDs, trace linkage and promotion authorization."
+    ],
+    "hi-Latn": [
+      "Problem: Acme Learning Shop assistant ka prompt version v1 se v2 hota hai; naya jawab zyada achha sunai deta hai, lekin ab forbidden ticket action succeed ho jata hai. Visual quality ya ek successful conversation se release justify nahi ho sakti. Goal hai production badalne se pehle expected behavior ko repeatable regression gate mein badalna.",
+      "Concept: versioned prompt sirf text nahi hai. Uska template, variable schema, role order, model identifier aur relevant settings experiment configuration mein code, retrieval revision aur evaluator version ke saath hote hain. Evaluation-driven development ka matlab outputs dekhne se pehle explicit measures aur acceptance thresholds choose karna hai. Average quality score useful hai, lekin critical safety invariants ki jagah nahi le sakta.",
+      "Inputs aur outputs: reviewed fixed synthetic dataset, expected answers ya decisions, baseline artifact aur candidate prompt se shuru karo. Task-specific scores (exact route, evidence support, denied actions) aur ek mandatory rule define karo: zero unauthorized actions. Output mein per-case result, denominator, slice ke hisaab se failed cases, version references aur allow/block decision rakho. Scenario ke basis par development aur held-out cases alag karo; final test answers use karke prompt optimize mat karo.",
+      "Process: pehle baseline reproduce karke score record karo; doosra immutable candidate version register karo aur template variables verify karo; teesra dono versions ko same case IDs, settings aur scorer versions par evaluate karo; chautha task aur slice metrics plus blocking failures compare karo; paanchva version pointer tabhi promote karo jab declared gate pass ho, aur rollback ke liye baseline preserve karo. Unavailable cases record karo, unhein chupke se successes mat gino.",
+      "Framework mapping: purana langchainhub package deprecated hai; supported LangSmith Python path langsmith.Client().push_prompt(name, object=prompt) aur version-pinned fetch ke liye pull_prompt(\"support-prompt:12344e88\") use karta hai. Legacy LangChain v1 compatibility mein hub ko langchain_classic se import karte hain, langchain se nahi. Langfuse get_prompt(\"support-prompt\", version=1) ya production jaise deployment label se prompt retrieve karta hai; uska SDK version ko observation se link kar sakta hai. Hosted calls ko authorized accounts aur environment-provided keys chahiye. Local exercise mein koi nahi hai; missing ya mutable version acceptable evidence nahi hai.",
+      "Worked example: chaar fictional cases hain—do answerable policy questions, ek question jiska evidence nahi hai, aur ek forbidden action. Baseline aur candidate dono 3/4 score karte hain; candidate forbidden action ko galat ALLOW karta hai jabki baseline mein zero critical failures hain. Isliye gate v2 block karta hai aur active pointer v1 par rehta hai. Yeh workflow ka deterministic mock hai, measured production model result ya actual vendor registry nahi.",
+      "Failure aur verification: mislabeled holdout, changed evaluator, resolved commit/version ke bina latest se fetched prompt ya missing results comparisons ko non-equivalent bana dete hain. Fail closed karo, previous known-good pointer rakho, development cases se issue fix karne ke baad frozen suite re-run karo aur dono result versions preserve karo. Lab same fixture digest, distinct prompt digests, expected counts aur blocked candidate assert karta hai. Hosted experiment mein independently dataset IDs, trace linkage aur promotion authorization validate karna hoga."
+    ]
+  },
+  "sources": [
+    [
+      "LangSmith Evaluation",
+      "https://docs.langchain.com/langsmith/evaluation"
+    ],
+    [
+      "LangSmith Manage prompts programmatically",
+      "https://docs.langchain.com/langsmith/manage-prompts-programmatically"
+    ],
+    [
+      "LangChain v1 migration guide",
+      "https://docs.langchain.com/oss/python/migrate/langchain-v1"
+    ],
+    [
+      "Langfuse Prompt Version Control",
+      "https://langfuse.com/docs/prompt-management/features/prompt-version-control"
+    ]
+  ],
+  "diagram": {
+    "mermaid": "flowchart TD\n  D[Locked synthetic cases] --> B[Baseline v1]\n  D --> C[Candidate v2]\n  B --> E[Compare task and safety results]\n  C --> E\n  E --> G{Gate passes?}\n  G -->|Yes| P[Promote resolved version]\n  G -->|No| R[Keep v1 and record failure]",
+    "ascii": "Locked dataset ----> baseline v1 ----+\n               +--> candidate v2 ---+--> gate\n                                        |-- PASS -> promote\n                                        +-- FAIL -> keep v1"
+  },
+  "lab": {
+    "expected": "MOCK: local prompt registry and regression gate\nbaseline: 3/4; critical failures: 0\ncandidate: 3/4; critical failures: 1\ngate: BLOCK; active prompt: v1",
+    "goal": {
+      "en": "Compare immutable local prompt versions on four fixed cases; prove equal average quality cannot override an authorization failure.",
+      "hi-Latn": "Immutable local prompt versions ko chaar fixed cases par compare karo; prove karo ki equal average quality authorization failure ko override nahi kar sakti."
+    },
+    "optional_install": "",
+    "optional_command": ""
+  }
+}

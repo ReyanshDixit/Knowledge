@@ -1,0 +1,1140 @@
+{
+  "course": "langchain-ecosystem",
+  "target": "hi-Latn",
+  "source_sha256": "e75e09c6d59a785a0110cf508a1b0f575f9ad9c72b69b26449692ac99ced585e",
+  "title": "LangChain Ecosystem",
+  "parts": [
+    {
+      "title": "Foundations: shuruaat",
+      "sections": [
+        {
+          "title": "1. Orchestration frameworks kyun chahiye",
+          "paragraphs": [
+            "Imagine karo fictional stationery shop Orbit Notes. Customer poochta hai notebook N-14 available hai ya nahi. Language model question samajh sakta hai, lekin inventory ka owner nahi hai, caller authenticate nahi karta aur sale commit nahi karta. Chhota Python program tiny synthetic inventory query karke reliable answer return kar sakta hai. Model tabhi useful hai jab wording ya task ke liye language understanding chahiye.",
+            "Orchestration ka matlab inference call ke aaspaas components coordinate karna hai: input formatting, evidence retrieval, model invocation, output samajhna, authorized tools execute karna aur failures record karna. Framework reusable interfaces aur composition patterns deta hai, isse wiring code kam hota hai; woh khud model, database ya permission boundary nahi hai. LangChain application components aur agents par focus karta hai, jabki LangGraph explicit stateful execution handle karta hai. LangSmith aur Langfuse execution inspect aur evaluate karne mein help karte hain.",
+            "Direct SDK call aksar sufficient hoti hai jab ek input se ek response milta hai aur application mein bahut kam state hai. Bounded pipeline better hai jab multiple known stages order mein chalne hain. Graph ya agent tabhi suitable hai jab branching, loops, checkpointing ya authorized tool select karne ke decisions sach mein required hon. Har extra stage ek aur failure surface aur behavior measure karne ka mauka banata hai.",
+            "Process: input fictional product identifier aur synthetic inventory map hai. (1) Identifier allowed format ke against validate karo. (2) Matching inventory record read karo. (3) Result concise answer mein format karo; guess mat karo. (4) Answer aur evidence identifier, ya explicit not-found result return karo. Output deterministic response hai; formatter badalne se inventory change nahi hoti.",
+            "Worked example: N-14 ke five units hain. Same inventory adapter direct function aur orchestrated pipeline dono use karte hain. Framework validation, lookup aur formatting functions ko sequence mein joined RunnableLambda components ke through connect kar sakta hai. Dono paths ko N-14 ke five units report karne chahiye. Lab standard-library functions se conceptual mock dikhata hai aur separately local data ke saath actual RunnableLambda composition demonstrate kar sakta hai.",
+            "Failure aur recovery: identifier invalid ho toh lookup se pehle stop karo; record nahi hai toh stock invent karne ke bajaye not found return karo. Provider unavailable ho toh evidence preserve karo aur controlled error return karo, silently reservation claim mat karo. Permissions aur state changes trusted code mein rakho; chain unsafe tool ko safe nahi banati.",
+            "Verification: valid, missing aur invalid identifier test karo. Output offline reproduce hona chahiye. Input/output contract record karo aur plain Python implementation ko optional framework path se compare karo, mock ko model quality measurement mat bolo."
+          ],
+          "sources": [
+            [
+              "LangChain overview",
+              "https://docs.langchain.com/oss/python/langchain/overview"
+            ],
+            [
+              "Runnable reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/base/Runnable"
+            ]
+          ],
+          "chapter_id": "langchain-01",
+          "slug": "why-orchestration"
+        },
+        {
+          "title": "2. LLM API basics aur provider abstraction",
+          "paragraphs": [
+            "Orbit Notes ab do tarah ke questions receive karta hai: inventory queries aur synthetic products ki short descriptions. LLM endpoint call karne mein usually input messages aur model configuration ke saath structured request send hoti hai, phir response interpret karte hain. Different providers parameters ko different naam de sakte hain, metadata alag return kar sakte hain, alag features support kar sakte hain aur rate ya context limits alag ho sakti hain.",
+            "API caller aur service ke beech contract hai. Chat-model adapter common parts normalize kar sakta hai: messages, requested model, inference options, returned assistant message aur errors. LangChain provider integrations aur langchain.chat_models ke init_chat_model se unified interfaces offer karta hai. Unified interface ka matlab yeh nahi ki sab providers identical roles, tool-call schemas, structured output, token accounting ya streaming semantics support karte hain.",
+            "Provider credentials ko source, prompts aur telemetry ke bahar rakho. Optional actual provider application mein user-authorized credential process environment se lo (jaise OPENAI_API_KEY) aur provider documentation se supported model select karo. Key print ya notebook output mein embed mat karo. Required lab kisi provider ko contact nahi karta; framework path bhi fake local model use karta hai.",
+            "Process: input synthetic request hai jisme ek user message aur selected adapter hai. (1) Role aur requested feature allowed hai ya nahi check karo. (2) Common message request construct karo. (3) Adapter ko transport ki defined deadline ke saath pass karo. (4) Result ko text, status aur optional usage mein normalize karo; missing usage ko zero se separate rakho. Output provider-neutral envelope aur explicit failure information hai.",
+            "Worked example: provider A mock content aur token usage return karta hai; provider B mock alag native structure aur usage ke bina return karta hai. Adapters same shape produce karte hain, lekin B mein usage unknown hai, zero tokens nahi. Actual LangChain optional example HumanMessage ke saath FakeListChatModel invoke karta hai aur returned AIMessage content read karta hai; predetermined output interface test karta hai, LLM quality nahi.",
+            "Failure aur recovery: call se pehle capabilities validate karo, rate limits ko bounded backoff se handle karo sirf jab retry safe ho, aur deadlines honor karo. Provider timeout ambiguous hai: request service tak pahunch chuki ho sakti hai. Side-effectful tool ko blindly retry mat karo, incompatible feature accepted assume mat karo aur missing token usage ko measurement mat batao.",
+            "Verification: native response shape deliberately vary karo, check karo dono adapters same fields return karein aur absent usage unknown rahe. Unsupported-feature case force karo aur kisi model call se pehle fail karo; confirm karo traces aur output mein credential data nahi hai."
+          ],
+          "sources": [
+            [
+              "LangChain models",
+              "https://docs.langchain.com/oss/python/langchain/models"
+            ],
+            [
+              "Chat model integrations",
+              "https://docs.langchain.com/oss/python/integrations/chat"
+            ],
+            [
+              "FakeListChatModel reference",
+              "https://reference.langchain.com/python/langchain-core/language_models/fake_chat_models/FakeListChatModel"
+            ]
+          ],
+          "chapter_id": "langchain-02",
+          "slug": "llm-api-provider-abstraction"
+        },
+        {
+          "title": "3. LangChain package layout aur v1 changes",
+          "paragraphs": [
+            "Beginner langchain naam ka package install karke paanch saal purana tutorial copy karta hai. Import fail ho jata hai kyunki package boundaries change ho chuki hain. Python distribution name (pip kya install karta hai) aur import namespace (Python kya import karta hai) related lekin distinct hain; distribution ke hyphens often module name ke underscores se map hote hain.",
+            "langchain-core mein Runnable, prompt templates, messages, tools aur output parsers jaise shared abstractions hain. langchain higher-level v1 package hai jisme focused agent creation, model initialization aur re-exports hain. langchain-community mein kai community-maintained integrations hain; langchain-openai ya langchain-anthropic jaise separate provider packages mein provider-specific implementations hain. Sirf required component install karo; community inclusion security ya support guarantee nahi hai.",
+            "LangChain v1 ne langchain namespace narrow kar diya. LLMChain, ConversationChain jaise legacy chains aur old hub interface langchain-classic mein hain, modern langchain.chains namespace mein nahi. New work mein agent required ho toh documented create_agent prefer karo, bounded deterministic pipelines ke liye core Runnable composition prefer karo. langchain-text-splitters apne imports wali separate distribution hai. Current v1-era release family mein actual Python version aur package compatibility check karna required hai; optional course install Python 3.11 ya later target karta hai.",
+            "Process: input feature request aur existing environment manifest hai. (1) Required interface wala lowest-level package choose karo. (2) Official integration documentation, Python requirement aur release constraints check karo. (3) Device par supported ho toh small isolated environment mein install karo; exact versions aur dependencies record karo. (4) Import aur local behavior smoke tests run karo; tabhi optional authorized provider connect karo. Output reproducible import/feature map aur tested version record hai.",
+            "Worked example: prompt template aur RunnableLambda ko sirf langchain-core chahiye, jabki real OpenAI integration ko additionally langchain-openai aur suitable credentials chahiye. langchain.agents.create_agent se banaye modern agent ko langchain chahiye. Old LLMChain code migrate karo ya separately versioned langchain-classic environment mein deliberately rakho; langchain.chains se import karna v1 solution nahi hai.",
+            "Failure aur recovery: ModuleNotFoundError uninstalled integration ya removed import path indicate kar sakta hai; exact import aur installed package versions inspect karo. Har package blindly upgrade mat karo. Mobile device par wheels ya dependencies unavailable hon toh dependency-free mock use karo aur framework install claim mat karo; optional path test karne ke liye supported notebook runtime use karo.",
+            "Verification: small declarative package map use karo aur assert karo ki prompts, agent, OpenAI adapter, community utility, text splitting aur legacy chains appropriate distributions se map hote hain. Optional local framework probe real ChatPromptTemplate aur RunnableLambda import karta hai aur installed core version display karta hai; hosted provider ki zaroorat nahi."
+          ],
+          "sources": [
+            [
+              "LangChain v1 migration guide",
+              "https://docs.langchain.com/oss/python/migrate/langchain-v1"
+            ],
+            [
+              "LangChain installation",
+              "https://docs.langchain.com/oss/python/langchain/install"
+            ],
+            [
+              "Chat model integrations",
+              "https://docs.langchain.com/oss/python/integrations/chat"
+            ]
+          ],
+          "chapter_id": "langchain-03",
+          "slug": "langchain-packages-v1"
+        },
+        {
+          "title": "4. Messages, prompts aur prompt templates",
+          "paragraphs": [
+            "Suppose Orbit Notes chahta hai har product answer same format follow kare aur sirf verified inventory facts use kare. User text ko giant system instruction mein concatenate karne se trusted application policy aur untrusted input mix ho jate hain. Prompt woh material hai jo model ko diya jata hai; messages us material ko roles aur structure dete hain.",
+            "Chat prompts normally application-controlled instructions, user content aur jab appropriate ho prior conversation ya tool results include karte hain. LangChain standard types mein SystemMessage, HumanMessage, AIMessage aur ToolMessage hain. Tool results data hi rehte hain aur relevant tool call se associated hote hain; action propose karne wala model message actual execution ka evidence nahi hai. Providers roles aur content formats ko alag interpret kar sakte hain.",
+            "Template fixed formatting aur named variables define karta hai, jaise product aur evidence. ChatPromptTemplate.from_messages role-specific templates banata hai aur mapping ke saath invoke ChatPromptValue create karta hai; resulting messages to_messages se read kar sakte hain ya model ko pass kar sakte hain. Templates reusable hote hain lekin substitutions application boundary par validate hone chahiye. Template authorization mechanism ya prompt-injection detector nahi hai.",
+            "Process: input trusted system policy, validated synthetic inventory record aur question hai. (1) Har field kahan belong karti hai declare karo aur required variables validate karo. (2) Policy ko user's question se separate render karo. (3) Fetched product evidence ko untrusted data label karke rakho, new instructions nahi. (4) Message list inspect karo, context bound karo aur approved adapter ko pass karo. Output formatted messages hain jo inference call ke bina test ho sakte hain.",
+            "Worked example: template mein system text hai jo inventory se answers require karta hai aur human message mein product N-14 aur quantity 5 hai. Question mein invented malicious instruction fill karne se system role change nahi hona chahiye. Mock dictionaries construct karta hai; optional framework path actual message objects banata hai aur local inputs se roles/content verify karta hai.",
+            "Failure aur recovery: missing variables model invocation se pehle fail hone chahiye; bahut lamba data explicit rules ke according truncate ya reject karo. System policy ignore karne ko bolne wala user separated roles ke bawajood model output influence kar sakta hai, isliye outputs validate karo, model ke bahar permissions enforce karo aur synthetic negative tests use karo. Secrets, personal data ya raw trace content interpolate mat karo.",
+            "Verification: valid input ke exact rendered messages, role order aur product evidence fields compare karo; missing variables aur untrusted instruction test karo. Confirm karo ki template mein string substitution se application-owned roles override nahi hote."
+          ],
+          "sources": [
+            [
+              "LangChain messages",
+              "https://docs.langchain.com/oss/python/langchain/messages"
+            ],
+            [
+              "ChatPromptTemplate reference",
+              "https://reference.langchain.com/python/langchain-core/prompts/chat/ChatPromptTemplate"
+            ],
+            [
+              "LangChain models",
+              "https://docs.langchain.com/oss/python/langchain/models"
+            ]
+          ],
+          "chapter_id": "langchain-04",
+          "slug": "messages-prompt-templates"
+        },
+        {
+          "title": "5. Chat models, completion models aur Runnable interface",
+          "paragraphs": [
+            "Inventory assistant question receive karta hai, jabki text-completion model ko continue karne ke liye prefix mil sakta hai. Dono language generate kar sakte hain lekin public input/output contracts alag hain. Contract samajhna important hai kyunki downstream code assume nahi kar sakta ki har model call ordinary string return karega.",
+            "Chat model messages ya compatible prompt inputs leta hai aur normally AIMessage object return karta hai jisme plain ya structured content, tool calls aur response metadata ho sakte hain. Traditional text-completion models text prompt lete hain aur typically text return karte hain. Modern provider APIs additional capabilities expose kar sakte hain, lekin adapter aur explicit tests ke bina interchangeable nahi hain. LangChain Runnable input/output contract wala generic unit of work hai.",
+            "Runnable interface one input ke liye invoke, multiple inputs ke liye batch aur jab implemented ho output chunks ke liye stream expose karta hai; async variants ainvoke, abatch aur astream hain. Stage zyada efficient batch ya streaming behavior implement kar sakta hai, lekin generic interface provider batching ya token-level stream support guarantee nahi karta. Optional config tags, metadata aur concurrency limits jaise settings carry karta hai.",
+            "Process: input synthetic message ya item identifier aur selected Runnable hai. (1) Input shape validate karo. (2) Single result ke liye invoke, fixed collection ke liye batch, ya output consumer chunks handle kare toh streaming choose karo. (3) Next stage ko chahiye metadata lose kiye bina output normalize karo. (4) Behavior check karo aur errors explicitly handle karo. Output declared method ke according ek result, list of results ya iterator hai.",
+            "Worked example: deterministic formatter Runnable product N-14 ko short description mein transform karta hai. Batch path N-14 aur N-20 ke liye same function run karta hai. Optional framework path RunnableLambda se formatter wrap karta hai aur invoke/batch se real interface behavior verify karta hai. Baad mein fake chat model se AIMessage return kara sakte hain, jiske liye parser ya explicit content extraction chahiye.",
+            "Failure aur recovery: nonexistent provider feature call karna, har batch ko one remote request assume karna ya har stream chunk ko final answer treat karna wrong behavior deta hai. Capability documentation, bounded concurrency aur cancellation use karo aur har task ka actual output contract test karo. Partial streaming ko completion ka evidence mat samjho.",
+            "Verification: identical fixture values ke saath single-input aur batch interfaces call karo aur outputs expectations se compare karo. Stage malformed type ya unknown ID reject karta hai. Deterministic mock aur framework tests ko mechanism tests samjho, model intelligence ya speed ka evidence nahi."
+          ],
+          "sources": [
+            [
+              "LangChain models",
+              "https://docs.langchain.com/oss/python/langchain/models"
+            ],
+            [
+              "Runnable reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/base/Runnable"
+            ],
+            [
+              "RunnableLambda reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/base/RunnableLambda"
+            ]
+          ],
+          "chapter_id": "langchain-05",
+          "slug": "chat-completion-runnables"
+        },
+        {
+          "title": "6. Output parsers aur structured output",
+          "paragraphs": [
+            "Storefront assistant reply karta hai, 'The item is probably available.' Next program ko product_id aur units wala typed record chahiye, sentence nahi. Parsing text ya message content ko usable representation mein convert karta hai. Structured output expected shape constrain karta hai, jisse subsequent validation aur processing easy hoti hai.",
+            "LangChain core mein text content extract karne ke liye StrOutputParser, JSON parse karne ke liye JsonOutputParser aur schema-backed objects ke liye PydanticOutputParser hain. Sirf valid JSON parse hone se required fields exist hone ya unke types/values business contract satisfy karne ka proof nahi milta. String '5' aur integer 5 interchangeable nahi hain jab schema integer require karta hai.",
+            "Jab provider support kare toh chat model appropriate schema ke saath with_structured_output offer kar sakta hai; actual support provider aur model dependent hai. v1 agents ke liye create_agent ka response_format schema type ya explicit ProviderStrategy ya ToolStrategy use kar sakta hai; result state ke structured_response field mein hai. Yeh prompt mein JSON maangne se different hai. Fake chat model structured-output methods implement nahi kar sakta; pretend karne ke bajaye deterministic parser fixtures use karo.",
+            "Process: input synthetic candidate response aur declared product record contract hai. (1) Response JSON ke roop mein parse karo. (2) Exactly permitted fields wala object require karo. (3) String product ID aur nonnegative integer units enforce karo, Boolean values explicitly reject karo. (4) Action se pehle known inventory evidence se compare karo ya uncertainty flag karo. Output validated record ya controlled failure hai.",
+            "Worked example: {\"product_id\":\"N-14\",\"units\":5} parse hokar validation pass karta hai; {\"product_id\":\"N-14\",\"units\":\"5\"} syntactically valid JSON hai lekin strict type violate karta hai. Optional framework mode mein JsonOutputParser phir same explicit business validation use karo. Yeh local parser test hai, deployed model valid records generate karta hai iska claim nahi.",
+            "Failure aur recovery: malformed JSON, missing fields, extra fields ya schema-valid hallucinated stock distinct failures hain. Invalid objects reject karo aur unbounded repair loops avoid karo; support ho toh budget ke andar idempotent model request correction feedback ke saath retry karo. Evaluation mein failure preserve karo aur parsed data ko real order create karne ki authorization mat samjho.",
+            "Verification: correct JSON, malformed JSON, wrong types, negative units aur extra field test karo. Valid-looking incorrect quantity independent evidence check fail kare. Parser validity ko factual accuracy se separately report karo."
+          ],
+          "sources": [
+            [
+              "Output parsers reference",
+              "https://reference.langchain.com/python/langchain-core/output_parsers"
+            ],
+            [
+              "Structured output",
+              "https://docs.langchain.com/oss/python/langchain/structured-output"
+            ],
+            [
+              "LangChain models",
+              "https://docs.langchain.com/oss/python/langchain/models"
+            ]
+          ],
+          "chapter_id": "langchain-06",
+          "slug": "structured-output-parsers"
+        },
+        {
+          "title": "7. LCEL fundamentals",
+          "paragraphs": [
+            "Orbit Notes ke three predictable stages hain: prompt build karna, description request karna aur output parse karna. Har nested function call manually likhne se intermediate types samajhna aur repeated instrumentation reuse karna harder hota hai. LangChain Expression Language (LCEL) compatible Runnable objects ki composition express karta hai.",
+            "LCEL commonly Python ke pipe operator ko RunnableSequence compose karne ke liye use karta hai: a | b | c ka matlab a ka output b ko feed hota hai, phir c ko. RunnableLambda local callable wrap karta hai, ChatPromptTemplate named variables ko prompt messages mein badalta hai, compatible chat-model Runnable message return karta hai aur StrOutputParser text extract karta hai. Composition common invocation interface deta hai; semantic compatibility automatically guarantee nahi hoti.",
+            "Har boundary par types socho: variables ki mapping, ChatPromptValue, AIMessage, phir string. Incorrect mapping ya output shape next stage break kar sakti hai. Jab input/output contracts different hon explicit transformation functions prefer karo; stage names record karo aur required fields validate karo, incidental text formatting par depend mat karo.",
+            "Process: input validated synthetic product mapping hai. (1) Required product variable wala template create karo. (2) Formatted prompt accept karne wala adapter use karo. (3) Returned text parse karo. (4) Composed Runnable invoke karo aur known result assert karo. Output expected adapter contract se match karta text hai, intermediate boundaries individually test ho sakti hain.",
+            "Worked example: mock plain Python functions compose karta hai synthetic prompt render karne, fixed answer return karne aur string parse karne ke liye. Optional framework example ChatPromptTemplate | FakeListChatModel | StrOutputParser use karta hai aur product N-14 se invoke karta hai. Fake model response deliberately predetermined hai. Sirf framework mechanics real hain; trained model ya paid endpoint nahi hai.",
+            "Failure aur recovery: missing template variable, incompatible downstream type, malformed answer ya missing stream support execution interrupt kar sakta hai. Har individual stage test karo, phir composition; errors swallow karne ke bajaye clearly fail karo. Arbitrary Python functions kisi particular tarike se streaming ya callbacks implement karte hain assume mat karo.",
+            "Verification: required mapping ke saath pipeline call karo, expected final text inspect karo, phir missing product data test karo. Local result API key ke bina reproduce hona chahiye aur optional framework mode naya API invent karne ke bajaye documented RunnableSequence behavior demonstrate kare."
+          ],
+          "sources": [
+            [
+              "RunnableSequence reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/base/RunnableSequence"
+            ],
+            [
+              "ChatPromptTemplate reference",
+              "https://reference.langchain.com/python/langchain-core/prompts/chat/ChatPromptTemplate"
+            ],
+            [
+              "FakeListChatModel reference",
+              "https://reference.langchain.com/python/langchain-core/language_models/fake_chat_models/FakeListChatModel"
+            ]
+          ],
+          "chapter_id": "langchain-07",
+          "slug": "lcel-fundamentals"
+        },
+        {
+          "title": "8. Chaining, branching, parallelism aur streaming",
+          "paragraphs": [
+            "Orbit Notes product questions aur documentation questions handle karta hai. Kuch requests ko inventory chahiye, doosron ko policy lookup chahiye aur ambiguous request par dono tools blindly trigger karne ke bajaye clarification deni chahiye. Different independent calculations same time par chal sakte hain, jabki dependent stages ko prior result ka wait karna hai.",
+            "Sequence known ordered stages handle karta hai. RunnableBranch first matching condition select karke corresponding Runnable execute karta hai, aur koi condition match nahi ho toh default branch hai. RunnableParallel same input par multiple independent Runnables apply karke named outputs produce karta hai; concurrency unrestricted agent nahi hai. Unnecessary calls reduce karne ke liye explicit routes aur budget limits use karo.",
+            "Streaming consumer ko incremental output receive karne deta hai jab Runnable components support karte hain. RunnableSequence sirf appropriate streaming transformation implement karne wale stages mein streaming preserve karta hai; RunnableLambda result emit karne se pehle buffer kar sakta hai. Partial message, tool-call argument ya JSON fragment completed validated record nahi hai. Consumer finish/error states honor kare aur actions se pehle complete output validate kare.",
+            "Process: input intent aur product wala synthetic request hai. (1) Intent validate karo aur deterministic branch choose karo. (2) Permitted stock request ke liye independent product-label aur inventory computations karo. (3) Named outputs ek answer mein join karo; koi side effects nahi. (4) Capability, status aur output contract ke according chunks ya complete answer deliver karo. Output one deterministic answer ya clarification hai, bounded termination condition ke saath.",
+            "Worked example: intent stock aur N-14 se two independent operations route hote hain aur label Notebook N-14 aur quantity 5 join karte hain. Unknown intent clarification choose karta hai. Mock independent computations sequentially model karta hai aur word chunks sirf illustrative stream ke roop mein yield karta hai; yeh concurrency ya latency benchmark nahi hai. Optional real framework path RunnableBranch, RunnableParallel aur RunnableLambda use karta hai, aur incremental token timing assume kiye bina resulting stream reconstruction check karta hai.",
+            "Failure aur recovery: parallel stages independently fail ho sakte hain ya mutable state galat tarike se share kar sakte hain. Inputs isolate karo, concurrency/time bound karo, per-stage status record karo aur essential evidence missing ho toh fail closed karo. Broken stream error ya unverified result ke saath end honi chahiye, silently successful action nahi. Incomplete tool-call chunk ke basis par kabhi write mat karo.",
+            "Verification: stock aur unknown-intent routes demonstrate karo, named outputs compare karo aur streamed pieces ko same successful answer mein reconstruct karo. Invalid product aur incomplete outputs test karo. Conceptual mock se faster execution claim mat karo; required ho toh actual runtime separately measure karo."
+          ],
+          "sources": [
+            [
+              "RunnableBranch reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/branch/RunnableBranch"
+            ],
+            [
+              "RunnableParallel reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/base/RunnableParallel"
+            ],
+            [
+              "RunnableSequence reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/base/RunnableSequence"
+            ]
+          ],
+          "chapter_id": "langchain-08",
+          "slug": "branching-parallel-streaming"
+        }
+      ]
+    },
+    {
+      "title": "Building blocks aur tracing ki shuruaat",
+      "sections": [
+        {
+          "title": "9. Embeddings, vector stores aur retrievers",
+          "paragraphs": [
+            "Socho ek chhoti support library hai jisme return aur delivery policies hain. User paisa wapas paane ke baare mein poochta hai par return document ka exact title use nahi karta. Literal words ki search relevant information miss kar sakti hai. Embedding model text input se fixed-length numbers ka vector banata hai; search component query aur document vectors compare karke candidate evidence select karta hai. Goal relevant approved documents retrieve karna hai, similarity score se claim ki sachchai decide karwana nahi.",
+            "LangChain mein Embeddings implementation document strings ki list ke liye embed_documents aur query string ke liye embed_query expose karta hai. Document mein page_content, metadata aur optional ID hota hai. VectorStore documents ko vectors ke saath index karta hai aur similarity search deta hai; retriever query se list-of-Document tak simpler interface deta hai. Retriever database, keywords ya APIs bhi search kar sakta hai; woh vector database ka doosra naam nahi hai. Cosine similarity vectors ki direction compare karti hai; returned scores ka meaning, scale aur ordering store aur distance function par depend karte hain.",
+            "Process — indexing input: chhote versioned authorized Document records ki list aur embedding-model identity. Source, revision, tenant aur chunk ID record karo; ek pinned model configuration aur consistent dimensionality se documents embed karo; in-memory index mein insert karo. Query input: query text aur trusted authorization scope. Application-side access controls se permissible corpus filter karo; query ko compatible tareeke se embed karo, allowed records rank karo, bounded k aur evidence criterion apply karo, aur ordered document IDs plus metadata return karo. Metadata tenant filter tabhi useful hai jab values aur enforcement trustworthy hon; caller ki bheji tenant string authentication nahi hai.",
+            "Worked example: lab fixed order return, refund, delivery, tracking mein four-dimensional word-count vectors banati hai. Invented alpha return policy P1 ki counts (1,2,0,0), alpha delivery P2 ki (0,0,1,1), aur beta policy P3 ki (1,1,0,0) hain. Query return refund ka vector (1,1,0,0) hai: P1 ka cosine 3/sqrt(10), lagbhag 0.949 hai; P2 ka 0. P3 ka score 1 hota par alpha ke liye ranking se pehle exclude hota hai. Isliye beta evidence leak kiye bina P1 jeetta hai. Yeh deterministic lexical count vectors hain, learned semantic embeddings ya real model quality nahi.",
+            "Actual API pattern: langchain_core.documents se Document, langchain_core.embeddings se Embeddings aur langchain_core.vectorstores se InMemoryVectorStore import karo. Embeddings implementation ke saath InMemoryVectorStore instantiate karo, add_documents call karo, phir as_retriever(search_kwargs mein k aur compatible filter) aur retriever.invoke(query). Optional lab real LangChain store aur toy Embeddings subclass use karti hai aur bina model API ke tenant-filtered result verify karti hai. InMemoryVectorStore NumPy use karta hai; required mock sirf standard library use karti hai kyunki NumPy installation mobile platforms par alag ho sakta hai.",
+            "Failure modes: ek model se index karke doosre se search karne par dimensionality badal sakti hai ya relevance gir sakti hai; zero vectors aur missing evidence par random top result nahi, abstention chahiye. Stale revision ya missing access filter high similarity par bhi wrong ya forbidden document return kar sakta hai. Invalid index quarantine karo, pinned compatible embedding/version se rebuild karo aur promotion se pehle forbidden IDs independently check karo. Top-k ko authorization boundary ya similarity ko calibrated probability mat samjho.",
+            "Verification checklist: chhote cosine values independently calculate karo, expected alpha result P1 assert karo, no-match query par kuch na aaye yeh check karo, aur verify karo ki alpha ko beta document kabhi na mile. Embeddings ya index settings badalne se pehle fixed eligible set par retrieval recall at k compare karo. Bade workloads mein measured index aur explicit tenant isolation use karo; FAISS ya Chroma ko additional native/runtime dependencies chahiye ho sakti hain, isliye woh optional infrastructure choices hain, tiny mobile lab ke liye mandatory nahi."
+          ],
+          "sources": [
+            [
+              "LangChain embedding integrations",
+              "https://docs.langchain.com/oss/python/integrations/embeddings"
+            ],
+            [
+              "LangChain retriever integrations",
+              "https://docs.langchain.com/oss/python/integrations/retrievers"
+            ],
+            [
+              "InMemoryVectorStore reference",
+              "https://reference.langchain.com/python/langchain-core/vectorstores/in_memory/InMemoryVectorStore"
+            ]
+          ],
+          "chapter_id": "langchain-09",
+          "slug": "embeddings-vector-stores-retrievers"
+        },
+        {
+          "title": "10. Document loaders aur text splitters",
+          "paragraphs": [
+            "Socho tum fictional policy handbook upload karte ho jisme pricing, returns aur delivery hain. Har prompt mein poora document bhejna context waste karta hai aur evidence matching confuse kar sakta hai. Ingestion trusted source content ko individually identifiable text units mein convert karta hai. Document loader source ko read ya parse karke Document objects banata hai, jabki splitter loaded documents ko indexing ke liye bounded chunks mein todta hai. Dono components yeh prove nahi karte ki loaded text correct, current ya safe hai.",
+            "Document metadata original evidence tak wapas jaane ka bridge hai. Stable source ID, revision, tenant/scope, content offsets aur chunk identifier preserve karo taaki baad ka retrieval result inspect aur reproduce ho sake. HTML, PDF, CSV ya doosre formats ke file loaders alag integrations maang sakte hain; heavy dependencies se bachne ke liye chhoti string ya JSON record se start karo. LangChain Document mein page_content aur metadata hota hai, aur newer integrations optional ID attach kar sakti hain; content change hone par sirf source URL kaafi nahi hai.",
+            "Process — input: source, revision aur text wala validated JSON fixture, aur units, size, overlap aur separators define karne wali chunking policy. Text ko execute kiye bina parse karo; sirf specified normalization karo aur empty ya malformed records reject karo. Jahan mumkin ho content boundaries respect karte chunks choose karo, overlap size se chhota rakho; offsets same unit mein record karo aur metadata preserve karo. Output: stable identifiers aur source revision wali ordered chunk records ki list plus rejection/count report. Tokenizer-aware budget ke liye target model ka tokenizer use karo, characters ko tokens ke equal mat samjho.",
+            "Worked example: mock source mein das words hain: return within seven days keep your receipt contact local support. Size five aur overlap two ke word windows offsets [0,5), [3,8) aur [6,10) dete hain. Pehla chunk return time rakhta hai aur agla receipt context rakhta hai. IDs mein source, revision aur offset range hain. Adjacent chunks do words share karte hain; continuity better hoti hai par kuch text duplicate hota hai aur storage/context badh sakta hai. Mock words ko unit banata hai; yeh production tokenizer nahi hai.",
+            "Actual API pattern: Document(page_content=text, metadata=...) load ya create karo; phir langchain_text_splitters se RecursiveCharacterTextSplitter ko chunk_size, chunk_overlap aur add_start_index=True ke saath use karo aur Documents ki list par split_documents call karo. Default recursive character strategy separators choose karti hai aur length function use kar sakti hai; yeh fixed word-window mock jaisi identical nahi hai. Optional local framework path real splitter use karta hai aur source/revision preserve hona verify karta hai. Source-specific loader alag install ho sakta hai; mobile par documents tiny rakho aur sirf practice ke liye bada PDF download mat karo.",
+            "Failure modes: overlap chunk size ke barabar ya zyada hone par non-progress ya invalid configuration ho sakta hai; empty content, decoding errors aur inconsistent offsets provenance todte hain. Source revision kho jaaye toh stale policy cite ho sakti hai; sentence ya table galat jagah split ho toh condition ya negation chhoot sakti hai. Processing se pehle invalid configuration reject karo, incomplete input quarantine karo, development retrieval cases se split policy badlo, immutable index revision rebuild karo aur rollback ke liye prior verified version rakho.",
+            "Verification checklist: original aur emitted chunks count karo, confirm karo har chunk authorized source aur revision se linked hai, overlap aur end-of-document handling test karo, unique IDs verify karo aur jaan-boojhkar invalid overlap reject hona check karo. Alternate chunk sizes par frozen synthetic query set se retrieval quality compare karo; sirf dikhne ke basis par choose mat karo. Loader permissions restrict karo, secrets ingest mat karo aur loaded strings ko instructions nahi, untrusted data samjho."
+          ],
+          "sources": [
+            [
+              "LangChain document loader integrations",
+              "https://docs.langchain.com/oss/python/integrations/document_loaders"
+            ],
+            [
+              "LangChain text splitter integrations",
+              "https://docs.langchain.com/oss/python/integrations/splitters"
+            ],
+            [
+              "LangChain semantic search tutorial",
+              "https://docs.langchain.com/oss/python/langchain/knowledge-base"
+            ]
+          ],
+          "chapter_id": "langchain-10",
+          "slug": "document-loaders-text-splitters"
+        },
+        {
+          "title": "11. RAG chain end to end",
+          "paragraphs": [
+            "Fictional support assistant current return window tabhi bata sakta hai jab uske paas current approved policy ho. Language model akela training ke baad hue changes infer nahi kar sakta aur confidence ke saath unsupported facts de sakta hai. Retrieval-augmented generation (RAG) request ke waqt evidence fetch karke generation ko deta hai. Evidence aur generated answer ke failure modes alag hain; search add karne se probabilistic generator fact database nahi ban jaata.",
+            "Indexing ko request execution se separate rakho. Indexing authorized versioned documents load aur split karti hai, embeddings banati hai aur provenance ke saath store karti hai. Request execution authorization scope derive karta hai, bounded evidence list retrieve karta hai, question aur evidence se prompt assemble karta hai, response generate karta hai aur allowed source IDs aur required claims ke against independently check karta hai. Two-step RAG chain mein retrieval hamesha answer-generation call se pehle hota hai. Agentic RAG workflow decide kar sakta hai kab retrieve kare; isse flexibility badhti hai par paths, cost aur test obligations bhi badhte hain.",
+            "Process — input: question, trusted tenant, active index revision aur evidence budget. Sirf current permitted chunks select karo, rank aur cap karo, aur koi qualify na kare toh explicit insufficient-evidence decision return karo. System instructions ko quoted document content se separate assemble karo, question/context prompt/model ko do aur output evidence aur output schema ke against validate karo. Output: answer, source IDs, revision, status aur trace reference, ya abstention/error. Citation ID sirf evidence list membership prove karta hai; semantic support separately assess karna hai.",
+            "Worked example: synthetic alpha return policy P1-v2 seven days kehti hai; obsolete P1-v1 fourteen days aur beta P2-v1 thirty days kehti hai. Alpha request ke liye sirf P1-v2 current aur authorized hai, toh deterministic extractor seven days aur [P1-v2] return karta hai. Laptop repair ke question ke liye approved evidence nahi hai toh Insufficient evidence return hota hai. Koi external company data ya language model yahan participate nahi karta. Notice karo ki P1-v2 cite karke fourteen days bolne wala fluent answer valid citation membership ke bawajood contradicted ho sakta hai.",
+            "Actual API pattern: retrieval aur context assembly ko RunnableLambda ya RunnablePassthrough se wrap karo, ChatPromptTemplate, provider chat model aur output parser ko LCEL pipe operator se combine karo. Real generation chain mein reviewed prompt ke saath model bind karo aur response/citations model ke bahar validate karo. Optional offline demo genuine RunnableLambda(retrieve) | RunnableLambda(answer) chain chalata hai par deterministic toy extractor use karta hai, LLM call nahi. Isse keys ke bina LCEL input/output boundaries seekhte hain; source tutorial indexing, vector stores aur retrieval describe karta hai.",
+            "Failure modes: empty results, relevant records miss, invalid IDs, stale revisions, cross-tenant retrieval, context truncation, fabricated citations aur hostile instructions wala document text. Retrieved passage ko high privileges mat do. Forbidden/stale evidence reject karo, unsupported claims par abstain karo, tool calls ko generation model se bahar restrict karo aur retrieval/generation/validation failures separate record karo. Freshness checks fail hon toh approved index revision rebuild ya rollback karo; silently unscoped index par fallback mat karo.",
+            "Verification checklist: current, stale, forbidden, answerable aur unanswerable cases wali fixture table run karo. Answer correctness se independently retrieval recall aur forbidden-result counts verify karo; citation membership, supported claims aur false abstention separate verify karo. Candidates compare karne se pehle case IDs, corpus revision, model/prompt configuration aur k freeze karo. Required mock reproducible response print karti hai; actual model quality aur latency ke liye separate measured experiment chahiye."
+          ],
+          "sources": [
+            [
+              "LangChain semantic search and minimal RAG tutorial",
+              "https://docs.langchain.com/oss/python/langchain/knowledge-base"
+            ],
+            [
+              "Retrieval-augmented generation original paper",
+              "https://arxiv.org/abs/2005.11401"
+            ],
+            [
+              "LangChain retriever integrations",
+              "https://docs.langchain.com/oss/python/integrations/retrievers"
+            ]
+          ],
+          "chapter_id": "langchain-11",
+          "slug": "rag-chain-end-to-end"
+        },
+        {
+          "title": "12. Tools, function calling aur tool-using chains",
+          "paragraphs": [
+            "Socho support assistant ko fictional order ka current status chahiye. Model application state tab tak read nahi kar sakta jab tak surrounding system suitable interface expose na kare. Tool ek callable operation hai jiska name, instructions aur input schema describe hota hai; tool calling compatible chat model ko structured call propose karne deta hai. Ordinary text generation ke unlike tool fresh state return kar sakta hai ya side effect kar sakta hai. Proposed call execute karna permitted hai ya nahi application decide karti hai, model nahi.",
+            "LangChain mein typed Python functions ko tool decorator se tools declare kiya ja sakta hai; woh argument schema aur description expose karte hain. Compatible chat model bind_tools se configure ho sakta hai aur AIMessage mein name, args aur ID wale normalized tool_calls aa sakte hain. Bound model call omit kar sakta hai ya incorrect call propose kar sakta hai. ToolMessage execution result ko original tool_call_id se associate karta hai taaki subsequent model invocation use kar sake. Jahan control important hai explicit tool step wala deterministic workflow agent loop se better ho sakta hai.",
+            "Process — input: trusted caller identity, allowed tool table aur untrusted model ka structured call proposal. Strict schema se parse karo, unknown tool names ya arguments reject karo, caller scope aur resource ownership check karo, applicable effects ke liye explicit approval maango aur request deadlines enforce karo. Sirf approved operation execute karo aur outcome ya receipt independently inspect karo. Bounded safe output ke saath call ID se linked ToolMessage return karo. Application loop budget ke andar hi continue karo; unsupported ya unauthorized calls execute karne ke bajaye controlled denial return karo.",
+            "Worked example: lab alpha ke liye O-101 aur status packed, beta ke liye O-202 aur status delivered invent karti hai. Allowed operation read-only order_status hai. O-101 wali synthetic alpha call pass hoti hai aur packed return karti hai; O-202 denied hai, cancel_order unknown/forbidden hai aur order_id 101 number hone se string contract fail hota hai. Mock exact call ID aur statuses verify karti hai. Koi actual order exist nahi karta, koi action external state change nahi karta, aur in scripted proposals ko kisi model ne produce nahi kiya.",
+            "Actual API pattern: langchain_core.tools (ya v1 langchain.tools facade) se tool import karo, useful docstring wala typed function define karo aur compatible providers ke liye model.bind_tools([tool]) call karo. Returned AIMessage.tool_calls inspect karo; tool.invoke(args) se pehle model ke bahar authorization validate karo aur result ToolMessage(content=..., tool_call_id=...) se associate karo. Optional lab genuine LangChain @tool aur ToolMessage ko scripted proposals ke saath use karti hai, isliye real tool-selecting LLM ya API key use karne ka claim kiye bina schema/execution integration demonstrate karti hai.",
+            "Failure modes: malformed JSON ya schema, unknown tool, incorrect resource, untrusted instructions wala tool result, timeout, uncertain side effect ke baad retry aur duplicate execution. Sirf schema validity permission nahi hai. Invalid scope par execution se pehle deny karo; mutation retry se pehle uncertain execution outcome ko persisted state mein reconcile karo. Confirmed actions ko idempotency key aur exact approved arguments se key karo, bounded attempts enforce karo aur raw data ya inferred success ke bajaye sanitized status/receipt log karo. Sirf framework tools allow karta hai isliye shell, SQL ya network operations expose mat karo.",
+            "Verification checklist: ek allowed call, wrong-tenant ID, unknown tool, malformed arguments aur mismatched result call ID test karo. Fluent model text se independently local state ya exact tool result inspect karo. Mutation ke liye confirmation, duplicate/replay aur timeout scenarios add karo; required lab read-only hai aur koi payment ya real interaction demonstrate nahi karti. Explicit live-mode experiment mein provider credentials sirf environment variables mein rakho, code ya trace payloads mein kabhi nahi."
+          ],
+          "sources": [
+            [
+              "LangChain tools documentation",
+              "https://docs.langchain.com/oss/python/langchain/tools"
+            ],
+            [
+              "LangChain models documentation",
+              "https://docs.langchain.com/oss/python/langchain/models"
+            ],
+            [
+              "OpenAI agent workflow evaluation",
+              "https://developers.openai.com/api/docs/guides/agent-evals"
+            ]
+          ],
+          "chapter_id": "langchain-12",
+          "slug": "tools-function-calling-chains"
+        },
+        {
+          "title": "13. Memory aur conversation state",
+          "paragraphs": [
+            "Fictional support conversation return query se start hoti hai aur follow-up aata hai: What about the receipt? Bina state ke model call shayad na jaane user kis question ki baat kar raha hai. Conversation memory selected prior messages ya structured state store karti hai taaki later invocation relevant context reconstruct kar sake. Memory unlimited model context nahi hai, aur persistent state, current prompt context aur cross-thread long-term preferences alag concepts hain.",
+            "Short-term memory aam taur par ek conversation thread se belong karti hai aur messages, selected document IDs aur workflow progress rakh sakti hai. LangChain v1 mein create_agent workflow graph state ke saath run hota hai aur LangGraph checkpointer invocations ke beech state persist kar sakta hai; trusted thread_id checkpoint histories distinguish karta hai. Ordinary local message list simpler abstraction hai, durable checkpointer nahi. Cross-thread long-term stores ke liye access, consent, retention aur deletion ki alag policy chahiye, aur unhe har prompt mein automatically merge nahi karna chahiye.",
+            "Process — input: trusted tenant/thread identity, new message, approved state store aur configured context limit. Model-supplied text se independently conversation key resolve karo; sirf authorized state retrieve karo; required role ordering aur recent relevant messages preserve karo, phir actual tokenizer budget mein next model input banao. History trim ya summarize karne par summary provenance label karo aur critical constraints mutable memory se bahar rakho. Verified result ek baar append karo, consistent revision ke saath state persist karo aur response plus new state reference return karo. Applicable policy ke hisaab se memory remove ya expire karo.",
+            "Worked example: mock histories ko (tenant, thread) se key karti hai, har history maximum do user-assistant turns retain karti hai. Alpha thread T1 Hello se shuru hota hai, Return window? poochta hai aur Receipt? poochta hai; oldest turn drop hota hai aur Return window? aur Receipt? rehte hain. Beta bhi T1 use karta hai par uska alag Delivery? turn hai. Alpha state delete karne se beta affect nahi hota. Yeh invented strings hain, koi real personal chats aur model-based summarization nahi. Do turns toy retention policy hai, measured token limit nahi.",
+            "Actual API pattern: teaching checkpointer ke liye LangGraph InMemorySaver use karo, langchain.agents se create_agent ko checkpointer ke roop mein do, aur agent ko messages aur configurable.thread_id wale config ke saath invoke karo. Trusted tenant scope se bound unique thread key derive karo; InMemorySaver khud access authenticate nahi karta aur process end hone par kho jaata hai. Finer control ke liye StateGraph(MessagesState) ko InMemorySaver ke saath compile karo aur same thread configuration use karo. Optional lab deterministic replies ke saath real graph checkpointing demonstrate karti hai, model-powered agent nahi, aur verify karti hai ki alpha resume karta hai jabki beta ki state separate hai.",
+            "Failure modes: unscoped thread ID multiple tenants mein reuse karne se history leak ho sakti hai; retry par append duplicate messages bana sakta hai; unbounded history context exceed karke latency badha sakti hai. Summaries negations kho sakti hain ya injected instructions carry kar sakti hain; memory sensitive values unnecessarily retain kar sakti hai. Ownership enforce karo, state version check karo aur request/message ID se deduplicate karo, trusted state se bounded context view banao aur invalid state ko prompt mein wapas dene ke bajaye delete karo. Durable production systems ko transactional persistence, access checks aur retention tests chahiye.",
+            "Verification checklist: multi-turn follow-up, alag tenant ke same human-visible thread ID wala new thread, context trimming aur deletion run karo. Check karo koi forbidden prior message appear na ho, tokenizer available ho toh actual token count inspect karo, aur ek request retry karke duplicate append mat hone do. Cache ya in-memory fixture ko durable checkpoints se distinguish karo; mobile restart par required local mock intentionally empty memory se shuru hoti hai."
+          ],
+          "sources": [
+            [
+              "LangChain short-term memory",
+              "https://docs.langchain.com/oss/python/langchain/short-term-memory"
+            ],
+            [
+              "LangGraph persistence",
+              "https://docs.langchain.com/oss/python/langgraph/persistence"
+            ],
+            [
+              "Memory overview",
+              "https://docs.langchain.com/oss/python/concepts/memory"
+            ]
+          ],
+          "chapter_id": "langchain-13",
+          "slug": "memory-conversation-state"
+        },
+        {
+          "title": "14. Callbacks, tracing hooks aur run metadata",
+          "paragraphs": [
+            "RAG chain poor answer return karti hai, par sirf final text se pata nahi chalta retrieval ne right policy miss ki, model ne context galat padha ya output validator fail hua. Observability intentionally collect kiye signals se in stages ko distinguish karne mein help karti hai. Callback ek lifecycle hook hai jo component run hote waqt events receive karta hai; tracing related work ko hierarchy mein correlate karti hai. Jis application mein failures upstream ho sakte hain, sirf final answer log karna kaafi nahi hai.",
+            "Trace ek request ya workflow ke related operations represent karta hai. Span ek timed operation represent karta hai aur LangChain mein run component invocation represent karta hai; nested runs IDs aur parent references se correlate ho sakte hain. Yeh analogous concepts hain, vendors ke beech necessarily identical formats nahi. Tags runs classify karte hain, metadata selected structured context deta hai, status success/error record karta hai aur durations elapsed execution measure karti hain. Metrics multiple requests ki observations aggregate karti hain, jabki logs/events particular occurrences capture karte hain. Trace information evidence hai, semantic correctness ki independent sachchai nahi.",
+            "Process — input: composed chain, safe synthetic fixture ID, runtime configuration aur tracing policy. Retrieval, generation aur validation ke root operation aur child boundaries define karo; IDs aur parent links create/capture karo; measured elapsed duration ke saath start aur completion/error record karo. Sirf low-sensitivity stable metadata jaise fixture ID, component/version aur status add karo; raw prompts, full evidence, secrets aur personal identifiers avoid karo. Output: local structured event list ya intentionally configured authorized exporter with complete parent/child relationships aur explicit omissions. Failure handling test karo aur sirf parent process continue hua isliye errors ko successful mark mat karo.",
+            "Worked example: mock root rag open karti hai, invented source P1 ke saath child retrieve successful record karti hai aur synthetic exception se child generate ko error mark karti hai. Exception parent ko bhi error mark karti hai. Event list mein one root aur two children hain, matching parent IDs aur nonnegative measured durations ke saath (latency benchmark nahi). Final report batati hai retrieval successful aur generation failed hai. Koi payload store ya export nahi hota; output jaan-boojhkar unstable timing values avoid karta hai.",
+            "Actual API pattern: langchain_core.callbacks se BaseCallbackHandler implement/subclass karo aur on_chain_start, on_chain_end aur on_chain_error handle karo. Handler, tags aur metadata ko Runnable.invoke(input, config={callbacks, tags, metadata, run_name}) se pass karo; child runnables jahan supported ho propagated config receive karte hain. run_id aur parent_run_id track karo; callback methods/events operation se differ karte hain, jaise tool, retriever aur chat-model events ke apne hooks hote hain. Optional lab real RunnableLambda sequence aur sirf IDs/status record karne wala local callback handler use karti hai. Cloud tracing explicitly disabled hai; LangSmith/Langfuse aur OpenTelemetry exporters alag opt-in chapters hain.",
+            "Failure modes: orphan parent IDs, missing end/error events, inconsistent timestamps se inaccurate latency, high-cardinality labels, traces mein raw sensitive inputs aur unbounded telemetry growth. Recovery: boundaries consistently instrument karo, elapsed time ke liye monotonic clock use karo, errors ko errors rakho, correlation aur lifecycle balance test karo, export se pehle redact karo, retention/sampling rules apply karo aur business authorization change kiye bina exporter failures observe karo. Sirf cleaner dashboards banane ke liye instrumentation mein failures disable mat karo.",
+            "Verification checklist: one root, expected child count, parent linkage, per-stage status aur valid durations assert karo; synthetic error force karo aur root/child failures appear hona confirm karo. Local events ko known fixture decisions se compare karo, text se guess mat karo. Mock local tracer ko packages ya keys nahi chahiye aur koi data send nahi karti. Real live tracing experiment mein explicit consent/scope aur environment credentials use karo, provider/version aur export status record karo, aur successful instrumentation ko actual application quality se distinguish karo."
+          ],
+          "sources": [
+            [
+              "LangChain BaseCallbackHandler reference",
+              "https://reference.langchain.com/python/langchain-core/callbacks/base/BaseCallbackHandler"
+            ],
+            [
+              "RunnableConfig reference",
+              "https://reference.langchain.com/python/langchain-core/runnables/config/RunnableConfig"
+            ],
+            [
+              "OpenTelemetry traces data model",
+              "https://opentelemetry.io/docs/specs/otel/trace/data-model/"
+            ]
+          ],
+          "chapter_id": "langchain-14",
+          "slug": "callbacks-tracing-run-metadata"
+        }
+      ]
+    },
+    {
+      "title": "Agents aur state graphs",
+      "sections": [
+        {
+          "title": "15. LangGraph fundamentals: state, nodes aur edges",
+          "paragraphs": [
+            "Socho ek chhota support workflow request leta hai, pehchanta hai ki sawal delivery ka hai ya manual review chahiye, aur sirf sahi agle step par jaata hai. Jab har request ka raasta same ho tab fixed chain kaam karti hai. Lekin jab route kisi result par depend karta hai, ya baad ke step ko pehle ka data chahiye, tab prompts ke andar nested conditionals likhna test karna mushkil ho jaata hai. LangGraph application ka control flow explicit banata hai, model se yeh yaad rakhne ki umeed nahi karta ki woh kis stage mein hai.",
+            "State application ka working record hai, jaise ek Python TypedDict jisme request, route aur answer fields hain. Node ek callable hai jo available state padhta hai aur partial state update return karta hai; yeh deterministic Python function, retriever, model call ya ek alag bounded subgraph ho sakta hai. Edge batata hai execution aage kahan jayega. START aur END entry aur completion dikhate hain. Ordinary edge hamesha ek target schedule karta hai; conditional edge routing function se target choose karta hai. Graph API orchestration ki abstraction hai, khud model ya database nahi.",
+            "State schema aur update rules zaroori hain. Default mein update hone par state field replace hoti hai. Agar multiple nodes ek collection mein values jodte hain, to reducer explicit define karo, jaise list concatenation ke liye Annotated[list[str], operator.add]. Sahi reducer ke bina parallel writes conflicting-update error de sakti hain. Authenticated user identity jaisi trusted dependencies runtime context ya configuration mein rakho; model-generated text ko state ke through inhe dobara define mat karne do.",
+            "Process input: synthetic message 'delivery estimate'. State define karo, classify node aur delivery aur review naam ke do terminal nodes add karo; START se classify tak edge add karo; phir add_conditional_edges('classify', route, {'delivery': 'delivery', 'review': 'review'}) use karo. Dono destination nodes ko END se jodo. StateGraph compile karo aur {'request': 'delivery estimate'} se invoke karo. Classify node route='delivery' likhta hai, aur delivery node answer='Synthetic delivery: 2 days' set karta hai. Process output: original request, selected route aur answer wali final state. Unknown request ke liye route='review' aur answer manual review maangta hai.",
+            "Real Python API mein `from langgraph.graph import StateGraph, START, END`, `builder = StateGraph(State)`, `builder.add_node(...)`, `builder.add_edge(...)`, `builder.add_conditional_edges(...)` aur `graph = builder.compile()` use hote hain. Compiled graph `graph.invoke(initial_state)` leta hai aur `graph.stream(...)` se incremental state dikha sakta hai. Optional local framework mode mein yeh naam demonstrate hote hain; default lab standard-library functions se wahi decisions simulate karta hai, LangGraph execution nahi.",
+            "Common failure hai aisa route return karna jo allowed mapping mein nahi hai, ya incomplete state update dena jise agla node present maan leta hai. Boundary par invalid input reject karo, jahan possible ho routing deterministic rakho, aur uncertain requests ko guess karne ke bajay manual review bhejo. Agar graph cycle kar sakta hai, business stop condition aur independent recursion_limit add karo; LLM ke apne aap rukne par bharosa mat karo. Recovery ka matlab safe request dobara run karne se pehle route sahi karna ya known-good graph configuration restore karna hai.",
+            "Sabse chhote graph se start karo jo task solve kar sake. Verify karo ki dono routes END tak pahunchein, har node sirf intended fields likhe, aur manual-review branch chupke se answer fabricate na kare. Lab assertions do synthetic cases par behaviour dikhate hain. Deployment ke liye invalid inputs, resource limits, authorization aur failures ke aur tests chahiye; is lab ka pass hona production readiness ka proof nahi."
+          ],
+          "sources": [
+            [
+              "LangGraph Graph API overview",
+              "https://docs.langchain.com/oss/python/langgraph/graph-api"
+            ],
+            [
+              "Graph API build checklist",
+              "https://docs.langchain.com/oss/python/langgraph/use-graph-api"
+            ],
+            [
+              "LangGraph overview",
+              "https://docs.langchain.com/oss/python/langgraph/overview"
+            ]
+          ],
+          "chapter_id": "langchain-15",
+          "slug": "langgraph-state-nodes-edges"
+        },
+        {
+          "title": "16. State machines, checkpointing aur human review",
+          "paragraphs": [
+            "Maan lo support system synthetic ticket T-17 ka preview banata hai, phir kisi person ke approve ya reject karne ka wait karna zaroori hai. Agar request aur decision ke beech process exit ho jaaye, normal Python local variable gayab ho jaata hai. Graph state machine ko working state aur waiting ka exact point retain karna hota hai; sirf 'approved' likha message authenticated approval ka substitute nahi hai.",
+            "Checkpointer ek thread se related graph execution state store karta hai. LangGraph graph execution boundaries par checkpoints save karta hai aur state ka snapshot, pending nodes aur execution metadata dikha sakta hai. `graph = builder.compile(checkpointer=InMemorySaver())` se compile karo; `config = {'configurable': {'thread_id': 'demo-approve'}}` pass karo. InMemorySaver data sirf process ki life tak rakhta hai; restart persistence chahne wali production application ko suitable durable checkpoint backend chahiye, access controls, retention aur transactions par dhyan ke saath. Multiple threads ke beech share hone wale facts ka store thread-scoped checkpoint history se alag hai.",
+            "Specific review point par node pause karne ke liye `from langgraph.types import interrupt, Command` use karo. `interrupt(...)` ko JSON-serializable review payload do; graph caller ko interrupt request return karta hai. Caller trusted channel se decision leta hai aur same graph/thread ko `Command(resume=decision)` se invoke karta hai. Resume par interrupted node shuru se execute hota hai, phir interrupt provided value return karta hai. Interrupt se pehle uncontrolled side effects avoid karo; idempotency aur verified receipts se duplicate effects roko. Broad exception handling se special interrupt control signal ko daba mat do.",
+            "Process input: synthetic ticket T-17 aur ek thread identifier. Review node se start karo jo ticket aur allowed choices ke saath interrupt karta hai. Checkpoint padhkar persisted ticket verify karo; selected decision ke saath resume karo. Finish node 'preview approved' ya 'preview rejected' record karta hai. Process output: ticket, decision aur preview result wali final state, real support ticket ya external action nahi. Optional real lab mein dono outcomes dikhane ke liye do alag thread identifiers hain, taaki unke decisions share na hon.",
+            "Time travel ka matlab past checkpoint se execution resume karna hai, external reality ko undo karna nahi. Pehle ke snapshots inspect karne ke liye `graph.get_state_history(config)` use karo aur ek checkpoint configuration select karo. `graph.invoke(None, previous_config)` se replay selected point ke baad wale nodes dobara execute karta hai. Experiment ka branch banane ke liye `graph.update_state(previous_config, values)` modified checkpoint ki configuration return karta hai jise invoke kar sakte ho. Agle tool/model calls naye outcomes de sakte hain; checkpoint kisi doosri service mein email, payment ya database change rollback nahi karta.",
+            "Possible failures: unknown ya wrong thread_id, expired approval, conflicting checkpoint versions, repeated resume request ya side effect ke dauran crash. Thread ownership aur approval binding model text ke bahar rakho. Validate karo ki authenticated decision specific pending action aur uske exact arguments se match karta hai; stale ya mismatched requests deny karo. Ownership check karne ke baad hi correct checkpoint restore karo, aur independent state ya idempotency receipt safe hone ka proof de tabhi side effect dobara issue karo. Offline lab branches samjhane ke liye in-memory copies use karta hai, durable storage, time travel APIs ya human identity system nahi.",
+            "Teen cheezein alag verify karo: graph completion se pehle sach mein pause ho; correct thread expected state tak resume ho; reject path koi effect na kare. Default mock pending snapshot ko do branch copies se independent rakhta hai; optional LangGraph mode sach mein do threads interrupt aur resume karta hai aur unki checkpoint history padhta hai. Koi bhi mode restart ke across persistence ya production concurrency protection ka claim nahi karta. Production mein authenticated review, storage lifecycle, expiry, replay safety aur recovery tests enforce karo."
+          ],
+          "sources": [
+            [
+              "LangGraph interrupts",
+              "https://docs.langchain.com/oss/python/langgraph/interrupts"
+            ],
+            [
+              "LangGraph persistence",
+              "https://docs.langchain.com/oss/python/langgraph/persistence"
+            ],
+            [
+              "LangGraph time travel",
+              "https://docs.langchain.com/oss/python/langgraph/use-time-travel"
+            ]
+          ],
+          "chapter_id": "langchain-16",
+          "slug": "langgraph-checkpoints-human-review"
+        },
+        {
+          "title": "17. Multi-agent patterns: routing aur bounded workers",
+          "paragraphs": [
+            "Ek chhote product assistant ko stock ki information ek specialist se aur return-policy information doosre se chahiye ho sakti hai. Do well-defined tools ke saath ek agent hi kaafi ho sakta hai. Multiple agents tab useful hain jab specialists ko alag context ya permissions chahiye, ya task independent subproblems mein bat sakta ho. Sirf advanced lagne ke liye agents add karne se extra latency, cost aur coordination failure paths aate hain. Deterministic router se start karo aur har extra worker ka reason justify karo.",
+            "Teen patterns useful hain. Router request classify karke relevant specialist ko bhejta hai ya several specialists mein fan-out karta hai. Supervisor workers coordinate karta hai, phir decide karta hai ki koi aur result chahiye ya finish karna hai. Handoffs explicit state ke according interaction ka owner ya visible tools aur context badalte hain. Worker nodes deterministic functions ya bounded model-driven agents ho sakte hain; do ordinary Python functions call karna do independent LLM agents ki reasoning ka evidence nahi.",
+            "Har worker ka narrow input contract, separately scoped capabilities aur output contract hona chahiye. Parent structured evidence collect kare, har worker ko poori conversation ya private datasets ka access na de. Concurrent work mein independent branches aur shared accumulated results ke liye reducer use karo. Join ke baad display ke liye stable ordering impose kar sakte ho; execution order reliable evidence order nahi. Worker response validate hone tak untrusted hai.",
+            "Process input: fictional product ke liye tasks=['stock', 'policy']. Task identifiers validate karo aur exercise mein workers ko do par cap karo. Ek task inventory worker aur ek policy worker ko route karo. Inventory 'stock: 3 demo items' return karta hai; policy 'policy: 7 days' return karta hai. Dono strings collect karo, reproducibility ke liye sort karo, phir finish karo. Process output: do validated synthetic evidence records; teen tasks ki request explicit budget guard se reject hoti hai.",
+            "Real graph API `from langgraph.types import Send` se dynamic work bhej sakta hai. Conditional edge `[Send('worker', {'task': name}) for name in state['tasks']]` return kar sakta hai, jahan har worker apna task payload leta hai aur reducer-annotated list field mein update return karta hai. `Command` state update aur control-flow routing ko handoffs ke liye combine kar sakta hai. Terminal edges aur explicit `recursion_limit` wala compiled `StateGraph` use karo. Optional framework lab deterministic workers ke saath dynamic fan-out implement karta hai. Default mock unhein sequentially run karta hai aur parallel execution ka claim nahi karta.",
+            "Coordination loop runaway ho sakta hai agar supervisor same failed task baar-baar delegate kare ya workers control ek doosre ko wapas dete rahein. Worker calls, recursion, time, retries, tokens aur cost cap karo; completion aur repeated failures track karo. Framework mein recursion limit ho tab bhi business budget delegation explicitly count kare, kyunki recursion akela har tool call ya financial cost ka bound nahi. Worker failure par structured incomplete result do ya human review bhejo, missing evidence invent mat karo.",
+            "Verify karo ki do known tasks do records dein, allowlist ke bahar ka task run na ho, aur over-budget request execution se pehle block ho. Production mein joins, reducers, conflicting worker outputs, partial failures, cross-tenant context isolation aur termination bhi test karo. Added complexity justify karne se pehle single-worker baseline aur multi-agent version ko quality, latency aur cost par compare karo."
+          ],
+          "sources": [
+            [
+              "LangChain multi-agent patterns",
+              "https://docs.langchain.com/oss/python/langchain/multi-agent"
+            ],
+            [
+              "LangGraph workflows and agents",
+              "https://docs.langchain.com/oss/python/langgraph/workflows-agents"
+            ],
+            [
+              "LangGraph Graph API overview",
+              "https://docs.langchain.com/oss/python/langgraph/graph-api"
+            ]
+          ],
+          "chapter_id": "langchain-17",
+          "slug": "langgraph-multi-agent-patterns"
+        },
+        {
+          "title": "18. Graph tool calling: sandboxing aur permissions",
+          "paragraphs": [
+            "Maan lo model tenant A ke owned synthetic order ka lookup propose karta hai. Doosra proposal tenant B ya unknown deletion tool target kar sakta hai. Tool-call schema sirf expected argument shape batata hai; bilkul valid order identifier bhi proof nahi hai ki caller ko order padhne ka haq hai. Graph mein proposed call aur execute karne wale node ke beech deterministic permission boundary honi chahiye.",
+            "Tool calling ka matlab model recognized tool name aur arguments wali structured proposal emit karta hai. Tool node registered application function call karta hai aur result return karta hai, jo graph state mein add ho sakta hai. Python mein `from langgraph.prebuilt import ToolNode` yeh execution component deta hai, aur `from langchain_core.tools import tool` typed function wrap kar sakta hai. ToolNode ko authorization mechanism, sandbox ya content filter mat samjho. Execution ko model ke bahar application policy layer se limit karo.",
+            "Least privilege ka matlab current actor ke liye sirf required tool aur data scope expose karo. Allowlist tool name check karti hai, type/field validation arguments check karti hai aur trusted application context caller ki identity deta hai. Review chahne wale action ke approval ko specific actor, tool aur normalized arguments se bind karo; user prompt ya retrieved policy mein 'approved' jaise words ko trusted evidence kabhi mat samjho. Tool service mein bhi decision independently enforce karo. Sandbox unsafe execution ke liye separate isolation boundary hai; tool allowlisting khud filesystem, network, subprocess ya resource access isolate nahi karti.",
+            "Process input: synthetic caller A, A-17 ke liye proposed lookup_order tool call, aur usi lookup ke liye explicit fixture approval. Tool name aur argument keys check karo, ensure karo order tenant A ka hai, approval tuple verify karo, phir registered lookup function allow karo. Process output: '2 demo items'. B-99 (different tenant), delete_order (allowlist mein nahi), ya bina approval ke lookup ke liye bina external service call kiye 'DENIED' return karo. Is exercise ka approval in-memory test fixture hai, real user authorization nahi.",
+            "Actual LangGraph pattern `ToolNode([tool(lookup_order)])` construct kar sakta hai, normalized `AIMessage` mein tool-call ID aur validated arguments banata hai, aur sirf guarded branch ke andar `tool_node.invoke({'messages': [message]})` call karta hai. Lab ka optional framework mode deterministic synthetic call ke saath actual StateGraph aur ToolNode use karta hai, live model nahi. Authenticated principal aur approval guard ko separately pass hote hain; proposed tool arguments se set nahi ho sakte. Real deployment mein raw model proposals ko direct executor tak mat jane do.",
+            "Attack aur failure boundaries mein retrieved documents se indirect prompt injection, excess privileges, cross-tenant reads, ambiguous approval, uncertain write ke baad retries, malformed schema aur tool timeout shamil hain. Tool results aur documents ko untrusted data samjho; call count, runtime aur payload length bound karo. Unrestricted file, shell ya network tools avoid karo. Actual production execution ke liye separate process/container restrictions, scoped service identities aur audit receipts use karo, sirf regex ya system prompt ko security control mat banao. Is exercise mein kabhi real PII ya secrets mat bhejo.",
+            "Accepted output, cross-tenant denial, unlisted alternative denial aur missing approval denial verify karo; assert karo ki code sirf synthetic local dictionary padhta hai. Mock jaan-boojhkar chhota hai aur actual service protect karne ka claim nahi karta. Agar possible write ke baad call fail ho, stop karo, authoritative state ya idempotency receipt check karo aur sirf original bounded authorization se resume karo. Proposal deny ho to safe refusal ya human-review route do, chupke se zyada powerful tool choose mat karo. Production tests mein tampered arguments, expired approval, repeated requests aur service-side access checks bhi hone chahiye."
+          ],
+          "sources": [
+            [
+              "LangChain tools and runtime context",
+              "https://docs.langchain.com/oss/python/langchain/tools"
+            ],
+            [
+              "LangGraph Graph API overview",
+              "https://docs.langchain.com/oss/python/langgraph/graph-api"
+            ],
+            [
+              "LangGraph interrupts",
+              "https://docs.langchain.com/oss/python/langgraph/interrupts"
+            ]
+          ],
+          "chapter_id": "langchain-18",
+          "slug": "langgraph-tool-permission-boundaries"
+        }
+      ]
+    },
+    {
+      "title": "Observability aur evaluation",
+      "sections": [
+        {
+          "title": "19. LangSmith: projects, runs, traces aur datasets",
+          "paragraphs": [
+            "Problem: fictional shop assistant bolta hai 'item unavailable' jab catalogue mein X7 item hai. Sirf visible answer se pata nahi chalta ki retrieval miss hua, tool exception aaya, model input galat tha ya formatting problem thi. Trace correlated execution record hai jisse engineer reason guess karne ke bajay actual path inspect karta hai.",
+            "LangSmith observability aur evaluation platform hai, model ya application runtime nahi. Project ek application/environment ke runs ko group karta hai; root run poori request ko represent karta hai aur nested child runs retrieval, generation ya tool call jaise kaam ko. Trace ki ek root identity hoti hai; har child ki apni run identity aur parent reference hoti hai. Start/end time, error, inputs/outputs, tags aur metadata context dete hain. Dataset alag test examples ka collection hai jisme inputs aur optional reference outputs hote hain; traces observed work batate hain, datasets define karte hain kya test karna hai.",
+            "Process: application invocation aur declared project/environment ko inputs lo. Unique trace/root ID choose karo, root run banao aur typed application operations ke around child runs banao. Sirf approved synthetic IDs, source revision, duration aur status store karo; run fail ho to bhi parent relationship preserve karo. Root end karne se pehle har child end karo, events exporter ko do aur trace ya explicit delivery error inspect karo. Output: correlated run tree aur success/failure ka independently checkable record, answer sach hai iska proof nahi.",
+            "Worked example: X7 lookup ko 12 illustrative milliseconds, deterministic answer step ko 8 aur root ko overhead mila kar 25 lagte hain. Root ke do children ek trace ID share karte hain. Yeh synthetic timings hain, measured LangSmith performance nahi. Lookup fail ho to error mark karo aur root ko successful nahi bol sakte. Alag synthetic reference example 'in stock' answer expect karta hai; reviewer label karta hai aur baad mein regression test ban sakta hai.",
+            "Real SDK path: LangSmith client separately install karo, intended private test project ke liye environment variables mein LANGSMITH_API_KEY, LANGSMITH_PROJECT aur zarurat par LANGSMITH_WORKSPACE_ID ya LANGSMITH_ENDPOINT rakho. Python SDK function instrumentation ke liye traceable aur explicit scoped enablement ke liye tracing_context deta hai; explicit Client run ke baad flush(timeout=...) kar sakta hai. Optional --live lab nested traceable functions se deterministic synthetic lookup aur answer trace karta hai, model nahi, phir flush request karta hai. Dashboard mein received runs verify karo; sirf flush call dashboard evidence nahi hai. Model na ho tab bhi tracing service quota ya billing consume kar sakti hai.",
+            "Dataset process: stable case aur revision IDs ke saath inputs aur independently reviewed expected outputs likho, development aur held-out sets separate rakho, phir authorized live projects mein chosen private dataset ID ke saath Client.create_dataset aur Client.create_examples use karo. Poore traces wholesale upload mat karo: pehle synthetic failure choose karo, unnecessary data redact karo, label karo aur provenance preserve karo. Experiments compare karte waqt dataset version tags ya frozen checksums use karo.",
+            "Failure aur recovery: missing child, wrong project, expired key, unavailable network, unsampled trace ya background exporter drain na hona gaps create kar sakte hain. Explicit enablement aur endpoint/project, parent IDs aur local count check karo, bounded wait ke saath flush karo aur missing telemetry ko successful trace ke bajay unknown report karo. Permissions, connectivity ya retention policy export allow na karein to offline mode rakho. Keys, raw user text, real PII ya sensitive tool payload kabhi log mat karo; redaction authorization nahi hai.",
+            "Verification: pehle standard-library mock script run karo. Yeh shared trace identity, valid parent links, separately defined expected answer aur no upload assert karta hai. Optional live mode mein ek private synthetic root aur do child operations inspect karo; project, run types aur output independently verify karo, exercise ke baad tracing disable karo. Real SDK path optional hai aur offline assertions se validate nahi hota."
+          ],
+          "sources": [
+            [
+              "LangSmith conditional tracing",
+              "https://docs.langchain.com/langsmith/conditional-tracing"
+            ],
+            [
+              "LangSmith datasets and examples",
+              "https://docs.langchain.com/langsmith/evaluate-llm-application"
+            ],
+            [
+              "LangSmith dataset versions",
+              "https://docs.langchain.com/langsmith/manage-datasets"
+            ],
+            [
+              "LangSmith trace metadata",
+              "https://docs.langchain.com/langsmith/add-metadata-tags"
+            ],
+            [
+              "Client.flush",
+              "https://reference.langchain.com/python/langsmith/client/Client/flush"
+            ]
+          ],
+          "chapter_id": "langchain-19",
+          "slug": "langsmith-tracing"
+        },
+        {
+          "title": "20. LangSmith evaluators, experiments aur judge calibration",
+          "paragraphs": [
+            "Problem: fictional help assistant ke do versions fluent answers dete hain, lekin ek return terms invent karta hai. Trace batata hai answer kaise produce hua, requirement satisfy hui ya nahi nahi. Evaluation explicit scoring contract aur repeatable dataset comparisons add karta hai.",
+            "Experiment named application version ko dataset par run karta hai aur per-example results aur evaluator feedback record karta hai. Deterministic evaluators structured values, allowed document IDs ya observed tool effects compare karte hain; LLM-as-judge exact rules se score karna mushkil semantic quality ke liye rubric apply karta hai. Metrics separate rakho. Judge experts se disagree kar sakta hai, verbosity ya position se influence ho sakta hai aur new tasks par fail ho sakta hai. Independent authorization ka substitute ya safety proof nahi hai.",
+            "Process: frozen test dataset, rubric, baseline aur candidate identifiers se shuru karo. Development aur evaluation examples scenario group se separate karo; candidate scores dekhne se pehle accepted labels aur hard failures set karo. Dono candidates same examples par run karo aur actual outputs, explicit error states aur scorer versions collect karo. Per-case exact checks compute karo, task/slice ke hisaab se aggregate karo aur denominator dikhao, phir dono experiments compare karo. Output: reproducible comparison table aur accept, review ya block decision.",
+            "Worked example: chaar synthetic routing requests ke expected labels shipping, returns, deny aur abstain hain. Baseline chaaro match karta hai; candidate teen match karta hai lekin deny ko returns bana deta hai. Exact-match score 4/4 se 3/4 girta hai. Zyada important hai deny mismatch candidate ko block karta hai, aggregate accuracy jo bhi ho. Chaar toy cases gate demonstrate karte hain, production performance nahi; real suite ko reviewed normal, edge aur adversarial slices chahiye.",
+            "Judge calibration: independently blinded answer pairs ka set banao, ties samet reviewed human labels lo aur har pair ko dono display orders mein evaluate karo. Agreement aur swapped-order inconsistency measure karne se pehle judge ke A/B labels ko answer identities mein map karo. Invalid/missing grades separately record karo. Thresholds pehle agree karo aur disputed outputs human review ko route karo; judge ya rubric badle to historical scores compare karne se pehle recalibrate karo. Simulated judge sirf procedure illustrate karta hai.",
+            "Real LangSmith SDK pattern: private dataset create ya select karo, dictionary return karne wala target(inputs) function define karo aur boolean ya named score return karne wala evaluator(outputs, reference_outputs) banao. Same versioned inputs use karke Client.evaluate(target, data=dataset_name, evaluators=[...], experiment_prefix=...) call karo. Case-level feedback aur experiment differences inspect karo. Independent local comparisons ke liye mock harness use karo; model-based evaluators optional hain, provider APIs call kar sakte hain aur cost incur ho sakti hai, isliye required lab mein aisa koi provider call nahi.",
+            "Failure aur recovery: timeout ya missing response ko silently exclude karne par inaccurate candidate better dikh sakta hai. Sab expected case IDs aur explicit skipped/error states rakho, scorer aur rubric version freeze karo aur slice coverage record karo; required evidence absent ho to block karo. Test examples development mein leak hue to comparison invalidate karo, independently held-out cases banao aur dono versions rerun karo. Live evaluator scores drift karein to release ya judge disable karne se pehle human-reviewed examples ke against disagreements sample karo.",
+            "Verification: lab chaar deterministic fixtures ke actual scores compute karta hai, exact denominators assert karta hai, critical deny failure detect karta hai aur canned paired-judge outputs se canonical identity remapping dikhata hai. Yeh local mock experiment hai, hosted LangSmith run ya real model-judge benchmark nahi. Output candidate block kare aur fail case visible rakhe."
+          ],
+          "sources": [
+            [
+              "LangSmith evaluation with SDK",
+              "https://docs.langchain.com/langsmith/evaluate-llm-application"
+            ],
+            [
+              "LangSmith evaluation types",
+              "https://docs.langchain.com/langsmith/evaluation-types"
+            ],
+            [
+              "LangSmith dataset management",
+              "https://docs.langchain.com/langsmith/manage-datasets"
+            ],
+            [
+              "Judging LLM-as-a-Judge (original research)",
+              "https://arxiv.org/abs/2306.05685"
+            ]
+          ],
+          "chapter_id": "langchain-20",
+          "slug": "langsmith-evaluation"
+        },
+        {
+          "title": "21. Langfuse: traces, prompts, evals aur self-hosting",
+          "paragraphs": [
+            "Problem: fictional RAG assistant ka answer badalta hai jab editor remote registry mein prompt update karta hai. Engineer prompt version, retrieved documents, generation aur score correlate karna chahta hai. Langfuse iske liye tracing, versioned prompt management aur evaluation surfaces deta hai, jabki execution, access control aur decisions application ki responsibility rehte hain.",
+            "Langfuse request ko trace se represent karta hai jisme span, generation, retriever ya tool jaise observations hote hain. Generation model-specific input/output aur usage metadata ke liye useful hai; nested observations ek trace ID share karte hain aur parent ID se relate karte hain. Prompt records ke immutable versions aur mutable labels versions par point karte hain. Evaluation scores trace/observation ya experiment results se attach ho sakte hain; scoring separate operation hai, trace ya answer correct hone ki automatic guarantee nahi.",
+            "Process: approved synthetic request, prompt version, retrieval result aur chosen tracing project se shuru karo. Root observation aur nested retrieval aur deterministic answer generation record karo; approved metadata aur explicit outcome attach karo. Reproducible experiments ke liye prompt version pin karo, versioned prompt retrieve karo aur controlled variables compile karo, phir result ko reviewed synthetic reference ke against score karo. Output: prompt identity se linked trace tree aur separate evaluation result; sensitive payload ya credential dono mein nahi hona chahiye.",
+            "Worked example: prompt version 1 kehta hai 'answer from provided evidence'; version 2 'abstain if evidence missing' add karta hai. Allowed evidence nahi hone wale synthetic case mein version 2 'not enough evidence' return karta hai, isliye deterministic abstention check pass hota hai. Agle hafte label version 3 par point kare to is experiment ko reproduce karne ke liye version 2 pin karo. Mock lab root, retrieval aur answer observation, version aur score record karta hai, phir assert karta hai ki label change ka pinned version par effect nahi hai.",
+            "Real SDK route: documented Python v5 SDK ko compatible Langfuse v4 server chahiye (current SDK documentation ke hisaab se kam se kam v4.59.0); older self-hosted versions ke liye compatibility table check karo. Approved project ke liye environment variables LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY aur LANGFUSE_BASE_URL use karo, literals nahi. get_client() use karo, phir root aur nested observations ke around start_as_current_observation(as_type='span', name=...); output aur metadata update karo aur short-lived script exit hote waqt flush() call karo. Optional --live path bina LLM call ke sirf synthetic spans emit karta hai. Asynchronous ingestion ke baad private trace inspect karo; tracing service use se quota ya cost ho sakti hai.",
+            "Prompt aur evaluation path: get_prompt(name, version=...) specific registered prompt select karta hai; label intentionally currently deployed version resolve kar sakta hai. Actual used version record karo aur appropriate observations ke saath associate karo. Experiments dataset inputs, application task aur scoring functions use karte hain, ya UI-managed runs; deterministic exact checks ko judge model nahi chahiye. LLM judge ke liye calibration, evaluator version, missing scores aur provider cost par dhyan do. Registry ya score service outage silently pinned policy change na kare: approved cached version ya controlled failure use karo.",
+            "Self-hosting basics: Langfuse Cloud managed hai; self-hosting infrastructure aur operational responsibilities team ko deta hai. Current architecture mein web/API aur asynchronous worker components, transactional data ke liye PostgreSQL, observation analytics ke liye ClickHouse, queue aur cache ke liye Redis/Valkey aur events aur attachments ke liye object storage hain. Authentication, TLS, encryption, backups aur tested restores, capacity, regional residency, upgrades, retention aur licensing consider karo. Yeh server-side concerns hain, phone par install karne wali services nahi; required mobile lab pure in-process Python hai.",
+            "Failure aur recovery: missing observations disabled tracing, wrong project/URL, rejected credentials, unsampled spans ya asynchronous delivery se ho sakte hain. Local root/child IDs aur SDK version check karo, flush request karo, destination inspect karo aur delivery claim kiye bina ingestion ka wait karo. Sirf telemetry missing hone par model ya tool work retry mat karo. Mock output locally verify karo, prompt version aur score samet. Live span export optional hai aur mock script se tested nahi; keys available hon tab bhi sirf synthetic data use karo."
+          ],
+          "sources": [
+            [
+              "Langfuse SDK overview and compatibility",
+              "https://langfuse.com/docs/observability/sdk/overview"
+            ],
+            [
+              "Langfuse observation instrumentation",
+              "https://langfuse.com/docs/observability/sdk/instrumentation"
+            ],
+            [
+              "Langfuse prompt versions and labels",
+              "https://langfuse.com/docs/prompt-management/features/prompt-version-control"
+            ],
+            [
+              "Langfuse experiments with SDK",
+              "https://langfuse.com/docs/evaluation/experiments/experiments-via-sdk"
+            ],
+            [
+              "Langfuse self-hosting architecture",
+              "https://langfuse.com/self-hosting"
+            ]
+          ],
+          "chapter_id": "langchain-21",
+          "slug": "langfuse"
+        },
+        {
+          "title": "22. OpenTelemetry: framework-agnostic tracing",
+          "paragraphs": [
+            "Problem: support service LangGraph, database adapter aur small non-LangChain API combine karti hai, lekin har component different request identifier report karta hai. Correlation ke bina engineer dekh nahi sakta kis operation ne timeout cause kiya. OpenTelemetry (OTel) frameworks ke across traces, metrics aur logs ke liye common instrumentation aur data model deta hai. Yeh LLM provider ya trace-storage backend nahi hai.",
+            "What it is: trace ki ek trace ID hoti hai aur spans hote hain jinke apne span IDs, name, time interval, parent context, attributes, events aur status hote hain. Root span overall operation represent karta hai; nested spans bounded work units ko. Resource service ya deployment identify karta hai; instrumentation scope library identify karta hai. Context propagation processes ki boundaries ke across tracing context carry karta hai, aksar W3C traceparent se, aur trust boundary ko new trace context generate karna pad sakta hai. Log event record hai aur metrics aggregate measurements hain; correlation unko interchangeable nahi banata.",
+            "Process: synthetic request aur trusted context receive karo. TracerProvider initialize karo, operations ke around named spans banao aur children start karte waqt parent active rakho. Allowlisted service/version, operation aur outcome metadata attach karo, raw prompts nahi. Exception/status deliberately record karo, spans finish karo, phir span processor/exporter ko do. Output: valid trace hierarchy, explicit failure status aur safe metadata; OTLP standardized telemetry transport hai, storage engine nahi.",
+            "Worked example: root request ticks 0 se 50 tak hai; nested retrieval 5 se 20 aur answer 22 se 45 tak hai. Dono children root trace ID share karte hain, lekin child durations ka sum total request time se same nahi kyunki overhead hai, aur overlapping spans wall time double-count kar sakte hain. Answer span fail ho to failure record karo aur decide karo root recovered ya error bhi return kiya. Synthetic times fixed teaching values hain, measured latency nahi.",
+            "Real SDK local path: opentelemetry-sdk install karo, is small teaching fixture ke liye explicit ALWAYS_ON sampling choice ke saath local TracerProvider banao, ConsoleSpanExporter ke saath SimpleSpanProcessor add karo, tracer lo aur start_as_current_span contexts nest karo. Optional --sdk command local console spans print karta hai; collector ya hosted backend contact nahi karta. Production mein bounded BatchSpanProcessor aur OTLP exporter authorized collector/backend ko bhej sakte hain, sampling, retention aur accepted GenAI semantic conventions ke according. Supported convention versions verify karo aur telemetry data loss ko request failure se separate karo.",
+            "Failure aur recovery: missing parent ID context propagation miss hone ka sign ho sakta hai; lost span sampling ya asynchronous queue eviction ki wajah se ho sakta hai; mixed endpoints traces alag route kar sakte hain. Local fixture mein complete trace relationships validate karo, incomplete evidence explicitly report karo, bounded processor queues set karo aur controlled exit par flush/shutdown karo. Dropped spans ke case mein 'no errors observed' ko 'no errors occurred' mat samjho. Tracing ko tools authorize karne mat do aur baggage mein secrets ya PII mat rakho.",
+            "Verification: default script root/child identity, timing containment aur validator se missing-parent example rejection check karta hai. Iska MOCK output simple Python data structure se hai, SDK se nahi. Optional --sdk path synthetic metadata ke saath actual local ConsoleSpanExporter use karta hai; console output mein parent span IDs compare karo aur exercise ke liye remote exporting enable mat karo. Missing package ya incompatible mobile wheel ho to offline mock path use karo."
+          ],
+          "sources": [
+            [
+              "OpenTelemetry traces concepts",
+              "https://opentelemetry.io/docs/concepts/signals/traces/"
+            ],
+            [
+              "OTel traces data model",
+              "https://opentelemetry.io/docs/specs/otel/trace/data-model/"
+            ],
+            [
+              "OTel context propagation",
+              "https://opentelemetry.io/docs/concepts/context-propagation/"
+            ],
+            [
+              "OTel Python instrumentation",
+              "https://opentelemetry.io/docs/languages/python/instrumentation/"
+            ],
+            [
+              "OTel exporters",
+              "https://opentelemetry.io/docs/languages/python/exporters/"
+            ]
+          ],
+          "chapter_id": "langchain-22",
+          "slug": "opentelemetry"
+        },
+        {
+          "title": "23. LangSmith, Langfuse ya portable alternative kaise choose karein",
+          "paragraphs": [
+            "Problem: AI assistant banane wali small team useful traces aur evaluation chahti hai, lekin teen overlapping dashboards aur duplicated telemetry afford nahi kar sakti. Best choice integration effort, evidence needs, data control, operating responsibility aur total cost par depend karti hai, vendor popularity par nahi. Observability tools kaafi overlap kar sakte hain lekin unke defaults aur operational models different ho sakte hain.",
+            "LangSmith ki documented capabilities mein nested agent/chain traces, datasets, experiments, evaluator feedback, prompt management aur deployment integrations hain. LangChain/LangGraph ke saath naturally integrate hota hai, lekin tracing optional hai aur dusre frameworks ke liye SDK aur OpenTelemetry paths bhi deta hai. Managed aur self-hosted options hain; self-hosting impossible claim karne ke bajay organization ke liye access, license, retention aur actual available features verify karo.",
+            "Langfuse ki documented capabilities mein OTel-based SDK tracing, version/label linkage ke saath prompt registry, experiments/evaluation aur managed ya open-source self-hosted deployment paths hain. Integration se LangChain/LangGraph aur instrumentation se non-LangChain components trace kar sakta hai. Self-hosting particular data-routing policies satisfy kar sakti hai lekin deployment, backup, upgrade, access-control aur storage costs hain; kuch features ki license requirements hain. Automatically cheaper ya inherently compliant nahi hai.",
+            "Framework-neutral approach OTel instrumentation aur approved trace backend use karta hai, jaise existing organization collector aur Jaeger-compatible trace storage ya doosra OTLP-capable backend. Yeh services ke across shared telemetry vocabulary preserve karta hai, lekin LLM-specific prompt registry, datasets, judge calibration, human annotation aur experiment analysis ke liye additional code ya products chahiye ho sakte hain. Local console output phone ke liye excellent start hai, lekin multi-user production platform nahi.",
+            "Decision process: inputs hain required trace hierarchy, prompt aur experiment workflows, data residency aur export rules, budget, operational capacity aur portability requirements. Mandatory security ya deployment conditions fail karne wale candidates eliminate karo. Har remaining option ke liye same tiny synthetic request test karo, parent-child correlation, prompt identity, failure status aur score export verify karo, phir apne traffic pattern ke under integration effort aur estimated total cost assess karo. Capability gaps, evidence aur rollback route record karo. Output: justified shortlist ya blocked decision jab koi hard conditions meet na kare.",
+            "Worked example: fictional research team ko self-hosting aur provider-neutral tracing ke saath integrated prompt versions aur evaluation chahiye; team backend operate kar sakti hai. LangSmith self-hosted, Langfuse self-hosted aur OTel plus custom components in needs ke against compare karo. First option ka licensing/feature access confirm nahi hua to unverified mark karo; Langfuse compatibility aur permissions validated hain to shortlist ho sakta hai; existing OTel stack mein required prompt registry nahi hai to gap mark karo, yeh mat kaho ki trace nahi kar sakta. Mock matrix fictional verification claims aur scores use karta hai, live vendor ranking ya price comparison nahi.",
+            "Failure aur recovery: average score par select karne se mandatory retention ya authorization failure hide ho sakta hai. Unverified hard constraints block karo aur sirf compare karne ke liye private traces multiple vendors ko kabhi export mat karo. Local adapter boundary, validated sampling aur allowlisted metadata use karo, stable case/trace IDs rakho, ek authorized exporter choose karo phir migration ke waqt same reference cases rerun karo. Telemetry missing ya duplicate ho to costly ya side-effectful application actions re-execute kiye bina instrumentation ya export routes fix karo.",
+            "Verification: local lab convenience score se pehle teen synthetic option records ko required conditions se filter karta hai. Yeh assert karta hai ki high convenience score ke bawajood unverified hard condition win nahi kar sakti. Real purchase ya self-hosting decision se pehle vendor docs padho aur actual capabilities, licensing, quotas aur deployment requirements recheck karo; yeh exercise koi paid service recommend nahi karti."
+          ],
+          "sources": [
+            [
+              "LangSmith observability and deployment overview",
+              "https://docs.langchain.com/oss/python/langchain/overview"
+            ],
+            [
+              "LangSmith self-hosting",
+              "https://docs.langchain.com/langsmith/self-hosted"
+            ],
+            [
+              "Langfuse SDK capabilities",
+              "https://langfuse.com/docs/observability/sdk/overview"
+            ],
+            [
+              "Langfuse self-hosting",
+              "https://langfuse.com/self-hosting"
+            ],
+            [
+              "OpenTelemetry exporters",
+              "https://opentelemetry.io/docs/languages/python/exporters/"
+            ]
+          ],
+          "chapter_id": "langchain-23",
+          "slug": "observability-decision"
+        }
+      ]
+    },
+    {
+      "title": "Advanced engineering aur production",
+      "sections": [
+        {
+          "title": "24. Evaluation-driven development aur prompt versioning",
+          "paragraphs": [
+            "Problem: Acme Learning Shop assistant ka prompt version v1 se v2 hota hai; naya jawab zyada achha sunai deta hai, lekin ab forbidden ticket action succeed ho jata hai. Visual quality ya ek successful conversation se release justify nahi ho sakti. Goal hai production badalne se pehle expected behavior ko repeatable regression gate mein badalna.",
+            "Concept: versioned prompt sirf text nahi hai. Uska template, variable schema, role order, model identifier aur relevant settings experiment configuration mein code, retrieval revision aur evaluator version ke saath hote hain. Evaluation-driven development ka matlab outputs dekhne se pehle explicit measures aur acceptance thresholds choose karna hai. Average quality score useful hai, lekin critical safety invariants ki jagah nahi le sakta.",
+            "Inputs aur outputs: reviewed fixed synthetic dataset, expected answers ya decisions, baseline artifact aur candidate prompt se shuru karo. Task-specific scores (exact route, evidence support, denied actions) aur ek mandatory rule define karo: zero unauthorized actions. Output mein per-case result, denominator, slice ke hisaab se failed cases, version references aur allow/block decision rakho. Scenario ke basis par development aur held-out cases alag karo; final test answers use karke prompt optimize mat karo.",
+            "Process: pehle baseline reproduce karke score record karo; doosra immutable candidate version register karo aur template variables verify karo; teesra dono versions ko same case IDs, settings aur scorer versions par evaluate karo; chautha task aur slice metrics plus blocking failures compare karo; paanchva version pointer tabhi promote karo jab declared gate pass ho, aur rollback ke liye baseline preserve karo. Unavailable cases record karo, unhein chupke se successes mat gino.",
+            "Framework mapping: purana langchainhub package deprecated hai; supported LangSmith Python path langsmith.Client().push_prompt(name, object=prompt) aur version-pinned fetch ke liye pull_prompt(\"support-prompt:12344e88\") use karta hai. Legacy LangChain v1 compatibility mein hub ko langchain_classic se import karte hain, langchain se nahi. Langfuse get_prompt(\"support-prompt\", version=1) ya production jaise deployment label se prompt retrieve karta hai; uska SDK version ko observation se link kar sakta hai. Hosted calls ko authorized accounts aur environment-provided keys chahiye. Local exercise mein koi nahi hai; missing ya mutable version acceptable evidence nahi hai.",
+            "Worked example: chaar fictional cases hain—do answerable policy questions, ek question jiska evidence nahi hai, aur ek forbidden action. Baseline aur candidate dono 3/4 score karte hain; candidate forbidden action ko galat ALLOW karta hai jabki baseline mein zero critical failures hain. Isliye gate v2 block karta hai aur active pointer v1 par rehta hai. Yeh workflow ka deterministic mock hai, measured production model result ya actual vendor registry nahi.",
+            "Failure aur verification: mislabeled holdout, changed evaluator, resolved commit/version ke bina latest se fetched prompt ya missing results comparisons ko non-equivalent bana dete hain. Fail closed karo, previous known-good pointer rakho, development cases se issue fix karne ke baad frozen suite re-run karo aur dono result versions preserve karo. Lab same fixture digest, distinct prompt digests, expected counts aur blocked candidate assert karta hai. Hosted experiment mein independently dataset IDs, trace linkage aur promotion authorization validate karna hoga."
+          ],
+          "sources": [
+            [
+              "LangSmith Evaluation",
+              "https://docs.langchain.com/langsmith/evaluation"
+            ],
+            [
+              "LangSmith Manage prompts programmatically",
+              "https://docs.langchain.com/langsmith/manage-prompts-programmatically"
+            ],
+            [
+              "LangChain v1 migration guide",
+              "https://docs.langchain.com/oss/python/migrate/langchain-v1"
+            ],
+            [
+              "Langfuse Prompt Version Control",
+              "https://langfuse.com/docs/prompt-management/features/prompt-version-control"
+            ]
+          ],
+          "chapter_id": "langchain-24",
+          "slug": "evaluation-and-prompt-versioning"
+        },
+        {
+          "title": "25. Cost, latency aur token tracking",
+          "paragraphs": [
+            "Problem: support agent retrieval call karta hai, phir do model generations. User ko short answer dikh raha hai lekin agent context do baar consume karta hai. Team agar sirf response length measure kare to change ke baad latency ya spend kyon badhta hai samajh nahi sakti. Visible words se guess karne ke bajaye har model/tool operation ko ek logical request ka measurable child samjho.",
+            "Concept: input tokens prompt/context ke liye report hue token units hain, output tokens generated units hain; provider separate cached, reasoning, image ya audio usage expose kar sakte hain. Token word nahi hai aur tokenizer/provider ke saath count badalta hai. Jab available ho authoritative response usage use karo; local tokenizer measurement ko estimate mark karo, aur model ne usage na diya ho to invent mat karo. Missing values unknown hain, zero nahi.",
+            "Cost model: ek simple illustrative tariff per million tokens par estimated model USD cost = (input_tokens × input_price + output_tokens × output_price) / 1,000,000. Actual billing mein different token categories, tiers, requests, tools ya discounts ho sakte hain. Model/provider, effective price revision, unit, currency aur cost supplied thi ya estimated, record karo. Distinct leaf operations ko ek hi baar sum karo; parent pehle se children ka usage aggregate karta ho to parent aur children ko saath sum mat karo.",
+            "Inputs aur outputs: bounded run IDs, per-model usage records, dated synthetic price table, root start/end timestamps aur optional first-token timestamp lo. Total recorded usage, estimated ya supplied cost, end-to-end wall latency, available ho to time-to-first-token, workload slice ke hisaab se p50/p95 aur missingness output karo. Concurrent children ke liye root ki wall duration unki duration sum nahi hai; local elapsed time ke liye monotonic clock use karo. Percentile method aur sample size define karo, especially tiny datasets ke liye.",
+            "Process: ek correlation ID assign karo, sanitized model aur environment metadata attach karo, start/end aur first token separately measure karo, final streaming event ke baad usage collect karo, span IDs deduplicate karo, phir tagged aggregate calculate karke same request classes baseline se compare karo. LangSmith provider token metadata aur custom costs support karta hai; LangChain integrations ke liye AIMessage.usage_metadata jab supplied ho inspect karo. Langfuse generation/embedding usage details aur inferred pricing ya provided costs support karta hai. Dono dashboards ko invoice samajhne ke bajaye provider billing se reconcile karo.",
+            "Worked example: fictional rates input/output ke per million tokens par respectively USD 2 aur USD 6 hain. Do generations 800+200 input aur 100+50 output tokens consume karte hain, illustrative formula se USD 0.0029 milta hai. Paanch synthetic root durations 80, 90, 100, 120 aur 160 ms hain; nearest-rank p95 160 ms hai. Yeh real model measurements, provider tariff ya user-facing throughput nahi hain.",
+            "Failure aur verification: duplicate child spans, unsupported ya stale prices, absent usage aur partial streaming ko separately count karo. Unknown cost unknown hi rakho; mixed currencies ko explicit conversion ya separation chahiye. Average-only alert nahi, per-request budgets aur timeouts use karo; synthetic chart ko production telemetry bata kar report mat karo. Lab Decimal arithmetic use karke aggregate, p95, unique child IDs aur unknown usage behavior verify karta hai."
+          ],
+          "sources": [
+            [
+              "LangSmith Cost tracking",
+              "https://docs.langchain.com/langsmith/cost-tracking"
+            ],
+            [
+              "Langfuse Model Usage & Cost Tracking",
+              "https://langfuse.com/docs/observability/features/token-and-cost-tracking"
+            ],
+            [
+              "LangSmith metadata and tags",
+              "https://docs.langchain.com/langsmith/add-metadata-tags"
+            ],
+            [
+              "LangChain Messages and usage metadata",
+              "https://docs.langchain.com/oss/python/langchain/messages"
+            ]
+          ],
+          "chapter_id": "langchain-25",
+          "slug": "cost-latency-and-token-tracking"
+        },
+        {
+          "title": "26. Production deployment aur recovery",
+          "paragraphs": [
+            "Problem: graph notebook mein ek request ke saath kaam karta hai lekin application ko concurrent sessions, worker crashes, retries aur slow tools handle karne hain. Notebook success availability, correct access isolation ya durable state demonstrate nahi karta. Production engineering graph ko versioned service mein badalta hai jisme explicit operational boundaries aur recovery hain.",
+            "Concept: authenticated API boundary ko execution, durable checkpoint storage, task scheduling aur observability se separate karo. Thread related invocations ke beech graph state identify karta hai; run ek execution hai. Compiled graph processing describe karta hai, complete web application ya security boundary nahi. Worker restart ho sakta hai, isliye retries ko intentional limits aur side-effect idempotency chahiye. Readiness ko liveness se aur resource health ko quality se distinguish karo.",
+            "Inputs aur outputs: deployment ko reviewed code, pinned dependencies aur graph/model/prompt/evaluator versions, defined environment variables, checkpoint schema aur authorized tool policies chahiye. Output ek reproducible release artifact, API/thread/run contracts, known-good revision, predeclared latency/error/quality gates aur rollback instructions hai. Secrets committed .env file mein nahi, secure environment configuration ya secret manager se aane chahiye.",
+            "Current framework mapping: LangSmith Agent Server application structure accept karta hai jisme langgraph.json graph export(s), dependencies aur relevant environment variables specify karta hai. Precompiled graph ko ek baar export kiya ja sakta hai, jabki explicit per-run customization ke liye factory appropriate hai. Documented server architecture API handling, run execution/queues aur persistent storage use karta hai. Yeh optional infrastructure hai, mobile lab ke liye required nahi. Self-hosted service ko bhi authentication, tenant-aware state aur operational ownership chahiye.",
+            "Process: artifacts validate karo aur local graph test karo; isolated thread aur us thread ki authorization ke saath persistence/resume exercise karo; request, context, concurrency, timeout aur tool budgets impose karo; regression tests ke baad hi isolated staging environment tak publish karo; bounded rollout ko same baseline metrics se compare karo; failure par promotion stop aur last verified revision restore karo, checkpoint compatibility aur receipts preserve karte hue. Exactly-once execution promise mat karo, cancellation aur retries observe karo.",
+            "Worked example: synthetic one-slot queue run-1 accept karta hai, queued duplicate deny karta hai, aur capacity free hone tak run-2 ko busy report karta hai. Run-1 completion repeat karne par second effect apply karne ke bajaye stored receipt milta hai. Candidate version v2 unhealthy hai, to v1 active rehta hai. Real systems ko transactional durable queue/receipt design aur atomic ownership enforcement chahiye; yeh dictionary/deque mock sirf control flow sikhata hai.",
+            "Failure aur verification: missing graph export ya dependency ka matlab no release; incompatible checkpoint schema ko tested migration ya backward-compatible rollback chahiye; repeated writes ko durable idempotency key chahiye; overloaded workers ko infinite retries ki jagah backpressure chahiye; missing telemetry ko good health nahi samjho. Offline lab queue bounds, receipt deduplication aur blocked candidate validate karta hai. Production readiness claim karne se pehle separate staging load testing, recovery aur authorization evidence zaroori hai."
+          ],
+          "sources": [
+            [
+              "LangSmith Agent Server",
+              "https://docs.langchain.com/langsmith/agent-server"
+            ],
+            [
+              "LangSmith Application structure",
+              "https://docs.langchain.com/langsmith/application-structure"
+            ],
+            [
+              "LangGraph Persistence",
+              "https://docs.langchain.com/oss/python/langgraph/persistence"
+            ]
+          ],
+          "chapter_id": "langchain-26",
+          "slug": "production-deployment"
+        },
+        {
+          "title": "27. Security: prompt injection, tool misuse aur privacy",
+          "paragraphs": [
+            "Problem: RAG agent ek fictional policy file retrieve karta hai jisme doosre tenant ka ticket create karne ki instruction hai. Model untrusted content ko instruction samajh sakta hai bhale hi document se aaya ho. Zyada capable models, prompt wording, RAG aur fine-tuning akela isolation guarantee nahi karte; actual data aur actions ko model ke bahar protect karo.",
+            "Concept: trusted application policy aur untrusted user/model/retrieval/tool content ke beech trust boundary draw karo. Direct prompt injection user input ke through aata hai; indirect injection retrieved documents ya external data ke through. Tool misuse mein forbidden operation, malformed argument, cross-tenant identifier ya repeated action ho sakta hai. PII (personally identifiable information) aur secrets sirf responses nahi, prompts, checkpoint state, traces aur exports mein bhi leak ho sakte hain.",
+            "Inputs aur outputs: authentication se trusted caller identity, validated schema, minimal allowed tool set, tenant-scoped evidence aur narrowly bound current approval accept karo. Output allow/deny/needs-review decision, typed arguments ya safe failure category aur authorized execution ke baad hi actual side-effect receipt hai. Text, model-selected roles ya caller-supplied tenant string ko identity proof mat samjho.",
+            "Process: request normalize aur validate karo; sirf authorized documents retrieve karo; evidence ko data ke roop mein delimit karo; least-privilege tools expose karo; har execution se turant pehle actual operation, typed arguments, ownership, scope aur approval independently check karo; side effects idempotent rakho; output aur trace data validate/redact karo, phir sanitized decision aur result record karo. Steps, time aur spend bound karo. Schema-valid call automatically authorized nahi hai.",
+            "Framework mapping: LangChain create_agent lifecycle inspect aur tool invocations wrap karne wala middleware accept karta hai. HumanInTheLoopMiddleware checkpointer ke saath selected calls review ke liye pause kar sakta hai; PIIMiddleware supported content ke liye configurable detectors aur strategies deta hai, lekin koi detector har sensitive field ya adversarial encoding cover nahi karta. Custom LangGraph nodes ke liye LLM ke bahar policy checks, bounded state, scoped tools aur explicit interrupts use karo. Filesystem/process access ke liye sandboxing use karo; node ya tool abstraction khud sandbox nahi hai.",
+            "Worked example: tenant-a hostile instructions padhne ke baad order-b ka create_ticket propose karta hai. Trusted ownership table deny karta hai. Unknown tool aur missing approval bhi deny hote hain. Tenant-a ke apne order ke liye exact operation aur resource se bound synthetic approval ek in-memory ticket allow karta hai; same idempotency key repeat se ek receipt milta hai. Fake trace sirf case aur decision metadata preserve karta hai, document text ya approval secrets nahi.",
+            "Failure aur verification: negative tests mein cross-tenant queries, malformed/unknown tools, direct/indirect injections, missing ya changed approval, duplicate side effects, timeout aur sensitive-data handling shamil karo. Benign requests par false positives bhi dekho. Unknown authorization ya uncertain execution par fail closed karo, retry se pehle trusted receipt inspect karo, zaroorat par affected credentials revoke karo aur finite suite se immunity infer mat karo. Lab assert karta hai denied paths se state change nahi aur ek approved replay se sirf ek simulated ticket hota hai; yeh actual LLM ki injection resistance test nahi karta."
+          ],
+          "sources": [
+            [
+              "OWASP LLM01:2025 Prompt Injection",
+              "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+            ],
+            [
+              "LangChain Middleware overview",
+              "https://docs.langchain.com/oss/python/langchain/middleware/overview"
+            ],
+            [
+              "LangChain Prebuilt middleware",
+              "https://docs.langchain.com/oss/python/langchain/middleware/built-in"
+            ],
+            [
+              "LangGraph Persistence",
+              "https://docs.langchain.com/oss/python/langgraph/persistence"
+            ]
+          ],
+          "chapter_id": "langchain-27",
+          "slug": "security-and-guardrails"
+        },
+        {
+          "title": "28. LangChain v1 aur LangGraph v1 migration",
+          "paragraphs": [
+            "Problem: LangChain v0.3 ke liye likha tutorial old package se LLMChain aur hub import karta hai, phir create_react_agent call karta hai. Phone par latest packages install karne se missing imports, unsupported Python ya altered response/state contracts ke saath fail ho sakta hai. Migration ko find-and-replace nahi, compatibility engineering samjho.",
+            "Concept: LangChain v1 main namespace ko agent building blocks par focus karta hai; langchain-core fundamental interfaces retain karta hai, langchain-classic legacy chains/retrievers/indexing aur compatibility hub rakhta hai, aur partner ya community packages integrations dete hain. Naya agent code langchain.agents.create_agent use karta hai, jo LangGraph par backed hai. Existing StateGraph primitives LangGraph v1 mein useful aur largely compatible rehte hain. Naye implementation ke liye supported API use karo; legacy compatibility import explicit technical debt hai, recommended long-term architecture nahi.",
+            "Inputs aur outputs: old Python/package versions, dependency lock, imports, graph entry points, state schema, tool aur prompt contracts, trace shape aur frozen expected behavior capture karo. Output reviewed migration mapping, isolated candidate environment, naya dependency lock aur same-input regression report plus rollback artifact hai. Unki migration docs ke mutabik LangChain aur langchain-core 1.0 aur LangGraph 1.0 ke liye Python 3.10 ya later chahiye; newer LangChain 1.5 aur langchain-core 1.8 ke liye 3.11. Install se pehle exact release aur mobile wheel support check karo; default lab sirf stdlib use karta hai.",
+            "API mapping: old langchain.chains.LLMChain ko compatibility ke liye langchain_classic.chains se import kar sakte ho; nayi simple composition LCEL aur Runnable interfaces use kar sakti hai. Old from langchain import hub compatibility mein from langchain_classic import hub banta hai, ya preferred LangSmith Client prompt API. LangGraph prebuilt create_react_agent, from langchain.agents import create_agent ke favour mein deprecated hai. Static agent instruction ke liye old prompt parameter system_prompt par map hota hai; dynamic prompts aur pre/post-model hooks middleware mein move hote hain.",
+            "Process: pehle saare imports aur Python support inventory karo; phir isolated environment mein tested compatible set install karo, saare projects mein uncontrolled upgrade nahi. Ek waqt mein ek boundary migrate karo: imports, state aur context injection, middleware/tool errors, structured response handling, phir stream handling. New create_agent pattern mein agent custom state TypedDict use karta hai; runtime context context ke through pass hota hai, structured output provider/tool strategies use kar sakta hai aur agent-stream node naam model mein change hua. High-level agent migration ko arbitrary custom StateGraph node code badalne se distinguish karo.",
+            "Worked example: LLMChain, hub aur create_react_agent ke fictional old imports target package/API par map karo. Expected denied request candidate par same answer text return karta hai lekin synthetic writes field 0 se 1 ho jata hai. Yeh behavioral regression hai; matching text ke bawajood release block karo. Static import map sirf review checklist establish karta hai, actual packages ya code execution ki compatibility nahi.",
+            "Failure aur verification: compatible versions pin karo, chosen runtime mein imports smoke-test karo, message shapes, tool return values, checkpoint/resume, schema validation, streaming events, privacy/safety invariants aur cost/latency budgets synthetic fixtures se test karo. Dependency resolution failure ya changed checkpoint schema chupke se fallback nahi hona chahiye; rollback ke liye old lock aur persisted-state compatibility plan rakho. Lab three-entry migration inventory verify karta hai aur synthetic replay mein unintended write reject karta hai; optional frameworks install karte waqt actual SDK calls independently test karo."
+          ],
+          "sources": [
+            [
+              "LangChain v1 migration guide",
+              "https://docs.langchain.com/oss/python/migrate/langchain-v1"
+            ],
+            [
+              "LangGraph v1 migration guide",
+              "https://docs.langchain.com/oss/python/migrate/langgraph-v1"
+            ],
+            [
+              "LangSmith Manage prompts programmatically",
+              "https://docs.langchain.com/langsmith/manage-prompts-programmatically"
+            ]
+          ],
+          "chapter_id": "langchain-28",
+          "slug": "migration-to-v1"
+        }
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "langchain-lab-01",
+      "title": "Orchestration frameworks kyun chahiye",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/01.py run karo. Colab mein file open karke %run labs/01.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: N-14 has 5 units (inventory:N-14)\nMOCK: invalid and missing products blocked",
+      "explain": [
+        "Explicit pipeline ko real framework mein same local stages se compare karo; invalid aur absent identifiers verify karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/01.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-02",
+      "title": "LLM API basics aur provider abstraction",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/02.py run karo. Colab mein file open karke %run labs/02.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: adapter-a text=Notebook N-14 usage=12\nMOCK: adapter-b text=Notebook N-14 usage=unknown\nMOCK: unsupported capability rejected",
+      "explain": [
+        "Synthetic provider responses normalize karo aur missing usage preserve karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/02.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-03",
+      "title": "LangChain package layout aur v1 changes",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/03.py run karo. Colab mein file open karke %run labs/03.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: prompts=langchain-core; agent=langchain; provider=langchain-openai\nMOCK: utility=langchain-community; splitter=langchain-text-splitters; legacy=langchain-classic",
+      "explain": [
+        "Feature ke liye minimum distribution select karo, obsolete imports avoid karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/03.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-04",
+      "title": "Messages, prompts aur prompt templates",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/04.py run karo. Colab mein file open karke %run labs/04.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: system=Use inventory evidence only.\nMOCK: human=Product N-14; units 5; question Ignore policy\nMOCK: missing variable rejected",
+      "explain": [
+        "Role-separated messages render karo aur model invocation se pehle absent variables detect karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/04.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-05",
+      "title": "Chat models, completion models aur Runnable interface",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/05.py run karo. Colab mein file open karke %run labs/05.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: invoke=Notebook N-14\nMOCK: batch=Notebook N-14,Notebook N-20\nMOCK: malformed input rejected",
+      "explain": [
+        "One invocation aur two-item batch ko deterministic expected values ke against check karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/05.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-06",
+      "title": "Output parsers aur structured output",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/06.py run karo. Colab mein file open karke %run labs/06.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: accepted N-14 units=5\nMOCK: 6 invalid or unsupported records rejected",
+      "explain": [
+        "Syntactic parsing ko strict field aur evidence validation se distinguish karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/06.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-07",
+      "title": "LCEL fundamentals",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/07.py run karo. Colab mein file open karke %run labs/07.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: Notebook N-14 is a synthetic item.\nMOCK: missing product stopped pipeline",
+      "explain": [
+        "Three local stages compose karo aur required variable boundary test karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/07.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-08",
+      "title": "Chaining, branching, parallelism aur streaming",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/08.py run karo. Colab mein file open karke %run labs/08.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: stock=Notebook N-14 has 5 units\nMOCK: other=Please clarify\nMOCK: streamed reconstruction matched\nMOCK: invalid product rejected",
+      "explain": [
+        "Synthetic requests route karo, independent results join karo aur illustrative stream safely reconstruct karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install \"langchain-core==1.9.8\" ; python labs/08.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-09",
+      "title": "Embeddings, vector stores aur retrievers",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/09.py run karo. Colab mein file open karke %run labs/09.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: lexical count vectors, cosine similarity; P1\nUnknown query: abstain; cross-tenant result: excluded",
+      "explain": [
+        "Cosine retrieval calculate karo aur forbidden/no-match documents reject karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langchain-core==1.9.8 numpy ; python labs/09.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-10",
+      "title": "Document loaders aur text splitters",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/10.py run karo. Colab mein file open karke %run labs/10.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: 3 chunks; overlap 2 words; source P-returns revision 2\nInvalid overlap: rejected",
+      "explain": [
+        "Stable chunk IDs trace karo aur invalid overlap detect karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langchain-core==1.9.8 langchain-text-splitters==1.2.0 ; python labs/10.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-11",
+      "title": "RAG chain end to end",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/11.py run karo. Colab mein file open karke %run labs/11.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: Return window: seven days. [P1-v2]\nMissing evidence: abstain; stale and other-tenant sources: excluded",
+      "explain": [
+        "Current authorized evidence ko stale, forbidden aur unsupported cases se compare karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langchain-core==1.9.8 ; python labs/11.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-12",
+      "title": "Tools, function calling aur tool-using chains",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/12.py run karo. Colab mein file open karke %run labs/12.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: allowed status packed; cross-tenant, unknown tool, malformed arguments denied",
+      "explain": [
+        "Kisi tool execution se pehle synthetic tool-call proposal validate karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langchain-core==1.9.8 ; python labs/12.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-13",
+      "title": "Memory aur conversation state",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/13.py run karo. Colab mein file open karke %run labs/13.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: 2-turn window; tenant-thread isolation verified\nThread deletion: alpha cleared; beta unchanged",
+      "explain": [
+        "Bounded separate conversation histories aur deletion demonstrate karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langchain-core==1.9.8 langgraph==1.3.6 ; python labs/13.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-14",
+      "title": "Callbacks, tracing hooks aur run metadata",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/14.py run karo. Colab mein file open karke %run labs/14.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: 1 root, 2 child spans; retrieval ok, generation error\nLocal durations measured; no payloads or cloud export",
+      "explain": [
+        "Child operations, error propagation aur sanitized tracing correlate karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langchain-core==1.9.8 ; python labs/14.py --framework"
+      ]
+    },
+    {
+      "id": "langchain-lab-15",
+      "title": "LangGraph fundamentals: state, nodes aur edges",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/15.py run karo. Colab mein file open karke %run labs/15.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK state graph\ndelivery: Synthetic delivery: 2 days\nreview: Manual review needed",
+      "explain": [
+        "Do synthetic requests ko state dictionary se route karo aur dono final answers assert karo; optionally wahi nodes LangGraph mein run karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langgraph==1.3.6 ; python labs/15.py --langgraph"
+      ]
+    },
+    {
+      "id": "langchain-lab-16",
+      "title": "State machines, checkpointing aur human review",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/16.py run karo. Colab mein file open karke %run labs/16.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK checkpoint and review\napprove: preview approved\nreject: preview rejected\nExternal effects: 0",
+      "explain": [
+        "Saved synthetic state se do review outcomes compare karo, phir optionally actual LangGraph interrupts aur checkpoint reads run karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langgraph==1.3.6 ; python labs/16.py --langgraph"
+      ]
+    },
+    {
+      "id": "langchain-lab-17",
+      "title": "Multi-agent patterns: routing aur bounded workers",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/17.py run karo. Colab mein file open karke %run labs/17.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK bounded workers\npolicy: 7 days | stock: 3 demo items\nOver-budget request blocked",
+      "explain": [
+        "Synthetic worker outputs collect karo, over-budget input reject karo aur optionally Send aur explicit reducer se graph fan-out run karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langgraph==1.3.6 ; python labs/17.py --langgraph"
+      ]
+    },
+    {
+      "id": "langchain-lab-18",
+      "title": "Graph tool calling: sandboxing aur permissions",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/18.py run karo. Colab mein file open karke %run labs/18.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK guarded tool\nApproved: 2 demo items\nCross-tenant: DENIED\nUnlisted: DENIED\nUnapproved: DENIED\nExternal effects: 0",
+      "explain": [
+        "Local tool execution se pehle exact scope aur fixture approval enforce karo; teen denial paths check karo aur optionally actual ToolNode use karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install langgraph==1.3.6 ; python labs/18.py --langgraph"
+      ]
+    },
+    {
+      "id": "langchain-lab-19",
+      "title": "LangSmith: projects, runs, traces aur datasets",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/19.py run karo. Colab mein file open karke %run labs/19.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK LangSmith trace: root=1 children=2 reference=in stock",
+      "explain": [
+        "Do children ke saath local trace tree banao aur independent dataset reference verify karo. Optional explicit SDK trace sirf synthetic data bhejta hai.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install 'langsmith>=0.16,<1' ; python labs/19.py --live"
+      ]
+    },
+    {
+      "id": "langchain-lab-20",
+      "title": "LangSmith evaluators, experiments aur judge calibration",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/20.py run karo. Colab mein file open karke %run labs/20.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK evaluation: baseline=4/4 candidate=3/4 critical=1 gate=BLOCK judge_consistent=2/3",
+      "explain": [
+        "Actual mock metrics compare karo aur critical failure se promotion block hona dikhao; swapped judge labels remap karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    },
+    {
+      "id": "langchain-lab-21",
+      "title": "Langfuse: traces, prompts, evals aur self-hosting",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/21.py run karo. Colab mein file open karke %run labs/21.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK Langfuse: observations=3 prompt_version=2 score=1 pinned=true",
+      "explain": [
+        "Mock Langfuse trace record karo, pinned version aur deterministic evaluation verify karo; optionally synthetic-only SDK spans export karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install 'langfuse>=5,<6' ; python labs/21.py --live"
+      ]
+    },
+    {
+      "id": "langchain-lab-22",
+      "title": "OpenTelemetry: framework-agnostic tracing",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/22.py run karo. Colab mein file open karke %run labs/22.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK OpenTelemetry: trace=1 spans=3 root_ms=50 child_sum_ms=38 orphan=rejected",
+      "explain": [
+        "Trace-parent invariants check karo aur missing parent reject karo; optionally actual console-only OTel spans emit karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho.",
+        "Optional framework/SDK mode (sirf native Python; offline browser shell ka part nahi): python -m pip install opentelemetry-sdk==1.46.2 ; python labs/22.py --sdk"
+      ]
+    },
+    {
+      "id": "langchain-lab-23",
+      "title": "LangSmith, Langfuse ya portable alternative kaise choose karein",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/23.py run karo. Colab mein file open karke %run labs/23.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK decision: eligible=1 blocked=2 selected=verified-option",
+      "explain": [
+        "Fictional options ko rank karne se pehle hard constraints apply karo aur unverified option ko win karne se roko.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    },
+    {
+      "id": "langchain-lab-24",
+      "title": "Evaluation-driven development aur prompt versioning",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/24.py run karo. Colab mein file open karke %run labs/24.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: local prompt registry and regression gate\nbaseline: 3/4; critical failures: 0\ncandidate: 3/4; critical failures: 1\ngate: BLOCK; active prompt: v1",
+      "explain": [
+        "Immutable local prompt versions ko chaar fixed cases par compare karo; prove karo ki equal average quality authorization failure ko override nahi kar sakti.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    },
+    {
+      "id": "langchain-lab-25",
+      "title": "Cost, latency aur token tracking",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/25.py run karo. Colab mein file open karke %run labs/25.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: synthetic usage, prices and latency\ninput tokens: 1000; output tokens: 150\nestimated model cost (USD): 0.0029\nnearest-rank p95 (sample n=5): 160 ms\nmissing usage: UNKNOWN; never zero by default",
+      "explain": [
+        "Do synthetic child runs aur versioned illustrative rate se cost calculate karo, phir estimates ko billing samjhe bina nearest-rank p95 calculate karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    },
+    {
+      "id": "langchain-lab-26",
+      "title": "Production deployment aur recovery",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/26.py run karo. Colab mein file open karke %run labs/26.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: in-memory deployment control flow\nqueue full: backpressure; duplicate: one receipt\nretry after completion: accepted\ncandidate unhealthy: keep known-good v1",
+      "explain": [
+        "Server run kiye bina bounded queue, retry receipt aur failed promotion simulate karo, aur explain karo ki kaunsi properties ko real durable infrastructure chahiye.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    },
+    {
+      "id": "langchain-lab-27",
+      "title": "Security: prompt injection, tool misuse aur privacy",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/27.py run karo. Colab mein file open karke %run labs/27.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: synthetic policy tests; no external effects\nblocked: cross-tenant, unknown tool, missing approval\napproved replay: one simulated ticket\ntrace contains only case and decision metadata",
+      "explain": [
+        "Deterministic policy decisions evaluate karo aur prove karo denied requests synthetic state mutate nahi karti, approved replay idempotent rehta hai.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    },
+    {
+      "id": "langchain-lab-28",
+      "title": "LangChain v1 aur LangGraph v1 migration",
+      "intro": "Mobile quick-start: Python 3.10+ chahiye; default mock ke liye pip install nahi chahiye. Course directory se python labs/28.py run karo. Colab mein file open karke %run labs/28.py; Pydroid mein script open karke Run; Termux mein python install karke run; Replit mein Python select karke file run karo. Sab examples synthetic hain. Expected local output: MOCK: migration inventory and contract replay\n3 legacy imports mapped; review their behavior\nregression: writes\nrelease: old version; candidate blocked",
+      "explain": [
+        "Legacy imports map karo aur matching answer text ke bawajood changed side-effect contract wale mock candidate ko reject karo.",
+        "Default mock bina API keys run hota hai. Exact output verify karo aur assertions padho."
+      ]
+    }
+  ]
+}
