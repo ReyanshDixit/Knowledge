@@ -168,3 +168,13 @@ python3 scripts/translation_coverage.py
 ```
 
 The coverage command lists canonical and supplemental availability separately. LangChain has 28/28 English and Roman Hinglish lesson chapters; static diagram text and code identifiers remain English in both packs for technical consistency. The live SDK modes are optional and not required for reading. The [integration report](integration/langchain-ecosystem-integration-report.md) records the link graph, parity safeguards and checks.
+
+## Curriculum design and verification
+
+- [Curriculum audit and ranked gaps](audit/gap-matrix.md)
+- [Target curriculum architecture](design/curriculum-proposal.md)
+- [Evaluation Engineering course outline](design/evaluation-engineering-outline.md)
+- [LangChain course outline](design/langchain-ecosystem-outline.md) and [assessment](eval/langchain-ecosystem-assessment.md)
+- [LangChain presentation audit](audit/presentation-consistency-langchain.md)
+- [LangChain integration report](integration/langchain-ecosystem-integration-report.md)
+- [Final consolidation and verification report](integration/step-7-final-verification.md)
