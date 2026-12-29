@@ -1,6 +1,159 @@
 # Evaluation Engineering and header final verification
 
-## Scope and result of the fresh scan
+## Revised scope and fresh repository scan
+
+The revised Step 8 assumptions are tested against the repository, not taken
+as fact. On 2026-12-29 a new full checkout confirmed clean main at
+`2bcf42090c86900c9c9674fc341da1798deac15a` (tree
+`21adf9891883673de902bec90b50745e0f08883f`). All required prerequisites,
+EVA, the shared header repair and the previous final verification report
+were already merged; the open PR collection was empty. The requested
+deliverable is therefore the missing comparison-driven evidence, focused
+bilingual misconception review boxes, and a fresh regression run. No
+duplicate course or UI repair is warranted.
+
+All seven exact commands, including the unabridged first 50 lines of
+each grep command, are in the [verbatim scan transcript](step-8-repository-scan.txt).
+`git checkout main && git pull --ff-only` returned:
+
+```text
+Already on 'main'
+Your branch is up to date with 'origin/main'.
+Already up to date.
+```
+
+The EVA existence command returned `EXISTS`. The transcript preserves
+the full 30-commit log, directory listings, script register and grep
+results, without rewriting command output.
+
+| Item | Expected | Observed | Status |
+| --- | --- | --- | --- |
+| Step 1 | audit/gap-matrix.md merged | [File](../audit/gap-matrix.md), [#308](https://github.com/ReyanshDixit/Knowledge/pull/308) merged | Pass |
+| Step 2 | design/curriculum-proposal.md merged | [File](../design/curriculum-proposal.md), [#309](https://github.com/ReyanshDixit/Knowledge/pull/309) merged | Pass |
+| Step 3 | design/evaluation-engineering-outline.md merged | [File](../design/evaluation-engineering-outline.md), [#310](https://github.com/ReyanshDixit/Knowledge/pull/310) merged | Pass |
+| Step 4 | 28 LangChain chapters merged | [Manifest](../content/courses/langchain-ecosystem/manifest.json), [#311](https://github.com/ReyanshDixit/Knowledge/pull/311) merged | Pass |
+| Step 5 | presentation audit merged | [File](../audit/presentation-consistency-langchain.md), [#314](https://github.com/ReyanshDixit/Knowledge/pull/314) merged | Pass |
+| Step 6 | integration report merged | [File](langchain-ecosystem-integration-report.md), [#315](https://github.com/ReyanshDixit/Knowledge/pull/315) merged | Pass |
+| EVA directory | Missing before revised work | EXISTS; [#318](https://github.com/ReyanshDixit/Knowledge/pull/318) merged | Fail (assumption only; deliverable exists) |
+| Header fix | Missing before revised work | [Shared CSS](../content/knowledge-header.css), [#317](https://github.com/ReyanshDixit/Knowledge/pull/317) merged | Fail (assumption only; deliverable exists) |
+| Final report | Missing before revised work | This file already merged in [#319](https://github.com/ReyanshDixit/Knowledge/pull/319) | Fail (assumption only; deliverable exists) |
+| Open failing PRs | None | Zero open PRs | Pass |
+| Script inventory | Every verification script identified | Raw ls and per-script results below | Pass |
+
+No backfill is needed. All 12 outline chapters are unchanged and the
+prior header patch remains authoritative.
+
+## Comparison 1: outline coverage
+
+The chapter file, aligned English/Hinglish paragraphs, synthetic example,
+input/output and failure/recovery process, diagram sources, runnable lab and
+source array were inspected against the numbered outline. Each row's
+"all six" means concept, process, example, diagram, lab and sources are
+present, not a claim that a learner has independently mastered the outcome.
+The shared reader provides the per-chapter mobile quick-start, run command
+and expected output. EVA-O4 human-reference calibration is taught and
+simulated; independent human raters are not claimed.
+
+| Chapter # | Outline title | Chapter file created | Required blocks present | Outcome ID covered | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Define success before choosing a model | [chapters/01.json](../content/courses/evaluation-engineering/chapters/01.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/01.md), [lab](../content/courses/evaluation-engineering/labs/01.py); 3 source(s) | EVA-O1 | Pass |
+| 2 | Construct a golden dataset with meaningful coverage | [chapters/02.json](../content/courses/evaluation-engineering/chapters/02.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/02.md), [lab](../content/courses/evaluation-engineering/labs/02.py); 2 source(s) | EVA-O1, EVA-O2 | Pass |
+| 3 | Prevent leakage and freeze comparable splits | [chapters/03.json](../content/courses/evaluation-engineering/chapters/03.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/03.md), [lab](../content/courses/evaluation-engineering/labs/03.py); 2 source(s) | EVA-O2 | Pass |
+| 4 | Measure classification rather than counting correct answers | [chapters/04.json](../content/courses/evaluation-engineering/chapters/04.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/04.md), [lab](../content/courses/evaluation-engineering/labs/04.py); 2 source(s) | EVA-O3 | Pass |
+| 5 | Evaluate retrieval and ranking separately from generation | [chapters/05.json](../content/courses/evaluation-engineering/chapters/05.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/05.md), [lab](../content/courses/evaluation-engineering/labs/05.py); 2 source(s) | EVA-O3 | Pass |
+| 6 | Check grounded answers, citations and abstention | [chapters/06.json](../content/courses/evaluation-engineering/chapters/06.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/06.md), [lab](../content/courses/evaluation-engineering/labs/06.py); 2 source(s) | EVA-O3, EVA-O4 | Pass |
+| 7 | Test agents, tools and action boundaries | [chapters/07.json](../content/courses/evaluation-engineering/chapters/07.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/07.md), [lab](../content/courses/evaluation-engineering/labs/07.py); 3 source(s) | EVA-O3, EVA-O5 | Pass |
+| 8 | Build human grading rubrics and resolve disagreement | [chapters/08.json](../content/courses/evaluation-engineering/chapters/08.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/08.md), [lab](../content/courses/evaluation-engineering/labs/08.py); 2 source(s) | EVA-O4 | Pass |
+| 9 | Calibrate a judge and test bias | [chapters/09.json](../content/courses/evaluation-engineering/chapters/09.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/09.md), [lab](../content/courses/evaluation-engineering/labs/09.py); 3 source(s) | EVA-O4 | Pass |
+| 10 | Run baseline and candidate under identical conditions | [chapters/10.json](../content/courses/evaluation-engineering/chapters/10.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/10.md), [lab](../content/courses/evaluation-engineering/labs/10.py); 3 source(s) | EVA-O5, EVA-O6 | Pass |
+| 11 | Trace errors and reproduce the first failing boundary | [chapters/11.json](../content/courses/evaluation-engineering/chapters/11.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/11.md), [lab](../content/courses/evaluation-engineering/labs/11.py); 3 source(s) | EVA-O5, EVA-O6 | Pass |
+| 12 | Make a defensible release decision and rehearse rollback | [chapters/12.json](../content/courses/evaluation-engineering/chapters/12.json) | All six; [diagram](../content/courses/evaluation-engineering/diagrams/12.md), [lab](../content/courses/evaluation-engineering/labs/12.py); 3 source(s) | EVA-O1–O6 | Pass |
+
+The [course README](../content/courses/evaluation-engineering/README.md#common-misunderstandings)
+adds five short bilingual GitHub review boxes contrasting confusing concepts
+and explaining what metrics catch and miss. Probability calibration is
+supported by the [official scikit-learn guide](https://scikit-learn.org/stable/modules/calibration.html).
+The existing chapter explanations, formula examples, 10-question bilingual
+assessments, rubric and Acme capstone remain intact. The boxes are supplemental
+review notes, not new chapters or a change to the learner reader's clean layout.
+
+## Comparison 2: schema parity
+
+Canonical representative: [AI Foundations](../content/courses/ai-foundations.json).
+Both supplements are intentionally separate, as specified by the
+[Step 6 integration report](langchain-ecosystem-integration-report.md).
+They share the supplemental registry and reader conventions; they do not
+pretend to be the canonical schema.
+
+| Schema aspect | Canonical JSON course | LangChain Ecosystem | EVA course | Action taken |
+| --- | --- | --- | --- | --- |
+| Directory layout | content/courses/ai-foundations.json | content/courses/langchain-ecosystem/ | content/courses/evaluation-engineering/ | Preserve supplemental layout |
+| Chapter file naming | Sections embedded in one JSON | chapters/01.json–28.json | chapters/01.json–12.json | Exact numbered outline |
+| JSON block structure | parts/sections: title, paragraphs, sources; top-level labs/videos | Same basic nesting, stable chapter IDs/slug, standalone chapter assets | Same supplemental nesting and standalone assets | Reuse supplemental reader |
+| Field names | title, parts, labs, videos; lab id/title/intro/code/explain | Adds language, chapter_id/slug, lab path, expected, optional_install/command | Same supplemental fields | No canonical schema mutation |
+| Locale/Hinglish pack layout | content/course-translations/ai-foundations/{locale}.json | Course-local course.json (en) and hi-Latn.json | Course-local course.json and hi-Latn.json | 12/12 in both locales |
+| Manifest entry | content/course-translations/manifest.json courses, source_sha256/ready | supplemental_courses.langchain-ecosystem + local manifest | supplemental_courses.evaluation-engineering + local manifest | Keep canonical denominator 13 |
+| Catalog registration path | content/course-catalog.js | content/supplemental-course-catalog.js | content/supplemental-course-catalog.js | Same generated registry |
+| Search alias format | Canonical headings and generated course aliases | Per-chapter titles, aliases, langchain-NN, reader.html?chapter=N | Same keys, eva-NN, reader.html?chapter=N | Existing search matcher, no ID collision |
+
+## Comparison 3: header across views and widths
+
+The fresh before tree is the actual pre-repair commit
+[`406f66b`](https://github.com/ReyanshDixit/Knowledge/commit/406f66b068cba657c009b8eb1e00e83b7139263f);
+the after tree is the inspected main `2bcf420`. Both ran in Chromium
+158 with reduced motion and dark preference. The before captures use
+the original Harness reader and LangChain (EVA did not exist then).
+The after evidence includes Harness, LangChain and EVA, top and scrolled.
+
+| View | Width (px) | Before (gap present? cause) | After (full-bleed white to top edge?) | Screenshot path | Status |
+| --- | --- | --- | --- | --- | --- |
+| Browse courses | 320 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-320.png) / [After](step-8-header-before-after/after-320.png) | Pass |
+| Browse courses | 393 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-393.png) / [After](step-8-header-before-after/after-393.png) | Pass |
+| Browse courses | 768 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-768.png) / [After](step-8-header-before-after/after-768.png) | Pass |
+| Browse courses | 1440 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-1440.png) / [After](step-8-header-before-after/after-1440.png) | Pass |
+| Search results | 320 | Yes: modal backdrop, RGB170; translucent header | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-320.png) / [After](step-8-header-before-after/after-320.png) | Pass |
+| Search results | 393 | Yes: modal backdrop, RGB170; translucent header | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-393.png) / [After](step-8-header-before-after/after-393.png) | Pass |
+| Search results | 768 | Yes: modal backdrop, RGB170; translucent header | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-768.png) / [After](step-8-header-before-after/after-768.png) | Pass |
+| Search results | 1440 | Yes: modal backdrop, RGB170; translucent header | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-1440.png) / [After](step-8-header-before-after/after-1440.png) | Pass |
+| Harness reader at top | 320 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-320.png) / [After](step-8-header-before-after/after-320.png) | Pass |
+| Harness reader at top | 393 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-393.png) / [After](step-8-header-before-after/after-393.png) | Pass |
+| Harness reader at top | 768 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-768.png) / [After](step-8-header-before-after/after-768.png) | Pass |
+| Harness reader at top | 1440 | No visible gap in this sample; header alpha 0.94 | Yes: RGB255; x=0, y=0; no overflow | [Before](step-8-header-before-after/before-1440.png) / [After](step-8-header-before-after/after-1440.png) | Pass |
+
+All 12 required combinations pass. The [screenshot gallery](step-8-header-before-after/README.md)
+also has the 393px simulated 32px safe-area pair and 80 raw measurement
+records (35 before, 45 after). Minimum computed contrast over visible
+header text and interactive controls was 15.91:1 against white, exceeding
+4.5:1. Every after capture passed geometry and pixel checks, no horizontal
+overflow and no main/dialog overlap. At the inset, the header was 88px
+and the controls sat below the inset; top edge remained RGB255.
+
+### Root cause with line-level evidence
+
+- Historical [index.html lines 112 and 179](https://github.com/ReyanshDixit/Knowledge/blob/406f66b068cba657c009b8eb1e00e83b7139263f/index.html#L112)
+  define `dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}`
+  and [line 179](https://github.com/ReyanshDixit/Knowledge/blob/406f66b068cba657c009b8eb1e00e83b7139263f/index.html#L179)
+  sets the translucent `rgba(255,255,255,.94)` header with blur.
+  The old search backdrop painted RGB170 over the top strip. The defect
+  was compositing, not a positive margin or sticky top offset.
+- Historical [index.html line 5](https://github.com/ReyanshDixit/Knowledge/blob/406f66b068cba657c009b8eb1e00e83b7139263f/index.html#L5)
+  and [LangChain reader line 5](https://github.com/ReyanshDixit/Knowledge/blob/406f66b068cba657c009b8eb1e00e83b7139263f/content/courses/langchain-ecosystem/reader.html#L5)
+  omitted `viewport-fit=cover`; the 32px emulated inset left the old
+  header at 56px.
+- On main, [shared CSS lines 3–7, 16–34 and 52–70](../content/knowledge-header.css)
+  implement safe-inset variables, y=0 sticky white band, zero borders,
+  shadow and radius, and clip/offset overlay elements below the header.
+  Main `index.html:285,288`, LangChain and EVA readers `reader.html:79,85`
+  link and apply the identical shared header. The previous PR #317 fixed
+  the actual cause. No second CSS edit is required.
+
+## Earlier delivery and integrity evidence
+
+The following record preserves the previous full verification at the
+functional tree now being re-audited, including all prior PRs,
+known baseline issues and exact source digests.
+
+### Previous audit scope and scan
 
 The requested Step 8 described EVA and the header repair as potentially absent.
 The repository state, rather than that assumption, is authoritative. A fresh
