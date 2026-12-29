@@ -2,7 +2,7 @@
 
 ## Decision: NO SHIP
 
-Baseline: 4d0eb398807a9650fe4ce2d6e33359913889737d. Previous reports are historical evidence, not substitutes for fresh verification. Promotion requires independent verifier and critic sign-off. The subagent tool is unavailable; neither sign-off can honestly be emitted. No production deployment, tag or merge is authorized by this incomplete gate. The first version marker is 0.1.0-rc.1 (no prior tag).
+Baseline: 4d0eb398807a9650fe4ce2d6e33359913889737d. Previous reports are historical evidence, not substitutes for fresh verification. Promotion requires independent verifier and critic sign-off. The subagent tool is unavailable; neither sign-off can honestly be emitted. No production deployment or tag is authorized by this incomplete gate. The owner account merged PR #321 at its initial head at 09:23:08 UTC (main e453c58); the final evidence follows in PR #322. This was not a release-gate sign-off. The first version marker is 0.1.0-rc.1 (no prior tag).
 
 ## Fresh rescan
 
@@ -37,73 +37,73 @@ Baseline: 4d0eb398807a9650fe4ce2d6e33359913889737d. Previous reports are histori
 | 6 | [integration/langchain-ecosystem-integration-report.md](../integration/langchain-ecosystem-integration-report.md) | Yes | #315 | Pass (artifact and merge) |
 | 7 | [integration/step-7-final-verification.md](../integration/step-7-final-verification.md) | Yes | #316–318 | Pass (artifact and merge) |
 | 8 | [integration/step-8-final-verification.md](../integration/step-8-final-verification.md) | Yes | #319–320 | Pass (artifact and merge) |
-| 9 | Release report, version candidate, runbook and screenshots | No; candidate only | Pending review | Unverified promotion |
+| 9 | Release report, version candidate, runbook and screenshots | Initial evidence on main; final evidence pending | [#321](https://github.com/ReyanshDixit/Knowledge/pull/321) merged at initial head; [#322](https://github.com/ReyanshDixit/Knowledge/pull/322) draft | Unverified promotion |
 
 ## Baseline comparison
 
-Fresh baseline at 4d0eb39: all 57 executable scripts passed. Candidate checks were rerun for the presentation changes; baseline-only results are explicitly labeled. Generated builders executed in a disposable checkout. See [command evidence](step-9-verification-results.json).
+Fresh baseline at 4d0eb39: all 57 executable scripts passed. All 57 executable candidate checks passed as well; two colliding Python/Node basenames were rerun separately and recorded with extensions. Generated builders executed in a disposable checkout. See [command evidence](step-9-verification-results.json).
 
 | Check | Baseline result | Current result | Delta | Status |
 | --- | --- | --- | --- | --- |
 | verify_additional_language_examples | Pass | Pass | 0 | Pass |
 | verify_agents_harness_workshops | Pass | Pass | 0 | Pass |
-| verify_catalog_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_catalog_courses | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_catalog_browser | Pass | Pass | 0 | Pass |
+| verify_catalog_courses | Pass | Pass | 0 | Pass |
 | verify_chapter_navigation | Pass | Pass | 0 | Pass |
-| verify_cloud_production_workshops | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_cloud_production_workshops | Pass | Pass | 0 | Pass |
 | verify_course_translations | Pass | Pass | 0 | Pass |
-| verify_courses | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_docs_ui | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_english_course_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_courses | Pass | Pass | 0 | Pass |
+| verify_docs_ui | Pass | Pass | 0 | Pass |
+| verify_english_course_browser | Pass | Pass | 0 | Pass |
 | verify_eva_header | Pass | Pass | 0 | Pass |
 | verify_evaluation_engineering | Pass | Pass | 0 | Pass |
 | verify_evaluation_engineering_browser | Pass | Pass | 0 | Pass |
-| verify_fine_tuning_workshop_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_flow_routing | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_foundation_llm_lab_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_fine_tuning_workshop_browser | Pass | Pass | 0 | Pass |
+| verify_flow_routing | Pass | Pass | 0 | Pass |
+| verify_foundation_llm_lab_browser | Pass | Pass | 0 | Pass |
 | verify_header_full_bleed | Pass | Pass | 0 | Pass |
-| verify_home_navigation | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_integrated_flowcharts | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_home_navigation | Pass | Pass | 0 | Pass |
+| verify_integrated_flowcharts | Pass | Pass | 0 | Pass |
 | verify_langchain_course | Pass | Pass | 0 | Pass |
 | verify_langchain_integration_browser | Pass | Pass | 0 | Pass |
 | verify_langchain_mobile | Pass | Pass | 0 | Pass |
 | verify_langchain_presentation | Pass | Pass | 0 | Pass |
-| verify_language_coverage | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_learning_presentation | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_libraries_programming_workshops | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_ml_dl_lab_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_programming_course | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_language_coverage | Pass | Pass | 0 | Pass |
+| verify_learning_presentation | Pass | Pass | 0 | Pass |
+| verify_libraries_programming_workshops.py | Pass | Pass | 0 | Pass |
+| verify_ml_dl_lab_browser | Pass | Pass | 0 | Pass |
+| verify_programming_course | Pass | Pass | 0 | Pass |
 | verify_programming_course_browser | Pass | Pass | 0 | Pass |
-| verify_programming_runner | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_programming_runner | Pass | Pass | 0 | Pass |
 | verify_programming_shell | Pass | Pass | 0 | Pass |
 | verify_programming_shell_ui | Pass | Pass | 0 | Pass |
-| verify_programming_walkthroughs | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_programming_workshop_templates | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_rag_data_workshops | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_reading_ui | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_seo_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_programming_walkthroughs | Pass | Pass | 0 | Pass |
+| verify_programming_workshop_templates | Pass | Pass | 0 | Pass |
+| verify_rag_data_workshops.py | Pass | Pass | 0 | Pass |
+| verify_reading_ui | Pass | Pass | 0 | Pass |
+| verify_seo_browser | Pass | Pass | 0 | Pass |
 | verify_seo_site | Pass | Pass | 0 | Pass |
 | verify_supplemental_integration | Pass | Pass | 0 | Pass |
-| verify_technical_depth | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_technical_depth_browser | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_worked_examples | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_workshop_links | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_browser_worker_engines | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_fine_tuning_lab_model | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_foundation_llm_lab_model | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_libraries_programming_workshops | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_ml_dl_lab_model | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| verify_rag_data_workshops | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| verify_technical_depth | Pass | Pass | 0 | Pass |
+| verify_technical_depth_browser | Pass | Pass | 0 | Pass |
+| verify_worked_examples | Pass | Pass | 0 | Pass |
+| verify_workshop_links | Pass | Pass | 0 | Pass |
+| verify_browser_worker_engines | Pass | Pass | 0 | Pass |
+| verify_fine_tuning_lab_model | Pass | Pass | 0 | Pass |
+| verify_foundation_llm_lab_model | Pass | Pass | 0 | Pass |
+| verify_libraries_programming_workshops.cjs | Pass | Pass | 0 | Pass |
+| verify_ml_dl_lab_model | Pass | Pass | 0 | Pass |
+| verify_rag_data_workshops.cjs | Pass | Pass | 0 | Pass |
 | build_course_catalog | Pass | Pass | 0 | Pass |
-| build_langchain_course | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| build_langchain_course | Pass | Pass | 0 | Pass |
 | build_seo_site | Pass | Pass | 0 | Pass |
-| build_supplemental_catalog | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| build_supplemental_catalog | Pass | Pass | 0 | Pass |
 | build_visuals | Pass | Pass | 0 | Pass |
-| test_seo_slugs | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
-| translation_coverage | Pass | Baseline only; candidate unverified | Not established | Baseline only; candidate unverified |
+| test_seo_slugs | Pass | Pass | 0 | Pass |
+| translation_coverage | Pass | Pass | 0 | Pass |
 | translation_packs | Pass | Pass | 0 | Pass |
 | markdown | Pass except immutable newline | Pass | See evidence | Pass |
-| links | 516/551 HTTP 200; 35 exceptions | Unverified (not completed) | See evidence | Unverified (not completed) |
+| links | 516/551 HTTP 200; 35 exceptions | Fail (exit 1) | See evidence | Fail (exit 1) |
 | security | Hosted secret scan passed, full dependency audit not established | Pass | See evidence | Pass |
 | a11y | Fail: 6 axe rule/view-width findings | Pass | See evidence | Pass |
 
@@ -133,6 +133,7 @@ Fresh actual candidate screenshots; strict tests assert white top pixels, flush 
 The reader stores locale/progress in browser localStorage. The shell uses pinned runtime bytes with SHA-256 verification, opaque sandbox and restrictive CSP. KnowledgeRunner uses loopback, origin/host checks, bounded concurrency, non-root network-disabled disposable containers, no host mounts and fails closed. Threats include edited code, compromised dependencies, origin bypass, denial-of-service, local device sharing, and untrusted external content. No production deployment or complete runtime isolation certification is claimed.
 
 [Runtime inventory](step-9-runtime-inventory.json) and [dependency results](step-9-dependency-audit.json). Container transitive inspection unverified: Docker absent.
+
 - Tracked UTF-8 files scanned 731 credential-pattern matches [] lab email matches []
 - Runtime inventory 18 components; includes browser assets and image digests; not a transitively scanned Docker SBOM
 - typescript 5.8.3: No OSV advisory match
@@ -144,9 +145,14 @@ The reader stores locale/progress in browser localStorage. The shell uses pinned
 - pytz 2024.1: No OSV advisory match
 - pyodide 0.27.7: No OSV advisory match
 
+## External links
+
+Fresh unique destinations: 562; 200: 515, 403: 32, 503: 14, 410: 1. [Full results](step-9-external-links.json). Access denial does not prove a missing source. Twelve GNU Bash manual URLs in canonical programming-languages.json returned 503, two Stanford IR references also returned 503, and the existing TensorFlow 410 in canonical ai-libraries.json requires owner-approved source revision. Compared with Step 8, the broader URL scope includes all tracked Markdown, not only curriculum evidence; 562 vs 551 destinations are not a matched denominator.
+
 ## Local render measurements
 
 [40 measured navigations](step-9-performance.json), 10 cold and 10 warm per viewport. p95 nearest-rank with n=10 is the maximum observed, not a stable production SLI. Cache proxy is same-origin Resource Timing transferSize=0 with positive decoded bytes.
+
 - 393-cold: median 173.5 ms; p95 470.21 ms; cache proxy 7.7%.
 - 393-warm: median 158.6 ms; p95 477.19 ms; cache proxy 76.9%.
 - 1440-cold: median 263.2 ms; p95 666.96 ms; cache proxy 7.7%.
@@ -172,12 +178,12 @@ The reader stores locale/progress in browser localStorage. The shell uses pinned
 | --- | --- | --- |
 | W1 security/privacy | Runtime, runner and examples | Pass |
 | W2 content | Schema and parity | Pass / Pass |
-| W3 links/navigation | Anchors and links | Pass / Unverified (not completed) |
+| W3 links/navigation | Anchors and links | Pass / Fail (exit 1) |
 | W4 UI | 12 cells, safe area and overflow | Pass |
 | W5 performance/a11y | Axe, keyboard and timings | Pass |
 | W6 artifacts | Candidate version, notes and runbook | Prepared, not promoted |
 
-Cycle 1: complete baseline executable test run, header and accessibility audit. Six axe findings across two concrete defects; other baseline executable tests 57/57. Cycle 2: fix four presentation files, re-run accessibility (zero findings), run targeted regression checks and local performance sampling. Separate subagents unavailable; zero agents spawned. A four-worker test pool was used; disposable builder preparation briefly overlapped the pool before cancellation, so global semaphore compliance is not fully verified. Independent verifier: unverified. Independent critic: unverified. No verified worker merge, no full convergence proof. Promotion remains closed.
+Cycle 1: complete baseline executable test run, header and accessibility audit. Six axe findings across two concrete defects; other baseline executable tests 57/57. Cycle 2: fix four presentation files, re-run accessibility (zero findings), run targeted regression checks and local performance sampling. Separate subagents unavailable; zero agents spawned. A four-worker test pool was used; disposable builder preparation briefly overlapped the pool before cancellation, so global semaphore compliance is not fully verified. Independent verifier: unverified. Independent critic: unverified. No verified worker merge or independent convergence proof. All 57 candidate script invocations passed; the external-link quality gate remains failed. Promotion remains closed.
 
 ## Remaining risks and release artifacts
 
@@ -186,4 +192,4 @@ Cycle 1: complete baseline executable test run, header and accessibility audit. 
 - Native mobile, complete container dependency audit, independent review, production p95/cache hit rates remain unverified.
 - Stop before promotion. Preserve candidate for independent review. Do not merge or tag.
 
-Budget: 90 minute wall time, three cycles, six agents, four parallel workers, three attempts. Two local test cycles (baseline and targeted fix verification); zero independent agents. Exact token/cost telemetry not exposed; no unlimited work or unverified sign-off claimed.
+Budget: 90 minute wall time, three cycles, six agents, four parallel workers, three attempts. Two local test cycles (baseline and complete candidate regression); zero independent agents. Elapsed approximately 40 minutes from the request to final local checks. Exact token/cost telemetry not exposed; no unlimited work or unverified sign-off claimed.
